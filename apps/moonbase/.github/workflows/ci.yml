@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Deny by default; every job below declares the scopes it actually needs.
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  sources:
+    name: Format and source checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the pinned Rust toolchain
+        run: rustup show
+      - uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037 # v2.87.32
+        with:
+          tool: taplo
+      - name: Check Rust formatting
+        run: cargo fmt --all -- --check
+      - name: Check TOML formatting
+        run: taplo fmt --check
+      - name: Check source file sizes
+        run: bash scripts/check-file-size.sh
+      - name: Check keep-sorted regions
+        run: |
+          python3 scripts/test_check_sorted.py
+          python3 scripts/check-sorted.py
+      - name: Type-check the Luau
+        run: |
+          lsp=$(scripts/setup-luau-lsp.sh)
+          files=$(find app -name '*.luau' -not -name '*.d.luau' | sort)
+          # shellcheck disable=SC2086 # one argument per file
+          output=$("$lsp" analyze --flag:LuauSolverV2=true --platform=standard --definitions=@moonframe=types/moonframe.d.luau $files 2>&1 | grep -v '^\[INFO\]' || true)
+          if [[ -n $output ]]; then
+            echo "$output"
+            exit 1
+          fi
+
+  build:
+    name: Build, lint and test (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: scripts/install-linux-deps.sh
+      - name: Install the pinned Rust toolchain
+        run: rustup show
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Check the lockfile is current
+        run: cargo fetch --locked
+      - name: Clippy (all targets)
+        run: cargo clippy --locked --all-targets -- -D warnings
+      - name: Test
+        run: cargo test --locked
+      - name: Load the app headlessly
+        run: cargo run --locked -- --check --no-user

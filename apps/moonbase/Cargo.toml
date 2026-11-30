@@ -1,0 +1,40 @@
+[package]
+description  = "Moonbase: a local-first personal knowledge base and second brain built on Moonframe"
+edition      = "2024"
+license      = "MIT"
+name         = "moonbase"
+publish      = false
+repository   = "https://github.com/moonframehq/moonbase"
+rust-version = "1.99"
+version      = "0.1.0"
+
+[lints.rust]
+unsafe_code           = "deny"
+unused_qualifications = "deny"
+
+[lints.clippy]
+expect_used = "deny"
+unwrap_used = "deny"
+
+[dependencies]
+# The window, laid out by app/ in Luau, with the built-in `notes` vault
+# engine (`crates/moonframe-notes`) and `acp` agent chat. Follows Moonframe's
+# `main`; Cargo.lock pins the commit (`just moonframe` moves it to main's
+# latest). To work on both side by side, patch it to a local checkout:
+#   [patch."https://github.com/moonframehq/moonframe"]
+#   moonframe = { path = "../moonframe/crates/moonframe" }
+moonframe = { branch = "main", default-features = false, features = ["acp", "browser", "chat", "docs", "git", "markdown", "math", "notes", "prose", "shell", "studio", "tokio", "updates", "wasm"], git = "https://github.com/moonframehq/moonframe" }
+
+[features]
+capture = ["moonframe/capture"]
+
+[profile.dev.package."*"]
+# GPUI and Luau are unusably slow unoptimised; keep our own crate debuggable.
+opt-level = 2
+
+[profile.release]
+codegen-units = 16
+lto           = "thin"
+
+# A crate of its own, even inside another's folder.
+[workspace]
