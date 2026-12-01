@@ -60,3 +60,52 @@ moonframe:
 # Build a standalone app for this machine: target/bundle/Moonbase.app on macOS.
 bundle:
     cargo run --release -- bundle
+
+# Package this Mac's release build as the Package workflow does (one architecture).
+[macos]
+package out="target/dist":
+    cargo build --locked --release
+    scripts/release/package-macos.sh {{out}} target/release/moonbase
+
+# Static checks of the release scripts and workflows; publishes nothing.
+release-check:
+    for script in scripts/*.sh scripts/release/*.sh; do bash -n "$script" || exit; done
+    actionlint
+    zizmor .github/
+
+# Publish main's HEAD as v<Cargo.toml's version> via release.yml; see docs/releasing.md.
+release:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    git fetch --quiet origin main
+    sha=$(git rev-parse origin/main)
+    version=$(scripts/release/version.sh)
+    test "$(git rev-parse HEAD)" = "$sha" || { echo "check out origin/main ($sha) first" >&2; exit 1; }
+    test -z "$(git status --porcelain)" || { echo "the working tree is not clean" >&2; exit 1; }
+    echo "Releasing v$version from $sha"
+    gh workflow run release.yml --ref main -f expected_sha="$sha"
+
+# Capture the real GPUI frame with the demo vault in an isolated folder.
+# A process id as the view captures that running window instead.
+screenshot output="target/screenshots/moonbase.png" view="library":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ {{quote(view)}} =~ ^[0-9]+$ ]]; then
+        exec scripts/window.sh {{quote(output)}} {{quote(view)}}
+    fi
+    cargo build --locked --features capture
+    python3 scripts/capture.py {{quote(output)}} {{quote(view)}}
+
+# Retake the README's screenshots against the demo vault. Needs ImageMagick.
+screenshots:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if ioreg -n Root -d1 -a | grep -A1 CGSSessionScreenIsLocked | grep -q true; then
+        echo "The screen is locked: GPUI draws only its first frame." >&2
+        exit 1
+    fi
+    cargo build --locked --features capture
+    for view in library journal workspace chat dark; do
+        python3 scripts/capture.py "docs/screenshots/$view.png" "$view"
+    done
+    magick mogrify -resize 1800x -colors 256 docs/screenshots/*.png
