@@ -1,7 +1,7 @@
 //! Moonbase, on Moonframe: a local-first personal knowledge base and second
 //! brain whose whole window (Library, Journal, Workspace, and Agent Chat) is
 //! laid out by the Luau in `app/` over Moonframe's `notes` and `acp` native
-//! providers.
+//! providers, plus a JSON vault CLI when invoked with a vault subcommand.
 //!
 //! `cargo run --release` opens it; `-- --check` loads it headlessly; edits to
 //! `app/` show live.
@@ -30,7 +30,7 @@ const SOURCE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/app");
 /// `just run`): then `app/` is read from disk and edits show live. A copy
 /// installed or packaged elsewhere runs the app compiled into it.
 fn from_checkout() -> bool {
-    let target = Path::new(env!("CARGO_MANIFEST_DIR")).join("target");
+    let target = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
     match (
         std::env::current_exe().and_then(|exe| exe.canonicalize()),
         target.canonicalize(),
@@ -41,12 +41,17 @@ fn from_checkout() -> bool {
 }
 
 fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if moonbase::cli::is_command(&args) {
+        return moonbase::cli::run(&args);
+    }
     let app = Moonframe::new(NAME)
         .title("Moonbase")
         .app_id("dev.moonframe.moonbase")
         .version(env!("CARGO_PKG_VERSION"))
         .updates("moonframehq/moonbase")
-        .icon(include_bytes!("../app/icon.png"));
+        .icon(include_bytes!("../app/icon.png"))
+        .project_dir(env!("CARGO_MANIFEST_DIR"));
     let app = if from_checkout() {
         app.app_dir(SOURCE)
     } else {

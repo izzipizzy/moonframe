@@ -13,9 +13,9 @@ release uses a cache.
 
 ## Making a release
 
-1. Set `version` under `[package]` in `Cargo.toml` and merge it to `main`. The
-   release is tagged `v<version>` and refuses a version that already has a tag
-   or a release.
+1. Set `version` under `[workspace.package]` in `Cargo.toml` and merge it to
+   `main`. The release is tagged `v<version>` and refuses a version that already
+   has a tag or a release.
 2. On an up-to-date, clean checkout of `main`, run `just release`.
 
 The workflow then:

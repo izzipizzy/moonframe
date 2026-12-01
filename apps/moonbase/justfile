@@ -1,26 +1,30 @@
 default:
     @just --list
 
-# Open Moonbase; edits to app/ show live.
+# Open Moonbase; edits to crates/moonbase-app/app/ show live.
 run *args:
-    cargo run --release -- {{args}}
+    cargo run --release -p moonbase-app -- {{args}}
+
+# Run the headless vault CLI (`just cli --vault ~/Moonbase search spaced`).
+cli *args:
+    cargo run --locked -p moonbase --no-default-features --bin moonbase-cli -- {{args}}
 
 # Load the app headlessly: every mod, component and provider, without a window.
 check:
-    cargo run --locked -- --check --no-user
+    cargo run --locked -p moonbase-app -- --check --no-user
 
-# Type-check the app's Luau against types/moonframe.d.luau in strict mode.
+# Type-check both the standalone app and the embedded entry in strict mode.
 types:
     #!/usr/bin/env bash
     set -euo pipefail
     lsp=$(scripts/setup-luau-lsp.sh)
-    files=$(find app -name '*.luau' -not -name '*.d.luau' | sort)
+    files=$(find crates/moonbase-app/app crates/moonbase/embed -name '*.luau' -not -name '*.d.luau' | sort)
     output=$("$lsp" analyze --flag:LuauSolverV2=true --platform=standard --definitions=@moonframe=types/moonframe.d.luau $files 2>&1 | grep -v '^\[INFO\]' || true)
     if [ -n "$output" ]; then
         echo "$output"
         exit 1
     fi
-    echo "ok: types in app"
+    echo "ok: types in crates/moonbase-app/app and crates/moonbase/embed"
 
 # Format Rust and TOML.
 format:
@@ -33,10 +37,12 @@ format-check:
     taplo fmt --check
 
 lint:
-    cargo clippy --locked --all-targets -- -D warnings
+    cargo clippy --locked --workspace --all-targets -- -D warnings
+    cargo clippy --locked -p moonbase --no-default-features --all-targets -- -D warnings
 
 test:
-    cargo test --locked
+    cargo test --locked --workspace
+    cargo test --locked -p moonbase --no-default-features
 
 check-file-size:
     bash scripts/check-file-size.sh
@@ -54,17 +60,17 @@ ci: format-check check-file-size check-sorted lint test check types
 
 # Move Cargo.lock to the latest commit on Moonframe's main, then run `just ci`.
 moonframe:
-    cargo update -p moonframe
+    cargo update -p moonframe -p moonframe-notes
     @git diff --stat Cargo.lock
 
 # Build a standalone app for this machine: target/bundle/Moonbase.app on macOS.
 bundle:
-    cargo run --release -- bundle
+    cargo run --release -p moonbase-app -- bundle
 
 # Package this Mac's release build as the Package workflow does (one architecture).
 [macos]
 package out="target/dist":
-    cargo build --locked --release
+    cargo build --locked --release -p moonbase-app
     scripts/release/package-macos.sh {{out}} target/release/moonbase
 
 # Static checks of the release scripts and workflows; publishes nothing.
@@ -93,7 +99,7 @@ screenshot output="target/screenshots/moonbase.png" view="library":
     if [[ {{quote(view)}} =~ ^[0-9]+$ ]]; then
         exec scripts/window.sh {{quote(output)}} {{quote(view)}}
     fi
-    cargo build --locked --features capture
+    cargo build --locked -p moonbase-app --features capture
     python3 scripts/capture.py {{quote(output)}} {{quote(view)}}
 
 # Retake the README's screenshots against the demo vault. Needs ImageMagick.
@@ -104,7 +110,7 @@ screenshots:
         echo "The screen is locked: GPUI draws only its first frame." >&2
         exit 1
     fi
-    cargo build --locked --features capture
+    cargo build --locked -p moonbase-app --features capture
     for view in library journal workspace chat dark; do
         python3 scripts/capture.py "docs/screenshots/$view.png" "$view"
     done

@@ -5480,6 +5480,18 @@ name = "moonbase"
 version = "0.1.0"
 dependencies = [
  "moonframe",
+ "moonframe-notes",
+ "serde",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
+name = "moonbase-app"
+version = "0.1.0"
+dependencies = [
+ "moonbase",
+ "moonframe",
 ]
 
 [[package]]

@@ -49,7 +49,7 @@ jobs:
       - name: Type-check the Luau
         run: |
           lsp=$(scripts/setup-luau-lsp.sh)
-          files=$(find app -name '*.luau' -not -name '*.d.luau' | sort)
+          files=$(find crates/moonbase-app/app crates/moonbase/embed -name '*.luau' -not -name '*.d.luau' | sort)
           # shellcheck disable=SC2086 # one argument per file
           output=$("$lsp" analyze --flag:LuauSolverV2=true --platform=standard --definitions=@moonframe=types/moonframe.d.luau $files 2>&1 | grep -v '^\[INFO\]' || true)
           if [[ -n $output ]]; then
@@ -82,8 +82,12 @@ jobs:
       - name: Check the lockfile is current
         run: cargo fetch --locked
       - name: Clippy (all targets)
-        run: cargo clippy --locked --all-targets -- -D warnings
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked -p moonbase --no-default-features --all-targets -- -D warnings
       - name: Test
-        run: cargo test --locked
+        run: |
+          cargo test --locked --workspace
+          cargo test --locked -p moonbase --no-default-features
       - name: Load the app headlessly
-        run: cargo run --locked -- --check --no-user
+        run: cargo run --locked -p moonbase-app -- --check --no-user

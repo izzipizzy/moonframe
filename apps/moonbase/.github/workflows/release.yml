@@ -134,11 +134,15 @@ jobs:
       - name: Install the pinned Rust toolchain
         run: rustup toolchain install
       - name: Clippy
-        run: cargo clippy --locked --all-targets -- -D warnings
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked -p moonbase --no-default-features --all-targets -- -D warnings
       - name: Tests
-        run: cargo test --locked
+        run: |
+          cargo test --locked --workspace
+          cargo test --locked -p moonbase --no-default-features
       - name: Check the app's Luau
-        run: cargo run --locked -- --check --no-user
+        run: cargo run --locked -p moonbase-app -- --check --no-user
 
   package:
     name: Package

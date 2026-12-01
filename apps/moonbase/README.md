@@ -6,12 +6,14 @@
 
 <p align="center">
   A local-first personal knowledge base and second brain, built on <a href="https://github.com/moonframehq/moonframe">Moonframe</a>.<br>
-  Your notes, your sources, and an LLM-maintained wiki — as plain Markdown files Obsidian can open.
+  Standalone desktop app, embeddable library for any Moonframe host, and JSON CLI.
 </p>
 
 <p align="center">
   <a href="https://github.com/moonframehq/moonbase/releases"><b>Download</b></a> ·
   <a href="#gallery">Gallery</a> ·
+  <a href="#embed-in-another-moonframe-app">Embed</a> ·
+  <a href="#cli">CLI</a> ·
   <a href="#views">Views</a> ·
   <a href="#vault-format">Vault format</a> ·
   <a href="#build-from-source">Build from source</a> ·
@@ -23,9 +25,15 @@ A derived SQLite + FTS5 index powers instant search, backlinks, unlinked
 mentions, and live views; the index never edits your files and can be thrown
 away and rebuilt at any time.
 
-It is a native desktop app in Rust and Luau, drawn on the GPU with no browser
-inside, and it reshapes itself live while running: edit a file in `app/` (or
-use **Make it yours**) and the window updates in place.
+It ships as three things from one workspace:
+
+- **Standalone app** (`crates/moonbase-app`): native GPU desktop app with
+  Library, Journal, Workspace, and Agent Chat.
+- **Embeddable library** (`crates/moonbase`): drop Moonbase into another
+  Moonframe app (such as Moonmail's activity bar) with one Rust call and
+  `ui.mount "moonbase:app"`.
+- **Vault CLI** (`moonbase <cmd>` or GPUI-free `moonbase-cli`): JSON commands
+  for agents, scripts, and shells.
 
 ## Gallery
 
@@ -62,10 +70,79 @@ use **Make it yours**) and the window updates in place.
   </tr>
 </table>
 
+## Embed in another Moonframe app
+
+`crates/moonbase` exposes an embeddable Moonframe entry (`moonbase:app`) that
+bundles the Library, Journal, and Workspace views, scoped styles over the host
+app's theme colors, and an on-demand `moonbase:app` native notes provider (so
+it only starts when opened). It pulls in only `moonframe`'s `markdown`,
+`notes`, and `prose` features.
+
+1. **Add the dependency** in your host app's `Cargo.toml`:
+
+```toml
+[dependencies]
+moonbase = { git = "https://github.com/moonframehq/moonbase", branch = "main" }
+```
+
+*(For pure-Rust vault access and CLI without GPUI/Moonframe, set
+`default-features = false`.)*
+
+2. **Install it on your `Moonframe` builder** (e.g., in `moonmail-app/src/main.rs`):
+
+```rust
+let app = moonbase::install(app);
+
+// Or point it at a specific vault directory (for example, in demo mode):
+let app = moonbase::install_with(app, moonbase::EmbedOptions::new().vault(vault_dir));
+```
+
+3. **Mount it from an activity bar item** in Luau:
+
+```lua
+-- Activity bar item:
+{ id = "brain", icon = "book-open", tooltip = "Moonbase", msg = "brain" }
+
+-- When selected:
+elseif state.pane == "brain" then
+	reader = ui.mount "moonbase:app"
+```
+
+## CLI
+
+Every command prints JSON. The vault comes from `--vault DIR`, else
+`$MOONBASE_VAULT`, else `$COMMONPLACE_VAULT`, else the current directory. Both
+the desktop `moonbase` binary and the GPUI-free `moonbase-cli` binary support
+the same subcommands:
+
+```sh
+moonbase --vault ~/Moonbase scan
+moonbase --vault ~/Moonbase search "spaced rep tag:learning" --limit 20
+moonbase --vault ~/Moonbase switch srs
+moonbase --vault ~/Moonbase backlinks "notes/Spaced repetition.md"
+moonbase --vault ~/Moonbase outgoing "notes/Spaced repetition.md"
+moonbase --vault ~/Moonbase mentions "notes/Spaced repetition.md"
+moonbase --vault ~/Moonbase info "notes/Spaced repetition.md"
+moonbase --vault ~/Moonbase list notes --by-title
+moonbase --vault ~/Moonbase read "notes/Spaced repetition.md"
+moonbase --vault ~/Moonbase rename "notes/Old.md" "notes/New.md"
+moonbase --vault ~/Moonbase tags
+moonbase --vault ~/Moonbase tasks
+moonbase --vault ~/Moonbase unresolved
+moonbase --vault ~/Moonbase orphans wiki
+moonbase --vault ~/Moonbase import apple-notes --dry-run
+```
+
+Build the headless CLI without GPUI:
+
+```sh
+cargo build -p moonbase --no-default-features --bin moonbase-cli --release
+```
+
 ## Views
 
-Switch layouts from **View** at any time — all three operate live over the same
-vault:
+Switch layouts from **View** (or the switcher bar when embedded) at any time —
+all three operate live over the same vault:
 
 - **Library (`⌥⌘1`)** — sections (`Inbox`, `Today`, `All notes`, `Notes`,
   `Journal`, `Wiki`, `Sources`), tags, search, virtualized note list, in-place
@@ -75,9 +152,9 @@ vault:
   `Done`, `Let sink`).
 - **Workspace (`⌥⌘3`)** — vault file tree, tabbed editor, search bar, and a
   **Wiki** card showing `log.md`, dangling links, and orphan pages.
-- **Agent Chat (`⌘J`)** — opens beside any layout to ask questions about your
-  notes or have a coding agent (via ACP) maintain the wiki while asking before
-  making edits.
+- **Agent Chat (`⌘J`)** — opens beside any layout in the standalone app to ask
+  questions about your notes or have a coding agent (via ACP) maintain the wiki
+  while asking before making edits.
 
 ## Vault format
 
@@ -92,9 +169,10 @@ See [docs/vault.md](docs/vault.md) for the full format contract and
 Requires Rust (see `rust-toolchain.toml`) and [just](https://github.com/casey/just).
 
 ```sh
-just run          # open Moonbase; edits to app/ reload live
+just run          # open Moonbase; edits to crates/moonbase-app/app/ reload live
+just cli --help   # run the GPUI-free vault CLI
 just check        # load every mod, component and provider headlessly
-just types        # type-check app/ with luau-lsp in strict mode
+just types        # type-check standalone app and embedded entry in strict mode
 just screenshots  # retake the README screenshots against the demo vault
 just package      # build a local macOS .app and .dmg in target/dist
 just ci           # format, file-size, sorted-list, clippy, tests, check, types
@@ -109,8 +187,8 @@ tarballs), and Windows (`x86_64` zip) with `just release`; see
 | Part | What it does |
 | --- | --- |
 | [Moonframe](https://github.com/moonframehq/moonframe) | Native GPU window, Luau shell, components, themes, ACP agent chat, and the `notes` vault engine (`crates/moonframe-notes`) |
-| `src/main.rs` | Binary entry point embedding `app/` for releases and hot-reloading `app/` from disk during development |
-| `app/` | Shell, styles, layouts (`library`, `journal`, `workspace`, `chat`), custom components (`note-page`, `journal-day`, `outline-blocks`), and provider manifests |
+| `crates/moonbase` | Reusable library, JSON vault CLI (`moonbase-cli`), and self-contained embedded Moonframe entry (`embed/` -> `moonbase:app`) |
+| `crates/moonbase-app` | Standalone desktop app binary (`moonbase`) with `app/` shell, Agent Chat, and CLI subcommand dispatch |
 
 Contributors and agents: read [AGENTS.md](AGENTS.md).
 

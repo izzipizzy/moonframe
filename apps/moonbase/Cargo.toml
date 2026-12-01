@@ -1,40 +1,36 @@
-[package]
-description  = "Moonbase: a local-first personal knowledge base and second brain built on Moonframe"
+[workspace]
+default-members = ["crates/moonbase-app"]
+members         = ["crates/moonbase", "crates/moonbase-app"]
+resolver        = "3"
+
+[workspace.package]
 edition      = "2024"
 license      = "MIT"
-name         = "moonbase"
 publish      = false
 repository   = "https://github.com/moonframehq/moonbase"
 rust-version = "1.99"
 version      = "0.1.0"
 
-[lints.rust]
+[workspace.lints.rust]
 unsafe_code           = "deny"
 unused_qualifications = "deny"
 
-[lints.clippy]
+[workspace.lints.clippy]
 expect_used = "deny"
 unwrap_used = "deny"
 
-[dependencies]
-# The window, laid out by app/ in Luau, with the built-in `notes` vault
-# engine (`crates/moonframe-notes`) and `acp` agent chat. Follows Moonframe's
-# `main`; Cargo.lock pins the commit (`just moonframe` moves it to main's
-# latest). To work on both side by side, patch it to a local checkout:
-#   [patch."https://github.com/moonframehq/moonframe"]
-#   moonframe = { path = "../moonframe/crates/moonframe" }
-moonframe = { branch = "main", default-features = false, features = ["acp", "browser", "chat", "docs", "git", "markdown", "math", "notes", "prose", "shell", "studio", "tokio", "updates", "wasm"], git = "https://github.com/moonframehq/moonframe" }
-
-[features]
-capture = ["moonframe/capture"]
+[workspace.dependencies]
+moonbase        = { path = "crates/moonbase" }
+moonframe       = { branch = "main", default-features = false, features = ["markdown", "notes", "prose"], git = "https://github.com/moonframehq/moonframe" }
+moonframe-notes = { branch = "main", git = "https://github.com/moonframehq/moonframe" }
+serde           = { features = ["derive"], version = "1" }
+serde_json      = "1"
+tempfile        = "3"
 
 [profile.dev.package."*"]
-# GPUI and Luau are unusably slow unoptimised; keep our own crate debuggable.
+# GPUI and Luau are unusably slow unoptimised; keep our own crates debuggable.
 opt-level = 2
 
 [profile.release]
 codegen-units = 16
 lto           = "thin"
-
-# A crate of its own, even inside another's folder.
-[workspace]

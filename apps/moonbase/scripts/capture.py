@@ -381,7 +381,7 @@ writers = ["journal", "library", "shell", "workspace"]
         )
 
         # Configure initial layout, chat sidebar, and appearance.
-        main_src = (repo / "app/main.luau").read_text(encoding="utf-8")
+        main_src = (repo / "crates/moonbase-app/app/main.luau").read_text(encoding="utf-8")
         if args.view == "chat":
             main_src = patch(main_src, "size = { width = 1320, height = 820 }", "size = { width = 1520, height = 820 }")
         main_src = patch(
@@ -393,7 +393,7 @@ writers = ["journal", "library", "shell", "workspace"]
 
         # Open a rich hero note in Library (and notify chat so it shows "Sees ...").
         if layout == "library":
-            lib_src = (repo / "app/mods/library/main.luau").read_text(encoding="utf-8")
+            lib_src = (repo / "crates/moonbase-app/app/mods/library/main.luau").read_text(encoding="utf-8")
             lib_src = patch(
                 lib_src,
                 'local state: State = previous or { section = "notes", query = "", tab = "links", offset = 0, views = {} }',
@@ -408,7 +408,7 @@ writers = ["journal", "library", "shell", "workspace"]
 
         # Open multiple tabs in Workspace so tabs, editor, tree, and wiki panel all show.
         if layout == "workspace":
-            ws_src = (repo / "app/mods/workspace/main.luau").read_text(encoding="utf-8")
+            ws_src = (repo / "crates/moonbase-app/app/mods/workspace/main.luau").read_text(encoding="utf-8")
             ws_src = patch(
                 ws_src,
                 'local state: State = previous or { query = "", tabs = {}, folded = {}, pages = 1, offset = 0, views = {} }',
