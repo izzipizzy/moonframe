@@ -234,6 +234,7 @@ These stay MoonSwift extras; a portable mod uses them only behind
 | `ui.menu` | a `dropdown` component |
 | `ui.label`, `ui.labeled` | `ui.row { ui.icon, ui.text }`, the `key-values` component |
 | `ui.progress` | the `progress` component |
+| `ui.card`, `ui.metric`, `ui.table`, `ui.chart`, `ui.code` | a `ui.panel` with a footer row, a `ui.column` of two texts, rows in columns, bars as `ui.row`s, a monospaced `ui.text` |
 | `ui.unavailable` | the `empty-state` component |
 | `ui.secure`, `ui.editor` | `ui.input { secret = true }`, `ui.input { multiline = true }`, which MoonSwift reads too |
 | `ui.scroll`, `ui.grid`, `ui.fits` | `ui.column { scroll = true }`, `ui.row { wrap = true }`, the narrow layout |

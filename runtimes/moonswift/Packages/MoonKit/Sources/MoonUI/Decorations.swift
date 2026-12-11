@@ -89,7 +89,7 @@ private struct Title: ViewModifier {
     let node: Node
 
     func body(content: Content) -> some View {
-        if node.kind != .panel, node.kind != .section, node.string("title") != nil || node.string("titleMode") != nil {
+        if node.kind != .panel, node.kind != .section, node.kind != .card, node.string("title") != nil || node.string("titleMode") != nil {
             content
                 .modifier(NavigationTitle(text: node.string("title")))
                 .modifier(Subtitle(text: node.string("subtitle")))

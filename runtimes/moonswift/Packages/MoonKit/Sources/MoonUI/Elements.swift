@@ -80,6 +80,19 @@ extension NodeView {
             return AnyView(ImageNode(node: node))
         case .progress:
             return AnyView(ProgressNode(node: node))
+        case .card:
+            return AnyView(CardNode(node: node, scope: scope))
+        case .metric:
+            return AnyView(MetricNode(node: node, color: workspace.stylesheet.paint(style.color, dark: dark)))
+        case .table:
+            return AnyView(TableNode(node: node, scope: scope, send: send))
+        case .chart:
+            return AnyView(ChartNode(node: node) { tone in
+                // A name the stylesheet has, or a Moonframe tone.
+                tone.flatMap { $0 == "normal" ? nil : workspace.stylesheet.paint($0, dark: dark) }
+            })
+        case .code:
+            return AnyView(CodeNode(node: node))
         case .unavailable:
             return AnyView(UnavailableNode(node: node, scope: scope))
         case .link:
@@ -170,7 +183,8 @@ struct TextNode: View {
     }
 
     static func plain(_ node: Node) -> Text {
-        Text(verbatim: node.string("text") ?? "")
+        let text = Text(verbatim: node.string("text") ?? "")
+        return node.flag("strike") ? text.strikethrough() : text
     }
 
     var body: some View {
@@ -214,7 +228,7 @@ struct TextNode: View {
         ) {
             return Text(attributed)
         }
-        return Text(verbatim: string)
+        return Self.plain(node)
     }
 
     private var alignment: TextAlignment {

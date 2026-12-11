@@ -31,8 +31,10 @@ let package = Package(
                 .headerSearchPath("luau/VM/src"),
                 .define("LUA_API", to: "extern \"C\""),
                 .define("LUACODE_API", to: "extern \"C\""),
-                // Third-party code: its warnings aren't ours to fix.
-                .unsafeFlags(["-w"]),
+                // Third-party code: its warnings aren't ours to fix. Optimized
+                // in debug builds too, where Luau calling itself through C up
+                // to its limit needs more than a device's 1 MB main stack.
+                .unsafeFlags(["-w", "-O2"]),
             ]
         ),
         // The headless runtime: VMs, mods, reloads, trees and styles.

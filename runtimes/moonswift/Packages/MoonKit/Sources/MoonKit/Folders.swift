@@ -10,11 +10,22 @@ public struct Folders: Equatable, Sendable {
     public let user: URL?
     /// Read-only, never watched: the components MoonKit ships.
     public let library: URL?
+    /// The whole app when it is held in memory, with no folder at all.
+    let files: [String: String]?
 
     public init(builtin: URL, user: URL? = nil, library: URL? = Folders.bundledLibrary) {
         self.builtin = builtin
         self.user = user
         self.library = library
+        files = nil
+    }
+
+    /// An app held in memory, by relative path. Nothing on disk is read.
+    init(files: [String: String]) {
+        builtin = URL(filePath: "/dev/null")
+        user = nil
+        library = nil
+        self.files = files
     }
 
     /// Moonframe's components, as MoonKit bundles them.
@@ -38,11 +49,13 @@ public struct Folders: Equatable, Sendable {
     }
 
     public func read(_ file: String) -> String? {
-        locate(file).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        if let files { return files[file] }
+        return locate(file).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
     }
 
     /// The names under `folder` of either layer, sorted.
     func names(in folder: String) -> [String] {
+        guard files == nil else { return [] }
         let found = (all + (library.map { [$0] } ?? [])).flatMap { root in
             (try? FileManager.default.contentsOfDirectory(atPath: root.appending(path: folder).path)) ?? []
         }

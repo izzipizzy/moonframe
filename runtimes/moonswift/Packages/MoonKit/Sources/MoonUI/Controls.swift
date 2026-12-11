@@ -25,6 +25,7 @@ struct ButtonNode: View {
         }
         .disabled(node.flag("disabled"))
         .accessibilityIdentifier(identifier)
+        .modifier(Spoken(text: node.string("spoken")))
         .controlSize(node.controlSize)
         .modifier(Shortcut(text: node.string("shortcut")))
 
@@ -43,6 +44,15 @@ struct ButtonNode: View {
         case nil where node.props["place"] != nil: button
         default: button.buttonStyle(.bordered)
         }
+    }
+}
+
+/// `spoken`: what VoiceOver says for a button that is only an icon.
+private struct Spoken: ViewModifier {
+    let text: String?
+
+    func body(content: Content) -> some View {
+        if let text { content.accessibilityLabel(Text(verbatim: text)) } else { content }
     }
 }
 
@@ -228,7 +238,14 @@ struct PickerNode: View {
     let identifier: String
     let send: (LuauValue) -> Void
 
+    /// `label_hidden = true` keeps the label for VoiceOver alone, where a
+    /// list would show it beside the picker.
     var body: some View {
+        if node.flag("label_hidden") { picker.labelsHidden() } else { picker }
+    }
+
+    @ViewBuilder
+    private var picker: some View {
         let picker = Picker(selection: Binding {
             node.props["value"] ?? .bool(false)
         } set: { value in
