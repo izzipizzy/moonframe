@@ -6,8 +6,11 @@
 #include <ctime>
 #include <string>
 
+#include "Luau/Common.h"
 #include "luacode.h"
 #include "lualib.h"
+
+LUAU_FASTINT(LuauRecursionLimit)
 
 namespace {
 
@@ -60,7 +63,7 @@ void interrupt(lua_State* L, int gc) {
     if (++state->ticks > state->budget) {
         luaL_error(L, "ran out of instructions; is there an endless loop?");
     }
-    if (state->seconds > 0 && state->ticks % 64 == 0 && Clock::now() > state->deadline) {
+    if (state->seconds > 0 && Clock::now() > state->deadline) {
         state->ticks = state->budget;
         luaL_error(L, "ran out of time; is there an endless loop?");
     }
@@ -98,6 +101,37 @@ int log_line(lua_State* L) {
     return 0;
 }
 
+// `string.find` and `string.split` look for plain text without a check of
+// the budget, in time that grows with both lengths: past this the two would
+// hold up the app for longer than any budget allows.
+constexpr double kMaxSearch = 256.0 * 1024 * 1024;
+
+// The library's function is the upvalue.
+int bounded_search(lua_State* L) {
+    size_t text = 0;
+    size_t sought = 0;
+    if (lua_type(L, 1) == LUA_TSTRING && lua_type(L, 2) == LUA_TSTRING) {
+        lua_tolstring(L, 1, &text);
+        lua_tolstring(L, 2, &sought);
+    }
+    if (static_cast<double>(text) * static_cast<double>(sought) > kMaxSearch) {
+        luaL_error(L, "too much text to search");
+    }
+    int arguments = lua_gettop(L);
+    lua_pushvalue(L, lua_upvalueindex(1));
+    lua_insert(L, 1);
+    lua_call(L, arguments, LUA_MULTRET);
+    return lua_gettop(L);
+}
+
+void bound_search(lua_State* L, const char* name) {
+    lua_getglobal(L, LUA_STRLIBNAME);
+    lua_getfield(L, -1, name);
+    lua_pushcclosure(L, bounded_search, name, 1);
+    lua_setfield(L, -2, name);
+    lua_pop(L, 1);
+}
+
 int clock_seconds(lua_State* L) {
     lua_pushnumber(L, static_cast<double>(std::time(nullptr)));
     return 1;
@@ -113,6 +147,9 @@ constexpr const char* kRemoved[] = {
 extern "C" {
 
 lua_State* moon_open(const char* chunk, size_t memory, uint64_t budget, double seconds, moon_log_fn log, void* context) {
+    // Source is read and compiled by recursion, on the main thread's stack of
+    // 1 MB on a device, where Luau's own limit of 1,000 overflows.
+    FInt::LuauRecursionLimit.value = 200;
     auto* state = new Host();
     state->chunk = chunk;
     state->memory = memory;
@@ -143,6 +180,8 @@ lua_State* moon_open(const char* chunk, size_t memory, uint64_t budget, double s
         lua_pushstring(L, library.name);
         lua_call(L, 1, 0);
     }
+    bound_search(L, "find");
+    bound_search(L, "split");
     for (const char* name : kRemoved) {
         lua_pushnil(L);
         lua_setglobal(L, name);

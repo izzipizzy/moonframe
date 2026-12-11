@@ -41,6 +41,10 @@ public struct MoonCanvas: View {
 /// One workspace's `main.luau` at its own height, to place among an app's own
 /// views, as a component in a chat's message. Unlike `MoonCanvas` it paints no
 /// ground and tells the Luau nothing of its size or the app's phase.
+///
+/// Its elements may still ask the system around them for a sheet, an alert or
+/// a title. Run a program you don't trust in a `Dialect` that takes `ui` away
+/// and builds the elements itself, from data it checked.
 public struct MoonInline: View {
     @Environment(Workspace.self) private var workspace
 

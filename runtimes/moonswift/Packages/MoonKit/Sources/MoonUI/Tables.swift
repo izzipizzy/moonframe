@@ -144,7 +144,7 @@ struct TableModel {
             Column(
                 title: column.string ?? column["title"]?.string ?? "",
                 align: column["align"]?.string ?? "start",
-                width: max(0.1, column["width"]?.number ?? 1)
+                width: column["width"]?.number.map { $0.isFinite ? min(max(0.1, $0), 100) : 1 } ?? 1
             )
         }
         rows = (node.props["rows"]?.array ?? []).map { row in

@@ -86,4 +86,27 @@ struct DialectTests {
         #expect(slow.problem(of: Workspace.shell)?.message.contains("ran out of") == true)
         #expect(ContinuousClock.now - start < .seconds(5))
     }
+
+    @Test(arguments: [
+        ("local a = string.rep('a', 900000) local b = string.rep('a', 400000) .. 'b' a:find(b, 1, true)", "too much text to search"),
+        ("local a = string.rep('a', 900000) a:split(string.rep('a', 400000) .. 'b')", "too much text to search"),
+        ("return " + String(repeating: "(", count: 900) + "1" + String(repeating: ")", count: 900), "recursion"),
+    ])
+    func noSingleStepHoldsUpTheApp(program: String, says: String) {
+        let workspace = Workspace(program: program)
+        workspace.reload()
+        let message = workspace.problem(of: Workspace.shell)?.message ?? "nothing"
+        #expect(message.contains(says), "\(message)")
+    }
+
+    @Test func searchingIsAsBefore() {
+        let workspace = Workspace(program: """
+            local a, b = ("a-b-c"):find("-", 3, true)
+            assert(a == 4 and b == 4 and ("x"):find("y") == nil and #("a,b"):split() == 2 and #("a-b-c"):split("-") == 3)
+            assert(select("#", string.find("ab", "(a)(b)")) == 4 and not pcall(string.find))
+            return mod { view = function() return ui.text "ok" end }
+            """)
+        workspace.reload()
+        #expect(workspace.problems.isEmpty)
+    }
 }
