@@ -1,7 +1,9 @@
 #include "moon.h"
 
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <ctime>
 #include <string>
 
 #include "luacode.h"
@@ -9,12 +11,17 @@
 
 namespace {
 
+using Clock = std::chrono::steady_clock;
+
 struct Host {
     std::string chunk;
     size_t used = 0;
     size_t memory = 0;
     uint64_t ticks = 0;
     uint64_t budget = 0;
+    // Longest one call may take, 0 for no limit, and when this one must end.
+    double seconds = 0;
+    Clock::time_point deadline;
     // The cap binds only inside moon_call: there a failed allocation is
     // caught, while outside it would throw into Swift.
     bool armed = false;
@@ -48,9 +55,14 @@ void interrupt(lua_State* L, int gc) {
     if (gc >= 0 || !state->armed) {
         return;
     }
+    // Both stay over until the next moon_call, so a module that catches the
+    // error gets no more.
     if (++state->ticks > state->budget) {
-        state->ticks = 0;
         luaL_error(L, "ran out of instructions; is there an endless loop?");
+    }
+    if (state->seconds > 0 && state->ticks % 64 == 0 && Clock::now() > state->deadline) {
+        state->ticks = state->budget;
+        luaL_error(L, "ran out of time; is there an endless loop?");
     }
 }
 
@@ -86,6 +98,11 @@ int log_line(lua_State* L) {
     return 0;
 }
 
+int clock_seconds(lua_State* L) {
+    lua_pushnumber(L, static_cast<double>(std::time(nullptr)));
+    return 1;
+}
+
 // Code loading, environments and the collector stay out of a module's reach.
 constexpr const char* kRemoved[] = {
     "collectgarbage", "gcinfo", "getfenv", "loadstring", "newproxy", "print", "require", "setfenv",
@@ -95,11 +112,12 @@ constexpr const char* kRemoved[] = {
 
 extern "C" {
 
-lua_State* moon_open(const char* chunk, size_t memory, uint64_t budget, moon_log_fn log, void* context) {
+lua_State* moon_open(const char* chunk, size_t memory, uint64_t budget, double seconds, moon_log_fn log, void* context) {
     auto* state = new Host();
     state->chunk = chunk;
     state->memory = memory;
     state->budget = budget;
+    state->seconds = seconds;
     state->log = log;
     state->context = context;
 
@@ -154,6 +172,9 @@ int moon_load(lua_State* L, const char* name, const char* source, size_t length)
 int moon_call(lua_State* L, int arguments, int results) {
     Host* state = host(L);
     state->ticks = 0;
+    if (state->seconds > 0) {
+        state->deadline = Clock::now() + std::chrono::duration_cast<Clock::duration>(std::chrono::duration<double>(state->seconds));
+    }
     state->armed = true;
     int status = lua_pcall(L, arguments, results, 0);
     state->armed = false;
@@ -162,6 +183,14 @@ int moon_call(lua_State* L, int arguments, int results) {
 
 void moon_seal(lua_State* L) {
     luaL_sandbox(L);
+}
+
+void moon_own_globals(lua_State* L) {
+    luaL_sandboxthread(L);
+}
+
+void moon_push_clock(lua_State* L) {
+    lua_pushcfunction(L, clock_seconds, "now");
 }
 
 size_t moon_memory(lua_State* L) {

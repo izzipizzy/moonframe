@@ -46,6 +46,7 @@ nonisolated public struct Node: Equatable, Sendable {
         case stack, tabs, tab, split, list, section, form, link, disclosure, item
         // Content.
         case text, markdown, label, labeled, badge, icon, image, progress, unavailable
+        case card, metric, table, chart, code
         // Controls.
         case button, input, secure, editor, toggle, slider, stepper, picker, menu, share, edit
         // Floating over the rest.
@@ -166,8 +167,8 @@ nonisolated public struct Node: Equatable, Sendable {
     /// The text this element shows, if any.
     public var text: String? {
         switch kind {
-        case .text, .markdown, .badge, .label, .link, .labeled: string("text")
-        case .share: string("label")
+        case .text, .markdown, .badge, .label, .link, .labeled, .code: string("text")
+        case .share, .metric, .chart: string("label")
         case .button, .item, .toggle, .menu, .picker, .stepper, .disclosure: string("label")
         case .icon, .native, .view: string("name")
         case .terminal: string("id")

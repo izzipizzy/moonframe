@@ -104,7 +104,8 @@ uses that MoonSwift lacks draws as a placeholder and logs a warning.
 Layout: `ui.row`, `column`, `panel`, `scroll`, `grid`, `fits`, `spacer`, `divider`.
 Navigation and lists: `stack`, `link`, `tabs`, `tab`, `split`, `list`, `section`,
 `form`, `disclosure`, `edit`. Content: `text`, `label`, `labeled`, `badge`, `icon`,
-`image`, `progress`, `unavailable`. Controls: `button`, `input`, `secure`, `editor`,
+`image`, `progress`, `unavailable`, `card` (in four looks, with a footer),
+`metric`, `table`, `chart`, `code`. Controls: `button`, `input`, `secure`, `editor`,
 `toggle`, `slider`, `stepper`, `picker`, `menu`, `share`. The host's: `region`,
 `mount`, and `native` for views the app registers in Swift.
 
@@ -121,6 +122,15 @@ A list's `count` and `row = function(i)` draw rows only as they scroll in, as
 in Moonframe: a 10,000-row list costs what the visible ones do. A stack's
 `screen = function(route)` draws pushed routes the same way. `plans/ios-parity.md` maps
 all of it to SwiftUI, and `examples/sheprd` uses most of it: `just example sheprd`.
+
+## Luau from elsewhere
+
+`Workspace(program: source, dialect: dialect, limits: limits)` runs one program
+held in memory, such as one that came in a message, and `MoonInline` draws it at
+its own height among the app's views. A `Dialect` is chunks that run before the
+VM is sealed, so an app can give the program another host's API and take away
+MoonKit's. What the program sends to `app:<what>` reaches `workspace.answer`,
+which decides.
 
 ## Providers
 

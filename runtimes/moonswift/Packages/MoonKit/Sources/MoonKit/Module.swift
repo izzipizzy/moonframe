@@ -14,6 +14,9 @@ public struct Limits: Sendable {
     public var memory = 64 * 1024 * 1024
     /// Interrupts per call: roughly one per loop iteration and function call.
     public var budget: UInt64 = 10_000_000
+    /// Seconds one call may take, 0 for no limit: each step of the budget may
+    /// be a slow library call.
+    public var seconds = 0.0
 
     public init() {}
 }
@@ -65,12 +68,16 @@ final class Module {
     /// Runs `source` and its `init`, which gets the `previous` state back.
     init(
         name: String, file: String, source: String, previous: LuauValue?,
-        components: [Component], limits: Limits, log: @escaping (String) -> Void
+        components: [Component], limits: Limits, dialect: Dialect? = nil, log: @escaping (String) -> Void
     ) throws(LuauError) {
-        let (vm, lens) = try Self.sealedVM(chunk: file, components: components, limits: limits, log: log)
+        let (vm, lens, finish) = try Self.sealedVM(
+            chunk: file, components: components, limits: limits, dialect: dialect, log: log
+        )
         let definition: Int32 = try vm.balanced { () throws(LuauError) in
+            if let finish { vm.pushReference(finish) }
             try vm.load(source, name: file)
             try vm.call(results: 1)
+            if finish != nil { try vm.call(arguments: 1, results: 1) }
             // A script can return anything, whatever `mod` would have said.
             guard vm.topIsTable else { throw LuauError("\(file) must return mod { ... }") }
             let unknown = vm.keys().filter { !Self.keys.contains($0) }.sorted()
@@ -258,7 +265,7 @@ final class Module {
     static func evaluate(
         file: String, source: String, components: [Component], limits: Limits, log: @escaping (String) -> Void
     ) throws(LuauError) -> LuauValue? {
-        let (vm, _) = try sealedVM(chunk: file, components: components, limits: limits, log: log)
+        let (vm, _, _) = try sealedVM(chunk: file, components: components, limits: limits, log: log)
         return try vm.balanced { () throws(LuauError) in
             try vm.load(source, name: file)
             try vm.call(results: 1)
@@ -271,7 +278,7 @@ final class Module {
     static func styles(
         of components: [Component], limits: Limits, log: @escaping (String) -> Void
     ) -> [(String, LuauValue)] {
-        guard !components.isEmpty, let (vm, _) = try? sealedVM(chunk: "components", components: [], limits: limits, log: log)
+        guard !components.isEmpty, let (vm, _, _) = try? sealedVM(chunk: "components", components: [], limits: limits, log: log)
         else { return [] }
         let sorted = components.sorted { $0.name < $1.name }
         return sorted.compactMap { component in
@@ -286,9 +293,9 @@ final class Module {
     }
 
     private static func sealedVM(
-        chunk: String, components: [Component], limits: Limits, log: @escaping (String) -> Void
-    ) throws(LuauError) -> (LuauVM, lens: Int32) {
-        let vm = try LuauVM(chunk: chunk, memory: limits.memory, budget: limits.budget, log: log)
+        chunk: String, components: [Component], limits: Limits, dialect: Dialect? = nil, log: @escaping (String) -> Void
+    ) throws(LuauError) -> (LuauVM, lens: Int32, finish: Int32?) {
+        let vm = try LuauVM(chunk: chunk, memory: limits.memory, budget: limits.budget, seconds: limits.seconds, log: log)
         let lens: Int32 = try vm.balanced { () throws(LuauError) in
             vm.newTable()
             for component in components {
@@ -311,7 +318,23 @@ final class Module {
             vm.setGlobal("__caller_line")
             return lens
         }
+        let finish: Int32? = try dialect.map { dialect throws(LuauError) in
+            try vm.balanced { () throws(LuauError) in
+                vm.pushClock()
+                for part in dialect.chunks {
+                    // The chunk goes under what it is called with.
+                    let given = vm.reference()
+                    try vm.load(part.source, name: part.name)
+                    vm.pushReference(given)
+                    vm.release(given)
+                    try vm.call(arguments: 1, results: 1)
+                }
+                guard vm.topIsFunction else { throw LuauError("a dialect returns a function") }
+                return vm.reference()
+            }
+        }
         vm.seal()
-        return (vm, lens)
+        if dialect != nil { vm.ownGlobals() }
+        return (vm, lens, finish)
     }
 }

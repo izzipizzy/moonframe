@@ -43,6 +43,7 @@ for kind, primary in {
 	-- MoonSwift's own: a portable mod uses them behind `app.renderer == "swiftui"`.
 	scroll = false, grid = false, stack = false, tabs = false, split = false, form = false,
 	progress = false, fits = false, edit = false,
+	card = false, metric = false, table = false, chart = false, code = "text",
 	label = "text", labeled = "text", share = "label", link = "text", tab = "text", unavailable = "text",
 	section = "title", toggle = "label", slider = "label", stepper = "label", picker = "label",
 	menu = "label", disclosure = "label", secure = "placeholder", editor = "placeholder", native = "name",

@@ -22,8 +22,8 @@ enum {
 typedef void (*moon_log_fn)(const char* line, size_t length, void* context);
 
 /// A sealed-to-be state: safe libraries only, `memory` bytes, and `budget`
-/// interrupts per moon_call. `chunk` names the file `__caller_line` looks for.
-lua_State* moon_open(const char* chunk, size_t memory, uint64_t budget, moon_log_fn log, void* context);
+/// interrupts and `seconds` (0 for no limit) per moon_call. `chunk` names the file `__caller_line` looks for.
+lua_State* moon_open(const char* chunk, size_t memory, uint64_t budget, double seconds, moon_log_fn log, void* context);
 void moon_close(lua_State* L);
 
 /// Compiles source text and pushes the function, or pushes the error and
@@ -37,6 +37,13 @@ int moon_call(lua_State* L, int arguments, int results);
 
 /// Freezes the globals. Call once the prelude is in place.
 void moon_seal(lua_State* L);
+
+/// After moon_seal: globals set from here on go to a table over the frozen
+/// ones, instead of raising.
+void moon_own_globals(lua_State* L);
+
+/// Pushes a function returning the Unix time in seconds.
+void moon_push_clock(lua_State* L);
 
 /// Bytes the state holds.
 size_t moon_memory(lua_State* L);

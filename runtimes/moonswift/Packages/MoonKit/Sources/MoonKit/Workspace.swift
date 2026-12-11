@@ -53,7 +53,12 @@ public final class Workspace {
         didSet { if context != oldValue { renderAll() } }
     }
 
+    /// Answers what a mod sends to `app:<what>`: returns whether the app
+    /// takes it. The mod's name comes with it.
+    @ObservationIgnored public var answer: ((_ what: String, _ message: LuauValue, _ mod: String) -> Bool)?
+
     @ObservationIgnored private let limits: Limits
+    @ObservationIgnored private let dialect: Dialect?
     @ObservationIgnored private var modules: [String: Module] = [:] {
         didSet {
             let running = Set(modules.keys)
@@ -75,9 +80,10 @@ public final class Workspace {
     @ObservationIgnored private var queue: [Queued] = []
     @ObservationIgnored private var draining = false
 
-    public init(folders: Folders, limits: Limits = Limits()) {
+    public init(folders: Folders, limits: Limits = Limits(), dialect: Dialect? = nil) {
         self.folders = folders
         self.limits = limits
+        self.dialect = dialect
     }
 
     // MARK: Reading
@@ -247,7 +253,7 @@ public final class Workspace {
             let running = modules[name]
             let module = try Module(
                 name: name, file: file, source: source, previous: try running?.snapshot(),
-                components: components, limits: limits, log: logger(for: name)
+                components: components, limits: limits, dialect: dialect, log: logger(for: name)
             )
             sync(module)
             let tree = try module.view(context.value)
@@ -351,6 +357,8 @@ public final class Workspace {
                 continue
             }
             if next.send.to.hasPrefix("app:") {
+                let what = String(next.send.to.dropFirst("app:".count))
+                if let from = next.from, answer?(what, next.send.message, from) == true { continue }
                 let file = next.from.map(file(of:)) ?? "messages"
                 problems[file] = Problem(file: file, message: "this app answers no \(next.send.to)")
                 continue

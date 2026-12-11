@@ -37,3 +37,18 @@ public struct MoonCanvas: View {
             }
     }
 }
+
+/// One workspace's `main.luau` at its own height, to place among an app's own
+/// views, as a component in a chat's message. Unlike `MoonCanvas` it paints no
+/// ground and tells the Luau nothing of its size or the app's phase.
+public struct MoonInline: View {
+    @Environment(Workspace.self) private var workspace
+
+    public init() {}
+
+    public var body: some View {
+        ModView(name: Workspace.shell)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
+            .coordinateSpace(.named(MoonCanvas.space))
+    }
+}

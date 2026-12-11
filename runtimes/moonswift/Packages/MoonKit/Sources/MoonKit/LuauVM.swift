@@ -33,9 +33,9 @@ final class LuauVM {
     /// reads it as `{ __function = n }`, its place in this list.
     private var functions: [Int32]?
 
-    init(chunk: String, memory: Int, budget: UInt64, log: @escaping (String) -> Void) throws(LuauError) {
+    init(chunk: String, memory: Int, budget: UInt64, seconds: Double, log: @escaping (String) -> Void) throws(LuauError) {
         let sink = Unmanaged.passRetained(LogSink(write: log))
-        let opened = moon_open(chunk, memory, budget, { line, length, context in
+        let opened = moon_open(chunk, memory, budget, seconds, { line, length, context in
             guard let line, let context else { return }
             let bytes = UnsafeBufferPointer(start: UnsafeRawPointer(line).assumingMemoryBound(to: UInt8.self), count: length)
             Unmanaged<LogSink>.fromOpaque(context).takeUnretainedValue().write(String(decoding: bytes, as: UTF8.self))
@@ -88,6 +88,16 @@ final class LuauVM {
 
     func seal() {
         moon_seal(state)
+    }
+
+    /// Gives what runs from here on its own globals over the sealed ones.
+    func ownGlobals() {
+        moon_own_globals(state)
+    }
+
+    /// Pushes a function that returns the Unix time in seconds.
+    func pushClock() {
+        moon_push_clock(state)
     }
 
     func newTable() {
