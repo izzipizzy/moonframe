@@ -17,6 +17,7 @@ android {
 
     defaultConfig {
         minSdk = 29
+        consumerProguardFiles("consumer-rules.pro")
         externalNativeBuild {
             cmake {
                 targets("sheprd_luau")
@@ -48,11 +49,15 @@ dependencies {
     testImplementation(libs.junit)
 }
 
-// What both phones run components with, packaged from its one source rather
-// than copied into this module.
-val components = rootDir.resolve("../design/components")
+// Adapted for Moonframe. Package the Sheprd component kit as a classpath resource.
+val sharedLuau = file("../moonswift/Packages/MoonKit/Sources/CLuau")
+val components = file("design/components")
 val stageKit = tasks.register<Sync>("stageKit") {
     from(components.resolve("kit.luau"))
+    from("LICENSE", "NOTICE")
+    from(sharedLuau.resolve("luau")) {
+        include("LICENSE.txt", "lua_LICENSE.txt")
+    }
     into(layout.buildDirectory.dir("generated/kit/org/sheprd/luau"))
 }
 android.sourceSets["main"].resources.srcDir(layout.buildDirectory.dir("generated/kit"))
@@ -77,6 +82,8 @@ val configureHostLuau = tasks.register<Exec>("configureHostLuau") {
 val buildHostLuau = tasks.register<Exec>("buildHostLuau") {
     dependsOn(configureHostLuau)
     inputs.dir("src/main/cpp")
+    inputs.dir(sharedLuau.resolve("luau"))
+    inputs.files(fileTree(sharedLuau.resolve("include")) { include("lua*.h") })
     outputs.file(hostBuild.map { it.file(System.mapLibraryName("sheprd_luau")) })
     commandLine(hostCmake, "--build", hostBuild.get().asFile.path, "--parallel", "--target", "sheprd_luau")
 }

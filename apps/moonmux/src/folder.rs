@@ -184,10 +184,10 @@ fn read_reply(reply: Data, path: &str, answer: Result<(String, bool), String>) -
         Ok((text, truncated)) => {
             fields.insert("text".to_owned(), Data::String(text));
             fields.insert("truncated".to_owned(), Data::Bool(truncated));
-        }
+        },
         Err(error) => {
             fields.insert("error".to_owned(), Data::String(error));
-        }
+        },
     }
     Data::Map(fields)
 }
@@ -206,7 +206,9 @@ fn list(root: &Path, open: &[String]) -> (Value, bool) {
         } else {
             git::inside(root, &folder).filter(|path| path.is_dir())
         };
-        let Some(path) = path else { continue };
+        let Some(path) = path else {
+            continue;
+        };
         let (entries, cut) = entries(&path, PER_FOLDER.min(TOTAL - total));
         total += entries.len();
         limited |= cut;

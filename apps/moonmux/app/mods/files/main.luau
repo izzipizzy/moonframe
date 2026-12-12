@@ -157,7 +157,7 @@ return mod {
 			preview = nil,
 		}
 		-- The topics, heard at once, say which folder to follow.
-		return state
+		return state, nil
 	end,
 
 	update = function(state: State, msg)

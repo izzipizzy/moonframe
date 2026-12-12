@@ -5,7 +5,7 @@ license      = "MIT"
 name         = "moonmux"
 publish      = false
 repository   = "https://github.com/moonframehq/moonmux"
-rust-version = "1.99"
+rust-version = "1.100"
 version      = "0.1.0"
 
 [lints.rust]
@@ -17,18 +17,12 @@ expect_used = "deny"
 unwrap_used = "deny"
 
 [dependencies]
-# The window, laid out by app/ in Luau, with its terminals kept by
-# herdr-core or tmux (see [features]). Follows the public repository's
-# `main`; Cargo.lock holds the commit built, which `just moonframe` moves to
-# main's latest (Dependabot too). To work on both, patch it to a checkout:
-#   [patch."https://github.com/moonframehq/moonframe"]
-#   moonframe = { path = "../moonframe/crates/moonframe" }
 # Every Moonframe default but `herdr-core`, which is our own feature below:
 # Developer Mode (`studio`), Make it yours (`acp`), and Wasm providers
 # (`wasm`: the toolbox's `system`, behind `app.system`, and those users
 # add). Leaving a default out takes it from every user of the build, so
 # list each one when Moonframe adds another.
-moonframe  = { branch = "main", default-features = false, features = ["acp", "alacritty", "browser", "chat", "docs", "forge", "git", "markdown", "prose", "shell", "studio", "syntax", "tokio", "updates", "usage", "wasm"], git = "https://github.com/moonframehq/moonframe" }
+moonframe  = { default-features = false, features = ["acp", "alacritty", "browser", "chat", "docs", "forge", "git", "markdown", "prose", "shell", "studio", "syntax", "tokio", "updates", "usage", "wasm"], path = "../../crates/moonframe" }
 serde_json = "1"
 tracing    = "0.1"
 

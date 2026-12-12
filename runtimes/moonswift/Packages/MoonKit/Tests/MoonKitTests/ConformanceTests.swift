@@ -10,7 +10,7 @@ import Testing
 @Suite("Conformance")
 struct ConformanceTests {
     nonisolated static let folder = URL(filePath: #filePath).deletingLastPathComponent()
-        .appending(path: "../../../../conformance").standardized
+        .appending(path: "../../../../../../conformance").standardized
 
     nonisolated static let cases: [String] = {
         let found = try? FileManager.default.contentsOfDirectory(atPath: folder.appending(path: "cases").path)

@@ -28,14 +28,13 @@ esac
 
 # The tag is created only when the release publishes, so the commits being cut
 # are still "unreleased" here and `--tag` names the version they belong to.
-cd -- "$(git rev-parse --show-toplevel)"
 tag=v$version
 source_sha=$(git rev-parse HEAD)
-git-cliff --config cliff.toml --tag "$tag" --output "$out/CHANGELOG.md"
+git-cliff --config cliff.toml --include-path "apps/moonmux/**" --tag "$tag" --output "$out/CHANGELOG.md"
 cat > "$out/RELEASE_NOTES.md" <<NOTES
 A $macos; x86_64 and ARM64 Linux tarballs; and $windows. Terminals run in herdr-core (\`hc\`) when it is installed, else in tmux: one of them must be installed. Source: $source_sha.
 
 NOTES
-git-cliff --config cliff.toml --tag "$tag" --unreleased --strip header >> "$out/RELEASE_NOTES.md"
+git-cliff --config cliff.toml --include-path "apps/moonmux/**" --tag "$tag" --unreleased --strip header >> "$out/RELEASE_NOTES.md"
 [[ -s $out/CHANGELOG.md && -s $out/RELEASE_NOTES.md ]] || { echo "the generated changelog is empty" >&2; exit 1; }
 echo "$out/RELEASE_NOTES.md"

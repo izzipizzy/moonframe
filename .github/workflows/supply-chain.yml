@@ -1,11 +1,11 @@
 name: Supply chain
 
 on:
-  push:
-    branches: [main]
-    paths: ['**/Cargo.toml', '**/Cargo.lock', deny.toml, .github/workflows/supply-chain.yml]
-  pull_request:
-    paths: ['**/Cargo.toml', '**/Cargo.lock', deny.toml, .github/workflows/supply-chain.yml]
+  workflow_call:
+    inputs:
+      scopes:
+        type: string
+        required: true
   # Advisories are filed against dependencies that are not changing, so this
   # has to run on a clock to be useful at all.
   schedule:
@@ -15,11 +15,12 @@ on:
 permissions: {}
 
 concurrency:
-  group: supply-chain-${{ github.ref }}
+  group: supply-chain-${{ github.run_id }}
   cancel-in-progress: true
 
 jobs:
   cargo-deny:
+    if: inputs.scopes == '' || contains(fromJSON(inputs.scopes), 'framework')
     name: cargo-deny (${{ matrix.check }})
     # cargo-deny reads the lockfile and never builds; deny.toml names every
     # shipped target, so one Linux runner covers them all.
@@ -43,6 +44,7 @@ jobs:
 
   # The Wasm providers have lockfiles of their own, outside the workspace.
   providers-audit:
+    if: inputs.scopes == '' || contains(fromJSON(inputs.scopes), 'providers')
     name: Provider advisories
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -62,4 +64,29 @@ jobs:
             [ -e "$manifest" ] || continue
             echo "provider: $(dirname "$manifest")"
             cargo deny --manifest-path "$manifest" check advisories
+          done
+
+  products:
+    if: inputs.scopes == '' || contains(inputs.scopes, 'moon') || contains(inputs.scopes, 'msgvault')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: cargo-deny@0.20.2
+          fallback: none
+      - env:
+          SCOPES: ${{ inputs.scopes }}
+        run: |
+          for manifest in apps/*/Cargo.toml; do
+            dir=$(dirname "$manifest")
+            if [[ -n "$SCOPES" ]] && ! jq -e --arg app "$(basename "$dir")" 'index($app)' <<<"$SCOPES" >/dev/null; then
+              continue
+            fi
+            (cd "$dir" && cargo deny check advisories)
           done

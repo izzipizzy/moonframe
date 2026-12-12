@@ -37,7 +37,7 @@ local AGENT_ICONS = {
 }
 
 local LABELS = { working = "Working", blocked = "Needs you", done = "Done", idle = "Idle" }
-local LOUDNESS = { blocked = 4, working = 3, done = 2, idle = 1 }
+local LOUDNESS: { [string]: number } = { blocked = 4, working = 3, done = 2, idle = 1 }
 -- The status headings, most urgent first.
 local SECTIONS = { "blocked", "working", "done", "idle" }
 -- The two orders, and the button that flips between them: it shows the
@@ -53,8 +53,9 @@ local INDENT = 14
 local ROW = 28
 
 local function base(path: string?): string
-	if not path or path == "" or path == "~" or path == "/" then
-		return path or "~"
+	if path == nil then return "~" end
+	if path == "" or path == "~" or path == "/" then
+		return path
 	end
 	return string.match(path, "([^/]+)/*$") or path
 end
@@ -115,8 +116,8 @@ local function guide(kind: string)
 end
 
 -- The live helpers of `address`, depth first, each with its guide lines.
-local function helpers(children, address: string, prefix: { string }, out: { any }, depth: number)
-	local kids = children[address]
+local function helpers(children: { [string]: { any } }, address: string, prefix: { string }, out: { any }, depth: number)
+	local kids: { any }? = children[address]
 	if not kids or depth > MAX_DEPTH then
 		return
 	end
@@ -160,7 +161,8 @@ local function agents_list(ctx: Context): { ours: { any }, elsewhere: { any }, c
 	local priority = state.sort ~= "space"
 
 	-- Live terminals by address, and the helpers each one started.
-	local by_address, children = {}, {}
+	local by_address = {}
+	local children: { [string]: { any } } = {}
 	for _, terminal in (core and core.terminals) or {} do
 		by_address[terminal.address] = terminal
 	end
@@ -288,7 +290,7 @@ local function agents_list(ctx: Context): { ours: { any }, elsewhere: { any }, c
 		local terminal = sub.terminal
 		local shown = helper_status(terminal)
 		local msg, tip = click(terminal, terminal.turn)
-		local cells = {}
+		local cells: { Element } = {}
 		for _, kind in sub.lines do
 			table.insert(cells, guide(kind))
 		end

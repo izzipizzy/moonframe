@@ -1,6 +1,6 @@
 //! In-window menu bar and scrollable dropdown, using Sheprd's Linux geometry.
 use {
-    super::{Bar, OpenMenu, compact},
+    crate::linux_menu::{Bar, OpenMenu, compact},
     moonframe::{
         Data,
         gpui_kit::{accesskit::Toggled, prelude::*, *},

@@ -4,7 +4,7 @@
 
 A native reader for [msgvault](https://github.com/wesm/msgvault) archives
 (email, chats, labels and attachments), built on
-[Moonframe](https://github.com/penso/moonframe): the whole window is laid out
+[Moonframe](https://github.com/moonframehq/moonframe): the whole window is laid out
 by Luau, while Rust reads the archive.
 
 It is [msgvault-gpui](https://github.com/penso/msgvault-gpui) rebuilt as a
@@ -79,14 +79,7 @@ the app as it runs (the Components menu, Inspect Element, Reload Modules),
 live and without a rebuild; the choice is kept. Until you pick, it is on in
 `cargo run` and off in `just run` (a release build).
 
-Moonframe comes from GitHub, pinned in `Cargo.toml`, with only the features
-this app uses. To work on both at once,
-patch it to a checkout:
-
-```toml
-[patch."https://github.com/penso/moonframe"]
-moonframe = { path = "../moonframe/crates/moonframe" }
-```
+Moonframe comes from `../../crates/moonframe` in this checkout.
 
 ## Speed
 

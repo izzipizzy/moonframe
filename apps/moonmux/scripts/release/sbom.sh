@@ -5,7 +5,7 @@
 set -euo pipefail
 [[ $# == 1 ]] || { echo "usage: sbom.sh OUT_DIR" >&2; exit 2; }
 out=$1
-version=$(scripts/release/version.sh)
+version=$(../../scripts/release/version.sh)
 mkdir -p "$out"
 name=moonmux-release-sbom
 trap 'rm -f "$name".json' EXIT

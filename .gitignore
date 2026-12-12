@@ -31,3 +31,6 @@ mise.local.toml
 
 # Local agent session state
 /.cua/
+
+/apps/*/dist/
+/scripts/ci/__pycache__/

@@ -291,11 +291,11 @@ fn build_document(
             } else {
                 Native.prepare(plain_fragment, font)
             }
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| -> String { match error {} })?;
             let rich = rich_fragment
                 .map(|fragment| Native.prepare(fragment, font))
                 .transpose()
-                .map_err(|error| error.to_string())?
+                .map_err(|error| -> String { match error {} })?
                 .map(Into::into);
             Ok(PreparedDocument::Native(NativePages {
                 revision: request.revision,

@@ -63,7 +63,7 @@ type State = {
 }
 
 -- How loud a status is, for a tab or space showing its loudest agent.
-local LOUDNESS = { blocked = 4, working = 3, done = 2, idle = 1 }
+local LOUDNESS: { [string]: number } = { blocked = 4, working = 3, done = 2, idle = 1 }
 
 local function fresh_id(state: State, prefix: string): string
 	state.next += 1
@@ -189,8 +189,9 @@ end
 
 -- The folder's last part: `~/code/herdr` is `herdr`.
 local function base(path: string?): string
-	if not path or path == "" or path == "~" or path == "/" then
-		return path or "~"
+	if path == nil then return "~" end
+	if path == "" or path == "~" or path == "/" then
+		return path
 	end
 	return string.match(path, "([^/]+)/*$") or path
 end
@@ -427,7 +428,7 @@ return mod {
 		[".ws-dialog"] = { background = "card", radius = 14, padding = 18, gap = 14, shadow = "large" },
 	},
 
-	init = function(previous: State?, props): State
+	init = function(previous: State?, props): (State, { Send })
 		if previous and previous.spaces and #previous.spaces > 0 then
 			previous.dialog = nil
 			previous.sidebar = previous.sidebar ~= false
@@ -668,7 +669,7 @@ return mod {
 		end
 
 		-- The tab strip, which is the window's title bar.
-		local tabs = {}
+		local tabs: { Element } = {}
 		local space_tabs: { Tab } = if space then space.tabs else {}
 		for index, each in space_tabs do
 			local status = loudest(each.layout)
@@ -775,7 +776,7 @@ return mod {
 			if node.pane then
 				return pane_view(node.pane, many)
 			end
-			local panes = {}
+			local panes: { Element } = {}
 			local children: { any } = node.children or {}
 			for _, child in children do
 				table.insert(panes, ui.pane { min = 120, draw(child, true) })

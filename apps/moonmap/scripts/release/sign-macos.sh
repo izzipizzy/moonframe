@@ -16,7 +16,7 @@ for name in MACOS_CERTIFICATE_P12_BASE64 MACOS_CERTIFICATE_PASSWORD MACOS_SIGNIN
 done
 [[ $MACOS_SIGNING_IDENTITY == 'Developer ID Application: '* ]] \
     || { echo "a Developer ID Application identity is required" >&2; exit 1; }
-version=$(scripts/release/version.sh)
+version=$(../../scripts/release/version.sh)
 entitlements=$(pwd)/assets/macos/Moonmap.entitlements
 mkdir -p "$2"
 dmg=$(cd "$2" && pwd)/Moonmap-$version-universal-apple-darwin.dmg

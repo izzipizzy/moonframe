@@ -5,7 +5,7 @@ default:
     @just --list
 
 # Make MoonSwift.xcodeproj from project.yml.
-generate:
+generate: components-sync
     xcodegen generate --quiet
 
 # Open the project in Xcode.
@@ -22,7 +22,7 @@ run: build
     MOONSWIFT_APP="$PWD/app" "{{app}}/Contents/MacOS/MoonSwift"
 
 # Load every module headlessly and report problems; run after each edit.
-check dir="app":
+check dir="app": components-sync
     swift run --quiet --package-path Packages/MoonKit moon check {{dir}}
 
 # Every example app, loaded the same way.
@@ -30,11 +30,11 @@ check-examples:
     for example in examples/*/; do just check "$example"; done
 
 # The benchmarks of plans/ios-parity.md, optimized.
-bench:
+bench: components-sync
     swift test -c release --quiet --package-path Packages/MoonKit --filter Benchmark 2>&1 | grep -E '^bench |passed|failed'
 
 # The runtime's tests: mods, reloads, the sandbox.
-test:
+test: components-sync
     swift test --quiet --package-path Packages/MoonKit
 
 # The real app driving itself: clicks, live edits, the sparkle, and a scripted
@@ -110,11 +110,7 @@ ci: lint check check-examples test smoke ios-build store-audit
 vendor-luau:
     ./scripts/vendor-luau.sh
 
-# Copy the conformance suite from a Moonframe checkout, the reference copy.
-conformance-sync moonframe="~/code/moonframe":
-    rsync -a --delete {{moonframe}}/conformance/ conformance/
-
-# Copy Moonframe's components into MoonKit's library, which every app can
-# `use`; the gallery test then draws each one.
-components-sync moonframe="~/code/moonframe":
-    rsync -a --delete --include='*.luau' --exclude='*' {{moonframe}}/app/components/ Packages/MoonKit/Sources/MoonKit/Library/components/
+# SwiftPM bundles a real resource directory, including for standalone apps.
+components-sync:
+    mkdir -p Packages/MoonKit/Sources/MoonKit/Library/components
+    rsync -a --delete --include='*.luau' --exclude='*' ../../app/components/ Packages/MoonKit/Sources/MoonKit/Library/components/

@@ -166,7 +166,7 @@ return mod {
 			}
 		end
 
-		local rows = {}
+		local rows: { Element } = {}
 		local number = 0
 		for _, program in ordered(state.programs) do
 			local hint

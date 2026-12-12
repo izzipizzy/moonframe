@@ -42,14 +42,14 @@ return component {
 	build = function(props)
 		local dark = props.dark == true
 		local key = if dark then "dark" else "light"
-		local cards = {}
+		local cards: { Element } = {}
 		for index, theme: any in (props.themes or {}) :: { any } do
 			if (theme.dark == true) ~= dark then
 				continue
 			end
 			local chosen = theme.name == props.selected
 			local colors = theme.colors or {}
-			local dots = {}
+			local dots: { Element } = {}
 			-- The accent, then red, green, yellow and magenta, as herdr-app.
 			for _, color in { theme.accent, colors[1], colors[2], colors[3], colors[5] } do
 				if color then

@@ -39,14 +39,13 @@ archive.
   (tests use `#[allow(clippy::unwrap_used, clippy::expect_used)]`). No
   `unsafe`.
 - Keep dependency versions in the root `[workspace.dependencies]`. Moonframe
-  is pinned by `rev`, with only the features this app uses (`acp` for Send
+  comes from `../../crates/moonframe`, with only the features this app uses (`acp` for Send
   feedback, `alacritty`, `tokio`): `git`, `docs` and `herdr-core` would pull
   in the herdr-gpui crates for nothing.
 
 ## Releases
 
-`just release` runs `.github/workflows/release.yml` on `main`'s HEAD, as
-Moonframe does; see docs/releasing.md. A release binary runs the app compiled
+Run `just release-product msgvault` from the root. See `../../docs/monorepo.md`. A release binary runs the app compiled
 into it (`AppFiles`); only one running from this checkout's `target/` reads
 `app/` live. Keep workflow actions pinned by SHA and check them with
 `just audit`.

@@ -8,7 +8,7 @@ edition      = "2024"
 license      = "MIT"
 publish      = false
 repository   = "https://github.com/moonframehq/moonbase"
-rust-version = "1.99"
+rust-version = "1.100"
 version      = "0.1.0"
 
 [workspace.lints.rust]
@@ -21,8 +21,8 @@ unwrap_used = "deny"
 
 [workspace.dependencies]
 moonbase        = { path = "crates/moonbase" }
-moonframe       = { branch = "main", default-features = false, features = ["markdown", "notes", "prose"], git = "https://github.com/moonframehq/moonframe" }
-moonframe-notes = { branch = "main", git = "https://github.com/moonframehq/moonframe" }
+moonframe       = { default-features = false, features = ["markdown", "notes", "prose"], path = "../../crates/moonframe" }
+moonframe-notes = { path = "../../crates/moonframe-notes" }
 serde           = { features = ["derive"], version = "1" }
 serde_json      = "1"
 tempfile        = "3"

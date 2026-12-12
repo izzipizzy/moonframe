@@ -277,9 +277,9 @@ fn validate(menu: &mut OwnedMenu, focus: Option<&FocusHandle>, window: &Window, 
             OwnedMenuItem::Action {
                 action, disabled, ..
             } => {
-                *disabled |= !focus
-                    .is_some_and(|handle| window.is_action_available_in(action.as_ref(), handle))
-                    && !cx.is_action_available(action.as_ref());
+                *disabled |= !focus.is_some_and(|handle| {
+                    window.is_action_available_in(action.as_ref(), handle, cx)
+                }) && !cx.is_action_available(action.as_ref());
             },
             OwnedMenuItem::Submenu(child) => validate(child, focus, window, cx),
             _ => {},
@@ -290,7 +290,7 @@ fn validate(menu: &mut OwnedMenu, focus: Option<&FocusHandle>, window: &Window, 
 #[cfg(test)]
 mod tests {
     use {
-        super::{OpenMenu, OwnedMenu, OwnedMenuItem, Page},
+        crate::linux_menu::{OpenMenu, OwnedMenu, OwnedMenuItem, Page},
         moonframe::gpui_kit::NoAction,
     };
 

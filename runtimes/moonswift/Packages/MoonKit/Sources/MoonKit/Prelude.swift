@@ -36,7 +36,7 @@ for kind, primary in {
 	-- Moonframe's.
 	row = false, column = false, panel = false, hsplit = false, vsplit = false, pane = false,
 	divider = false, spacer = false, popover = false, overlay = false, input = false, line = false,
-	paths = false, hatch = false, map = false, list = false, revision_timeline = false,
+	diagram = false, paths = false, hatch = false, map = false, list = false, revision_timeline = false,
 	text = "text", badge = "text", markdown = "text", icon = "name", image = "src",
 	terminal = "id", browser = "url", video = "source", view = "name",
 	button = "label", item = "label", region = "name", mount = "mod",

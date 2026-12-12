@@ -82,7 +82,7 @@ it only starts when opened). It pulls in only `moonframe`'s `markdown`,
 
 ```toml
 [dependencies]
-moonbase = { git = "https://github.com/moonframehq/moonbase", branch = "main" }
+moonbase = { git = "https://github.com/moonframehq/moonframe", branch = "main" }
 ```
 
 *(For pure-Rust vault access and CLI without GPUI/Moonframe, set
@@ -166,7 +166,7 @@ See [docs/vault.md](docs/vault.md) for the full format contract and
 
 ## Build from source
 
-Requires Rust (see `rust-toolchain.toml`) and [just](https://github.com/casey/just).
+Requires Rust (see `../../rust-toolchain.toml`) and [just](https://github.com/casey/just).
 
 ```sh
 just run          # open Moonbase; edits to crates/moonbase-app/app/ reload live
@@ -179,7 +179,7 @@ just ci           # format, file-size, sorted-list, clippy, tests, check, types
 ```
 
 Releases are published for macOS (universal DMG), Linux (`x86_64` and `aarch64`
-tarballs), and Windows (`x86_64` zip) with `just release`; see
+tarballs), and Windows (`x86_64` zip) with `just release-product moonbase` from the repository root; see
 [docs/releasing.md](docs/releasing.md).
 
 ## How it is built

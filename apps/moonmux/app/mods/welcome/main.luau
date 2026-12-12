@@ -8,7 +8,7 @@ local appearance = use "appearance"
 
 type State = { seen: boolean, open: boolean, page: number }
 
-local PAGES = {
+local PAGES: { { icon: string, title: string, text: string, content: { Element }? } } = {
 	{
 		icon = "terminal",
 		title = "Moonmux runs your terminals in the background",

@@ -39,7 +39,7 @@ next launch puts them back where they were. Moonmux also sees the agents you
 started outside it, in another app, in a plain `tmux` session or as another
 agent's helpers, and lets you read and answer them without leaving your tab.
 
-It is a native app written in Rust on [Moonframe](https://github.com/penso/moonframe),
+It is a native app written in Rust on [Moonframe](https://github.com/moonframehq/moonframe),
 drawn on the GPU with no browser inside, and it still changes while it runs:
 edit a file, or ask an agent from the app's own **Make it yours** button, and
 the window reshapes itself with your work still in place.
@@ -218,7 +218,7 @@ You don't have to write it yourself. **Make it yours** (the sparkles at the top
 right) hands what you ask to a coding agent, which changes the app in front
 of you; Moonframe's skills in `.claude/skills` teach any agent how. Mods
 others publish install from git with `moonmux mod install <owner/repo>`. See
-[Moonframe](https://github.com/penso/moonframe) for the building blocks.
+[Moonframe](https://github.com/moonframehq/moonframe) for the building blocks.
 
 ## What runs with what access
 
@@ -249,7 +249,7 @@ others publish install from git with `moonmux mod install <owner/repo>`. See
 
 | Part | What it does |
 | --- | --- |
-| [Moonframe](https://github.com/penso/moonframe) | The library the window runs on: Luau laid out by Rust and GPUI, live reload, components, themes, terminals (alacritty_terminal), notifications |
+| [Moonframe](https://github.com/moonframehq/moonframe) | The library the window runs on: Luau laid out by Rust and GPUI, live reload, components, themes, terminals (alacritty_terminal), notifications |
 | `app/` | The whole interface in Luau: the shell, mods, components, style |
 | `src/core/` | The `core` provider (`app.core`): the terminals and agents of every backend, behind one `Backend` trait (`herdr.rs`, `tmux/`), and the actions mods ask for |
 | `src/folder.rs`, `src/changes.rs`, `src/git.rs` | The Files and Changes providers, and the hardened git they share |
@@ -270,20 +270,19 @@ The Linux and Windows builds are new and less tried than the macOS one.
 
 ## Build from source
 
-You need herdr-core or tmux, and Rust (see `rust-toolchain.toml`). Each
+You need herdr-core or tmux, and Rust (see `../../rust-toolchain.toml`). Each
 backend is a cargo feature, both on by default: build one alone with
 `cargo build --no-default-features --features tmux` (or `herdr-core`).
 
 ```sh
 just run      # the window; edits to app/ show live
 just check    # load the app headlessly
-just hooks    # once per clone: commit-message hook, Cargo.lock merges
 just features # clippy and tests with each backend alone
 just ci       # what CI runs (`just setup-ci` installs its tools)
 just bundle   # target/bundle/Moonmux.app
 ```
 
-Releases are cut with `just release`; see [docs/releasing.md](docs/releasing.md).
+Releases are cut with `just release-product moonmux` from the repository root; see [docs/releasing.md](docs/releasing.md).
 
 ## License
 

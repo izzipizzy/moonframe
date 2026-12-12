@@ -7,3 +7,5 @@ xcuserdata/
 *.xcresult
 # Generated from project.yml by `just generate`.
 MoonSwift.xcodeproj/
+
+/Packages/MoonKit/Sources/MoonKit/Library/components/

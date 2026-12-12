@@ -1,3 +1,7 @@
+> From this directory, run `just components-sync` before invoking SwiftPM
+> directly. `just build`, `just test`, `just check` and `just xcode` prepare
+> the shared components automatically. The suite lives in `../../conformance`.
+
 # MoonSwift
 
 A proof of concept of [Moonframe](../moonframe)'s idea in Swift: a native macOS
@@ -67,7 +71,7 @@ app/                       the app itself, in Luau
   style.luau               colors and rules by element type (`panel`) or class (`.hero`)
   mods/<name>/main.luau    a mod: init, update, view, like an Elm program
   components/<name>.luau   shared pieces, `component { build }`, with `use "name"`
-conformance/               mods both MoonSwift and Moonframe must draw alike
+../../conformance/         mods both MoonSwift and Moonframe must draw alike
 MoonSwift/                 the entry point of all three apps, and the Mac self-drive
 iOSTests/                  real taps on the beta, in a simulator
 Packages/MoonKit/

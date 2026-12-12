@@ -18,7 +18,7 @@ resolver = "3"
 edition      = "2024"
 license      = "MIT"
 publish      = false
-rust-version = "1.99"
+rust-version = "1.100"
 version      = "0.1.0"
 
 [workspace.dependencies]
@@ -44,7 +44,7 @@ mail-parser              = { features = ["full_encoding"], version = "1.0.1" }
 mail-send                = { default-features = false, features = ["aws_lc_rs", "tls12"], version = "0.7" }
 mailparse                = "0.18"
 markdown                 = "1"
-moonframe                = { default-features = false, features = ["acp", "browser", "chat", "dock", "markdown", "status-item", "studio"], git = "https://github.com/moonframehq/moonframe", rev = "f10bea755366877eeca67f8463cc7a05bb2463f3" }
+moonframe                = { default-features = false, features = ["acp", "browser", "chat", "dock", "markdown", "status-item", "studio"], path = "../../crates/moonframe" }
 moonmail-calendar        = { path = "crates/moonmail-calendar" }
 moonmail-core            = { path = "crates/moonmail-core" }
 moonmail-crypto          = { path = "crates/moonmail-crypto" }

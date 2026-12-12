@@ -49,7 +49,7 @@ return mod {
 				ui.icon { name = "server", tone = "muted", size = "small" },
 				ui.text { table.concat(names, " · "), class = "st-text" },
 				ui.text { `· {counts.live} terminal{if counts.live == 1 then "" else "s"}`, class = "st-text" },
-				core.error ~= "" and ui.icon { name = "triangle-alert", tone = "danger", size = "small", tooltip = core.error },
+				core.error ~= "" and ui.icon { name = "triangle-alert", tone = "danger", size = "small", tooltip = tostring(core.error) },
 			}
 
 		return ui.row {

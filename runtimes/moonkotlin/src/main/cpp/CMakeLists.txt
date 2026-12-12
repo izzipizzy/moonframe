@@ -8,21 +8,24 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 
-# tools/vendor-luau.sh; third-party code, whose warnings are not ours to fix.
+# Adapted for Moonframe. The Swift package keeps the VM headers in its
+# public include directory. Both runtimes build the same vendored sources.
+get_filename_component(cluau "${CMAKE_CURRENT_SOURCE_DIR}/../../../../moonswift/Packages/MoonKit/Sources/CLuau" ABSOLUTE)
+set(luau "${cluau}/luau")
 file(GLOB luau_sources CONFIGURE_DEPENDS
-    luau/Ast/src/*.cpp
-    luau/Bytecode/src/*.cpp
-    luau/Common/src/*.cpp
-    luau/Compiler/src/*.cpp
-    luau/VM/src/*.cpp)
+    ${luau}/Ast/src/*.cpp
+    ${luau}/Bytecode/src/*.cpp
+    ${luau}/Common/src/*.cpp
+    ${luau}/Compiler/src/*.cpp
+    ${luau}/VM/src/*.cpp)
 add_library(luau STATIC ${luau_sources})
 target_include_directories(luau SYSTEM
-    PUBLIC luau/Common/include luau/Compiler/include luau/VM/include
-    PRIVATE luau/Ast/include luau/Bytecode/include luau/Compiler/src luau/VM/src)
+    PUBLIC ${luau}/Common/include ${luau}/Compiler/include ${cluau}/include
+    PRIVATE ${luau}/Ast/include ${luau}/Bytecode/include ${luau}/Compiler/src ${luau}/VM/src)
 target_compile_options(luau PRIVATE -w -ffunction-sections -fdata-sections)
 # Only the interpreter is worth its size: the rest runs once per component.
 set_source_files_properties(${luau_sources} PROPERTIES COMPILE_OPTIONS -Os)
-file(GLOB luau_vm CONFIGURE_DEPENDS luau/VM/src/*.cpp)
+file(GLOB luau_vm CONFIGURE_DEPENDS ${luau}/VM/src/*.cpp)
 set_source_files_properties(${luau_vm} PROPERTIES COMPILE_OPTIONS -O2)
 
 add_library(sheprd_luau SHARED component.cpp jni.cpp)

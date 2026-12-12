@@ -78,7 +78,7 @@ impl Processes {
         match output {
             Ok(output) if output.status.success() => {
                 Self::parse(&String::from_utf8_lossy(&output.stdout))
-            }
+            },
             _ => Self::default(),
         }
     }

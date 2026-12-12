@@ -8,7 +8,7 @@ edition      = "2024"
 license      = "MIT"
 publish      = false
 repository   = "https://github.com/moonframehq/msgvault"
-rust-version = "1.99"
+rust-version = "1.100"
 version      = "0.1.0"
 
 [workspace.lints.rust]
@@ -20,18 +20,14 @@ expect_used = "deny"
 unwrap_used = "deny"
 
 [workspace.dependencies]
-ammonia     = "4"
-anyhow      = "1"
-chrono      = { default-features = false, features = ["clock", "std"], version = "0.4" }
-flate2      = "1"
-mail-parser = "1.0"
-regex       = "1"
-# The window, laid out by app/ in Luau. Pinned to one commit of the public
-# repository; to work on both, patch it to a checkout:
-#   [patch."https://github.com/penso/moonframe"]
-#   moonframe = { path = "../moonframe/crates/moonframe" }
-moonframe     = { default-features = false, features = ["acp", "alacritty", "tokio"], git = "https://github.com/penso/moonframe", rev = "ad0a7aa478792f3276c97d9860a917d54b9b2371" }
+ammonia       = "4"
+anyhow        = "1"
+chrono        = { default-features = false, features = ["clock", "std"], version = "0.4" }
+flate2        = "1"
+mail-parser   = "1.0"
+moonframe     = { default-features = false, features = ["acp", "alacritty", "tokio"], path = "../../crates/moonframe" }
 msgvault-core = { path = "crates/msgvault-core" }
+regex         = "1"
 rusqlite      = { features = ["bundled"], version = "0.41" }
 serde         = { features = ["derive"], version = "1" }
 serde_json    = "1"

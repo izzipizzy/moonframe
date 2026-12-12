@@ -14,7 +14,7 @@ set -euo pipefail
 target=$1
 binary=$2
 out=$3
-version=$(scripts/release/version.sh)
+version=$(../../scripts/release/version.sh)
 name="Moonmap-$version-$target"
 exe=$(basename "$binary")
 mkdir -p "$out"

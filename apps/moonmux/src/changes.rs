@@ -286,7 +286,7 @@ impl Native for Changes {
         match fields.get("diff") {
             Some(Data::String(path)) => self.diff_path = Some(path.clone()),
             Some(Data::Bool(false)) => self.diff_path = None,
-            _ => {}
+            _ => {},
         }
         self.ticks = 0;
         self.refresh(host, false);
@@ -474,16 +474,16 @@ fn hunks(text: &str) -> (Vec<Value>, bool) {
             "+" => {
                 new += 1;
                 json!({ "kind": "add", "new": new - 1, "text": text })
-            }
+            },
             "-" => {
                 old += 1;
                 json!({ "kind": "del", "old": old - 1, "text": text })
-            }
+            },
             _ => {
                 old += 1;
                 new += 1;
                 json!({ "kind": "ctx", "old": old - 1, "new": new - 1, "text": text })
-            }
+            },
         };
         lines.push(entry);
     }

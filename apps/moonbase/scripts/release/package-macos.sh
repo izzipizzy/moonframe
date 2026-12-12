@@ -9,7 +9,7 @@ set -euo pipefail
 [[ $(uname -s) == Darwin ]] || { echo "macOS required" >&2; exit 1; }
 out=$1
 shift
-version=$(scripts/release/version.sh)
+version=$(../../scripts/release/version.sh)
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
 

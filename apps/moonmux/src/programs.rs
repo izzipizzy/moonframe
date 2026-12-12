@@ -252,7 +252,11 @@ mod tests {
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt as _;
-            let mode = if runnable { 0o755 } else { 0o644 };
+            let mode = if runnable {
+                0o755
+            } else {
+                0o644
+            };
             fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
         }
         #[cfg(not(unix))]

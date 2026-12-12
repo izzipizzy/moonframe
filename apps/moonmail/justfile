@@ -39,7 +39,7 @@ bundle google_client="" identity="-":
     client={{quote(google_client)}}
     identity={{quote(identity)}}
     tmp_client=""
-    trap '[[ -n "$tmp_client" ]] && rm -f "$tmp_client"' EXIT
+    trap 'if [[ -n "$tmp_client" ]]; then rm -f "$tmp_client"; fi' EXIT
     if [[ $(uname -s) != Darwin ]]; then echo "This recipe builds a macOS app" >&2; exit 1; fi
     if [[ -z "$client" && -n "${MOONMAIL_GOOGLE_CLIENT_JSON:-}" ]]; then
         client="$MOONMAIL_GOOGLE_CLIENT_JSON"
@@ -156,7 +156,7 @@ test-mail:
     cargo test --locked -p moonmail-network --test local_mail
 
 test-mail-image:
-    docker build -f docker/test-maild.Dockerfile -t moonmail-test-maild:local .
+    docker build -f docker/test-maild.Dockerfile -t moonmail-test-maild:local ../..
 
 test-mail-docker: test-mail-image
     python3 scripts/test_maild_docker.py

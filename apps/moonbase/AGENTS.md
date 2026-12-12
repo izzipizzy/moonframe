@@ -15,7 +15,7 @@
 
 - **File size limit: 1,000 lines.** No Rust, Python, shell, Swift, or Luau
   file may exceed it, tests included; `just check-file-size` enforces it in
-  `just ci`. The one exemption is `types/moonframe.d.luau`.
+  `just ci`. The one exemption is `../../types/moonframe.d.luau`.
 - Workspace layout:
   - `crates/moonbase`: library + JSON CLI (`moonbase-cli`) + self-contained
     embeddable Moonframe entry (`embed/`, mounted by host apps as
@@ -34,7 +34,7 @@
 - `just cli --vault DIR <cmd>` runs the GPUI-free vault CLI.
 - `just check` loads every mod, component, and provider headlessly.
 - `just types` type-checks both `crates/moonbase-app/app/` and
-  `crates/moonbase/embed/` in strict mode against `types/moonframe.d.luau`.
+  `crates/moonbase/embed/` in strict mode against `../../types/moonframe.d.luau`.
 - `just ci` runs formatting, file-size, sorted-list, clippy (workspace +
   headless `moonbase`), tests (workspace + headless `moonbase`), headless
   app check, and Luau type-checking.

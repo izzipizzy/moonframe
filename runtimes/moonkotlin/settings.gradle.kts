@@ -20,15 +20,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "SheprdAndroid"
-
-include(":core-tunnel")
-include(":core-model")
-include(":core-nearby")
-include(":core-relay")
-include(":core-terminal")
-include(":core-github")
-include(":core-voice")
-include(":core-fleet-log")
-include(":core-luau")
-include(":app")
+rootProject.name = "moonkotlin"

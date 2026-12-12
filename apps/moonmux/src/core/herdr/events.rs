@@ -93,7 +93,7 @@ fn run(hc: &Path, label: &str, live: &Live, shared: &Shared) {
         match follow_once(hc, label, live, shared) {
             // It ran a while: a server restart, not a broken `hc`.
             Ok(true) => pause = FIRST_PAUSE,
-            Ok(false) => {}
+            Ok(false) => {},
             Err(error) => tracing::debug!("core: hc events: {error}"),
         }
         end(shared);

@@ -19,7 +19,7 @@ type State = {
 	folder: string?,
 	-- The file whose diff shows, and folders folded shut.
 	selected: string?,
-	folded: { [string]: boolean },
+	folded: { [string]: boolean? },
 	-- The commit message being written.
 	message: string,
 	-- A commit runs, and what the last one said.

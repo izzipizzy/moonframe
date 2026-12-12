@@ -7,7 +7,7 @@ resolver        = "3"
 edition      = "2024"
 license      = "MIT"
 publish      = false
-rust-version = "1.99"
+rust-version = "1.100"
 version      = "1.0.1"
 
 [workspace.dependencies]
@@ -15,7 +15,7 @@ anyhow              = "1"
 dispatch2           = "0.3"
 fs2                 = "0.4"
 image               = { default-features = false, features = ["jpeg"], version = "0.25" }
-moonframe           = { branch = "main", default-features = false, features = ["acp", "map", "map-vector", "studio"], git = "https://github.com/moonframehq/moonframe" }
+moonframe           = { default-features = false, features = ["acp", "map", "map-vector", "studio"], path = "../../crates/moonframe" }
 moonmap-core        = { path = "crates/moonmap-core" }
 objc2               = "0.6"
 objc2-core-location = { default-features = false, features = ["CLLocation", "CLLocationManager", "std"], version = "0.3" }

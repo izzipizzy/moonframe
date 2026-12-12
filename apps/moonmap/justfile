@@ -57,21 +57,6 @@ package out="target/dist":
     cargo build --locked -p moonmap-app --release
     scripts/release/package-macos.sh {{out}} target/release/moonmap
 
-# Publish main's HEAD as v<Cargo.toml's version> via release.yml; see docs/releasing.md.
-release:
-    #!/usr/bin/env bash
-    set -euo pipefail
-    git fetch --quiet origin main
-    sha=$(git rev-parse origin/main)
-    version=$(scripts/release/version.sh)
-    test "$(git rev-parse HEAD)" = "$sha" || { echo "check out origin/main ($sha) first" >&2; exit 1; }
-    test -z "$(git status --porcelain)" || { echo "the working tree is not clean" >&2; exit 1; }
-    echo "Releasing v$version from $sha"
-    gh workflow run release.yml --ref main -f expected_sha="$sha"
-
-check:
-    cargo run --locked -p moonmap-app -- --check
-
 # Capture the real GPUI frame with the demo library in an isolated folder.
 # A process id as the view captures that running window instead: the sparkles'
 # agent checks its change that way.
@@ -141,6 +126,10 @@ format-check:
     cargo +{{nightly_toolchain}} fmt --all -- --check
     taplo fmt --check
 
-ci: format-check
+# Load every module offline with the demo library in a temporary directory.
+check:
+    cargo run --locked -p moonmap-app -- --check --no-user
+
+ci: format-check check
     cargo clippy --locked --workspace --all-targets -- -D warnings
     cargo test --locked --workspace

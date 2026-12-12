@@ -103,7 +103,7 @@ mod herdr {
             Ok(_) => {
                 tracing::info!("moved {FORMER}'s saved spaces to {}", crate::NAME);
                 Ok(())
-            }
+            },
             Err(error) if error.contains("conflict") => Ok(()),
             Err(error) => Err(error),
         }

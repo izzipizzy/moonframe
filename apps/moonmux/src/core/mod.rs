@@ -379,7 +379,7 @@ impl Core {
         {
             match backend.start(pane, key, command) {
                 Ok(Some(done)) => return Ok(done),
-                Ok(None) => {}
+                Ok(None) => {},
                 Err(error) => errors.push(format!("{}: {error}", backend.id())),
             }
         }

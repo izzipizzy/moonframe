@@ -7,7 +7,7 @@ set -euo pipefail
 target=$1
 binary=$2
 out=$3
-version=$(scripts/release/version.sh)
+version=$(../../scripts/release/version.sh)
 name="msgvault-moonframe-$version-$target"
 mkdir -p "$out"
 out=$(cd "$out" && pwd)

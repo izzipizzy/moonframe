@@ -119,10 +119,7 @@ return component {
 			}
 		end
 
-		local nav = {}
-		for key, value in props.nav or {} do
-			nav[key] = value
-		end
+		local nav = table.clone(props.nav or {})
 		nav.scroll = true
 
 		return ui.column {
