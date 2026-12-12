@@ -31,8 +31,13 @@ def package():
         win = sys.platform == "win32"
         arch = "aarch64" if platform.machine() in ("arm64", "aarch64") else "x86_64"
         target = f"{arch}-" + ("pc-windows-msvc" if win else "unknown-linux-gnu")
+        # Windows searches System32 before PATH for a bare "bash", picking
+        # the WSL launcher. Resolve Git Bash before starting the release build.
+        bash = "bash"
+        if win:
+            bash = subprocess.check_output(["cygpath", "-w", "/usr/bin/bash.exe"], text=True).strip()
         run("cargo", "build", "--release", "--locked", "--target", target)
-        run("bash", "scripts/release/package-archive.sh", target,
+        run(bash, "scripts/release/package-archive.sh", target,
             f"target/{target}/release/{binary}" + (".exe" if win else ""), "dist")
 
 
