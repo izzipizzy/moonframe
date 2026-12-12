@@ -67,14 +67,11 @@ def execute():
                     "--features", "read-only", "--", "-D", "warnings")
                 run("cargo", "test", "--locked", "-p", "moonmail-network", "-p",
                     "moonmail-calendar", "--lib", "--features", "read-only")
-            run("just", "check")
-        else:
-            # The headless checks share a target directory in CI. Skip the
-            # individual workspaces' interactive graphics optimizations.
-            if app == "msgvault":
-                os.environ["MSGVAULT_DEMO"] = "1"
-            run("cargo", "--config", 'profile.dev.package."*".opt-level=0',
-                "run", "--locked", "--", "--check", "--no-user")
+        if app == "msgvault":
+            os.environ["MSGVAULT_DEMO"] = "1"
+        # Only the shared UI job overrides the workspaces' graphics optimizations.
+        config = ["--config", 'profile.dev.package."*".opt-level=0'] if task == "ui" else []
+        run("cargo", *config, "run", "--locked", "--", "--check", "--no-user")
     else:
         run("just", task, *args.extra)
 
