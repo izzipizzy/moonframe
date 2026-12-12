@@ -270,6 +270,17 @@ url_types() {
     printf '\n    <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>%s</string><key>CFBundleURLSchemes</key><array>%s</array></dict></array>' "$id" "$list"
 }
 urls=$(url_types)
+audio_usage=
+if [ "$id" = dev.moonframe.app.sonora ]; then
+    audio_usage='
+    <key>NSLocalNetworkUsageDescription</key><string>Find HEOS players and stream your selected music to the receiver.</string>'
+    native="$bundle/Contents/Resources/payload/sonora-audio"
+    if [ ! -x "$native" ]; then
+        echo "Build scripts/sonora-audio/build.sh and set PAYLOAD to target/sonora-audio/payload" >&2
+        exit 1
+    fi
+    ln -sfn ../../../../payload/sonora-audio "$bundle/Contents/Resources/bundle/app/providers/music/sonora-audio"
+fi
 
 cat > "$bundle/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -287,7 +298,7 @@ cat > "$bundle/Contents/Info.plist" <<PLIST
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSMicrophoneUsageDescription</key><string>$title listens only while you dictate.</string>
-    <key>NSSpeechRecognitionUsageDescription</key><string>$title turns what you dictate into text on this Mac.</string>$urls
+    <key>NSSpeechRecognitionUsageDescription</key><string>$title turns what you dictate into text on this Mac.</string>$urls$audio_usage
 </dict>
 </plist>
 PLIST
