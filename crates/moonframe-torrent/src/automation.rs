@@ -77,7 +77,7 @@ impl Automation {
         } else {
             let folder = text(v, "folder");
             if !folder.is_empty() {
-                storage::folder(folder)?;
+                storage::server_folder(folder)?;
             }
             if folder.is_empty()
                 && text(v, "tag").is_empty()

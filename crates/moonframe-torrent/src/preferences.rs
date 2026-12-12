@@ -3,7 +3,7 @@
 use {
     crate::{
         Provider, gate,
-        qbit::Failure,
+        qbit::{Client, Failure},
         storage::{self, invalid},
     },
     serde_json::{Value, json},
@@ -11,14 +11,14 @@ use {
 
 const LIMITS: &[&str] = &["dl_limit", "up_limit", "alt_dl_limit", "alt_up_limit"];
 
-fn options(input: &Value) -> Result<Value, Failure> {
+fn options(client: &Client, input: &Value) -> Result<Value, Failure> {
     let mut out = json!({});
     if let Some(path) = input["save_path"]
         .as_str()
         .map(str::trim)
         .filter(|p| !p.is_empty())
     {
-        storage::folder(path)?;
+        storage::destination(client, path)?;
         out["save_path"] = json!(path);
     }
     for key in LIMITS {
@@ -106,7 +106,7 @@ impl Provider {
             .ok_or_else(|| invalid("Connect first"))?;
         let read = value == "read";
         if !read {
-            let changes = options(value)?;
+            let changes = options(client, value)?;
             client.post_form("app/setPreferences", &[("json", &changes.to_string())])?;
         }
         let current = client.get_json("app/preferences")?;
@@ -124,16 +124,23 @@ impl Provider {
 
 #[cfg(test)]
 mod tests {
-    use {crate::preferences::options, serde_json::json};
+    use {
+        crate::{
+            preferences::options,
+            qbit::{Account, Client},
+        },
+        serde_json::json,
+    };
     #[test]
     fn preferences_use_bytes_and_never_forward_other_settings() {
+        let client = Client::new(Account::default());
         let input = json!({"save_path":"/data","up_limit":"40","alt_dl_limit":"0","upnp":true,"proxy_type":"None"});
         assert_eq!(
-            options(&input),
+            options(&client, &input),
             Ok(json!({"save_path":"/data","up_limit":40960,"alt_dl_limit":0}))
         );
         for bad in ["-1", "2147483647", "abc"] {
-            assert!(options(&json!({"up_limit":bad})).is_err());
+            assert!(options(&client, &json!({"up_limit":bad})).is_err());
         }
     }
 }

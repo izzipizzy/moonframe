@@ -383,7 +383,7 @@ fn add_torrents(client: &mut Client, api: Api, add: &Add) -> Result<String, Fail
         fields.push(("tags", &tags));
     }
     if !add.save_path.is_empty() {
-        crate::storage::folder(&add.save_path)?;
+        crate::storage::destination(client, &add.save_path)?;
         // Exactly where the files are, whatever the category says.
         fields.retain(|(key, _)| *key != "autoTMM");
         fields.push(("autoTMM", "false"));

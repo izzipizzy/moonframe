@@ -89,7 +89,9 @@ fn inspect(root: &Path, name: &Path) -> io::Result<DiskFile> {
     }
     #[cfg(not(unix))]
     Ok(DiskFile {
-        id: Identity::Path(path),
+        // Directory scans use canonical roots. On Windows that adds a
+        // verbatim prefix, so the manifest must use the same representation.
+        id: Identity::Path(path.canonicalize()?),
         len: meta.len(),
         bytes: meta.len(),
         linked: false,

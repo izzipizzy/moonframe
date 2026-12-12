@@ -21,6 +21,33 @@ pub(crate) fn folder(path: &str) -> Result<(), Failure> {
     Ok(())
 }
 
+/// A Web API server can use a different path syntax than the client.
+/// Keep host filesystem operations on the stricter native folder check.
+pub(crate) fn server_folder(path: &str) -> Result<(), Failure> {
+    let drive =
+        matches!(path.as_bytes(), [letter, b':', b'/' | b'\\', ..] if letter.is_ascii_alphabetic());
+    let share = path.strip_prefix(r"\\").is_some_and(|rest| {
+        let mut parts = rest.split(['/', '\\']);
+        matches!(parts.next(), Some(name) if !matches!(name, "" | "." | "?"))
+            && parts.next().is_some_and(|name| !name.is_empty())
+    });
+    if !(path.starts_with('/') || drive || share)
+        || path.contains('\0')
+        || path.split(['/', '\\']).any(|part| part == "..")
+    {
+        return Err(invalid("Choose an absolute folder on the download server"));
+    }
+    Ok(())
+}
+
+pub(crate) fn destination(client: &Client, path: &str) -> Result<(), Failure> {
+    match client {
+        Client::Remote(_) => server_folder(path),
+        #[cfg(feature = "native")]
+        Client::Native(_) => folder(path),
+    }
+}
+
 pub(crate) fn relative(name: &str) -> bool {
     !name.is_empty()
         && !name.contains(['\0', '\\'])
@@ -59,8 +86,11 @@ fn check_roots(info: &Value, hashes: &[String], local: bool) -> Result<(), Failu
             }
             return Err(missing());
         };
-        folder(path)?;
-        roots.push((hash, key(Path::new(path), local)));
+        server_folder(path)?;
+        // Compare server components even on clients where '\' is a filename character.
+        let normalized = path.replace('\\', "/");
+        let root = Path::new(&normalized);
+        roots.push((hash, key(root, local && root.is_absolute())));
     }
     for hash in hashes {
         let (_, root) = roots
@@ -148,7 +178,7 @@ pub(crate) fn manage(client: &mut Client, request: &Value) -> Result<String, Fai
             Ok(format!("Saved {hash}.torrent"))
         },
         "move" => {
-            folder(value)?;
+            destination(client, value)?;
             check_remote(client, &ids)?;
             client.post_form("torrents/setLocation", &[
                 ("hashes", &ids.join("|")),
@@ -202,7 +232,7 @@ pub(crate) fn manage(client: &mut Client, request: &Value) -> Result<String, Fai
 #[cfg(test)]
 mod tests {
     use {
-        crate::storage::{check_roots, folder, local, relative},
+        crate::storage::{check_roots, folder, local, relative, server_folder},
         serde_json::json,
     };
     #[test]
@@ -214,6 +244,11 @@ mod tests {
         assert!(check_roots(&rows, &ids, false).is_err());
         rows[1]["content_path"] = json!("/data/Showcase");
         assert!(check_roots(&rows, &ids, false).is_ok());
+        rows[0]["content_path"] = json!(r"D:\Data\Show");
+        rows[1]["content_path"] = json!("d:/data/show/video");
+        assert!(check_roots(&rows, &ids, false).is_err());
+        rows[1]["content_path"] = json!(r"D:\Data\Showcase");
+        assert!(check_roots(&rows, &ids, false).is_ok());
         rows[0]["content_path"] = json!("");
         assert!(check_roots(&rows, &ids, false).is_err());
     }
@@ -221,8 +256,29 @@ mod tests {
     fn storage_accepts_only_local_hosts_and_safe_paths() {
         assert!(local("http://[::1]:8080"));
         assert!(!local("http://127.example.com"));
-        assert!(folder("/media/videos").is_ok());
-        assert!(folder("/data/../private").is_err());
+        let local_dir = std::env::temp_dir();
+        assert!(folder(&local_dir.to_string_lossy()).is_ok());
+        assert!(folder(&local_dir.join("../private").to_string_lossy()).is_err());
+        assert!(folder("relative").is_err());
+        for path in [
+            "/media/videos",
+            r"D:\media\videos",
+            "D:/media",
+            r"\\nas\share",
+        ] {
+            assert!(server_folder(path).is_ok(), "{path}");
+        }
+        for path in [
+            "relative",
+            "C:relative",
+            r"\rooted",
+            "/data/../private",
+            r"D:\data\../private",
+            "C:/bad\0name",
+            r"\\nas",
+        ] {
+            assert!(server_folder(path).is_err(), "{path}");
+        }
         assert!(relative("a/video.mp4"));
         for bad in ["", "..", "/tmp/a", "a/../b", "a\\b"] {
             assert!(!relative(bad));
