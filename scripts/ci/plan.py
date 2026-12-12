@@ -248,7 +248,7 @@ def plan(files=None, *, nightly=False):
             if top == "assets":
                 select(PRODUCTS, "ui")
         elif path == "deny.toml":
-            continue
+            audits.update(["providers", *PRODUCTS])
         elif path in {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "justfile"} or top in {".cargo", "wit"}:
             flags.update(["build", "lint", "providers", "features", "rune", "pi", "planner"])
             if path == "justfile":

@@ -103,6 +103,9 @@ class Selection(unittest.TestCase):
         self.assertFalse(plan(["crates/moonframe-rune/src/lib.rs"])["features"])
 
     def test_audits_are_scoped(self):
+        shared = plan(["deny.toml"])
+        self.assertEqual(set(shared["audits"]), {"framework", "providers", *PRODUCTS})
+        self.assertFalse(shared["products"] or shared["build"])
         self.assertEqual(plan(["Cargo.lock"])["audits"], ["framework"])
         self.assertEqual(plan(["app/providers/system/Cargo.lock"])["audits"], ["providers"])
         self.assertEqual(plan(["apps/moonmap/Cargo.lock"])["audits"], ["moonmap"])
