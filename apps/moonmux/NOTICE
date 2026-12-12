@@ -1,0 +1,9 @@
+Moonmux
+Copyright (c) 2026 Fabien Penso. Licensed under the MIT License (LICENSE).
+
+The Pi icon (app/icons/pi-light.svg, app/icons/pi-dark.svg) is herdr-app's
+defaults/icons/pi.svg, https://github.com/herdrdev/herdr-app, licensed under
+the Apache License, Version 2.0, recoloured for light and dark themes.
+herdr-app credits its agent icons to LobeHub icons (MIT License, Copyright
+(c) 2023 LobeHub) and the agents' own marks. Pi is its owner's trademark;
+the licenses grant no trademark rights.
