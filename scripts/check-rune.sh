@@ -9,7 +9,7 @@ set -euo pipefail
 
 app=(-p moonframe-app --no-default-features --features rune)
 
-cargo clippy --locked "${app[@]}" --all-targets -- -D warnings
+cargo clippy --locked -p moonframe-rune -p moonframe-app --no-default-features --features moonframe-app/rune --all-targets -- -D warnings
 
 # Linking no GPUI is what this build is for.
 gpui=$(cargo tree --locked "${app[@]}" -e normal --prefix none | awk '{print $1}' | grep -c '^gpui' || true)

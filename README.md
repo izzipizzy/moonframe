@@ -41,6 +41,18 @@ standalone release. `examples/` holds 25 of them, from a mail client to an
 infra console, all in one gallery with `just demo`. A Rust app can also use
 Moonframe as a library.
 
+## Products
+
+[Moonbase](apps/moonbase), [Moonmail](apps/moonmail), [Moonmap](apps/moonmap),
+[Moonmux](apps/moonmux) and [Msgvault](apps/msgvault) build against the Rust
+crates in this checkout. [MoonSwift](runtimes/moonswift) shares the Luau
+components and conformance suite. [MoonKotlin](runtimes/moonkotlin) runs
+Sheprd's Luau components on Android using the same native VM sources.
+
+Run `just product moonmap`, build with `just build-app moonmap`, or preview
+the jobs for a change with `just ci-plan`. See the [monorepo guide](docs/monorepo.md)
+for testing, packaging, and independent releases.
+
 ## Gallery
 
 <p align="center">
@@ -243,6 +255,8 @@ recipes.
 
 ```text
 app/                    the built-in app: shell, mods, components, providers, style
+apps/                   independently built desktop products
+runtimes/               MoonSwift and MoonKotlin
 crates/moonframe-core/  reads Luau into checked element trees, styles, components
 crates/moonframe/       the library: the window, drawn with GPUI, inspector, menus
 crates/moonframe-app/   the `moonframe` binary: the starter, on the library

@@ -1,0 +1,30 @@
+[package]
+description            = "Moonbase library and CLI: Obsidian-compatible second brain, vault engine, and embeddable Moonframe entry"
+edition.workspace      = true
+license.workspace      = true
+name                   = "moonbase"
+publish.workspace      = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "moonbase-cli"
+path = "src/bin/moonbase-cli.rs"
+
+[features]
+default = ["embed"]
+# Embeddable Moonframe miniapp entry (`moonbase:app`) and native `notes` provider.
+embed = ["dep:moonframe", "moonframe-notes/provider"]
+
+[dependencies]
+moonframe                 = { optional = true, workspace = true }
+moonframe-notes.workspace = true
+serde.workspace           = true
+serde_json.workspace      = true
+
+[dev-dependencies]
+tempfile.workspace = true

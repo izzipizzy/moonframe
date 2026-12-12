@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fail when a tracked source file (Rust, Python, shell, Swift, Luau) exceeds
+# Fail when a source file (Rust, Python, shell, Swift, Luau) exceeds
 # MAX_LINES. There is no allowlist: split an oversized file by responsibility
 # instead.
 
@@ -28,7 +28,7 @@ existing() {
 # One wc per batch rather than per file: starting processes per file takes
 # minutes under Git Bash on Windows. Counted before the loop so a file wc
 # cannot read fails the check instead of being skipped.
-if ! counts=$(git ls-files -z -- '*.rs' '*.py' '*.sh' '*.swift' '*.luau' "$EXEMPT" | existing | xargs -0 wc -l); then
+if ! counts=$(git ls-files --cached --others --exclude-standard -z -- '*.rs' '*.py' '*.sh' '*.swift' '*.luau' "$EXEMPT" | existing | xargs -0 wc -l); then
   echo "FAIL: could not count lines in every source file" >&2
   exit 1
 fi
