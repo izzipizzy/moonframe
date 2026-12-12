@@ -15,17 +15,7 @@ targets = [
 ]
 
 [advisories]
-version = 2
-yanked  = "deny"
-# zstd reaches the build only through wasmtime's compilation cache
-# (wasmtime-internal-cache), which moonframe-providers never turns on: its
-# Config sets no cache, so no zstd stream is ever opened. wasmtime 50 pins
-# zstd 0.13 and zstd-safe 7, so the fixed releases need a wasmtime upgrade.
-# Drop these when wasmtime moves.
 ignore = [
-  { id = "RUSTSEC-2026-0391", reason = "zstd only via wasmtime's compilation cache, which is never enabled" },
-  { id = "RUSTSEC-2026-0398", reason = "zstd only via wasmtime's compilation cache, which is never enabled" },
-  { id = "RUSTSEC-2026-0403", reason = "zstd only via wasmtime's compilation cache, which is never enabled" },
   # chrono is flagged unmaintained with no successor release. GPUI,
   # gpui-component and ferrostar depend on it too, so dropping our direct use
   # would not take it out of the build. Revisit when those move off it.
@@ -39,6 +29,8 @@ ignore = [
   # moves to curve25519-dalek >= 5.1.0.
   { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 AVX-512 backend requires nightly; workspace builds on stable" },
 ]
+version = 2
+yanked = "deny"
 # Security vulnerabilities always fail. "Unmaintained" is scoped to crates
 # this workspace depends on directly: GPUI's own tree carries discontinued
 # crates we cannot act on without changing the pinned gpui-kit.
