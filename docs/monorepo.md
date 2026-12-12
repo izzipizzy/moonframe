@@ -144,10 +144,24 @@ gh attestation verify "$FILE" --repo moonframehq/moonframe \
 
 ## Source history
 
-These are the published main snapshots used for the import. Earlier Git
-history remains in the linked repositories. The import excludes local edits,
-open branches, repository-specific automation and generated copies of shared
-resources. Port outstanding work against the corresponding directory here.
+Each app and MoonSwift carries the history reachable from its upstream
+revision below. MoonKotlin carries the history of Sheprd's Android Luau
+engine, component kit and Gradle build inputs. A separate merge for each
+directory joins its history to Moonframe. The integration changes follow
+those merges.
+
+Use the paths in this checkout to inspect earlier changes, for example
+
+```sh
+git log --follow -- apps/moonmail/crates/moonmail-app/src/linux_menu.rs
+git blame apps/moonmux/src/main.rs
+git log -- runtimes/moonkotlin/design/components/kit.luau
+```
+
+Prefixing the paths changes commit IDs. The imported commits retain their
+authors, committers, timestamps and messages. Use the original repositories
+for the original hashes, signatures, tags and branches outside these histories.
+The links below identify the exact revisions used for the import.
 
 - [apps/moonmap](../apps/moonmap) from [8280bf610851](https://github.com/moonframehq/moonmap/commit/8280bf6108517ef01cb571c0caa154d1584774d2)
 - [apps/moonbase](../apps/moonbase) from [36de8cdfd76f](https://github.com/moonframehq/moonbase/commit/36de8cdfd76fbdc84484a7f2f3d11cdfb5ffd011)
