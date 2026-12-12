@@ -68,13 +68,13 @@ impl Archive {
         )?)
     }
     pub fn jmap_message(&self, account: &str, id: &str) -> Result<Option<MessageId>> {
-        Ok(self
-            .connection
+        self.connection
             .query_row(
                 "SELECT id FROM messages WHERE account=?1 AND origin='jmap:'||?2",
                 params![account, id],
                 |r| Ok(MessageId(r.get::<_, i64>(0)? as u64)),
             )
-            .optional()?)
+            .optional()
+            .map_err(Into::into)
     }
 }

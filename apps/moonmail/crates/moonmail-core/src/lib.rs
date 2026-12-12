@@ -1,5 +1,6 @@
 //! Backend-neutral contracts. Implementations choose their own typed errors.
 
+// keep-sorted start
 mod attachments;
 mod keywords;
 mod mail;
@@ -8,6 +9,7 @@ mod predicate;
 mod protection;
 mod safety;
 mod search;
+// keep-sorted end
 
 pub use {
     attachments::{Attachment, MimeAttachments},

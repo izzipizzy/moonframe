@@ -460,9 +460,11 @@ pub(super) fn bundled_workspace() -> Result<Workspace> {
     ui_workspace()
 }
 
+// keep-sorted start
 #[path = "provider_tests_actions.rs"]
 mod actions;
 #[path = "provider_tests_messages.rs"]
 mod messages;
 #[path = "provider_tests_workspace.rs"]
 mod workspace;
+// keep-sorted end

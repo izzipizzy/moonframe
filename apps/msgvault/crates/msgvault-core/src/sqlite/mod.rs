@@ -5,10 +5,12 @@
 //! read-write with `PRAGMA query_only` rather than `SQLITE_OPEN_READONLY`,
 //! because a WAL reader may need to create the `-shm` index file.
 
+// keep-sorted start
 mod blobs;
 mod filter;
 mod raw;
 mod rows;
+// keep-sorted end
 
 pub(crate) use blobs::{ATTACHMENT_LIMIT, content_hash, hex};
 use {

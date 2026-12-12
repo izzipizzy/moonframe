@@ -10,11 +10,13 @@ fn invalid_initial_pages_leave_a_replayable_inventory() -> Result {
         "missing",
         "pageChanged",
         "declaredSize",
+        "unknownMailbox",
+        "invalidDate",
     ] {
         let count = match case {
             "cycle" | "parent" => 2,
             "pageChanged" => 6,
-            "declaredSize" => 5,
+            "declaredSize" | "unknownMailbox" | "invalidDate" => 5,
             _ => 4,
         };
         let (url, w) = server(count, move |n, base, r| match n {
@@ -29,7 +31,14 @@ fn invalid_initial_pages_leave_a_replayable_inventory() -> Result {
             },
             2 => method(&r, "Email/get", json!({"state":"s"})),
             3 => {
-                let mut record = email("in");
+                let mut record = email(if case == "unknownMailbox" {
+                    "absent"
+                } else {
+                    "in"
+                });
+                if case == "invalidDate" {
+                    record["receivedAt"] = json!("invalid");
+                }
                 if case == "oversized" {
                     record["size"] = json!(64 * 1024 * 1024 + 1);
                 }

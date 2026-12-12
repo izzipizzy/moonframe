@@ -1,7 +1,9 @@
+// keep-sorted start
 #[path = "calendar_layout.rs"]
 mod layout;
 #[path = "provider_calendar_state.rs"]
 mod state;
+// keep-sorted end
 use {
     super::{Data, Mail},
     anyhow::{Context, Result, bail, ensure},

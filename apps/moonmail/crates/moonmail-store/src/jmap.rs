@@ -109,10 +109,9 @@ impl Archive {
     }
     pub fn jmap_folder_map(&self, account: &str) -> Result<Vec<(String, i64, String)>> {
         let mut q=self.connection.prepare("SELECT f.remote,b.id,b.name FROM jmap_folders f JOIN mailboxes b ON b.id=f.mailbox WHERE f.account=?1 AND b.active=1")?;
-        Ok(
-            q.query_map([account], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
-                .collect::<rusqlite::Result<_>>()?,
-        )
+        q.query_map([account], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?
+            .collect::<rusqlite::Result<_>>()
+            .map_err(Into::into)
     }
     pub fn observe_jmap(
         &mut self,

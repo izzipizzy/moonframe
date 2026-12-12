@@ -43,7 +43,7 @@ impl Archive {
                 SELECT remote_folder,confirmed_role FROM expunge_operations WHERE account=?1 AND epoch=0 AND state='queued' ORDER BY id LIMIT 1)
              ORDER BY d.id LIMIT ?2",
         )?;
-        Ok(q.query_map(params![account, limit], |r| {
+        q.query_map(params![account, limit], |r| {
             Ok(JmapDeletion {
                 id: r.get(0)?,
                 email: r.get(1)?,
@@ -53,6 +53,7 @@ impl Archive {
                 user_role: r.get(5)?,
             })
         })?
-        .collect::<rusqlite::Result<_>>()?)
+        .collect::<rusqlite::Result<_>>()
+        .map_err(Into::into)
     }
 }

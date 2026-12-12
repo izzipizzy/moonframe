@@ -1,6 +1,7 @@
 //! Message security: S/MIME through the macOS Security framework and OpenPGP
 //! through the user's `gpg`, behind narrow per-operation traits. Nothing here
 //! stores keys, decrypted content, or changes the original message bytes.
+// keep-sorted start
 mod analyze;
 #[cfg(target_os = "macos")]
 mod certificate_policy;
@@ -15,6 +16,7 @@ pub mod smime;
 pub mod smime;
 mod status;
 pub mod structure;
+// keep-sorted end
 
 pub use {
     analyze::{Analysis, AnalyzeError, analyze},

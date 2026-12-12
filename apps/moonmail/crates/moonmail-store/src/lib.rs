@@ -1,4 +1,5 @@
 //! Durable local archive and rebuildable projections.
+// keep-sorted start
 mod activity;
 mod archive;
 mod blobs;
@@ -8,13 +9,16 @@ mod demo;
 mod drafts;
 mod dry_run;
 mod encrypted_search;
-pub use encrypted_search::MAX_ENCRYPTED_SEARCH_MESSAGES;
 mod error;
 mod expunge;
 mod external_blobs;
 mod folder_operations;
 mod gmail;
 mod identities;
+mod jmap;
+mod jmap_deletions;
+mod jmap_emails;
+mod jmap_flags;
 mod junk;
 mod keywords;
 mod lists;
@@ -43,11 +47,11 @@ mod sent;
 mod sent_copy;
 mod spamsieve;
 mod spamsieve_scope;
-pub use spamsieve_scope::SpamSieveScope;
 mod sync_inventory;
 mod thread_graph;
 mod thread_outline;
 mod writer;
+// keep-sorted end
 
 pub use {
     activity::{Activity, Call},
@@ -64,11 +68,16 @@ pub use {
         MAX_DRAFT_ATTACHMENTS, RedirectSource,
     },
     dry_run::DryRun,
+    encrypted_search::MAX_ENCRYPTED_SEARCH_MESSAGES,
     error::{Error, IngestError, Result, SearchError},
     expunge::{DeletionTarget, RemoteOperation},
     folder_operations::{FolderEdit, FolderMember, FolderOperation, FolderOperationSummary},
     gmail::valid_gmail_label,
     identities::Identity,
+    jmap::{JmapFolder, JmapObservation},
+    jmap_deletions::JmapDeletion,
+    jmap_emails::JmapEmailHandle,
+    jmap_flags::JmapFlag,
     junk::{JUNK_KEYWORD, JunkOutcome, NOT_JUNK_KEYWORD},
     keywords::{KeywordLabel, KeywordOperation},
     lists::{ListId, MailingList, canonical_id as canonical_list_id, extract as extract_list_id},
@@ -86,17 +95,7 @@ pub use {
     rules::{KeywordRule, KeywordRuleRun},
     saved_searches::SavedSearch,
     spamsieve::{SpamSieveJob, SpamSieveSettings},
+    spamsieve_scope::SpamSieveScope,
     sync_inventory::{GmailMetadata, InventoryKind, SyncCheckpoint, SyncFlags, SyncMessage},
     writer::{ArchiveWriter, ArchiveWriterHandle},
 };
-mod jmap;
-mod jmap_emails;
-mod jmap_flags;
-pub use {
-    jmap::{JmapFolder, JmapObservation},
-    jmap_emails::JmapEmailHandle,
-    jmap_flags::JmapFlag,
-};
-
-mod jmap_deletions;
-pub use jmap_deletions::JmapDeletion;

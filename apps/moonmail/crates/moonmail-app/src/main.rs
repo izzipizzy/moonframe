@@ -1,3 +1,4 @@
+// keep-sorted start
 mod account_setup;
 mod agent;
 mod app_icon;
@@ -37,6 +38,7 @@ mod security_settings;
 mod sync_slice;
 mod toolbar;
 mod unread_badges;
+// keep-sorted end
 
 use {
     anyhow::Result,

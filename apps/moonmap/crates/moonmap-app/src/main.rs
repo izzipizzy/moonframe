@@ -1,9 +1,11 @@
+// keep-sorted start
 mod demo;
 mod location;
 mod net;
 mod provider;
 mod shield;
 mod street_view;
+// keep-sorted end
 
 use {
     anyhow::{Context, Result},

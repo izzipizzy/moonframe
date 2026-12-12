@@ -5,6 +5,7 @@
 //! `msgvault.db`, and a client of the `msgvault serve` REST API. Nothing here
 //! depends on a UI toolkit.
 
+// keep-sorted start
 mod backend;
 mod error;
 pub mod fixture;
@@ -14,6 +15,7 @@ mod model;
 mod search;
 mod sqlite;
 mod time;
+// keep-sorted end
 
 pub use {
     backend::{Backend, BackendChoice, BackendInfo, BackendKind, open},

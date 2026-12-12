@@ -1,6 +1,9 @@
 use {
-    super::{Email, Emails, Sync, cancel, decode},
-    crate::{Error, Result, jmap::JmapError},
+    crate::{
+        Error, Result,
+        jmap::JmapError,
+        jmap_sync::{Email, Emails, Sync, cancel, decode},
+    },
     moonmail_core::canonical_keyword,
     moonmail_mime::StalwartParser,
     moonmail_store::{IncomingMessage, JmapEmailHandle, JmapObservation, StoredMime},
@@ -178,17 +181,20 @@ impl<F: Fn() -> bool> Sync<'_, '_, F> {
                 };
                 workers.push(worker);
             }
-            workers
+            // Join every worker even if another download failed. An unjoined
+            // panic would otherwise unwind the whole scope on exit.
+            let results: Vec<_> = workers
                 .into_iter()
                 .map(|worker| {
                     worker
                         .map(|w| {
                             w.join()
-                                .map_err(|_| Error::Invalid("JMAP download worker panicked"))?
+                                .unwrap_or(Err(Error::Invalid("JMAP download worker panicked")))
                         })
                         .transpose()
                 })
-                .collect()
+                .collect();
+            results.into_iter().collect()
         })
     }
 }

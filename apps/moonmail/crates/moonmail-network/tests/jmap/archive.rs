@@ -93,6 +93,21 @@ fn failed_archive_writes_do_not_publish_new_handles_or_advance_checkpoints() -> 
     drop(db);
     let mut db = Archive::open(root.path())?;
     assert!(db.is_jmap_folder(1).is_err());
+    assert!(db.jmap_uid(ACCOUNT, "m").is_err());
+    // An invalid stored ID must roll back the temporary mailbox renames.
+    sql.execute_batch(
+        "CREATE VIEW jmap_folders AS SELECT CAST(mailbox AS TEXT) AS mailbox,
+        account, remote FROM unavailable_folders;",
+    )?;
+    let before = db.jmap_folder_map(ACCOUNT)?;
+    let folder = moonmail_store::JmapFolder {
+        remote: "in".into(),
+        path: "Inbox".into(),
+        role: None,
+    };
+    assert!(db.jmap_folders(ACCOUNT, &[folder], "later").is_err());
+    assert!(!before.is_empty());
+    assert_eq!(db.jmap_folder_map(ACCOUNT)?, before);
     assert!(db.bound_jmap_states(ACCOUNT, "account").is_err());
     assert!(db.jmap_email_handles(ACCOUNT, &["m"]).is_err());
     assert!(db.jmap_flags(ACCOUNT, 0, 1).is_err());

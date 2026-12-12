@@ -7,6 +7,7 @@
 //! running app notices the commit (`PRAGMA data_version`), refreshes and
 //! uploads queued remote changes. Without the app they upload on `moonmail sync`.
 
+// keep-sorted start
 mod args;
 pub mod cli;
 pub mod mcp;
@@ -15,3 +16,4 @@ mod requests;
 pub(crate) mod tools;
 pub mod workspace;
 mod write;
+// keep-sorted end

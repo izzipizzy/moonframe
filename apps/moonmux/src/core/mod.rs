@@ -67,13 +67,16 @@
 #[cfg(not(any(feature = "herdr-core", feature = "tmux")))]
 compile_error!("enable at least one terminal backend: the `herdr-core` or `tmux` feature");
 
+// keep-sorted start
 #[cfg(feature = "herdr-core")]
 mod herdr;
-#[cfg(feature = "herdr-core")]
-pub(crate) use herdr::find_hc;
 mod live;
 #[cfg(feature = "tmux")]
 mod tmux;
+// keep-sorted end
+
+#[cfg(feature = "herdr-core")]
+pub(crate) use herdr::find_hc;
 
 use {
     moonframe::{Data, Handle, Native},

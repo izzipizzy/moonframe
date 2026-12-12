@@ -203,9 +203,11 @@ impl Client {
         if response.status() == reqwest::StatusCode::NOT_FOUND
             && origin.path() != "/.well-known/jmap"
         {
-            response = get(origin
-                .join("/.well-known/jmap")
-                .map_err(|_| JmapError::Protocol)?)?;
+            let mut discovery = origin.clone();
+            discovery.set_path("/.well-known/jmap");
+            discovery.set_query(None);
+            discovery.set_fragment(None);
+            response = get(discovery)?;
         }
         for _ in 0..3 {
             if !response.status().is_redirection() {

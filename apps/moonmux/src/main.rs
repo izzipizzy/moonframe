@@ -7,12 +7,14 @@
 //! `cargo run --release` opens it; `-- --check` loads it headlessly; edits
 //! to `app/` show live.
 
+// keep-sorted start
 mod changes;
 mod core;
 mod folder;
 mod git;
 mod migrate;
 mod programs;
+// keep-sorted end
 
 use {
     moonframe::Moonframe,

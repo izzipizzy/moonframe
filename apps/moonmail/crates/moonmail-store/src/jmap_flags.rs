@@ -21,7 +21,7 @@ impl Archive {
              LEFT JOIN jmap_emails e ON e.uid=f.uid AND e.account=b.account
              WHERE f.id>?1 AND f.epoch=0 AND b.account=?2 ORDER BY f.id LIMIT ?3",
         )?;
-        Ok(query
+        query
             .query_map(params![after, account, limit], |r| {
                 Ok(JmapFlag {
                     id: r.get(0)?,
@@ -32,7 +32,8 @@ impl Archive {
                     value: r.get(5)?,
                 })
             })?
-            .collect::<rusqlite::Result<_>>()?)
+            .collect::<rusqlite::Result<_>>()
+            .map_err(Into::into)
     }
 
     /// Match both identity and value in case another writer changed an intent in flight.

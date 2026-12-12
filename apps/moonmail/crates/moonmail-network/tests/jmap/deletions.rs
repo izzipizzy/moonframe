@@ -168,6 +168,7 @@ fn cancelled_or_concurrently_claimed_deletions_cannot_issue_a_second_write() -> 
         "other_worker",
         "role_lost",
         "storage_error",
+        "claim_error",
     ] {
         let root = tempfile::tempdir()?;
         let (mut db, id, inbox, _) = journal_fixture(root.path())?;
@@ -187,7 +188,7 @@ fn cancelled_or_concurrently_claimed_deletions_cannot_issue_a_second_write() -> 
         let mark = read.clone();
         let count = match case {
             "cancel_before_read" => 1,
-            "cancel_after_read" | "storage_error" => 2,
+            "cancel_after_read" | "storage_error" | "claim_error" => 2,
             _ => 3,
         };
         let (url, w) = server(count, move |n, base, r| {
@@ -205,6 +206,15 @@ fn cancelled_or_concurrently_claimed_deletions_cannot_issue_a_second_write() -> 
                     Archive::open(&path)
                         .unwrap()
                         .mailbox_server_role(inbox, None)
+                        .unwrap();
+                },
+                "claim_error" => {
+                    rusqlite::Connection::open(path.join("archive.sqlite3"))
+                        .unwrap()
+                        .execute_batch(
+                            "CREATE TRIGGER fail_claim BEFORE UPDATE ON expunge_operations
+                            BEGIN SELECT RAISE(ABORT, 'claim failed'); END;",
+                        )
                         .unwrap();
                 },
                 "storage_error" => {
@@ -240,7 +250,7 @@ fn cancelled_or_concurrently_claimed_deletions_cannot_issue_a_second_write() -> 
             result.is_err(),
             matches!(
                 case,
-                "cancel_before_read" | "cancel_after_read" | "storage_error"
+                "cancel_before_read" | "cancel_after_read" | "storage_error" | "claim_error"
             )
         );
         assert_eq!(

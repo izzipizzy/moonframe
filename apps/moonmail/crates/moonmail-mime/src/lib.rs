@@ -1,5 +1,6 @@
 //! MIME adapters with the same owned extraction contract.
 
+// keep-sorted start
 mod attachments;
 mod delivered_to;
 mod list_post;
@@ -8,6 +9,7 @@ mod normalize;
 mod reader_headers;
 mod safety;
 mod stalwart;
+// keep-sorted end
 
 pub use {
     attachments::{

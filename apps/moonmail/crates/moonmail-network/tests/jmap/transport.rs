@@ -31,14 +31,14 @@ fn session_discovery_falls_back_and_checks_each_redirect_before_authentication()
         "account"
     );
     worker.join().unwrap();
-    let (url, worker) = server(1, |_, _, _| {
-        Reply(302, b"https://other.example.test/session".into())
-    });
-    assert!(matches!(
-        Client::discover(&url, "fixture".into()),
-        Err(JmapError::Protocol)
-    ));
-    worker.join().unwrap();
+    for location in ["https://other.example.test/session", "http://[invalid"] {
+        let (url, worker) = server(1, move |_, _, _| Reply(302, location.into()));
+        assert!(matches!(
+            Client::discover(&url, "fixture".into()),
+            Err(JmapError::Protocol)
+        ));
+        worker.join().unwrap();
+    }
     Ok(())
 }
 

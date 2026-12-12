@@ -1,4 +1,5 @@
 //! Connection-owning mail workers and provider authentication.
+// keep-sorted start
 mod account;
 mod account_connection;
 mod address_pattern;
@@ -35,7 +36,6 @@ mod live;
 mod mailbox_schedule;
 mod markdown;
 mod message_id;
-pub use message_id::message_id;
 mod moves;
 mod recipients;
 mod redirect;
@@ -46,6 +46,7 @@ mod store;
 mod submission;
 mod sync;
 mod write_access;
+// keep-sorted end
 
 pub use {
     account::{Account, JmapAuth, Provider, SentCopy, TlsMode, Transport, validate_address},
@@ -80,6 +81,7 @@ pub use {
     jmap_endpoint::session_url as jmap_session_url,
     live::{LiveAccount, LiveStatus},
     mailbox_schedule::MAX_MINUTES as MAX_SCHEDULE_MINUTES,
+    message_id::message_id,
     recipients::{editable as editable_recipients, parse_recipients},
     redirect::prepare_redirect,
     secrecy::{ExposeSecret, SecretString},

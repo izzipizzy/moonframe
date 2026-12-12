@@ -19,6 +19,7 @@ use {
     },
 };
 
+// keep-sorted start
 #[path = "provider_account_settings.rs"]
 mod account_settings;
 #[path = "provider_accounts.rs"]
@@ -33,15 +34,6 @@ mod background;
 mod bulk;
 #[path = "provider_calendar.rs"]
 mod calendar;
-#[path = "provider_lifecycle.rs"]
-mod lifecycle;
-#[path = "provider_listing.rs"]
-mod listing;
-#[path = "provider_publish.rs"]
-mod publish;
-#[path = "provider_workers.rs"]
-mod workers;
-pub use calendar::{CalendarProvider, CalendarSlot};
 #[cfg(feature = "capture")]
 #[path = "provider_capture.rs"]
 mod capture;
@@ -65,6 +57,10 @@ mod identities;
 mod junk;
 #[path = "provider_keywords.rs"]
 mod keywords;
+#[path = "provider_lifecycle.rs"]
+mod lifecycle;
+#[path = "provider_listing.rs"]
+mod listing;
 #[path = "provider_mailboxes.rs"]
 mod mailboxes;
 #[path = "provider_navigation.rs"]
@@ -76,11 +72,10 @@ mod navigation_tests;
 mod outbox;
 #[path = "provider_outside.rs"]
 mod outside;
-#[path = "provider_spamsieve.rs"]
-mod spamsieve;
-pub(crate) use outside::AGENT_ACTIONS;
 #[path = "provider_partitions.rs"]
 mod partitions;
+#[path = "provider_publish.rs"]
+mod publish;
 #[path = "provider_reader.rs"]
 mod reader;
 #[cfg(all(feature = "capture", target_os = "macos"))]
@@ -100,11 +95,17 @@ mod search;
 mod security;
 #[path = "session_search.rs"]
 mod session_search;
+#[path = "provider_spamsieve.rs"]
+mod spamsieve;
 #[path = "provider_sync.rs"]
 mod sync;
 #[path = "provider_toolbar.rs"]
 mod toolbar;
+#[path = "provider_workers.rs"]
+mod workers;
+// keep-sorted end
 
+// keep-sorted start
 #[cfg(test)]
 #[path = "provider_forward_tests.rs"]
 mod forward_tests;
@@ -120,6 +121,10 @@ mod reader_view_tests;
 #[cfg(test)]
 #[path = "provider_relationship_tests.rs"]
 mod relationship_tests;
+// keep-sorted end
+
+pub use calendar::{CalendarProvider, CalendarSlot};
+pub(crate) use outside::AGENT_ACTIONS;
 
 enum Event {
     Progress(String),
@@ -456,6 +461,7 @@ impl Mail {
     }
 }
 
+// keep-sorted start
 #[cfg(test)]
 #[path = "provider_account_setup_tests.rs"]
 mod account_setup_tests;
@@ -465,3 +471,4 @@ mod perf_tests;
 #[cfg(test)]
 #[path = "provider_tests.rs"]
 mod tests;
+// keep-sorted end

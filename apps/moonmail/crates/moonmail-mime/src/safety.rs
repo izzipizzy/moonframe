@@ -2,22 +2,24 @@
 //! sender-identity analysis. Operates strictly on the immutable root header
 //! block without decoding message bodies or making network/DNS requests.
 
+// keep-sorted start
 #[path = "safety_checks.rs"]
 mod checks;
-use checks::*;
-#[path = "safety_route.rs"]
-mod route;
-use route::*;
 #[path = "safety_headers.rs"]
 mod headers;
+#[path = "safety_route.rs"]
+mod route;
+// keep-sorted end
 use {
     crate::AttachmentError,
+    checks::*,
     headers::*,
     mailparse::{MailAddr, MailHeader},
     moonmail_core::{
         HopChip, HopTransport, MailboxAddress, MessageSafety, RawSafetyHeader, RouteHop,
         SafetyCheck, SafetyGroup, SafetyPill, SafetyVerdict,
     },
+    route::*,
 };
 
 const MAX_RAW_HEADERS: usize = 24;

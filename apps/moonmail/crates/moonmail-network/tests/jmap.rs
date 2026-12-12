@@ -357,7 +357,7 @@ fn missing_blob_leaves_checkpoint_replayable() -> Result {
 
 #[test]
 fn mailbox_and_membership_edits_validate_acknowledgements() -> Result {
-    let (url, worker) = server(8, |n, base, r| match n {
+    let (url, worker) = server(9, |n, base, r| match n {
         0 => Reply(404, vec![]),
         1 => {
             assert_eq!(r.path, "/.well-known/jmap");
@@ -384,20 +384,28 @@ fn mailbox_and_membership_edits_validate_acknowledgements() -> Result {
         4 => {
             assert_eq!(
                 r.json()["methodCalls"][0][1]["update"]["message"],
-                json!({"mailboxIds/folder":true,"mailboxIds/in":null})
+                json!({"mailboxIds/folder":true})
             );
             method(&r, "Email/set", json!({"updated":{"message":null}}))
         },
         5 => {
+            assert_eq!(
+                r.json()["methodCalls"][0][1]["update"]["message"],
+                json!({"mailboxIds/folder":true,"mailboxIds/in":null})
+            );
+            method(&r, "Email/set", json!({"updated":{"message":null}}))
+        },
+        6 => {
             assert_eq!(r.json()["methodCalls"][0][1]["destroy"], json!(["message"]));
             method(&r, "Email/set", json!({"destroyed":["message"]}))
         },
-        6 => method(&r, "Mailbox/set", json!({"destroyed":["folder"]})),
+        7 => method(&r, "Mailbox/set", json!({"destroyed":["folder"]})),
         _ => method(&r, "Email/set", json!({"updated":{"other":null}})),
     });
     let client = Client::discover(&url, "fixture".into())?.with_write_access(write()?);
     let id = client.create_mailbox(&write()?, "New", Some("p"))?;
     client.rename_mailbox(&write()?, &id, "Later", None)?;
+    client.transfer(&write()?, "message", None, &id)?;
     client.transfer(&write()?, "message", Some("in"), &id)?;
     client.destroy_email(&write()?, "message")?;
     client.delete_mailbox(&write()?, &id)?;
@@ -656,6 +664,7 @@ fn journal_fixture(
     Ok((db, id, inbox, saved))
 }
 
+// keep-sorted start
 #[path = "jmap/archive.rs"]
 mod archive;
 #[path = "jmap/deletions.rs"]
@@ -666,6 +675,7 @@ mod journals;
 mod pages;
 #[path = "jmap/transport.rs"]
 mod transport;
+// keep-sorted end
 
 #[test]
 fn basic_authentication_reaches_every_request() -> Result {

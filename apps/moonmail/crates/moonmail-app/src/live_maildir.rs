@@ -13,10 +13,12 @@ use {
         path::Path,
     },
 };
+// keep-sorted start
 mod delivery;
 mod inventory;
 mod matching;
 mod worker;
+// keep-sorted end
 use delivery::{read_delivery, write_flags};
 pub use worker::Worker;
 

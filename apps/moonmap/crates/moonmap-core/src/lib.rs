@@ -2,6 +2,7 @@
 //! styles the map can show, and parsers for the web services that answer
 //! searches, directions and weather. No UI, network or executor here.
 
+// keep-sorted start
 mod catalog;
 mod details;
 mod geo;
@@ -9,6 +10,7 @@ mod library;
 mod place;
 mod services;
 mod street;
+// keep-sorted end
 
 pub use {
     catalog::{STYLES, TileStyle, style},

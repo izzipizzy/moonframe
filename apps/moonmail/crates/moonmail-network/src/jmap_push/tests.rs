@@ -31,9 +31,11 @@ fn paused_subscription_suppresses_late_mail_and_dropped_client_stops_reconnectin
             time::Duration,
         },
     };
-    for pause in [true, false] {
+    for (pause, before_headers) in [(true, true), (true, false), (false, false)] {
         let socket = TcpListener::bind("127.0.0.1:0")?;
         let address = socket.local_addr()?;
+        let (requested, request) = mpsc::channel();
+        let (headers, send_headers) = mpsc::channel();
         let (release, until_release) = mpsc::channel();
         let server = thread::spawn(move || -> std::io::Result<()> {
             let (mut session, _) = socket.accept()?;
@@ -66,6 +68,10 @@ fn paused_subscription_suppresses_late_mail_and_dropped_client_stops_reconnectin
                     break;
                 }
             }
+            requested.send(()).map_err(std::io::Error::other)?;
+            send_headers
+                .recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)?;
             events.write_all(b"HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/event-stream\r\n\r\n: heartbeat\n\n")?;
             until_release
                 .recv_timeout(Duration::from_secs(5))
@@ -80,7 +86,14 @@ fn paused_subscription_suppresses_late_mail_and_dropped_client_stops_reconnectin
         let mut interest = Some(super::listen(&client, move || {
             let _ = woke.send(());
         })?);
-        wakes.recv_timeout(Duration::from_secs(5))?;
+        request.recv_timeout(Duration::from_secs(5))?;
+        if before_headers {
+            drop(interest.take());
+        }
+        headers.send(())?;
+        if !before_headers {
+            wakes.recv_timeout(Duration::from_secs(5))?;
+        }
         if pause {
             drop(interest.take());
         }

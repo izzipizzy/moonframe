@@ -1,4 +1,5 @@
 //! Ephemeral IMAP/SMTP fixture daemon. No DNS delivery or external services.
+// keep-sorted start
 mod corpus;
 mod fetch;
 mod imap;
@@ -8,6 +9,7 @@ mod server;
 mod smtp;
 mod store;
 mod wire;
+// keep-sorted end
 
 pub use {
     corpus::{BENCH_WINDOW, CorpusEntry, MessageKind},

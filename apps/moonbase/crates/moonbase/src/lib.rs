@@ -25,9 +25,11 @@
 //! colors, and an on-demand `moonbase:app` native notes provider so it starts
 //! only when opened.
 
+// keep-sorted start
 pub mod cli;
 #[cfg(feature = "embed")]
 pub mod embed;
+// keep-sorted end
 
 #[cfg(feature = "embed")]
 pub use embed::{
