@@ -87,10 +87,17 @@ fn check_roots(info: &Value, hashes: &[String], local: bool) -> Result<(), Failu
             return Err(missing());
         };
         server_folder(path)?;
-        // Compare server components even on clients where '\' is a filename character.
-        let normalized = path.replace('\\', "/");
-        let root = Path::new(&normalized);
-        roots.push((hash, key(root, local && root.is_absolute())));
+        // Resolve aliases before any separator conversion. A backslash in
+        // a Unix path is a literal character, even in a directory name.
+        let root = Path::new(path);
+        let identity = if local && root.is_absolute() {
+            key(root, true)
+        } else if path.starts_with('/') {
+            key(root, false)
+        } else {
+            key(Path::new(&path.replace('\\', "/")), false)
+        };
+        roots.push((hash, identity));
     }
     for hash in hashes {
         let (_, root) = roots
@@ -252,6 +259,27 @@ mod tests {
         rows[0]["content_path"] = json!("");
         assert!(check_roots(&rows, &ids, false).is_err());
     }
+    #[cfg(unix)]
+    #[test]
+    #[allow(clippy::unwrap_used)]
+    fn local_ownership_resolves_aliases_of_literal_backslashes() {
+        use std::{env, fs, os::unix::fs::symlink};
+        let dir = env::temp_dir().join(format!("riptide-ownership-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let real = dir.join(r"seed\box");
+        let alias = dir.join("alias");
+        fs::create_dir(&real).unwrap();
+        fs::write(real.join("movie"), b"film").unwrap();
+        symlink(&real, &alias).unwrap();
+        let rows = json!([
+            {"hash":"a","content_path":real.join("movie")},
+            {"hash":"b","content_path":alias.join("movie")}
+        ]);
+        let result = check_roots(&rows, &["a".into()], true);
+        fs::remove_dir_all(dir).unwrap();
+        assert_eq!(result, Err(crate::storage::shared()));
+    }
+
     #[test]
     fn storage_accepts_only_local_hosts_and_safe_paths() {
         assert!(local("http://[::1]:8080"));
