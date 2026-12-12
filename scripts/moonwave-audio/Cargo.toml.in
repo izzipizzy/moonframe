@@ -1,5 +1,5 @@
 [package]
-name = "sonora-audio"
+name = "moonwave-audio"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -1,8 +1,8 @@
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -7388,2 +7388,36 @@
+@@ -4535,2 +4535,36 @@
  [[package]]
-+name = "sonora-audio"
++name = "moonwave-audio"
 +version = "0.53.0"
 +dependencies = [
 + "anyhow",
@@ -36,7 +36,7 @@
 +]
 +
 +[[package]]
- name = "sound"
+ name = "moxcms"
 --- a/crates/music/src/lib.rs
 +++ b/crates/music/src/lib.rs
 @@ -641,6 +641,7 @@
@@ -180,3 +180,102 @@
 +                device.rest();
 +            }
          }
+--- a/crates/jellyfin/src/auth.rs
++++ b/crates/jellyfin/src/auth.rs
+@@ -7,4 +7,4 @@
+ /// What Jellyfin's dashboard lists the session under.
+-const CLIENT: &str = "Sonora";
+-
++const CLIENT: &str = "Moonwave";
++
+ /// A Jellyfin sign-in as it is kept on disk. The password is never kept: the server hands out
+@@ -29,3 +29,3 @@
+ pub fn device_id() -> String {
+-    format!("sonora-{:016x}", fastrand::u64(..))
++    format!("moonwave-{:016x}", fastrand::u64(..))
+ }
+@@ -107,3 +107,3 @@
+             format!(
+-                "MediaBrowser Client=\"Sonora\", Device=\"desk%20top\", DeviceId=\"sonora-1\", \
++                "MediaBrowser Client=\"Moonwave\", Device=\"desk%20top\", DeviceId=\"sonora-1\", \
+                  Version=\"{}\", Token=\"abc123\"",
+--- a/crates/jellyfin/src/client.rs
++++ b/crates/jellyfin/src/client.rs
+@@ -1831,3 +1831,3 @@
+                 .authorization
+-                .starts_with("MediaBrowser Client=\"Sonora\", Device=\"desk\"")
++                .starts_with("MediaBrowser Client=\"Moonwave\", Device=\"desk\"")
+         );
+--- a/crates/jellyfin/src/remote.rs
++++ b/crates/jellyfin/src/remote.rs
+@@ -768,2 +768,3 @@
+             "sonora",
++            "moonwave",
+         ]
+--- a/crates/spotify/src/connect/mod.rs
++++ b/crates/spotify/src/connect/mod.rs
+@@ -40,4 +40,4 @@
+ };
+-
+-const DEVICE_NAME: &str = "Sonora";
++
++const DEVICE_NAME: &str = "Moonwave";
+ const SEMVER: &str = env!("CARGO_PKG_VERSION");
+@@ -1570,3 +1570,3 @@
+             repeat_track: start.repeat.map(|repeat| repeat == Repeat::One),
+-            origin: ("sonora", SEMVER),
++            origin: ("moonwave", SEMVER),
+             tracks: &tracks,
+@@ -1611,3 +1611,3 @@
+             repeat_track: options.map(|options| options.repeating_track),
+-            origin: ("sonora", SEMVER),
++            origin: ("moonwave", SEMVER),
+             tracks: &[],
+--- a/crates/subsonic/src/client.rs
++++ b/crates/subsonic/src/client.rs
+@@ -55,3 +55,3 @@
+ const API_VERSION: &str = "1.16.1";
+-const CLIENT_NAME: &str = "sonora";
++const CLIENT_NAME: &str = "moonwave";
+ /// The first Navidrome that takes a playlist picture through its own API.
+@@ -2438,5 +2438,5 @@
+     use super::*;
+-
+-    const COVERS: &str = "https://navidrome.example/rest/getCoverArt?u=de%40ep.me&t=token&s=salt&v=1.16.1&c=sonora&f=json";
+-
++
++    const COVERS: &str = "https://navidrome.example/rest/getCoverArt?u=de%40ep.me&t=token&s=salt&v=1.16.1&c=moonwave&f=json";
++
+     #[test]
+@@ -2470,3 +2470,3 @@
+     fn cover_at_refuses_a_foreign_url() {
+-        let foreign = "https://other.example/rest/getCoverArt?u=de%40ep.me&t=token&s=salt&v=1.16.1&c=sonora&f=json&id=al-1&size=300";
++        let foreign = "https://other.example/rest/getCoverArt?u=de%40ep.me&t=token&s=salt&v=1.16.1&c=moonwave&f=json&id=al-1&size=300";
+         assert_eq!(cover_url_at(COVERS, foreign, CoverSize::Full), None);
+--- a/crates/youtube/src/cast.rs
++++ b/crates/youtube/src/cast.rs
+@@ -32,5 +32,5 @@
+ /// This app's id among the devices, which a transfer back here names.
+-const HERE: &str = "sonora";
++const HERE: &str = "moonwave";
+ /// What the screen calls this remote.
+-const REMOTE_NAME: &str = "Sonora";
++const REMOTE_NAME: &str = "Moonwave";
+ /// How many upcoming tracks a handoff carries. Each is a request of its own.
+--- a/crates/sound/src/radio.rs
++++ b/crates/sound/src/radio.rs
+@@ -53,3 +53,3 @@
+         .read_timeout(SILENT)
+-        .user_agent(concat!("Sonora/", env!("CARGO_PKG_VERSION")))
++        .user_agent(concat!("Moonwave/", env!("CARGO_PKG_VERSION")))
+         .build()
+--- a/crates/spotifyapis/src/access_point.rs
++++ b/crates/spotifyapis/src/access_point.rs
+@@ -314,5 +314,5 @@
+             device_id: Some(device.to_owned()),
+-            system_information_string: Some("Sonora".to_owned()),
++            system_information_string: Some("Moonwave".to_owned()),
+         },
+-        version_string: Some(concat!("Sonora ", env!("CARGO_PKG_VERSION")).to_owned()),
++        version_string: Some(concat!("Moonwave ", env!("CARGO_PKG_VERSION")).to_owned()),
+     };

@@ -15,8 +15,8 @@ struct App {
 impl App {
     fn open() -> Self {
         let home = tempfile::tempdir().unwrap();
-        let mut process = Command::new(env!("CARGO_BIN_EXE_sonora-audio"))
-            .current_dir(std::env::var_os("SONORA_MUSIC").unwrap())
+        let mut process = Command::new(env!("CARGO_BIN_EXE_moonwave-audio"))
+            .current_dir(std::env::var_os("MOONWAVE_MUSIC").unwrap())
             .env("XDG_STATE_HOME", home.path())
             .env("XDG_CACHE_HOME", home.path())
             .stdin(Stdio::piped())
@@ -129,7 +129,7 @@ fn public_sources() {
 #[test]
 #[ignore = "requires disposable Jellyfin and Subsonic servers"]
 fn library_servers() {
-    let root = std::path::PathBuf::from(std::env::var_os("SONORA_SERVER_FIXTURE").unwrap());
+    let root = std::path::PathBuf::from(std::env::var_os("MOONWAVE_SERVER_FIXTURE").unwrap());
     let mut app = App::open();
     for name in ["Jellyfin", "Subsonic"] {
         app.send(json!({"service":name}));

@@ -5,7 +5,7 @@ return component {
 	category = "Content",
 	icon = "mic",
 	description = "A moving verse with the current line emphasized and clickable timestamps.",
-	when = "Follow LRC or Sonora lyrics during playback, or scroll an untimed text.",
+	when = "Follow synchronized lyrics during playback, or scroll an untimed text.",
 	props = { seekable = "Allow seeking to a timed line", lines = "Lyrics with text, optional start_ms and romanized fields", time = "Playback seconds", large = "Now playing typography", empty = "Fallback text" },
 	example = { lines = { { start_ms = 0, text = "♪  ♪  ♪" } }, time = 0 },
 	build = function(p: Props)

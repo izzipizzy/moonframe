@@ -271,15 +271,18 @@ url_types() {
 }
 urls=$(url_types)
 audio_usage=
-if [ "$id" = dev.moonframe.app.sonora ]; then
+if [ "$id" = dev.moonframe.app.moonwave ]; then
     audio_usage='
     <key>NSLocalNetworkUsageDescription</key><string>Find HEOS players and stream your selected music to the receiver.</string>'
-    native="$bundle/Contents/Resources/payload/sonora-audio"
+    native="$bundle/Contents/Resources/payload/moonwave-audio"
     if [ ! -x "$native" ]; then
-        echo "Build scripts/sonora-audio/build.sh and set PAYLOAD to target/sonora-audio/payload" >&2
+        echo "Build scripts/moonwave-audio/build.sh and set PAYLOAD to target/moonwave-audio/payload" >&2
         exit 1
     fi
-    ln -sfn ../../../../payload/sonora-audio "$bundle/Contents/Resources/bundle/app/providers/music/sonora-audio"
+    # The linked example runs from the build tree. The bundle carries its own engine.
+    manifest="$bundle/Contents/Resources/bundle/app/providers/music/provider.toml"
+    sed 's|^command .*|command = ["../../../../payload/moonwave-audio"]|' "$manifest" >"$manifest.tmp"
+    mv "$manifest.tmp" "$manifest"
 fi
 
 cat > "$bundle/Contents/Info.plist" <<PLIST

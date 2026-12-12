@@ -10,7 +10,7 @@ pub fn provider(name: &str) -> Option<Provider> {
     Some(match name {
         "Spotify" => Arc::new(
             spotify::SpotifyProvider::from_env()
-                .with_browser_confirmation(|| "Connected. Return to Sonora.".into()),
+                .with_browser_confirmation(|| "Connected. Return to Moonwave.".into()),
         ),
         "Jellyfin" => Arc::new(jellyfin::JellyfinProvider::new()),
         "Subsonic" => Arc::new(subsonic::SubsonicProvider::new()),

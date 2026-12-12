@@ -534,6 +534,18 @@ async fn run(root: PathBuf, cache: PathBuf) -> Result<()> {
     Ok(())
 }
 
+// Keep existing Moonframe libraries and account grants in place. Both
+// locations are private to Moonframe, separate from the upstream app.
+fn library_root(base: PathBuf) -> PathBuf {
+    let current = base.join("moonframe/moonwave");
+    let previous = base.join("moonframe/sonora");
+    if !current.exists() && previous.is_dir() {
+        previous
+    } else {
+        current
+    }
+}
+
 fn main() -> Result<()> {
     use std::os::unix::process::CommandExt as _;
     // SAFETY: no threads or runtime have started yet.
@@ -548,8 +560,8 @@ fn main() -> Result<()> {
                 .filter(|v| !v.is_empty())
                 .map_or_else(|| home.join(default), PathBuf::from)
         };
-        let root = dir("XDG_STATE_HOME", ".local/state").join("moonframe/sonora");
-        let cache = dir("XDG_CACHE_HOME", ".cache").join("moonframe/images/sonora");
+        let root = library_root(dir("XDG_STATE_HOME", ".local/state"));
+        let cache = dir("XDG_CACHE_HOME", ".cache").join("moonframe/images/moonwave");
         let data = root.join("spotify");
         std::fs::create_dir_all(&data)?;
         std::fs::create_dir_all(&cache)?;
@@ -567,7 +579,8 @@ fn main() -> Result<()> {
     }
     let home = dirs::home_dir().context("Missing provider home")?;
     ensure!(
-        home.ends_with("moonframe/sonora/spotify")
+        (home.ends_with("moonframe/moonwave/spotify")
+            || home.ends_with("moonframe/sonora/spotify"))
             && [dirs::data_local_dir(), dirs::cache_dir()]
                 .iter()
                 .all(|p| p.as_ref().is_some_and(|d| d.starts_with(&home))),
@@ -606,4 +619,23 @@ async fn devices() -> Vec<V> {
     })
     .await
     .unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::library_root;
+    #[test]
+    fn moonwave_reuses_only_the_legacy_moonframe_profile() {
+        let tmp = tempfile::tempdir().unwrap();
+        let base = tmp.path();
+        let root = || library_root(base.to_owned());
+        let current = base.join("moonframe/moonwave");
+        let previous = base.join("moonframe/sonora");
+        std::fs::create_dir_all(base.join("sonora")).unwrap();
+        assert_eq!(root(), current);
+        std::fs::create_dir_all(&previous).unwrap();
+        assert_eq!(root(), previous);
+        std::fs::create_dir_all(&current).unwrap();
+        assert_eq!(root(), current);
+    }
 }

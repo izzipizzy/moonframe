@@ -649,7 +649,7 @@ mod tests {
     async fn youtube_music_reaches_receiver_socket() {
         assert!(
             std::env::var_os("HOME")
-                .is_some_and(|dir| std::path::Path::new(&dir).ends_with("sonora-guest-test"))
+                .is_some_and(|dir| std::path::Path::new(&dir).ends_with("moonwave-guest-test"))
         );
         rustls::crypto::ring::default_provider()
             .install_default()

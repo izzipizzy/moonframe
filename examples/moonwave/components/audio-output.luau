@@ -39,7 +39,7 @@ return component {
 				ui.button { icon = "rotate-cw", tooltip = "Refresh outputs", small = true, variant = "ghost", msg = { output = { refresh = true } } },
 				ui.button { icon = "x", tooltip = "Close", small = true, variant = "ghost", msg = "outputs" },
 			},
-			ui.text { "This output applies to Sonora. For more AirPlay speakers, choose Sound Settings → Output.", class = "music-quiet" },
+			ui.text { "This output applies to Moonwave. For more AirPlay speakers, choose Sound Settings → Output.", class = "music-quiet" },
 			p.error and p.error ~= "" and ui.text { p.error, style = { color = "#ffb191" } },
 			#devices > 0 and ui.row { height = 36, scroll = "x", shrink = false, align = "center", table.unpack(devices) },
 		}

@@ -1,4 +1,4 @@
-# Sonora for Moonframe
+# Moonwave
 
 The macOS app uses Moonframe components for browsing and controls. One Rust
 provider owns the library, accounts, playback, audio outputs and HEOS. The
@@ -10,17 +10,17 @@ Swift tools or an external media player.
 The build reads a Git archive of [Sonora 0.53.0](https://github.com/sonorahq/sonora/tree/4d21c72b718ab13afd9214fccc2d3de1510687b5)
 from `~/code/sonora`. Set `SONORA_SOURCE` to use another checkout containing
 that commit. It uses the upstream Rust toolchain and lockfile in an isolated
-workspace under `target/sonora-audio`. The upstream checkout stays untouched.
+workspace under `target/moonwave-audio`. The upstream checkout stays untouched.
 
 ```sh
-scripts/sonora-audio/build.sh
+scripts/moonwave-audio/build.sh
 export MOONFRAME_USER="$HOME/.local/share/moonframe/demo"
-just app sonora --check
-just app sonora
+just app moonwave --check
+just app moonwave
 ```
 
 To package the profile and Rust executable together, run
-`PAYLOAD="$PWD/target/sonora-audio/payload" just bundle-app sonora`.
+`PAYLOAD="$PWD/target/moonwave-audio/payload" just bundle-app moonwave`.
 The bundle includes the adapter source, upstream revision, patch and license.
 Rebuild the provider after changing its Rust code.
 
@@ -33,12 +33,12 @@ Rebuild the provider after changing its Rust code.
 - **Jellyfin**. Enter the server URL, username and password. Browse songs,
   albums, artists, playlists and favorites. Hearts update the server.
 - **Spotify**. Browse public playlists or paste a Spotify track or playlist
-  link. Sign in for full search and playback. Sonora opens Spotify's
+  link. Sign in for full search and playback. Moonwave opens Spotify's
   authorization page in the system browser and receives the grant on
   loopback. Use a Premium account for playback. Choose This Mac or an
   available Spotify Connect device. No desktop automation is involved.
 - **YouTube Music**. Guest playback starts without signing in. Optional
-  sign-in uses Sonora's temporary authorization window. If the account has
+  sign-in uses Moonwave's temporary authorization window. If the account has
   multiple channels, the first is selected.
 - **Apple Music**. Signed-out searches play previews. Full tracks use
   Sonora's Apple provider and require sign-in, a subscription and supported
@@ -54,11 +54,12 @@ Rebuild the provider after changing its Rust code.
 
 Use HTTPS for remote servers. Switching sources stops the current track.
 Provider accounts are separate from the original Sonora installation.
-The profile keeps library data under `$XDG_STATE_HOME/moonframe/sonora`
-(default `~/.local/state/moonframe/sonora`). Its isolated provider home
-retains the earlier `spotify` directory name for saved sessions. Artwork and
-demo tracks live in `$XDG_CACHE_HOME/moonframe/images/sonora` (default
-under `~/.cache`).
+Moonwave stores the library and accounts under
+`$XDG_STATE_HOME/moonframe/moonwave` (default `~/.local/state/moonframe/moonwave`).
+If the earlier Moonframe profile already has data under `moonframe/sonora`
+and the new folder is absent, Moonwave continues using that folder in place.
+Artwork and demo tracks live in `$XDG_CACHE_HOME/moonframe/images/moonwave`
+(default under `~/.cache`).
 
 ## Playback and outputs
 
@@ -75,25 +76,25 @@ switching back to local playback. Seek is disabled on the live HEOS stream.
 The Rust provider discovers players over SSDP and controls the selected
 receiver over TCP port 1255. The audio output patch sends decoded stereo
 PCM at 44.1 kHz over a temporary HTTP WAV stream. Only the selected receiver
-IP can fetch it. Sonora waits for the receiver to fetch the audio and
-confirm playback. If the receiver misses a request, Sonora offers a new
+IP can fetch it. Moonwave waits for the receiver to fetch the audio and
+confirm playback. If the receiver misses a request, Moonwave offers a new
 address every six seconds, up to three attempts in total. Press Stop to
 cancel startup. The Mac must remain awake and the app open. Receiver
 buffering can delay play and pause. Other Mac audio stays on its own output.
 
-For **AirPlay**, choose an available output in Sonora. If the speaker is
+For **AirPlay**, choose an available output in Moonwave. If the speaker is
 missing, open Sound Settings and select it under Output. Changes made in
 Sound Settings affect other apps too.
 
 ## Checks
 
-`scripts/sonora-audio/build.sh check` runs formatting checks, Clippy and
+`scripts/moonwave-audio/build.sh check` runs formatting checks, Clippy and
 Rust tests including real WAV decoding through a loopback HEOS stream.
-`just types examples/sonora` checks the Moonframe interface.
+`just types examples/moonwave` checks the Moonframe interface.
 
-`scripts/sonora-audio/build.sh live` uses an isolated home for public
+`scripts/moonwave-audio/build.sh live` uses an isolated home for public
 catalog and playback checks, including guest YouTube Music over the HEOS
-socket. To include the server checks, set `SONORA_SERVER_FIXTURE` to an
+socket. To include the server checks, set `MOONWAVE_SERVER_FIXTURE` to an
 absolute directory containing `Jellyfin` and `Subsonic` (each holding its
 disposable server's HTTP URL on 127.0.0.1), and `pw` (the exact password
 for user `listener`). Each server needs a track named **Silent River** with

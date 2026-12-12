@@ -80,7 +80,7 @@ return component {
 			end
 			if h.connected and not h.spotify then
 				table.insert(rows, ui.text {
-					if h.streaming then "Streaming from Sonora" elseif p.buffering then "Waiting for the receiver…" else "Play a track to start on HEOS. This leaves other Mac audio unchanged.",
+					if h.streaming then "Streaming from Moonwave" elseif p.buffering then "Waiting for the receiver…" else "Play a track to start on HEOS. This leaves other Mac audio unchanged.",
 					class = "music-quiet",
 				})
 			end
