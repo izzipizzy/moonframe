@@ -88,5 +88,5 @@ jobs:
             if [[ -n "$SCOPES" ]] && ! jq -e --arg app "$(basename "$dir")" 'index($app)' <<<"$SCOPES" >/dev/null; then
               continue
             fi
-            (cd "$dir" && cargo deny check advisories)
+            (cd "$dir" && cargo deny check advisories bans)
           done

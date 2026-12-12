@@ -4793,7 +4793,7 @@ dependencies = [
  "gpui_sum_tree",
  "gpui_util",
  "hdrhistogram",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "icu_segmenter",
  "image",
  "inventory",
@@ -4982,7 +4982,7 @@ dependencies = [
  "gpui-pre-sum-tree",
  "gpui-pre-util",
  "hdrhistogram",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "icu_segmenter",
  "image",
  "inventory",
@@ -5410,7 +5410,7 @@ dependencies = [
  "gpui-pre-shared-string",
  "gpui-pre-sum-tree",
  "gpui-pre-util",
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "icu_segmenter",
  "image",
  "inventory",
@@ -5595,7 +5595,7 @@ version = "0.3.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "151c48c8971486d0592134388451afb871d8a586f7c4cefb29a4645e7e83c825"
 dependencies = [
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "rayon",
 ]
 
@@ -5965,7 +5965,7 @@ version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5cdf681a11f7069d6824434fc2a8e58fb24b3f65e69a1ffdc74142536e70d986"
 dependencies = [
- "heapless 0.9.3",
+ "heapless 0.9.4",
  "rayon",
 ]
 
@@ -6143,9 +6143,9 @@ dependencies = [
 
 [[package]]
 name = "heapless"
-version = "0.9.3"
+version = "0.9.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "25ba4bd83f9415b58b4ed8dc5714c76e626a105be4646c02630ad730ad3b5aa4"
+checksum = "411fdef4df93751117bd9ef8caa0e7f99c65dafec5bd84313eb8e2fdd75e32f2"
 dependencies = [
  "hash32",
  "stable_deref_trait",
