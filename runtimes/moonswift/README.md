@@ -11,7 +11,7 @@ every panel and row is a Luau file that reloads as you save, with its state kept
 
 ## Run it
 
-Needs Xcode 26+, `just`, and `xcodegen`.
+Needs Xcode 27+ for dynamic SwiftUI toolbar content, `just`, and `xcodegen`.
 
 ```sh
 just run      # opens the app on ./app, reloading as you save

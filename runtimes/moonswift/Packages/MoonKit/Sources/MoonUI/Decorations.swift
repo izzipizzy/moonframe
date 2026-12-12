@@ -155,19 +155,14 @@ private struct Toolbar: ViewModifier {
         } else {
             content.toolbar {
                 ForEach(Identified.of(items)) { item in
-                    entry(item)
+                    if item.node.kind == .spacer {
+                        ToolbarSpacer(item.node.string("variant") == "fixed" ? .fixed : .flexible, placement: placement(item.node))
+                    } else {
+                        ToolbarItem(placement: placement(item.node)) {
+                            ToolbarEntry(node: item.node, scope: scope.child("toolbar/\(item.id)"), send: send)
+                        }
+                    }
                 }
-            }
-        }
-    }
-
-    @ToolbarContentBuilder
-    private func entry(_ item: Identified) -> some ToolbarContent {
-        if item.node.kind == .spacer {
-            ToolbarSpacer(item.node.string("variant") == "fixed" ? .fixed : .flexible, placement: placement(item.node))
-        } else {
-            ToolbarItem(placement: placement(item.node)) {
-                ToolbarEntry(node: item.node, scope: scope.child("toolbar/\(item.id)"), send: send)
             }
         }
     }
