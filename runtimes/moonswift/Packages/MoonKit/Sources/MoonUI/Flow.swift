@@ -69,7 +69,7 @@ struct Clamped: Layout {
 
 extension Node {
     /// Whether any child floats over this one rather than taking a place.
-    var hasFloats: Bool { children.contains { $0.props["float"] != nil } }
+    var hasFloats: Bool { hasFloatingChildren }
 }
 
 /// The children of `node` with `float`, each placed over it: at an edge or

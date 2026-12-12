@@ -50,7 +50,10 @@ public final class Workspace {
 
     public let folders: Folders
     public var context = AppContext() {
-        didSet { if context != oldValue { renderAll() } }
+        didSet {
+            guard context != oldValue else { return }
+            renderContextChanged(from: oldValue, to: context)
+        }
     }
 
     /// Answers what a mod sends to `app:<what>`: returns whether the app
@@ -66,17 +69,25 @@ public final class Workspace {
         }
     }
     @ObservationIgnored private var drawings: [String: Drawing] = [:]
-    /// Lazy views drawn this generation, per mod.
-    @ObservationIgnored private var parts: [String: (generation: Int, nodes: [PartKey: Node])] = [:]
+    /// Lazy views drawn this generation, per mod, bounded by LRU so long
+    /// scrolls stay flat in memory.
+    @ObservationIgnored private var parts: [String: PartCache] = [:]
     @ObservationIgnored var providers: [String: ProviderSlot] = [:]
     /// Each topic's last value, which a mod hears as it loads.
     @ObservationIgnored private(set) var topics: [String: LuauValue] = [:]
-    /// The providers each mod's view read last, which redraw it.
+    /// The providers and context keys each mod's view read last.
     @ObservationIgnored private var reads: [String: Set<String>] = [:]
     @ObservationIgnored private var modSheets: [String: ModSheet] = [:]
     /// What was last tried per file, so a broken file is not retried until
     /// it changes.
     @ObservationIgnored private var attempted: [String: String] = [:]
+    /// The component closure each mod was last loaded with.
+    @ObservationIgnored private var modComponents: [String: [Component]] = [:]
+    /// Active deferral counts per mod (scrolling or off-screen). While > 0,
+    /// provider publishes mark the mod dirty instead of re-rendering mid-scroll.
+    @ObservationIgnored private var deferredCounts: [String: Int] = [:]
+    @ObservationIgnored private var deferredRenders: Set<String> = []
+    @ObservationIgnored private var deferredTopics: [String: [String: LuauValue]] = [:]
     @ObservationIgnored private var queue: [Queued] = []
     @ObservationIgnored private var draining = false
 
@@ -120,11 +131,11 @@ public final class Workspace {
 
     /// What the `function`-th function of the mod's tree draws for `key`,
     /// such as a list's `row(i)`: drawn on first ask in each generation,
-    /// then kept. One that fails draws as a warning mark.
+    /// then kept (bounded LRU). One that fails draws as a warning mark.
     public func part(_ function: Int, key: LuauValue, of mod: String) -> Node {
         let generation = drawing(of: mod).generation
         let id = PartKey(function: function, key: key)
-        if let cached = parts[mod], cached.generation == generation, let node = cached.nodes[id] {
+        if let cache = parts[mod], cache.generation == generation, let node = cache.get(id) {
             return node
         }
         guard let module = modules[mod] else { return .invalid("no mod named \(mod)") }
@@ -132,15 +143,24 @@ public final class Workspace {
         do throws(LuauError) {
             sync(module)
             node = try module.call(function, with: key)
-            reads[mod, default: []].formUnion(try module.read())
+            let readKeys = try module.read()
+            if !readKeys.isEmpty { reads[mod, default: []].formUnion(readKeys) }
             // SwiftUI asks for rows while it draws: note them after.
-            let gaps = node.gaps
-            if !gaps.isEmpty { Task { @MainActor in self.warn(gaps, in: mod) } }
+            if node.hasGaps {
+                let gaps = node.gaps
+                if !gaps.isEmpty { Task { @MainActor in self.warn(gaps, in: mod) } }
+            }
         } catch {
             node = .invalid(error.message)
         }
-        if parts[mod]?.generation != generation { parts[mod] = (generation, [:]) }
-        parts[mod]?.nodes[id] = node
+        let cache: PartCache
+        if let existing = parts[mod], existing.generation == generation {
+            cache = existing
+        } else {
+            cache = PartCache(generation: generation)
+            parts[mod] = cache
+        }
+        cache.set(id, node)
         return node
     }
 
@@ -150,21 +170,23 @@ public final class Workspace {
     public func reload() {
         let clock = ContinuousClock()
         let start = clock.now
-        let components = folders.names(in: "components").compactMap(component)
-        let componentsChanged = components != lastComponents
-        lastComponents = components
-
+        // Resolve only the components actually referenced by mods or style.luau,
+        // rather than reading all ~200 bundled library files on every open.
+        var componentCache: [String: Component?] = [:]
         var changed = false
         var loaded: [String] = []
-        let names = [Self.shell] + folders.names(in: "mods").filter { $0 != Self.shell }
+        let names = [Self.shell] + folders.names(in: "mods", includeLibrary: false).filter { $0 != Self.shell }
+        var allUsed: [String: Component] = [:]
         for name in names {
             let file = file(of: name)
             guard let source = folders.read(file) else { continue }
-            let stale = attempted[file] != source || componentsChanged
+            let needed = closure(of: source, cache: &componentCache)
+            for comp in needed { allUsed[comp.name] = comp }
+            let stale = attempted[file] != source || modComponents[name] != needed
             guard stale else { continue }
             attempted[file] = source
+            modComponents[name] = needed
             changed = true
-            let needed = Self.closure(of: source, in: components)
             if load(name: name, file: file, source: source, components: needed) { loaded.append(name) }
         }
         // Files tried before that are gone, including ones that never loaded.
@@ -172,6 +194,7 @@ public final class Workspace {
             let name = file == "main.luau" ? Self.shell : file.split(separator: "/")[1].description
             modules[name] = nil
             reads[name] = nil
+            modComponents[name] = nil
             drawings[name]?.tree = nil
             parts[name] = nil
             problems[file] = nil
@@ -181,14 +204,13 @@ public final class Workspace {
         }
         // Every component a mod uses brings its `styles`, under the mods'
         // and the stylesheet's, as in Moonframe.
-        let used = names.compactMap { folders.read(file(of: $0)) }.flatMap { Self.closure(of: $0, in: components) }
-        let usedNames = Set(used.map(\.name))
-        let stylesChanged = usedNames != lastUsed || componentsChanged
+        let usedList = allUsed.values.sorted { $0.name < $1.name }
+        let stylesChanged = usedList != lastUsedComponents
         if stylesChanged {
-            lastUsed = usedNames
-            componentStyles = componentRules(Array(Dictionary(used.map { ($0.name, $0) }) { first, _ in first }.values))
+            lastUsedComponents = usedList
+            componentStyles = usedList.isEmpty ? [:] : componentRules(usedList)
         }
-        changed = reloadStyle(components: components, force: stylesChanged) || changed
+        changed = reloadStyle(componentCache: &componentCache, force: stylesChanged) || changed
         started(loaded)
         if changed {
             reloads += 1
@@ -196,8 +218,8 @@ public final class Workspace {
         }
     }
 
-    @ObservationIgnored private var lastComponents: [Component] = []
-    @ObservationIgnored private var lastUsed: Set<String> = []
+    @ObservationIgnored private var lastUsedComponents: [Component] = []
+    @ObservationIgnored private var styleComponents: [Component] = []
     @ObservationIgnored private var componentStyles: [String: LuauValue] = [:]
 
     /// Each component's `styles`, merged in name order.
@@ -210,14 +232,37 @@ public final class Workspace {
         return rules
     }
 
+    /// The components `source` uses, and those they use, loaded lazily on demand.
+    private func closure(of source: String, cache: inout [String: Component?]) -> [Component] {
+        var pending = Self.uses(in: source)
+        guard !pending.isEmpty else { return [] }
+        var needed: [String: Component] = [:]
+        while let name = pending.popLast() {
+            guard needed[name] == nil else { continue }
+            let loaded: Component?
+            if let cached = cache[name] {
+                loaded = cached
+            } else {
+                loaded = component("\(name).luau")
+                cache[name] = loaded
+            }
+            guard let comp = loaded else { continue }
+            needed[name] = comp
+            let nested = Self.uses(in: comp.source)
+            if !nested.isEmpty { pending += nested }
+        }
+        return needed.values.sorted { $0.name < $1.name }
+    }
+
     /// The components `source` uses, and those they use: only these are
     /// compiled into its VM, of the hundreds the library has. Found by
     /// `use "name"` in the text, so a name only known at run time (a tab
     /// bar's kinds) draws as missing, with a warning.
     static func closure(of source: String, in components: [Component]) -> [Component] {
+        var pending = uses(in: source)
+        guard !pending.isEmpty else { return [] }
         let byName = Dictionary(components.map { ($0.name, $0) }, uniquingKeysWith: { _, last in last })
         var needed: [String: Component] = [:]
-        var pending = uses(in: source)
         while let name = pending.popLast() {
             guard needed[name] == nil, let component = byName[name] else { continue }
             needed[name] = component
@@ -226,8 +271,48 @@ public final class Workspace {
         return needed.values.sorted { $0.name < $1.name }
     }
 
+    /// Fast UTF-8 byte scanner for `\buse\s*\(?\s*["']([A-Za-z0-9_-]+)["']`.
+    /// Avoids Swift Regex overhead and copies on startup.
     private static func uses(in source: String) -> [String] {
-        source.matches(of: /\buse\s*\(?\s*["']([A-Za-z0-9_-]+)["']/).map { String($0.output.1) }
+        func scan(_ bytes: UnsafeBufferPointer<UInt8>) -> [String] {
+            let n = bytes.count
+            guard n >= 6 else { return [] }
+            var found: [String] = []
+            var i = 0
+            func isIdent(_ b: UInt8) -> Bool {
+                (b >= 0x41 && b <= 0x5A) || (b >= 0x61 && b <= 0x7A) || (b >= 0x30 && b <= 0x39) || b == 0x5F
+            }
+            func isCompChar(_ b: UInt8) -> Bool { isIdent(b) || b == 0x2D }
+            func isSpace(_ b: UInt8) -> Bool { b == 0x20 || b == 0x09 || b == 0x0A || b == 0x0D }
+            while i + 5 < n {
+                if bytes[i] == 0x75 && bytes[i + 1] == 0x73 && bytes[i + 2] == 0x65 {
+                    let prevOk = i == 0 || !isIdent(bytes[i - 1])
+                    var j = i + 3
+                    if prevOk && j < n && !isIdent(bytes[j]) {
+                        while j < n && isSpace(bytes[j]) { j += 1 }
+                        if j < n && bytes[j] == 0x28 { // '('
+                            j += 1
+                            while j < n && isSpace(bytes[j]) { j += 1 }
+                        }
+                        if j < n && (bytes[j] == 0x22 || bytes[j] == 0x27) { // '"' or '\''
+                            let quote = bytes[j]
+                            j += 1
+                            let start = j
+                            while j < n && isCompChar(bytes[j]) { j += 1 }
+                            if j > start && j < n && bytes[j] == quote {
+                                found.append(String(decoding: bytes[start..<j], as: UTF8.self))
+                                i = j + 1
+                                continue
+                            }
+                        }
+                    }
+                }
+                i += 1
+            }
+            return found
+        }
+        var copy = source
+        return copy.withUTF8(scan)
     }
 
     private func component(_ entry: String) -> Component? {
@@ -293,19 +378,22 @@ public final class Workspace {
     }
 
     /// True if the stylesheet was looked at again.
-    private func reloadStyle(components: [Component], force: Bool) -> Bool {
+    private func reloadStyle(componentCache: inout [String: Component?], force: Bool) -> Bool {
         let file = Self.styleFile
         let source = folders.read(file) ?? ""
-        guard attempted[file] != source || force else { return false }
+        let needed = source.isEmpty ? [] : closure(of: source, cache: &componentCache)
+        guard attempted[file] != source || styleComponents != needed || force else { return false }
         attempted[file] = source
+        styleComponents = needed
         guard !source.isEmpty else {
-            stylesheet = Stylesheet(nil, components: componentStyles)
+            let next = Stylesheet(nil, components: componentStyles)
+            if stylesheet != next { stylesheet = next }
             problems[file] = nil
             return true
         }
         do throws(LuauError) {
             let sheet = try Module.evaluate(
-                file: file, source: source, components: Self.closure(of: source, in: components), limits: limits,
+                file: file, source: source, components: needed, limits: limits,
                 log: logger(for: "style")
             )
             stylesheet = Stylesheet(sheet, components: componentStyles)
@@ -423,7 +511,7 @@ public final class Workspace {
         drawing.generation += 1
         if drawing.tree != tree {
             drawing.tree = tree
-            warn(tree.gaps, in: name)
+            if tree.hasGaps { warn(tree.gaps, in: name) }
         }
         revision += 1
     }
@@ -439,8 +527,64 @@ public final class Workspace {
         for gap in new { log("warning: \(gap)") }
     }
 
-    private func renderAll() {
-        modules.keys.forEach(render)
+    private func renderContextChanged(from old: AppContext, to new: AppContext) {
+        var changed: Set<String> = []
+        if old.width != new.width || old.height != new.height { changed.insert("window") }
+        if old.dark != new.dark {
+            changed.insert("dark")
+            changed.insert("appearance")
+        }
+        if old.phase != new.phase { changed.insert("phase") }
+        guard !changed.isEmpty else { return }
+        for name in modules.keys {
+            guard let read = reads[name], !read.isDisjoint(with: changed) else { continue }
+            if isDeferred(name) {
+                deferredRenders.insert(name)
+            } else {
+                render(name)
+            }
+        }
+    }
+
+    /// Defers provider-driven and context-driven re-renders of `mod` while it
+    /// is actively scrolling or off-screen. Explicit user `send` calls still
+    /// render immediately. Balanced with `endDeferring(mod:)`.
+    public func beginDeferring(mod: String) {
+        deferredCounts[mod, default: 0] += 1
+    }
+
+    /// Ends one deferral for `mod`; once none remain, flushes any pending
+    /// provider updates in a single coalesced render.
+    public func endDeferring(mod: String) {
+        guard let count = deferredCounts[mod], count > 0 else { return }
+        if count == 1 {
+            deferredCounts[mod] = nil
+            flushDeferred(mod)
+        } else {
+            deferredCounts[mod] = count - 1
+        }
+    }
+
+    private func isDeferred(_ mod: String) -> Bool {
+        (deferredCounts[mod] ?? 0) > 0
+    }
+
+    private func flushDeferred(_ mod: String) {
+        let hadRender = deferredRenders.remove(mod) != nil
+        let pending = deferredTopics.removeValue(forKey: mod)
+        var rendered = false
+        if let pending, !pending.isEmpty {
+            for topic in pending.keys.sorted() {
+                if let value = pending[topic] {
+                    queue.append(Queued(send: Send(to: mod, message: Self.event(topic, value)), from: nil, host: true))
+                }
+            }
+            drain()
+            rendered = true
+        }
+        if hadRender && !rendered {
+            render(mod)
+        }
     }
 
     /// Brings the provider data a module's VM holds up to date, copying
@@ -452,15 +596,30 @@ public final class Workspace {
     }
 
     /// A provider published: the mods whose views read it draw again, and
-    /// those subscribed to `provider/<name>` hear it.
+    /// those subscribed to `provider/<name>` hear it. Mods currently deferred
+    /// (scrolling or off-screen) coalesce updates until they settle or appear.
     func providerChanged(_ name: String) {
         let topic = "provider/\(name)"
         if let value = providers[name]?.value {
-            queue += subscribers(of: topic, value: value).map { Queued(send: Send(to: $0.0, message: $0.1), from: nil, host: true) }
-            drain()
+            var immediate: [Queued] = []
+            for (subscriber, message) in subscribers(of: topic, value: value) {
+                if isDeferred(subscriber) {
+                    deferredTopics[subscriber, default: [:]][topic] = value
+                } else {
+                    immediate.append(Queued(send: Send(to: subscriber, message: message), from: nil, host: true))
+                }
+            }
+            if !immediate.isEmpty {
+                queue += immediate
+                drain()
+            }
         }
         for module in modules.values where reads[module.name]?.contains(name) == true {
-            render(module.name)
+            if isDeferred(module.name) {
+                deferredRenders.insert(module.name)
+            } else {
+                render(module.name)
+            }
         }
     }
 
@@ -496,6 +655,70 @@ public final class Workspace {
 struct PartKey: Hashable {
     let function: Int
     let key: LuauValue
+}
+
+/// Bounded O(1) LRU cache for a mod's lazy `part()` nodes within one generation.
+/// Caps memory during long scrolls while keeping visible + prefetch rows hot.
+final class PartCache {
+    static let capacity = 128
+
+    private struct Entry {
+        var key: PartKey
+        var node: Node
+        var prev: Int
+        var next: Int
+    }
+
+    let generation: Int
+    private var entries: [Entry] = []
+    private var indexByKey: [PartKey: Int] = [:]
+    private var head = -1 // Most recently used
+    private var tail = -1 // Least recently used
+
+    init(generation: Int) {
+        self.generation = generation
+    }
+
+    func get(_ key: PartKey) -> Node? {
+        guard let idx = indexByKey[key] else { return nil }
+        moveToFront(idx)
+        return entries[idx].node
+    }
+
+    func set(_ key: PartKey, _ node: Node) {
+        if let idx = indexByKey[key] {
+            entries[idx].node = node
+            moveToFront(idx)
+            return
+        }
+        if entries.count < Self.capacity {
+            let idx = entries.count
+            entries.append(Entry(key: key, node: node, prev: -1, next: head))
+            if head != -1 { entries[head].prev = idx } else { tail = idx }
+            head = idx
+            indexByKey[key] = idx
+        } else {
+            // Evict least recently used (tail) and reuse its slot in-place.
+            let idx = tail
+            indexByKey.removeValue(forKey: entries[idx].key)
+            entries[idx].key = key
+            entries[idx].node = node
+            indexByKey[key] = idx
+            moveToFront(idx)
+        }
+    }
+
+    private func moveToFront(_ idx: Int) {
+        guard idx != head else { return }
+        let prev = entries[idx].prev
+        let next = entries[idx].next
+        if prev != -1 { entries[prev].next = next }
+        if next != -1 { entries[next].prev = prev } else { tail = prev }
+        entries[idx].prev = -1
+        entries[idx].next = head
+        if head != -1 { entries[head].prev = idx } else { tail = idx }
+        head = idx
+    }
 }
 
 /// A mod's stylesheet, and what it was made from.

@@ -10,9 +10,15 @@ struct ListNode: View {
     let scope: Scope
     let send: (LuauValue) -> Void
 
+    #if !os(iOS)
     @State private var headerJump = HeaderJump()
+    #endif
 
     var body: some View {
+        #if os(iOS)
+        MoonTableListView(node: node, scope: scope, send: send)
+            .ignoresSafeArea()
+        #else
         if node.flag("edge") {
             // `edge = true`: an index down the trailing edge (EdgeIndex.swift).
             let parts = EdgePart.parts(of: node, scope: scope)
@@ -30,6 +36,7 @@ struct ListNode: View {
         } else {
             styled(list)
         }
+        #endif
     }
 
     @ViewBuilder

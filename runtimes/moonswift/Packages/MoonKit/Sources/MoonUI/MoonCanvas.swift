@@ -12,28 +12,28 @@ public struct MoonCanvas: View {
     public init() {}
 
     public var body: some View {
+        let ground = workspace.stylesheet.paint("ground", dark: scheme == .dark)
         ModView(name: Workspace.shell)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .coordinateSpace(.named(Self.space))
-            .animation(.smooth(duration: 0.22), value: workspace.revision)
-            .animation(.smooth(duration: 0.22), value: workspace.stylesheet)
-            .background(alignment: .center) {
-                // The shell's color runs on under the system bars.
-                (workspace.stylesheet.paint("ground", dark: scheme == .dark) ?? .clear).ignoresSafeArea()
-            }
+            .modifier(CanvasGround(color: ground))
             .onGeometryChange(for: CGSize.self, of: \.size) { size in
-                workspace.context.width = size.width
-                workspace.context.height = size.height
+                var next = workspace.context
+                next.width = size.width
+                next.height = size.height
+                if next != workspace.context { workspace.context = next }
             }
             .onChange(of: scheme, initial: true) { _, scheme in
-                workspace.context.dark = scheme == .dark
+                let isDark = scheme == .dark
+                if workspace.context.dark != isDark { workspace.context.dark = isDark }
             }
             .onChange(of: phase, initial: true) { _, phase in
-                workspace.context.phase = switch phase {
+                let nextPhase = switch phase {
                 case .background: "background"
                 case .inactive: "inactive"
                 default: "active"
                 }
+                if workspace.context.phase != nextPhase { workspace.context.phase = nextPhase }
             }
     }
 }
@@ -54,5 +54,17 @@ public struct MoonInline: View {
         ModView(name: Workspace.shell)
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .coordinateSpace(.named(MoonCanvas.space))
+    }
+}
+
+private struct CanvasGround: ViewModifier {
+    let color: Color?
+
+    func body(content: Content) -> some View {
+        if let color {
+            content.background(alignment: .center) { color.ignoresSafeArea() }
+        } else {
+            content
+        }
     }
 }

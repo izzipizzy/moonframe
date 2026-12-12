@@ -214,8 +214,26 @@ final class Module {
     /// `view(state, app, props)`, checked into a tree. Functions in the tree
     /// stay callable through `call` until the next view.
     func view(_ fields: LuauValue) throws(LuauError) -> Node {
-        guard let tree = try rawView(fields) else { throw LuauError("\(file): view returned nothing") }
-        return Node(tree)
+        try vm.balanced { () throws(LuauError) in
+            vm.release(reads)
+            vm.newTable()
+            reads = vm.reference()
+            vm.pushReference(definition)
+            vm.pushRawField("view")
+            vm.pushReference(state)
+            vm.pushReference(lens)
+            vm.push(fields)
+            vm.pushReference(data)
+            vm.pushReference(reads)
+            try vm.call(arguments: 3, results: 1)
+            vm.pushNil()
+            try vm.call(arguments: 3, results: 1)
+            let (node, kept) = try vm.readNodeKeepingFunctions()
+            functions.forEach(vm.release)
+            functions = kept
+            guard let node else { throw LuauError("\(file): view returned nothing") }
+            return node
+        }
     }
 
     /// The tree as the view returned it, its functions kept as
@@ -245,7 +263,13 @@ final class Module {
     /// Calls the `number`-th function of the last view's tree with
     /// `argument`, such as a list's `row(i)`, and checks what it returns.
     func call(_ number: Int, with argument: LuauValue) throws(LuauError) -> Node {
-        Node(try rawCall(number, with: argument) ?? .fields(["type": .string("column")]))
+        guard functions.indices.contains(number - 1) else { throw LuauError("\(file): that view is gone") }
+        return try vm.balanced { () throws(LuauError) in
+            vm.pushReference(functions[number - 1])
+            vm.push(argument)
+            try vm.call(arguments: 1, results: 1)
+            return try vm.readNode() ?? Node(kind: .column, props: [:], children: [], line: nil, parent: .root)
+        }
     }
 
     /// What the `number`-th function returns for `argument`, unchecked.

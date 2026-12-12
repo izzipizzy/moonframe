@@ -13,7 +13,7 @@ import UIKit
 /// every frame; a hitch is a frame over 1.5× its target. Results go to the
 /// log and to `Documents/prs-bench.json`; `just prs-bench` runs both.
 struct PullRequestsBench: View {
-    /// `swiftui` or `luau`.
+    /// `uikit`, `swiftui`, `luau`, or `luau-churn`.
     let engine: String
 
     @State private var open = false
@@ -21,7 +21,12 @@ struct PullRequestsBench: View {
     var body: some View {
         NavigationStack {
             if open {
-                if engine == "luau" { LuauPullRequests() } else { PullRequestsList() }
+                switch engine {
+                case "uikit": PullRequestsUIKit()
+                case "luau": LuauPullRequests(churn: false)
+                case "luau-churn": LuauPullRequests(churn: true)
+                default: PullRequestsList()
+                }
             } else {
                 Text(verbatim: "Home")
             }
@@ -36,14 +41,23 @@ struct PullRequestsBench: View {
         let opened = CACurrentMediaTime()
         open = true
         let frames = FrameClock()
-        let firstFrame = await frames.first { Self.list()?.visibleCells.count ?? 0 >= 3 }
+        let firstFrame = await frames.first { Self.visibleCellCount(Self.list()) >= 3 }
         try? await Task.sleep(for: .seconds(1))
         let shown = Self.footprint()
         guard let list = Self.list() else { return Self.report(["engine": engine, "error": "no list"]) }
         let revision = LuauPullRequests.workspace?.revision ?? 0
+        let churnTask: Task<Void, Never>? = engine == "luau-churn" ? Task {
+            var tick = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(300))
+                tick += 1
+                LuauPullRequests.churnProvider?.tick(tick)
+            }
+        } : nil
         let cpu = Self.mainThreadCPU()
         let scroll = await frames.scroll(list, passes: 4, pointsPerSecond: 3000)
         let busy = (Self.mainThreadCPU() - cpu) * 1000 / max(scroll.seconds, 1)
+        churnTask?.cancel()
         Self.report([
             "engine": engine,
             "firstFrameMs": (firstFrame - opened) * 1000,
@@ -57,17 +71,27 @@ struct PullRequestsBench: View {
         ])
     }
 
-    /// The tab's list: the largest collection view on screen.
-    private static func list() -> UICollectionView? {
+    /// The tab's list: the largest table or collection view on screen.
+    private static func list() -> UIScrollView? {
         let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.keyWindow }.first
-        var found: [UICollectionView] = []
+        var found: [UIScrollView] = []
         func walk(_ view: UIView) {
             guard !view.isHidden, view.alpha > 0 else { return }
-            if let list = view as? UICollectionView { found.append(list) }
+            if let table = view as? UITableView {
+                found.append(table)
+            } else if let collection = view as? UICollectionView {
+                found.append(collection)
+            }
             view.subviews.forEach(walk)
         }
         window.map(walk)
         return found.max { $0.bounds.width * $0.bounds.height < $1.bounds.width * $1.bounds.height }
+    }
+
+    private static func visibleCellCount(_ list: UIScrollView?) -> Int {
+        if let table = list as? UITableView { return table.visibleCells.count }
+        if let collection = list as? UICollectionView { return collection.visibleCells.count }
+        return 0
     }
 
     /// CPU time the main thread has used, in seconds: the bench runs on it,
@@ -100,10 +124,11 @@ struct PullRequestsBench: View {
 /// The tab in Luau, as Sheprd hosts it: its workspace made on the first
 /// draw, so the first frame pays for loading the Luau.
 private struct LuauPullRequests: View {
+    let churn: Bool
     @State private var workspace: Workspace?
 
     var body: some View {
-        let workspace = workspace ?? Self.load()
+        let workspace = workspace ?? Self.load(churn: churn)
         MoonCanvas()
             .environment(workspace)
             .navigationDestination(for: LuauValue.self) { Text(verbatim: $0.summary) }
@@ -114,16 +139,45 @@ private struct LuauPullRequests: View {
     static var loadSeconds: Double = 0
     /// The workspace, to count its redraws while scrolling.
     static weak var workspace: Workspace?
+    /// Live churn provider attached in `luau-churn` mode.
+    static var churnProvider: BenchChurnProvider?
 
-    private static func load() -> Workspace {
+    private static func load(churn: Bool) -> Workspace {
         let start = CACurrentMediaTime()
         defer { loadSeconds = CACurrentMediaTime() - start }
         let folder = Bundle.main.url(forResource: "examples/prs", withExtension: nil)
             ?? Bundle.main.bundleURL.appending(path: "examples/prs")
         let workspace = Workspace(folders: Folders(builtin: folder))
+        if churn {
+            let provider = BenchChurnProvider()
+            churnProvider = provider
+            workspace.attach(provider)
+        } else {
+            churnProvider = nil
+        }
         workspace.reload()
         Self.workspace = workspace
         return workspace
+    }
+}
+
+/// Simulates live provider updates arriving every 0.3 s during scrolling.
+private final class BenchChurnProvider: Provider {
+    let name = "churn"
+    private var link: ProviderLink?
+
+    func start(_ link: ProviderLink) {
+        self.link = link
+        tick(0)
+    }
+
+    func tick(_ count: Int) {
+        link?.publish(.fields([
+            "tick": .number(Double(count)),
+            "items": .table(array: (0..<100).map { i in
+                .fields(["id": .number(Double(i)), "rev": .number(Double(count + i))])
+            }, fields: [:]),
+        ]))
     }
 }
 
@@ -156,7 +210,7 @@ private final class FrameClock: NSObject {
     }
 
     /// Scrolls `list` to its end and back `passes` times at a steady speed.
-    func scroll(_ list: UICollectionView, passes: Int, pointsPerSecond: CGFloat) async -> Scroll {
+    func scroll(_ list: UIScrollView, passes: Int, pointsPerSecond: CGFloat) async -> Scroll {
         var result = Scroll()
         var intervals: [CFTimeInterval] = []
         var last: CFTimeInterval?

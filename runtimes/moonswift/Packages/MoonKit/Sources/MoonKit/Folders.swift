@@ -54,9 +54,10 @@ public struct Folders: Equatable, Sendable {
     }
 
     /// The names under `folder` of either layer, sorted.
-    func names(in folder: String) -> [String] {
+    func names(in folder: String, includeLibrary: Bool = true) -> [String] {
         guard files == nil else { return [] }
-        let found = (all + (library.map { [$0] } ?? [])).flatMap { root in
+        let roots = includeLibrary ? (all + (library.map { [$0] } ?? [])) : all
+        let found = roots.flatMap { root in
             (try? FileManager.default.contentsOfDirectory(atPath: root.appending(path: folder).path)) ?? []
         }
         return Set(found).filter { !$0.hasPrefix(".") }.sorted()

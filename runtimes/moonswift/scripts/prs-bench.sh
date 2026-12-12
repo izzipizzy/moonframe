@@ -20,9 +20,10 @@ xcodebuild -project MoonSwift.xcodeproj -scheme MoonSwiftBeta -configuration Rel
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl install "$device" "$derived/Build/Products/Release-iphonesimulator/MoonSwiftBeta.app"
 
+engines=${3:-"uikit swiftui luau luau-churn"}
 out=$(mktemp -d /tmp/prs-bench.XXXXXX)
 for i in $(seq 1 "$runs"); do
-    for engine in swiftui luau; do
+    for engine in $engines; do
         xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
         data=$(xcrun simctl get_app_container "$device" "$bundle" data)
         rm -f "$data/Documents/prs-bench.json"
@@ -38,14 +39,16 @@ for i in $(seq 1 "$runs"); do
 done
 xcrun simctl terminate "$device" "$bundle" 2>/dev/null || true
 
-python3 -I - "$out" <<'EOF'
+python3 -I - "$out" $engines <<'EOF'
 import json, pathlib, statistics, sys
 runs = {}
 for path in sorted(pathlib.Path(sys.argv[1]).glob("*.json")):
     run = json.loads(path.read_text())
     runs.setdefault(run["engine"], []).append(run)
+engines = [e for e in sys.argv[2:] if e in runs]
 metrics = [
     ("firstFrameMs", "Tab open to first frame with rows, ms"),
+    ("luauLoadMs", "Luau load, ms"),
     ("hitchMsPerS", "Hitch time while scrolling, ms/s"),
     ("hitches", "Hitched frames per run"),
     ("frames", "Frames per run"),
@@ -55,12 +58,30 @@ metrics = [
     ("footprintBeforeMB", "Memory before the tab, MB"),
     ("footprintShownMB", "Memory with the tab shown, MB"),
     ("footprintAfterScrollMB", "Memory after scrolling, MB"),
+    ("redraws", "Redraws during scroll"),
 ]
-hz = runs["swiftui"][0]["maxFramesPerSecond"]
-print(f"\n{len(runs['swiftui'])} runs each, median; {hz:.0f} Hz screen\n")
-print("| Metric | SwiftUI | Luau |\n| --- | ---: | ---: |")
+hz = runs[engines[0]][0]["maxFramesPerSecond"]
+print(f"\n{len(runs[engines[0]])} runs each, median; {hz:.0f} Hz screen\n")
+cols = " | ".join(engines)
+sep = " | ".join(["---:"] * len(engines))
+has_delta = "uikit" in runs and "luau" in runs
+header = f"| Metric | {cols}" + (" | Luau vs UIKit |" if has_delta else " |")
+divider = f"| --- | {sep}" + (" | ---: |" if has_delta else " |")
+print(header)
+print(divider)
 for key, title in metrics:
-    swift = statistics.median(r[key] for r in runs["swiftui"])
-    luau = statistics.median(r[key] for r in runs["luau"])
-    print(f"| {title} | {swift:.1f} | {luau:.1f} |")
+    vals = [statistics.median(r.get(key, 0) for r in runs[e]) for e in engines]
+    row = " | ".join(f"{v:.1f}" for v in vals)
+    if has_delta:
+        u = statistics.median(r.get(key, 0) for r in runs["uikit"])
+        l = statistics.median(r.get(key, 0) for r in runs["luau"])
+        if u > 0:
+            delta = f"{(l - u) / u * 100:+.1f}%"
+        elif l == 0:
+            delta = "0.0%"
+        else:
+            delta = f"{l - u:+.1f}"
+        print(f"| {title} | {row} | {delta} |")
+    else:
+        print(f"| {title} | {row} |")
 EOF

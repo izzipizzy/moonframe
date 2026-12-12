@@ -62,16 +62,23 @@ struct ModView: View {
     var trail: [Crumb] = []
 
     @Environment(Workspace.self) private var workspace
+    #if os(iOS)
+    @Environment(\.elementTracker) private var tracker
+    #endif
 
     var body: some View {
         if let tree = workspace.drawing(of: name).tree {
-            NodeView(node: tree, scope: Scope(mod: name, path: "", trail: trail))
-                .equatable()
-                .overlay(alignment: .topTrailing) {
-                    if let problem = workspace.problem(of: name) {
-                        WarningMark(text: problem.message).padding(6)
-                    }
+            #if os(iOS)
+            if tree.kind == .list, tracker == nil, workspace.problem(of: name) == nil, FastListScreen.fits(tree) {
+                FastListScreen(node: tree, scope: Scope(mod: name, path: "", trail: trail)) { message in
+                    workspace.send(message, to: tree.string("to") ?? name)
                 }
+            } else {
+                standard(tree)
+            }
+            #else
+            standard(tree)
+            #endif
         } else {
             ContentUnavailableView(
                 "\(name) did not load",
@@ -79,6 +86,17 @@ struct ModView: View {
                 description: Text(workspace.problem(of: name)?.message ?? "No such mod.")
             )
         }
+    }
+
+    @ViewBuilder
+    private func standard(_ tree: Node) -> some View {
+        NodeView(node: tree, scope: Scope(mod: name, path: "", trail: trail))
+            .equatable()
+            .overlay(alignment: .topTrailing) {
+                if let problem = workspace.problem(of: name) {
+                    WarningMark(text: problem.message).padding(6)
+                }
+            }
     }
 }
 
@@ -147,6 +165,11 @@ struct NodeView: View, Equatable {
     /// One erased view, chosen here in Swift: the common elements are a
     /// concrete view each, so SwiftUI has no branch to track for them.
     var body: AnyView {
+        #if os(iOS)
+        if node.kind == .list, tracker == nil, FastListScreen.fits(node) {
+            return AnyView(FastListScreen(node: node, scope: scope, send: send))
+        }
+        #endif
         if Self.boxed.contains(node.kind), hover == nil {
             let look = Look(node: node, sheet: sheet, dark: dark, hovered: false)
             if !look.hovers, isFlat(look), let kind = fast(look) {

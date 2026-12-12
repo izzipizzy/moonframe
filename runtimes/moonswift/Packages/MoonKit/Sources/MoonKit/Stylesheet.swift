@@ -72,44 +72,104 @@ public struct StyleRule: Equatable, Sendable {
     /// something else, as a button's control size.
     init(_ value: LuauValue?, sized: Bool = true) {
         guard case .table(_, let fields)? = value else { return }
-        background = fields["background"]?.string ?? fields["surface"]?.string.map(Self.surface)
-        color = fields["color"]?.string ?? fields["tone"]?.string.flatMap(Self.tone)
-        switch fields["border"] {
-        case .bool(let on)?: edges = on ? "all" : "none"
-        case .string(let text)? where ["all", "top", "bottom", "left", "right", "none"].contains(text): edges = text
-        // A color, as MoonSwift's stylesheets wrote it before.
-        case .string(let text)?: (border, edges) = (text, "all")
-        default: break
+        apply(fields: fields, sized: sized)
+    }
+
+    /// Applies style keys from `fields` directly in one pass over its entries
+    /// (typically 1–3 keys), avoiding 20 separate dictionary lookups per node.
+    mutating func apply(fields: [String: LuauValue], sized: Bool = true) {
+        guard !fields.isEmpty else { return }
+        var hasExplicitBackground = false
+        var hasExplicitColor = false
+        var hasExplicitBorderColor = false
+        var hasExplicitDesign = false
+        var borderVal: LuauValue?
+        var fontVal: String?
+        var sizeVal: LuauValue?
+
+        for (key, value) in fields {
+            switch key {
+            case "background":
+                if let s = value.string { background = s; hasExplicitBackground = true }
+            case "surface":
+                if !hasExplicitBackground, let s = value.string { background = Self.surface(s) }
+            case "color":
+                if let s = value.string { color = s; hasExplicitColor = true }
+            case "tone":
+                if !hasExplicitColor, let s = value.string, let mapped = Self.tone(s) { color = mapped }
+            case "border":
+                borderVal = value
+            case "border_color", "borderColor":
+                if let s = value.string { border = s; hasExplicitBorderColor = true }
+            case "borderWidth", "border_width":
+                if let n = value.number { borderWidth = n }
+            case "radius":
+                if let n = value.number ?? value.array?.first?.number { radius = n }
+            case "size":
+                if sized { sizeVal = value }
+            case "weight":
+                if let s = value.string { weight = s == "normal" ? "regular" : s }
+            case "font":
+                fontVal = value.string
+            case "design":
+                if let s = value.string { design = s; hasExplicitDesign = true }
+            case "opacity":
+                if let n = value.number { opacity = n }
+            case "shadow":
+                switch value {
+                case .number(let r): shadow = r
+                case .string("none"): shadow = 0
+                case .string("small"): shadow = 2
+                case .string("large"): shadow = 14
+                case .string, .table: shadow = 6
+                default: break
+                }
+            case "padding":
+                if let e = Edges(value) { padding = e }
+            case "margin":
+                if let e = Edges(value) { margin = e }
+            case "gap":
+                if let g = Edges.points(value) { gap = g }
+            case "glass":
+                if let b = value.bool { glass = b }
+            default:
+                break
+            }
         }
-        border = fields["border_color"]?.string ?? fields["borderColor"]?.string ?? border
-        borderWidth = fields["borderWidth"]?.number ?? fields["border_width"]?.number
-        radius = fields["radius"]?.number ?? fields["radius"]?.array?.first?.number
-        switch sized ? fields["size"] : nil {
-        case .number(let points)?: size = points
-        case .string(let token)?: font = Self.textStyle(token)
-        default: break
+
+        if let borderVal {
+            switch borderVal {
+            case .bool(let on): edges = on ? "all" : "none"
+            case .string(let text) where text == "all" || text == "top" || text == "bottom"
+                || text == "left" || text == "right" || text == "none":
+                edges = text
+            case .string(let text):
+                edges = "all"
+                if !hasExplicitBorderColor { border = text }
+            default: break
+            }
         }
-        weight = fields["weight"]?.string.map { $0 == "normal" ? "regular" : $0 }
-        switch fields["font"]?.string {
-        case "mono"?: design = "monospaced"
-        case "sans"?: break
-        case let style?: font = style
-        default: break
+        // A size in points and a text style replace each other.
+        var incomingSize: Double?
+        var incomingFont: String?
+        if let sizeVal {
+            switch sizeVal {
+            case .number(let pts): incomingSize = pts
+            case .string(let tok): incomingFont = Self.textStyle(tok)
+            default: break
+            }
         }
-        design = fields["design"]?.string ?? design
-        opacity = fields["opacity"]?.number
-        switch fields["shadow"] {
-        case .number(let radius)?: shadow = radius
-        case .string("none")?: shadow = 0
-        case .string("small")?: shadow = 2
-        case .string("large")?: shadow = 14
-        case .string?, .table?: shadow = 6
-        default: break
+        if let fontVal {
+            switch fontVal {
+            case "mono": if !hasExplicitDesign { design = "monospaced" }
+            case "sans": break
+            default: incomingFont = fontVal
+            }
         }
-        padding = Edges(fields["padding"])
-        margin = Edges(fields["margin"])
-        gap = fields["gap"].flatMap(Edges.points)
-        glass = fields["glass"]?.bool
+        if incomingSize != nil || incomingFont != nil {
+            size = incomingSize
+            font = incomingFont
+        }
     }
 
     /// Moonframe's tones as colors.
@@ -229,21 +289,27 @@ public struct Stylesheet: Equatable, Sendable {
     /// state then its states, then its `style`, then its own keys.
     public func resolve(_ node: Node, hovered: Bool = false) -> StyleRule {
         var resolved = StyleRule()
-        let disabled = node.flag("disabled")
-        let states = [
-            hovered && !disabled ? "hover" : nil,
-            node.flag("selected") ? "selected" : nil,
-            disabled ? "disabled" : nil,
-            node.string("state"),
-        ].compactMap { $0 }
-        for selector in Self.selectors(of: node) {
-            if let rule = rules[selector] { resolved.merge(rule) }
-            for state in states {
-                if let rule = rules["\(selector):\(state)"] { resolved.merge(rule) }
+        if !rules.isEmpty {
+            let disabled = node.flag("disabled")
+            let states = [
+                hovered && !disabled ? "hover" : nil,
+                node.flag("selected") ? "selected" : nil,
+                disabled ? "disabled" : nil,
+                node.string("state"),
+            ].compactMap { $0 }
+            for selector in Self.selectors(of: node) {
+                if let rule = rules[selector] { resolved.merge(rule) }
+                for state in states {
+                    if let rule = rules["\(selector):\(state)"] { resolved.merge(rule) }
+                }
             }
         }
-        if let inline = node.props["style"] { resolved.merge(StyleRule(inline)) }
-        resolved.merge(StyleRule(.fields(node.props), sized: Self.sized.contains(node.kind)))
+        if case .table(_, let inlineFields)? = node.props["style"] {
+            resolved.apply(fields: inlineFields, sized: true)
+        }
+        if !node.props.isEmpty {
+            resolved.apply(fields: node.props, sized: Self.sized.contains(node.kind))
+        }
         return resolved
     }
 

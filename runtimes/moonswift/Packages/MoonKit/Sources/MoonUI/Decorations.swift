@@ -76,11 +76,21 @@ private struct Screen: ViewModifier {
         if has(["title", "titleMode", "subtitle", "hidesBar", "hidesTabBar"]) { view = AnyView(view.modifier(Title(node: node))) }
         if has(["toolbar"]) { view = AnyView(view.modifier(Toolbar(node: node, scope: scope, send: send))) }
         if has(["search"]) { view = AnyView(view.modifier(Search(node: node, send: send))) }
+        #if os(iOS)
+        if has(["refresh"]), node.kind != .list {
+            view = AnyView(view.modifier(Refresh(node: node, scope: scope, send: send, workspace: workspace)))
+        }
+        #else
         if has(["refresh"]) { view = AnyView(view.modifier(Refresh(node: node, scope: scope, send: send, workspace: workspace))) }
+        #endif
         if has(["appear", "disappear"]) { view = AnyView(view.modifier(Lifecycle(node: node, send: send))) }
         if has(["inset"]) { view = AnyView(view.modifier(Inset(node: node, scope: scope))) }
         if has(["scrollTo"]) { view = AnyView(view.modifier(ScrollTo(node: node))) }
+        #if os(iOS)
+        if has(["index", "indexed"]), node.kind != .list { view = AnyView(view.modifier(SectionIndex(node: node))) }
+        #else
         if has(["index", "indexed"]) { view = AnyView(view.modifier(SectionIndex(node: node))) }
+        #endif
         return view
     }
 }

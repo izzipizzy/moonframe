@@ -12,19 +12,40 @@ struct StackNode: View {
     let send: (LuauValue) -> Void
 
     @State private var own: [LuauValue] = []
+    #if os(iOS)
+    @State private var pusher = MoonRoutePusher { _ in }
+    #endif
 
     var body: some View {
         NavigationStack(path: path) {
             root
+                #if os(iOS)
+                .environment(\.moonPushRoute, configuredPusher)
+                #endif
                 .navigationDestination(for: LuauValue.self) { route in
                     if let screen = node.function("screen") {
                         PartView(function: screen, key: route, scope: scope.child("screen:\(route.summary)"))
+                            #if os(iOS)
+                            .environment(\.moonPushRoute, configuredPusher)
+                            #endif
                     } else {
                         WarningMark(text: "this stack has no screen function to draw \(route.summary)")
                     }
                 }
         }
     }
+
+    #if os(iOS)
+    private var configuredPusher: MoonRoutePusher {
+        let binding = path
+        pusher.push = { route in
+            var next = binding.wrappedValue
+            next.append(route)
+            binding.wrappedValue = next
+        }
+        return pusher
+    }
+    #endif
 
     @ViewBuilder
     private var root: some View {

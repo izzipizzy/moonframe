@@ -45,8 +45,10 @@ struct MoonSwiftApp: App {
         case "luau": MoonCanvas().environment(workspace).task { workspace.reload() }
         #if os(iOS)
         // Benchmark B6: Sheprd's Pull Requests tab. See `just prs-bench`.
+        case "prs-uikit": PullRequestsBench(engine: "uikit")
         case "prs-swiftui": PullRequestsBench(engine: "swiftui")
         case "prs-luau": PullRequestsBench(engine: "luau")
+        case "prs-luau-churn": PullRequestsBench(engine: "luau-churn")
         #endif
         default:
             // The app as the store shows it, for tests and screenshots.

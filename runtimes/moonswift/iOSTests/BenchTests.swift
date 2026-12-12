@@ -9,7 +9,7 @@ final class BenchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["MOONSWIFT_BENCH"] = mode
         app.launch()
-        let list = app.collectionViews["bench.list"]
+        let list = mode == "luau" ? app.tables["bench.list"] : app.collectionViews["bench.list"]
         XCTAssertTrue(list.waitForExistence(timeout: 20))
         XCTAssertTrue(app.staticTexts["Session 1"].waitForExistence(timeout: 10))
 

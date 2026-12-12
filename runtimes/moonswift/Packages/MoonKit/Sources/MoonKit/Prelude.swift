@@ -155,12 +155,16 @@ local function use(name: string)
 end
 
 -- `app` as a view sees it: the host's fields, and each provider's data
--- looked up as it is read, noting the names read so only the views that
--- read a provider run again when it publishes.
+-- looked up as it is read, noting every name read so only the views that
+-- read a provider or context field run again when it changes.
 local function lens(fields: any, data: any, reads: any)
-	return setmetatable(fields, {
+	return setmetatable({}, {
 		__index = function(_, key)
 			reads[key] = true
+			local host = fields[key]
+			if host ~= nil then
+				return host
+			end
 			return data[key]
 		end,
 	})

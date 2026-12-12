@@ -4,7 +4,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <mutex>
 #include <string>
+#include <unordered_map>
 
 #include "Luau/Common.h"
 #include "luacode.h"
@@ -75,9 +77,14 @@ constexpr int kMaxFrames = 64;
 // `ui` call was made or, from inside a component, where the mod used it.
 int caller_line(lua_State* L) {
     const std::string& chunk = host(L)->chunk;
+    const size_t chunk_len = chunk.size();
+    const char* chunk_data = chunk.c_str();
     lua_Debug frame = {};
-    for (int level = 1; level < kMaxFrames && lua_getinfo(L, level, "sl", &frame); ++level) {
-        if (frame.source != nullptr && chunk == frame.source + 1 && frame.currentline > 0) {
+    // Level 1 is always `element` in `prelude`, so skip straight to the caller.
+    int start = (chunk_len == 7 && std::memcmp(chunk_data, "prelude", 7) == 0) ? 1 : 2;
+    for (int level = start; level < kMaxFrames && lua_getinfo(L, level, "sl", &frame); ++level) {
+        if (frame.source != nullptr && frame.source[0] == '=' && frame.currentline > 0 &&
+            std::strcmp(frame.source + 1, chunk_data) == 0) {
             lua_pushinteger(L, frame.currentline);
             return 1;
         }
@@ -142,6 +149,10 @@ constexpr const char* kRemoved[] = {
     "collectgarbage", "gcinfo", "getfenv", "loadstring", "newproxy", "print", "require", "setfenv",
 };
 
+constexpr size_t kMaxCachedChunks = 256;
+std::mutex gBytecodeMutex;
+std::unordered_map<std::string, std::string> gBytecodeCache;
+
 } // namespace
 
 extern "C" {
@@ -200,10 +211,25 @@ void moon_close(lua_State* L) {
 }
 
 int moon_load(lua_State* L, const char* name, const char* source, size_t length) {
+    std::string chunk = std::string("=") + name;
+    std::string key(source, length);
+    {
+        std::lock_guard<std::mutex> lock(gBytecodeMutex);
+        auto it = gBytecodeCache.find(key);
+        if (it != gBytecodeCache.end()) {
+            return luau_load(L, chunk.c_str(), it->second.data(), it->second.size(), 0);
+        }
+    }
     size_t size = 0;
     char* bytecode = luau_compile(source, length, nullptr, &size);
-    std::string chunk = std::string("=") + name;
     int status = luau_load(L, chunk.c_str(), bytecode, size, 0);
+    if (status == 0 && bytecode != nullptr && size > 0 && bytecode[0] != 0) {
+        std::lock_guard<std::mutex> lock(gBytecodeMutex);
+        if (gBytecodeCache.size() >= kMaxCachedChunks) {
+            gBytecodeCache.clear();
+        }
+        gBytecodeCache.emplace(std::move(key), std::string(bytecode, size));
+    }
     std::free(bytecode);
     return status;
 }

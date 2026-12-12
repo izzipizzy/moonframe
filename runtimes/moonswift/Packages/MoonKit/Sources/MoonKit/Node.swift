@@ -84,18 +84,37 @@ nonisolated public struct Node: Equatable, Sendable {
     /// Whether its parent is a column that stretches what it holds across
     /// its width, as Moonframe's do unless `align` says otherwise.
     public let across: Bool
+    /// Precomputed subtree summary bits so common checks (`gaps`, `problems`,
+    /// `hasFloats`) are O(1) without walking the tree on every row.
+    public let subtreeFlags: UInt8
 
-    public enum Axis: Sendable { case horizontal, vertical }
+    public enum Axis: Hashable, Sendable { case horizontal, vertical }
+
+    private static let flagHasGaps: UInt8 = 1 << 0
+    private static let flagHasProblems: UInt8 = 1 << 1
+    private static let flagHasFloats: UInt8 = 1 << 2
+
+    public var hasGaps: Bool { subtreeFlags & Self.flagHasGaps != 0 }
+    public var hasProblems: Bool { subtreeFlags & Self.flagHasProblems != 0 }
+    public var hasFloatingChildren: Bool { subtreeFlags & Self.flagHasFloats != 0 }
 
     public static func == (lhs: Node, rhs: Node) -> Bool {
         lhs.digest == rhs.digest
     }
 
-    public init(_ value: LuauValue) {
-        self.init(value, axis: nil, stretched: false, across: false)
+    struct ParentLayout: Sendable {
+        let axis: Axis?
+        let stretched: Bool
+        let across: Bool
+
+        static let root = ParentLayout(axis: nil, stretched: false, across: false)
     }
 
-    private init(_ value: LuauValue, axis: Axis?, stretched: Bool, across: Bool) {
+    public init(_ value: LuauValue) {
+        self.init(value, parent: .root)
+    }
+
+    private init(_ value: LuauValue, parent: ParentLayout) {
         guard case .table(let array, var fields) = value else {
             self = .invalid("expected an element, got \(value.summary)")
             return
@@ -104,34 +123,57 @@ nonisolated public struct Node: Equatable, Sendable {
             self = .invalid("this table is not an element: use ui.row, ui.text, ...")
             return
         }
-        self.axis = axis
-        self.stretched = stretched
-        self.across = across
-        line = fields.removeValue(forKey: "__line")?.integer
+        let line = fields.removeValue(forKey: "__line")?.integer
         guard let kind = Kind(rawValue: name), kind != .invalid else {
-            self.kind = .invalid
-            props = [:]
-            children = []
-            problem = "no element named \(name)"
-            digest = Self.digest(kind: .invalid, props: [:], children: [], extra: name)
+            self = Node(unknown: name, line: line, parent: parent)
             return
         }
+        let childParent = Self.childLayout(kind: kind, props: fields)
+        var built: [Node] = []
+        built.reserveCapacity(array.count)
+        for item in array where item != .bool(false) {
+            built.append(Node(item, parent: childParent))
+        }
+        self.init(kind: kind, props: fields, children: built, line: line, parent: parent)
+    }
+
+    init(kind: Kind, props: [String: LuauValue], children: [Node], line: Int?, parent: ParentLayout) {
         self.kind = kind
-        props = fields
-        // `flag and ui.text { ... }` leaves false in the list: that's nothing.
-        let along: Axis? = switch kind {
-        case .row: .horizontal
-        case .column, .panel, .pane, .scroll, .list, .section, .form: .vertical
-        default: nil
+        self.props = props
+        self.children = children
+        self.line = line
+        self.axis = parent.axis
+        self.stretched = parent.stretched
+        self.across = parent.across
+        self.problem = nil
+        var flags: UInt8 = Self.isGapKind(kind) ? Self.flagHasGaps : 0
+        for child in children {
+            flags |= child.subtreeFlags & (Self.flagHasGaps | Self.flagHasProblems)
+            if child.props["float"] != nil { flags |= Self.flagHasFloats }
         }
-        let aligned = fields["align"] == nil || fields["align"] == .string("stretch")
-        let stretches = fields["grow"] == .bool(true) && aligned
-        let fillsAcross = along == .vertical && aligned && kind != .list && kind != .section && kind != .form
-        children = array.filter { $0 != .bool(false) }.map {
-            Node($0, axis: along, stretched: stretches, across: fillsAcross)
+        if flags & Self.flagHasGaps == 0 {
+            for case .table(_, let fields) in props.values where fields["type"] != nil {
+                if Self.fieldsHaveGap(fields) {
+                    flags |= Self.flagHasGaps
+                    break
+                }
+            }
         }
-        problem = nil
-        digest = Self.digest(kind: kind, props: fields, children: children, extra: "\(line ?? 0) \(String(describing: axis)) \(stretched) \(across)")
+        self.subtreeFlags = flags
+        self.digest = Self.digest(kind: kind, props: props, children: children, line: line, parent: parent)
+    }
+
+    init(unknown name: String, line: Int?, parent: ParentLayout) {
+        self.axis = parent.axis
+        self.stretched = parent.stretched
+        self.across = parent.across
+        self.line = line
+        self.kind = .invalid
+        self.props = [:]
+        self.children = []
+        self.problem = "no element named \(name)"
+        self.subtreeFlags = Self.flagHasProblems
+        self.digest = Self.invalidDigest(problem: name)
     }
 
     private init(invalid problem: String) {
@@ -143,16 +185,57 @@ nonisolated public struct Node: Equatable, Sendable {
         children = []
         line = nil
         self.problem = problem
-        digest = Self.digest(kind: .invalid, props: [:], children: [], extra: problem)
+        self.subtreeFlags = Self.flagHasProblems
+        digest = Self.invalidDigest(problem: problem)
     }
 
-    private static func digest(kind: Kind, props: [String: LuauValue], children: [Node], extra: String?) -> Int {
+    static func childLayout(kind: Kind, props: [String: LuauValue]) -> ParentLayout {
+        let along: Axis? = switch kind {
+        case .row: .horizontal
+        case .column, .panel, .pane, .scroll, .list, .section, .form: .vertical
+        default: nil
+        }
+        let align = props["align"]
+        let aligned = align == nil || align == .string("stretch")
+        let stretches = props["grow"] == .bool(true) && aligned
+        let fillsAcross = along == .vertical && aligned && kind != .list && kind != .section && kind != .form
+        return ParentLayout(axis: along, stretched: stretches, across: fillsAcross)
+    }
+
+    private static func isGapKind(_ kind: Kind) -> Bool {
+        switch kind {
+        case .missing, .instance, .map, .video, .paths, .revisionTimeline: true
+        default: false
+        }
+    }
+
+    private static func fieldsHaveGap(_ fields: [String: LuauValue]) -> Bool {
+        if let name = fields["type"]?.string, let kind = Kind(rawValue: name), isGapKind(kind) { return true }
+        for case .table(_, let nested) in fields.values where nested["type"] != nil {
+            if fieldsHaveGap(nested) { return true }
+        }
+        return false
+    }
+
+    private static func digest(
+        kind: Kind, props: [String: LuauValue], children: [Node], line: Int?, parent: ParentLayout
+    ) -> Int {
         var hasher = Hasher()
         hasher.combine(kind)
         hasher.combine(props)
-        hasher.combine(extra)
+        hasher.combine(line ?? 0)
+        hasher.combine(parent.axis)
+        hasher.combine(parent.stretched)
+        hasher.combine(parent.across)
         hasher.combine(children.count)
         for child in children { hasher.combine(child.digest) }
+        return hasher.finalize()
+    }
+
+    private static func invalidDigest(problem: String) -> Int {
+        var hasher = Hasher()
+        hasher.combine(Kind.invalid)
+        hasher.combine(problem)
         return hasher.finalize()
     }
 
@@ -210,6 +293,7 @@ nonisolated public struct Node: Equatable, Sendable {
     /// What in this tree draws as a placeholder here: a Moonframe element
     /// MoonSwift has no view for yet, a missing component, an instance.
     public var gaps: [String] {
+        guard hasGaps else { return [] }
         var found: [String] = []
         func walk(_ node: Node) {
             switch node.kind {
@@ -218,9 +302,10 @@ nonisolated public struct Node: Equatable, Sendable {
             case .map, .video, .paths, .revisionTimeline: found.append("ui.\(node.kind.rawValue) draws as a placeholder here")
             default: break
             }
-            node.children.forEach(walk)
+            for child in node.children where child.hasGaps { walk(child) }
             for case .table(_, let fields) in node.props.values where fields["type"] != nil {
-                walk(Node(.table(array: [], fields: fields)))
+                let propNode = Node(.table(array: [], fields: fields))
+                if propNode.hasGaps { walk(propNode) }
             }
         }
         walk(self)
@@ -229,7 +314,14 @@ nonisolated public struct Node: Equatable, Sendable {
 
     /// Every `.invalid` element in this tree.
     public var problems: [String] {
-        (kind == .invalid ? [problem ?? "bad element"] : []) + children.flatMap(\.problems)
+        guard hasProblems else { return [] }
+        var result: [String] = []
+        func walk(_ node: Node) {
+            if node.kind == .invalid { result.append(node.problem ?? "bad element") }
+            for child in node.children where child.hasProblems { walk(child) }
+        }
+        walk(self)
+        return result
     }
 }
 

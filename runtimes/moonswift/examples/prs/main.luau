@@ -185,7 +185,8 @@ return mod {
 		return { query = "" }
 	end,
 
-	view = function(state)
+	view = function(state, app)
+		local _ = app and app.churn
 		return ui.list {
 			id = "prs.list",
 			variant = "inset",
