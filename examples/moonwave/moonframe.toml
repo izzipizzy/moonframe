@@ -1,5 +1,5 @@
 [app]
-keep     = []
+keep     = ["feedback"]
 name     = "moonwave"
 requires = []
 title    = "Moonwave"

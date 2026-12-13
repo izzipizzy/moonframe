@@ -71,7 +71,7 @@ return component {
 				end
 				table.insert(rows, ui.row {
 					align = "center", shrink = false,
-					ui.text { "Spotify Connect", weight = "medium", style = { color = "#67e69a" } },
+					ui.text { "Spotify Connect", weight = "medium", style = { color = "spotify" } },
 					spotify("skip-back", "previous", "Previous on receiver"),
 					if h.spotifyState == "play" then spotify("pause", "pause", "Pause on receiver")
 					else spotify("play", "play", "Resume on receiver"),
@@ -85,6 +85,6 @@ return component {
 				})
 			end
 		end
-		return ui.column { class = "music-tools", shrink = false, style = { background = "#101a1e" }, table.unpack(rows) }
+		return ui.column { class = "music-tools", shrink = false, style = { background = "secondary" }, table.unpack(rows) }
 	end,
 }

@@ -16,10 +16,10 @@ return component {
 			range = { min = 0, max = math.max(limit, 1), value = value },
 			ui.row {
 				width = width, height = 4, float = { top = 8, left = 0 },
-				style = { radius = 2, background = "#ffffff30" },
+				style = { radius = 2, background = "foreground/18" },
 				ui.row { width = fill, height = 4, style = { background = color, radius = 2 } },
 			},
-			ui.row { width = 11, height = 11, float = { left = fill - 5, top = 4 }, style = { background = "#ffffff", radius = 6 } },
+			ui.row { width = 11, height = 11, float = { left = fill - 5, top = 4 }, style = { background = "foreground", radius = 6 } },
 		}
 	end,
 }

@@ -15,7 +15,7 @@ return component {
 		end
 		return ui.column {
 			width = p.side, height = p.side, align = "center", justify = "center", shrink = false,
-			style = { radius = radius, gradient = `140deg, {p.song.accent or "#22728b"}, #10152b` },
+			style = { radius = radius, color = "#ffffff", gradient = `140deg, {p.song.accent or "#22728b"}, #10152b` },
 			ui.icon { name = "disc-3", size = if p.side > 64 then "large" else "normal" },
 		}
 	end,

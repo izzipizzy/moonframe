@@ -45,7 +45,7 @@ return component {
 		end
 		local rows: { any } = {
 			ui.row {
-				height = 34, class = "music-track", align = "center", shrink = false, style = { background = "#ffffff06", color = "muted-foreground" },
+				height = 34, class = "music-track", align = "center", shrink = false, style = { background = "foreground/3", color = "muted-foreground" },
 				ui.row { width = 22, ui.text { "#" } },
 				header("Title", "title", nil),
 				wide and not album and header("Album", "album", math.floor(p.width * 0.22)),
@@ -60,9 +60,9 @@ return component {
 			local play = if active then { toggle = true } else { play = song.id }
 			table.insert(rows, ui.row {
 				class = "music-track", height = 52, shrink = false, align = "center", msg = play, context = { menu = song.id },
-				style = { background = if active then d.accent .. "24" else nil },
+				style = { background = if active then "accent/14" else nil },
 				ui.row {
-					width = 22, style = { color = if active then d.accent else "muted-foreground" },
+					width = 22, style = { color = if active then "accent" else "muted-foreground" },
 					if active then ui.icon { name = if d.playing then "audio-lines" else "music-2" } else ui.text { tostring((d.start or d.offset or 0) + i) },
 				},
 				ui.row {

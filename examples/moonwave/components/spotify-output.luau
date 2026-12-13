@@ -6,7 +6,7 @@ local function device(name: string, id: string, selected: boolean, active: boole
 		msg = { spotifyDevice = id },
 		ui.icon { name = if selected then "circle-check" elseif id == "local" then "headphones" else "speaker", size = "small" },
 		ui.text { name, weight = "medium" },
-		active and ui.text { "Active", style = { color = "#67e69a", font_size = 11 } },
+		active and ui.text { "Active", style = { color = "spotify", font_size = 11 } },
 	}
 end
 

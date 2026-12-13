@@ -5,6 +5,11 @@ provider owns the library, accounts, playback, audio outputs and HEOS. The
 standalone app runs without a Sonora checkout, Spotify Desktop, Python,
 Swift tools or an external media player.
 
+Use the palette in the top right to preview and choose a theme. Moonwave
+remembers one theme each for light and dark mode. **View → Appearance**
+switches modes or follows the system. The sparkle beside the palette
+opens Moonframe’s **Make it yours** window.
+
 ## Build and run
 
 The build reads a Git archive of [Sonora 0.53.0](https://github.com/sonorahq/sonora/tree/4d21c72b718ab13afd9214fccc2d3de1510687b5)

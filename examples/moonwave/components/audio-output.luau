@@ -29,7 +29,7 @@ return component {
 		local status = if p.current then "Output · " .. p.current.name
 			elseif p.ready then "No active output" else "Reading Mac audio outputs…"
 		return ui.column {
-			shrink = false, class = "music-tools", style = { background = "#101a1e" },
+			shrink = false, class = "music-tools", style = { background = "secondary" },
 			ui.row {
 				align = "center", shrink = false,
 				ui.icon "airplay",
@@ -40,7 +40,7 @@ return component {
 				ui.button { icon = "x", tooltip = "Close", small = true, variant = "ghost", msg = "outputs" },
 			},
 			ui.text { "This output applies to Moonwave. For more AirPlay speakers, choose Sound Settings → Output.", class = "music-quiet" },
-			p.error and p.error ~= "" and ui.text { p.error, style = { color = "#ffb191" } },
+			p.error and p.error ~= "" and ui.text { p.error, style = { color = "danger" } },
 			#devices > 0 and ui.row { height = 36, scroll = "x", shrink = false, align = "center", table.unpack(devices) },
 		}
 	end,

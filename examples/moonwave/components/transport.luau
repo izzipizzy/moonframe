@@ -22,7 +22,6 @@ return component {
 		local receiver = d.heos and d.heos.player
 		local time = p.seek or d.position or 0
 		local length = song.duration or 0
-		local accent = song.accent or d.accent or "#82d9ed"
 		local wide = p.width >= 930
 		local side = if wide then math.clamp(p.width * 0.26, 248, 380) elseif p.width >= 700 then 174 else 76
 		local w = math.clamp(p.width - side * 2 - 152, 70, 400)
@@ -58,8 +57,8 @@ return component {
 					ui.text { clock(time), class = "music-quiet" },
 					if d.buffering or length == 0 or receiver then ui.row {
 						width = w, justify = "center",
-						ui.text { if d.buffering then "Buffering…" elseif receiver then "HEOS" elseif song.id then "LIVE" else "Select a stream", class = "music-caption", style = { color = accent } },
-					} else slider { width = w, value = time, limit = length, change = { scrub = true }, color = accent },
+						ui.text { if d.buffering then "Buffering…" elseif receiver then "HEOS" elseif song.id then "LIVE" else "Select a stream", class = "music-caption", style = { color = "accent" } },
+					} else slider { width = w, value = time, limit = length, change = { scrub = true }, color = "accent" },
 					length > 0 and ui.text { clock(length), class = "music-quiet" },
 				},
 			},
@@ -69,7 +68,7 @@ return component {
 				side > 100 and button { icon = "list-music", active = p.panel == "Queue", tooltip = "Queue", msg = "Queue" },
 				receiver and button { icon = "cast", active = true, msg = "heos-panel", tooltip = "HEOS controls" },
 				not receiver and button { icon = if d.muted then "volume-x" else "volume-2", tooltip = "Mute", msg = { mute = true } },
-				wide and not receiver and slider { width = 110, value = if d.muted then 0 else d.volume or 0, limit = 100, change = { loudness = true }, color = accent },
+				wide and not receiver and slider { width = 110, value = if d.muted then 0 else d.volume or 0, limit = 100, change = { loudness = true }, color = "accent" },
 				button { icon = if p.expanded then "minimize" else "maximize", tooltip = "Now playing", msg = "expand" },
 			},
 		}

@@ -7,10 +7,10 @@ local tracks = use "track-table"
 local service_player = use "service-player"
 local transport = use "transport"
 
-local function details(song: any, active: boolean?, accent: string?)
+local function details(song: any, active: boolean?)
 	return ui.column {
 		grow = true, style = { gap = 1 },
-		ui.text { song.title or "", truncate = true, weight = "medium", style = { color = if active then accent else "foreground" } },
+		ui.text { song.title or "", truncate = true, weight = "medium", style = { color = if active then "accent" else "foreground" } },
 		ui.text { song.artist or "", truncate = true, class = "music-quiet" },
 	}
 end
@@ -82,11 +82,11 @@ local function hero(d: any, width: number)
 	local meta = `{d.count} songs  •  {d.duration // 60}m {math.floor(d.duration) % 60}s`
 	return ui.row {
 		align = "end", shrink = false,
-		style = { padding = { if artist then 98 else 24, 24, 22, 24 }, gap = 18, gradient = if artist then `170deg, {d.accent}40, #090e10` else nil },
+		style = { padding = { if artist then 98 else 24, 24, 22, 24 }, gap = 18, gradient = if artist then `170deg, {d.accent}40, card` else nil },
 		artist and song.cover and ui.column {
 			area = { left = 0, top = 0, width = 1, height = 1 }, style = { clip = true },
 			ui.image { src = song.cover, width = width, height = 262, fit = "cover" },
-			ui.column { float = { at = "fill" }, style = { gradient = "180deg, #090e1033, #090e10" } },
+			ui.column { float = { at = "fill" }, style = { gradient = "180deg, card/45, card" } },
 		},
 		cover { side = size, song = song, round = artist },
 		ui.column {
@@ -101,7 +101,7 @@ local function hero(d: any, width: number)
 			ui.row {
 				align = "center",
 				d.count > 0 and ui.row {
-					class = "music-action", align = "center", style = { background = d.accent },
+					class = "music-action", align = "center",
 					msg = if active then { toggle = true } else { play = true },
 					ui.icon { name = if active and d.playing then "pause" else "play" },
 					ui.text { if active and d.playing then "Pause" else "Play" },
@@ -264,7 +264,7 @@ local function panel(d: any, name: string)
 			align = "center", class = "music-tap", height = 50, shrink = false,
 			msg = if not index then { toggle = true } else { jump = index },
 			cover { song = song, side = 36 },
-			details(song, index == nil, d.accent),
+			details(song, index == nil),
 			edit and index and index > 1 and button { icon = "chevron-up", tooltip = "Move up", size = "small", msg = { move = index, uid = song.uid, delta = -1 } },
 			edit and button { icon = "x", tooltip = "Remove", size = "small", msg = { remove = index, uid = song.uid } },
 		})
@@ -297,7 +297,7 @@ end
 local function expanded(d: any, width: number, height: number)
 	local side = math.max(100, math.floor(math.min(width * 0.36, height - 250, 510)))
 	return ui.row {
-		grow = true, style = { gradient = `130deg, {d.now.accent or d.accent}38, #0a0c12`, padding = { 16, 40 }, gap = 32 },
+		grow = true, style = { gradient = `130deg, {d.now.accent or d.accent}38, background`, padding = { 16, 40 }, gap = 32 },
 		ui.column {
 			width = math.floor(width * 0.46), align = "center", justify = "center", style = { gap = 16 },
 			ui.row { msg = "expand", cover { song = d.now, side = side } },
@@ -426,31 +426,33 @@ return mod<<State>> {
 		local left = state.side and width >= (if right then 965 elseif d.catalogue then 832 else 620)
 		local center = math.max(300, width - (if left then 208 else 0) - (if right then 264 else 0))
 		return ui.column {
-			grow = true, gap = "none", drop = if d.remote then nil else { picked = true }, style = { background = "#06090a" },
+			grow = true, gap = "none", drop = if d.remote then nil else { picked = true },
 			ui.row {
 				height = 40, align = "center", drag = true, shrink = false, style = { padding = { 0, 12, 0, 82 }, gap = 3 },
 				not state.expanded and button { icon = "panel-left", msg = if width < 965 and right then "library" else "side", tooltip = "Library" },
 				not state.expanded and not d.remote and button { icon = "chevron-left", msg = { go = "back" }, tooltip = "Back", disabled = not d.back },
 				not state.expanded and not d.remote and button { icon = "chevron-right", msg = { go = "forward" }, tooltip = "Forward", disabled = not d.forward },
 				ui.spacer(),
-				(d.pending or 0) > 0 and ui.text { `Importing · {d.pending} remaining`, class = "music-quiet" },
+				(d.pending or 0) > 0 and ui.text { `Importing · {d.pending} remaining`, truncate = true, class = "music-quiet" },
 				ui.row {
 					align = "center", class = "music-nav", selected = state.heos or receiver ~= nil, msg = "heos-panel",
 					tooltip = if receiver then "HEOS · " .. receiver.name else "Connect to HEOS",
 					ui.icon { name = "cast", size = "small" },
-					width > 520 and ui.text { if receiver and width > 700 then "HEOS · " .. receiver.name else "HEOS", class = "music-caption" },
+					width > 610 and ui.text { if receiver and width > 780 then "HEOS · " .. receiver.name else "HEOS", class = "music-caption" },
 				},
 				not receiver and current and current.airplay and width > 720 and ui.text { current.name, truncate = true, class = "music-caption" },
 				not receiver and ui.row {
 					align = "center", class = "music-nav", selected = state.outputs, msg = "outputs",
 					tooltip = if current then "Audio output · " .. current.name else "Audio output",
 					ui.icon { name = "airplay", size = "small" },
-					width > 520 and ui.text { "AirPlay", class = "music-caption" },
+					width > 610 and ui.text { "AirPlay", class = "music-caption" },
 				},
 				not d.remote and button { icon = "file-plus", msg = "open", tooltip = "Import files" },
 				not d.remote and button { icon = "search", msg = "search", tooltip = "Search" },
 				button { icon = if d.remote then "hard-drive" else "circle-user", msg = if d.remote then { ["local"] = true } else { connect = true }, tooltip = if d.remote then "Local library" else "Streaming" },
 				not d.catalogue and button { icon = if state.expanded then "minimize" else "panel-right", msg = if state.expanded then "expand" elseif right then "close" else "Queue", tooltip = "Toggle panel" },
+				button { icon = "palette", tooltip = "Themes", command = "show-themes" },
+				ui.mount "feedback",
 			},
 			state.heos and d.heos and heos_panel {
 				info = d.heos, host = state.host or "",
@@ -460,7 +462,7 @@ return mod<<State>> {
 				devices = routes.devices or {}, current = current, pending = routes.pending,
 				error = routes.error, ready = routes.devices ~= nil,
 			},
-			d.error ~= "" and ui.row { class = "music-tools", shrink = false, ui.text { d.error, style = { color = "#ffb191" } }, ui.spacer(), button { icon = "x", msg = { dismiss = true }, tooltip = "Dismiss" } },
+			d.error ~= "" and ui.row { class = "music-tools", shrink = false, ui.text { d.error, style = { color = "danger" } }, ui.spacer(), button { icon = "x", msg = { dismiss = true }, tooltip = "Dismiss" } },
 			if state.expanded and not d.catalogue then expanded(d, width, height) else ui.row {
 				grow = true, gap = "none",
 				left and sidebar(d),

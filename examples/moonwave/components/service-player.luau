@@ -52,7 +52,7 @@ local function catalogue(d: any, width: number, accent: string)
 			local active = d.now.id == song.id
 			table.insert(rows, ui.row {
 				align = "center", shrink = false, height = 60, class = "music-track",
-				style = { padding = { 0, 24 }, background = if active then accent .. "15" else nil },
+				style = { padding = { 0, 24 }, background = if active then accent .. "/8" else nil },
 				msg = { play = song.id },
 				ui.row {
 					width = 22, style = { color = if active then accent else "muted-foreground" },
@@ -86,7 +86,7 @@ local function playing(d: any, width: number, accent: string, solo: boolean, see
 	local elapsed = math.floor(seek or d.elapsed or 0)
 	return ui.column {
 		width = if solo then nil else width, grow = solo, shrink = false,
-		style = { padding = 16, gap = 12, gradient = `160deg, {accent}18, #0b1215` },
+		style = { padding = 16, gap = 12, gradient = `160deg, {accent}/9, secondary` },
 		ui.row {
 			align = "center", shrink = false, ui.text { d.deviceName or "Now playing", weight = "semibold", truncate = true }, ui.spacer(),
 			button { icon = "x", msg = { results = true }, tooltip = "Stop and close player" },
@@ -108,7 +108,7 @@ local function playing(d: any, width: number, accent: string, solo: boolean, see
 			button { icon = "skip-back", msg = { prev = true }, tooltip = "Previous", disabled = not d.canPrev },
 			ui.row {
 				width = 40, height = 40, align = "center", justify = "center", msg = if d.playback == "loading" then nil else { toggle = true },
-				style = { background = accent, radius = 20, color = "#091214" },
+				style = { background = accent, radius = 20, color = "service-ink" },
 				ui.icon { name = if d.playback == "loading" then "ellipsis" elseif playingNow then "pause" else "play" },
 			},
 			button { icon = "skip-forward", msg = { next = true }, tooltip = "Next", disabled = not d.canNext },
@@ -134,14 +134,14 @@ return component {
 	build = function(p: Props)
 		local d = p.data
 		local spotify = d.service == "Spotify"
-		local accent = if spotify then "#67e69a" elseif d.service == "YouTube Music" then "#ff817c" else "#ff85a1"
+		local accent = if spotify then "spotify" elseif d.service == "YouTube Music" then "youtube" else "apple"
 		local tabs: { any } = {}
 		for _, shelf in d.shelves do
 			local active = d.section == shelf and not d.searched
 			table.insert(tabs, ui.row {
 				height = 30, align = "center", shrink = false, class = "music-tap", msg = { shelf = shelf },
-				style = { padding = { 0, 12 }, radius = 16, background = if active then accent else "#ffffff0b",
-					color = if active then "#081213" else "#bdcacf" },
+				style = { padding = { 0, 12 }, radius = 16, background = if active then accent else "foreground/5",
+					color = if active then "service-ink" else "foreground" },
 				ui.text { shelf, weight = "medium", style = { font_size = 12 } },
 			})
 		end
@@ -151,7 +151,7 @@ return component {
 		return ui.column {
 			grow = true, gap = "none", class = "music-sheet",
 			ui.column {
-				shrink = false, style = { padding = { 20, 24, 12, 24 }, gap = 16, gradient = `155deg, {accent}16, #090e10` },
+				shrink = false, style = { padding = { 20, 24, 12, 24 }, gap = 16, gradient = `155deg, {accent}/9, card` },
 				ui.row {
 					align = "center", shrink = false, style = { gap = 10 },
 					ui.text { d.service, class = "music-heading" },
@@ -164,7 +164,7 @@ return component {
 						button { icon = "search", msg = "stream", tooltip = "Search" },
 					},
 					if not d.authorized or d.authorizing then ui.row {
-						align = "center", class = "music-action", shrink = false, style = { background = accent },
+						align = "center", class = "music-action", shrink = false, style = { background = accent, color = "service-ink" },
 						msg = if d.authorizing then { logout = true } else { authorize = true },
 						ui.text { if d.authorizing then "Cancel" elseif p.width < 780 or not spotify then "Sign in" else "Sign in with Spotify", weight = "semibold" },
 						tooltip = "Sign in to " .. d.service,
