@@ -3,8 +3,16 @@
 
 use {
     super::Source,
-    serde::Deserialize,
-    std::{cmp::Ordering, time::Duration},
+    serde::{
+        Deserialize, Deserializer,
+        de::{SeqAccess, Visitor},
+    },
+    std::{
+        cmp::Ordering,
+        fmt,
+        io::{BufReader, Read},
+        time::Duration,
+    },
 };
 
 /// A release newer than the running version.
@@ -33,8 +41,8 @@ pub struct Asset {
 struct GithubRelease {
     tag_name: String,
     html_url: String,
-    #[serde(default)]
-    assets: Vec<Asset>,
+    #[serde(default, deserialize_with = "read_assets")]
+    assets: Assets,
     #[serde(default)]
     draft: bool,
 }
@@ -89,71 +97,65 @@ pub(super) const DOWNLOAD: Duration = Duration::from_secs(30 * 60);
 /// Asks GitHub for `source`'s newest release: the newest published one,
 /// or with `beta`, the newest pre-release too. Blocks on the network.
 pub fn check(source: &Source, beta: bool) -> Result<Found, String> {
-    let release = if beta {
-        match newest(every_release(source)?) {
-            Some(release) => release,
-            None => return Ok(Found::NoRelease),
-        }
-    } else {
-        let Some(text) = ask(&format!("{}/latest", releases(source)))? else {
-            return Ok(Found::NoRelease);
-        };
-        serde_json::from_str(&text)
-            .map_err(|error| format!("unexpected answer from GitHub: {error}"))?
-    };
-    Ok(found(release, &source.version))
+    let client = agent(ANSWER);
+    check_with(source, beta, |url| ask(&client, url))
 }
 
-/// How many releases a page of GitHub's list holds, at most: few enough that
-/// a page of releases with many assets each stays under what `ask` reads.
 const PER_PAGE: usize = 30;
 
 /// How many pages of releases a beta check reads at most: about a thousand
 /// releases, so a repository with years of nightlies still answers.
 const PAGES: usize = 34;
 
-/// `source`'s releases, every page of them (up to [`PAGES`]): GitHub lists
-/// them newest first by date, not by version, so a backport or nightly
-/// published after a higher version can push it onto a later page.
-fn every_release(source: &Source) -> Result<Vec<GithubRelease>, String> {
-    let mut all = Vec::new();
-    for page in 1..=PAGES {
-        let url = format!("{}?per_page={PER_PAGE}&page={page}", releases(source));
-        let Some(text) = ask(&url)? else {
-            break;
-        };
-        let releases: Vec<GithubRelease> = serde_json::from_str(&text)
-            .map_err(|error| format!("unexpected answer from GitHub: {error}"))?;
-        let last = releases.len() < PER_PAGE;
-        all.extend(releases);
-        if last {
-            break;
+fn check_with(
+    source: &Source,
+    beta: bool,
+    mut fetch: impl FnMut(&str) -> Result<Option<ureq::Body>, String>,
+) -> Result<Found, String> {
+    let url = format!("https://api.github.com/repos/{}/releases", source.repo);
+    let release = if beta {
+        // GitHub orders by date. A backport can push a higher version onto
+        // a later page, so carry just the best release across pages.
+        let mut releases = Releases::default();
+        for page in 1..=PAGES {
+            let Some(body) = fetch(&format!("{url}?per_page={PER_PAGE}&page={page}"))? else {
+                break;
+            };
+            let count = releases
+                .read_page(body.into_reader())
+                .map_err(answer_error)?;
+            if count < PER_PAGE {
+                break;
+            }
         }
-    }
-    Ok(all)
+        releases.best
+    } else {
+        let Some(body) = fetch(&format!("{url}/latest"))? else {
+            return Ok(Found::NoRelease);
+        };
+        Some(serde_json::from_reader(BufReader::new(body.into_reader())).map_err(answer_error)?)
+    };
+    Ok(release.map_or(Found::NoRelease, |release| found(release, &source.version)))
 }
 
-/// The API address of `source`'s releases.
-fn releases(source: &Source) -> String {
-    format!("https://api.github.com/repos/{}/releases", source.repo)
+fn answer_error(error: serde_json::Error) -> String {
+    if error.is_io() {
+        format!("cannot read GitHub's answer: {error}")
+    } else {
+        format!("unexpected answer from GitHub: {error}")
+    }
 }
 
 /// GitHub's answer at `url`, or `None` when it has none (404: no published
 /// release yet).
-fn ask(url: &str) -> Result<Option<String>, String> {
-    let response = agent(ANSWER)
+fn ask(client: &ureq::Agent, url: &str) -> Result<Option<ureq::Body>, String> {
+    let response = client
         .get(url)
         .header("Accept", "application/vnd.github+json")
         .header("X-GitHub-Api-Version", "2022-11-28")
         .call();
     match response {
-        Ok(mut response) => response
-            .body_mut()
-            .with_config()
-            .limit(4 * 1024 * 1024)
-            .read_to_string()
-            .map(Some)
-            .map_err(|error| format!("cannot read GitHub's answer: {error}")),
+        Ok(response) => Ok(Some(response.into_body())),
         Err(ureq::Error::StatusCode(404)) => Ok(None),
         Err(ureq::Error::StatusCode(403 | 429)) => {
             Err("GitHub is limiting requests; try again later".to_owned())
@@ -162,18 +164,84 @@ fn ask(url: &str) -> Result<Option<String>, String> {
     }
 }
 
-/// The release with the highest version among `all`, pre-releases
-/// included, drafts and tags that read as no version left out.
-fn newest(all: Vec<GithubRelease>) -> Option<GithubRelease> {
-    all.into_iter()
-        .filter(|release| !release.draft && parse(&release.tag_name).is_some())
-        .reduce(|best, release| {
-            if newer(&release.tag_name, &best.tag_name) {
-                release
-            } else {
-                best
+/// Stream both arrays. Neither the page nor a release's entire list of
+/// assets needs to fit in memory.
+#[derive(Default)]
+struct Releases {
+    best: Option<GithubRelease>,
+}
+
+impl Releases {
+    fn read_page(&mut self, reader: impl Read) -> serde_json::Result<usize> {
+        let mut json = serde_json::Deserializer::from_reader(BufReader::new(reader));
+        let count = json.deserialize_seq(self)?;
+        json.end()?;
+        Ok(count)
+    }
+}
+
+impl<'de> Visitor<'de> for &mut Releases {
+    type Value = usize;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a page of GitHub releases")
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(self, mut page: A) -> Result<usize, A::Error> {
+        let mut count = 0;
+        while let Some(release) = page.next_element::<GithubRelease>()? {
+            // Drafts and non-version tags still take up space on the page.
+            count += 1;
+            if !release.draft
+                && parse(&release.tag_name).is_some()
+                && self
+                    .best
+                    .as_ref()
+                    .is_none_or(|best| newer(&release.tag_name, &best.tag_name))
+            {
+                self.best = Some(release);
             }
-        })
+        }
+        Ok(count)
+    }
+}
+
+#[derive(Default)]
+struct Assets {
+    build: Option<(u32, Asset)>,
+    sums: Option<String>,
+}
+
+impl Assets {
+    fn consider(&mut self, asset: Asset, score: &impl Fn(&Asset) -> Option<u32>) {
+        if asset.name == "SHA256SUMS" {
+            self.sums.get_or_insert(asset.url);
+        } else if let Some(rank) = score(&asset)
+            && self.build.as_ref().is_none_or(|(best, _)| rank >= *best)
+        {
+            self.build = Some((rank, asset));
+        }
+    }
+}
+
+fn read_assets<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Assets, D::Error> {
+    deserializer.deserialize_seq(Assets::default())
+}
+
+impl<'de> Visitor<'de> for Assets {
+    type Value = Self;
+
+    fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("a list of release assets")
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(mut self, mut assets: A) -> Result<Self, A::Error> {
+        let score = build_score(std::env::consts::OS, std::env::consts::ARCH);
+        while let Some(asset) = assets.next_element::<Asset>()? {
+            self.consider(asset, &score);
+        }
+        Ok(self)
+    }
 }
 
 /// What `release` means for a run of `current`.
@@ -182,22 +250,11 @@ fn found(release: GithubRelease, current: &str) -> Found {
     if !newer(&version, current) {
         return Found::UpToDate { latest: version };
     }
-    let asset = pick(
-        &release.assets,
-        std::env::consts::OS,
-        std::env::consts::ARCH,
-    )
-    .cloned();
-    let sums = release
-        .assets
-        .iter()
-        .find(|asset| asset.name == "SHA256SUMS")
-        .map(|asset| asset.url.clone());
     Found::Newer(Release {
         version,
         page: release.html_url,
-        asset,
-        sums,
+        asset: release.assets.build.map(|(_, asset)| asset),
+        sums: release.assets.sums,
     })
 }
 
@@ -267,10 +324,9 @@ fn compare_pre(a: &str, b: &str) -> Ordering {
     }
 }
 
-/// The download for `os` and `arch` (Rust's names: `macos`, `aarch64`)
-/// among `assets`, by its name: the right kind of file, naming the platform
-/// and not another architecture.
-pub(crate) fn pick<'a>(assets: &'a [Asset], os: &str, arch: &str) -> Option<&'a Asset> {
+/// Score compatible downloads by file type, platform and architecture.
+/// A higher score wins, with ties going to the last matching asset.
+fn build_score<'a>(os: &'a str, arch: &'a str) -> impl Fn(&Asset) -> Option<u32> + 'a {
     const ARCHES: &[(&str, &[&str])] = &[
         ("aarch64", &["aarch64", "arm64"]),
         ("x86_64", &["x86_64", "x64", "amd64", "intel"]),
@@ -279,12 +335,7 @@ pub(crate) fn pick<'a>(assets: &'a [Asset], os: &str, arch: &str) -> Option<&'a 
         .iter()
         .find(|(name, _)| *name == arch)
         .map_or(&[], |(_, words)| words);
-    let others: Vec<&str> = ARCHES
-        .iter()
-        .filter(|(name, _)| *name != arch)
-        .flat_map(|(_, words)| words.iter().copied())
-        .collect();
-    let score = |asset: &Asset| -> Option<u32> {
+    move |asset: &Asset| {
         let name = asset.name.to_ascii_lowercase();
         let has = |words: &[&str]| words.iter().any(|word| name.contains(word));
         let (kind, hinted) = match os {
@@ -321,22 +372,31 @@ pub(crate) fn pick<'a>(assets: &'a [Asset], os: &str, arch: &str) -> Option<&'a 
         let universal = name.contains("universal");
         let ours = has(own);
         // Another architecture's build is no use here.
-        if !ours && !universal && has(&others) {
+        if !ours
+            && !universal
+            && ARCHES
+                .iter()
+                .any(|(other, words)| *other != arch && has(words))
+        {
             return None;
         }
         Some(kind * 10 + u32::from(hinted) * 4 + u32::from(ours || universal) * 2)
-    };
-    assets
-        .iter()
-        .filter_map(|asset| score(asset).map(|score| (score, asset)))
-        .max_by_key(|(score, _)| *score)
-        .map(|(_, asset)| asset)
+    }
 }
 
 #[cfg(test)]
 #[allow(clippy::expect_used)]
 mod tests {
     use super::*;
+
+    fn pick(assets: &[Asset], os: &str, arch: &str) -> Option<String> {
+        let score = build_score(os, arch);
+        let mut selected = Assets::default();
+        for asset in assets {
+            selected.consider(asset.clone(), &score);
+        }
+        selected.build.map(|(_, asset)| asset.name)
+    }
 
     fn asset(name: &str) -> Asset {
         Asset {
@@ -372,24 +432,24 @@ mod tests {
             asset("Moonframe-0.2.0-x86_64-pc-windows-msvc.zip"),
             asset("SHA256SUMS"),
         ];
-        let name = |os, arch| pick(&assets, os, arch).map(|asset| asset.name.as_str());
+        let name = |os, arch| pick(&assets, os, arch);
         assert_eq!(
-            name("macos", "aarch64"),
+            name("macos", "aarch64").as_deref(),
             Some("Moonframe-0.2.0-universal-apple-darwin.dmg")
         );
         assert_eq!(
-            name("linux", "aarch64"),
+            name("linux", "aarch64").as_deref(),
             Some("Moonframe-0.2.0-aarch64-unknown-linux-gnu.tar.gz")
         );
         assert_eq!(
-            name("linux", "x86_64"),
+            name("linux", "x86_64").as_deref(),
             Some("Moonframe-0.2.0-x86_64-unknown-linux-gnu.tar.gz")
         );
         assert_eq!(
-            name("windows", "x86_64"),
+            name("windows", "x86_64").as_deref(),
             Some("Moonframe-0.2.0-x86_64-pc-windows-msvc.zip")
         );
-        assert_eq!(name("windows", "aarch64"), None);
+        assert_eq!(name("windows", "aarch64").as_deref(), None);
     }
 
     #[test]
@@ -400,17 +460,17 @@ mod tests {
             asset("App-1.0-windows.zip"),
         ];
         assert_eq!(
-            pick(&assets, "macos", "aarch64").map(|a| a.name.as_str()),
+            pick(&assets, "macos", "aarch64").as_deref(),
             Some("App-1.0-arm64.dmg")
         );
         assert_eq!(
-            pick(&assets, "macos", "x86_64").map(|a| a.name.as_str()),
+            pick(&assets, "macos", "x86_64").as_deref(),
             Some("App-1.0-x86_64.dmg")
         );
         // A zip with no Mac in its name is not taken for the Mac's.
         assert_eq!(pick(&[asset("App-1.0.zip")], "macos", "aarch64"), None);
         assert_eq!(
-            pick(&[asset("App.dmg")], "macos", "aarch64").map(|a| a.name.as_str()),
+            pick(&[asset("App.dmg")], "macos", "aarch64").as_deref(),
             Some("App.dmg")
         );
     }
@@ -446,18 +506,116 @@ mod tests {
         });
     }
 
+    fn source() -> Source {
+        Source {
+            repo: "owner/app".to_owned(),
+            version: "1.0.0".to_owned(),
+            bundle: None,
+        }
+    }
+
+    #[test]
+    fn stable_reads_only_latest() {
+        let result = check_with(&source(), false, |url| {
+            assert_eq!(
+                url,
+                "https://api.github.com/repos/owner/app/releases/latest"
+            );
+            let release = r#"{"tag_name":"v1.0.0","html_url":"stable"}"#;
+            Ok(Some(ureq::Body::builder().data(release)))
+        })
+        .expect("read the stable release");
+        assert_eq!(result, Found::UpToDate {
+            latest: "1.0.0".to_owned()
+        });
+    }
+
+    fn full_page(release: &str) -> String {
+        format!("[{}]", vec![release; PER_PAGE].join(","))
+    }
+
+    #[test]
+    fn beta_reads_asset_heavy_pages_and_finds_a_later_version() {
+        // Large asset lists can exceed the old 4 MiB limit several times over.
+        let asset = format!(
+            r#"{{"name":"build","browser_download_url":"url","label":"{}"}}"#,
+            "x".repeat(4_000)
+        );
+        let builds = vec![asset.as_str(); 100].join(",");
+        let release = format!(r#"{{"tag_name":"v1.1.0","html_url":"old","assets":[{builds}]}}"#);
+        let first = full_page(&release);
+        assert!(first.len() > 10 * 1024 * 1024);
+        let second = r#"[
+            {"tag_name":"v2.0.0","html_url":"draft","draft":true},
+            {"tag_name":"v1.2.0-beta.1","html_url":"beta","assets":[
+                {"name":"App.dmg","browser_download_url":"macos"},
+                {"name":"App.AppImage","browser_download_url":"linux"},
+                {"name":"App.msi","browser_download_url":"windows"},
+                {"name":"SHA256SUMS","browser_download_url":"sums"}
+            ]}
+        ]"#;
+        let mut pages = [first, second.to_owned()].into_iter().enumerate();
+        let result = check_with(&source(), true, |url| {
+            let (index, page) = pages.next().expect("stop at the short page");
+            assert!(url.ends_with(&format!("?per_page={PER_PAGE}&page={}", index + 1)));
+            Ok(Some(ureq::Body::builder().data(page)))
+        })
+        .expect("read both pages");
+        let Found::Newer(release) = result else {
+            panic!("expected the newer beta");
+        };
+        assert_eq!(release.version, "1.2.0-beta.1");
+        assert_eq!(release.sums.as_deref(), Some("sums"));
+        let os = std::env::consts::OS;
+        if matches!(os, "macos" | "linux" | "windows") {
+            assert_eq!(release.asset.expect("platform build").url, os);
+        }
+    }
+
+    #[test]
+    fn beta_stops_at_the_page_bound_and_keeps_an_earlier_winner() {
+        let mut requests = 0;
+        let result = check_with(&source(), true, |_| {
+            requests += 1;
+            assert!(requests <= PAGES);
+            let tag = if requests == 1 {
+                "v2.0.0"
+            } else {
+                "v1.1.0"
+            };
+            let release = format!(r#"{{"tag_name":"{tag}","html_url":"url"}}"#);
+            Ok(Some(ureq::Body::builder().data(full_page(&release))))
+        })
+        .expect("bounded scan");
+        assert_eq!(requests, PAGES);
+        assert!(matches!(result, Found::Newer(release) if release.version == "2.0.0"));
+    }
+
+    #[test]
+    fn beta_rejects_incomplete_pages_and_trailing_data() {
+        for page in [r#"[{"tag_name":"v2.0.0","html_url":"beta"}"#, "[] garbage"] {
+            let result = check_with(&source(), true, |_| {
+                Ok(Some(ureq::Body::builder().data(page)))
+            });
+            assert!(result.is_err());
+        }
+    }
+
+    fn newest(page: &str) -> Option<GithubRelease> {
+        let mut releases = Releases::default();
+        releases.read_page(page.as_bytes()).expect("releases");
+        releases.best
+    }
+
     #[test]
     fn beta_takes_the_newest_release_with_pre_releases() {
-        let all: Vec<GithubRelease> = serde_json::from_str(
-            r#"[
-                {"tag_name": "v1.2.0-beta.1", "html_url": "b1", "prerelease": true},
-                {"tag_name": "v1.3.0-beta.1", "html_url": "draft", "draft": true},
-                {"tag_name": "v1.1.0", "html_url": "stable"},
-                {"tag_name": "nightly", "html_url": "nightly", "prerelease": true},
-                {"tag_name": "v1.2.0-beta.2", "html_url": "b2", "prerelease": true}
-            ]"#,
-        )
-        .expect("releases");
+        let all = r#"[
+            {"tag_name": "v1.2.0-beta.1", "html_url": "b1", "prerelease": true},
+            {"tag_name": "v1.3.0-beta.1", "html_url": "draft", "draft": true},
+            {"tag_name": "v1.1.0", "html_url": "stable"},
+            {"tag_name": "nightly", "html_url": "nightly", "prerelease": true},
+            {"tag_name": "v1.2.0-beta.2", "html_url": "b2", "prerelease": true}
+        ]"#;
         let release = newest(all).expect("a release");
         assert_eq!(release.html_url, "b2");
         let Found::Newer(newer) = found(release, "1.1.0") else {
@@ -465,14 +623,11 @@ mod tests {
         };
         assert_eq!(newer.version, "1.2.0-beta.2");
         // Once the stable release is out, it beats its betas.
-        let all: Vec<GithubRelease> = serde_json::from_str(
-            r#"[
-                {"tag_name": "v1.2.0", "html_url": "stable"},
-                {"tag_name": "v1.2.0-rc.1", "html_url": "rc", "prerelease": true}
-            ]"#,
-        )
-        .expect("releases");
+        let all = r#"[
+            {"tag_name": "v1.2.0", "html_url": "stable"},
+            {"tag_name": "v1.2.0-rc.1", "html_url": "rc", "prerelease": true}
+        ]"#;
         assert_eq!(newest(all).map(|r| r.html_url).as_deref(), Some("stable"));
-        assert!(newest(Vec::new()).is_none());
+        assert!(newest("[]").is_none());
     }
 }
