@@ -60,7 +60,10 @@ def execute():
                 run("just", "format-check")
         if task == "test":
             run("cargo", "clippy", "--locked", "--workspace", "--all-targets", "--", "-D", "warnings")
-            run("cargo", "test", "--locked", "--workspace")
+            # Moonmail times calendar renders and archive writes. Run one test
+            # at a time on shared runners, keeping each test's own workers.
+            test_args = ["--", "--test-threads=1"] if app == "moonmail" else []
+            run("cargo", "test", "--locked", "--workspace", *test_args)
             if app == "moonmux" and sys.platform in ("darwin", "linux"):
                 run("just", "features")
             if app == "moonbase":

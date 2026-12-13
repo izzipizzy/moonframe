@@ -6172,7 +6172,6 @@ dependencies = [
  "open",
  "regex",
  "reqwest",
- "rpassword",
  "rusqlite",
  "rustls",
  "rustls-platform-verifier",
