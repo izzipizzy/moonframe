@@ -543,7 +543,9 @@ pub(crate) mod tests {
             at(repo, &["config", "commit.gpgsign", "false"]);
         }
         std::fs::write(inner.join("a.txt"), "one\n").unwrap();
-        std::fs::write(inner.join(".gitattributes"), "*.txt filter=sub\n").unwrap();
+        // Keep the checkout and edit the same size even with core.autocrlf.
+        // A size change lets Git report a dirty file without running the filter.
+        std::fs::write(inner.join(".gitattributes"), "*.txt filter=sub eol=lf\n").unwrap();
         at(&inner, &["add", "-A"]);
         at(&inner, &["commit", "-q", "-m", "inner"]);
         let source = inner.to_string_lossy().into_owned();
