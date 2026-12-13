@@ -178,6 +178,9 @@ fn content_words(snapshot: &Value, into: &mut BTreeSet<String>) {
 #[test]
 fn a_scrambled_screen_shows_no_word_of_the_archive() {
     let (_dir, mut vault) = demo();
+    // Compare the whole archive with a reproducible mask. With a random
+    // key, "19th" can turn into "24a" and match the unrelated seat "24A".
+    vault.key = [7; 32];
     vault.handle("sidebar", &D::map([("mailbox", D::from("all"))]));
     let ids: Vec<i64> = vault.snapshot().unwrap()["list"]["rows"]
         .as_array()
