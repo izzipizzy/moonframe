@@ -66,6 +66,10 @@ impl State {
         });
     }
     pub fn play(&mut self) -> Result<()> {
+        self.load(None)
+    }
+    // Reopening the same song on a different device is not a new play.
+    fn load(&mut self, resume_at: Option<f64>) -> Result<()> {
         let song = self
             .lib()
             .current()
@@ -93,6 +97,7 @@ impl State {
             &self.local
         };
         self.audio.prepare(lib, gain)?;
+        self.audio.elapsed = resume_at.unwrap_or_default();
         let serial = self.audio.serial;
         let tx = self.tx.clone();
         if !self.audio.remote() {
@@ -104,7 +109,7 @@ impl State {
             self.audio.start(song, factory, gain, relay, tx.clone());
         }
         self.lyrics();
-        if !self.streaming() {
+        if !self.streaming() && resume_at.is_none() {
             self.local.played();
             self.save();
         }
@@ -128,7 +133,7 @@ impl State {
         } else if let Some(pid) = msg["choose"].as_str() {
             self.stop();
             self.audio.device = "local".into();
-            self.heos.choose(pid, self.tx.clone())?;
+            self.heos.choose(pid, self.receiver_events.clone())?;
         } else {
             match text(msg, "action") {
                 "stop" => self.stop(),
@@ -153,14 +158,22 @@ impl State {
                     .any(|d| d["id"] == id && d["name"] == m["select"]["name"]),
                 "The output is no longer available."
             );
-            let resume = self.audio.status == "playing";
-            let at = self.audio.elapsed;
-            self.stop();
             self.output = Some(id.to_owned());
             sound::output::choose_device(self.output.clone());
-            if resume {
-                self.play()?;
-                self.audio.elapsed = at;
+            if !self.audio.remote() && !self.heos.selected() {
+                let at = self.audio.elapsed;
+                match self.audio.status {
+                    "playing" | "loading" => self.load(Some(at))?,
+                    "paused" => {
+                        // Release the old output now. Only Play may open the new one.
+                        let lines = std::mem::take(&mut self.audio.lines);
+                        self.audio.stop();
+                        self.audio.status = "paused";
+                        self.audio.elapsed = at;
+                        self.audio.lines = lines;
+                    }
+                    _ => {}
+                }
             }
         } else {
             let tx = self.tx.clone();
@@ -353,6 +366,11 @@ impl State {
         } else if m["toggle"] == true {
             if self.heos.waiting() {
                 self.stop();
+            } else if self.audio.status == "paused"
+                && self.audio.player.is_none()
+                && !self.audio.remote()
+            {
+                self.load(Some(self.audio.elapsed))?;
             } else if self.audio.status.is_empty() {
                 if self.lib().current().is_none() {
                     self.active().start(None, false)?;

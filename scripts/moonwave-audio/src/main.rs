@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #![recursion_limit = "256"]
+// keep-sorted start
 mod account;
 mod audio;
 mod catalog;
@@ -7,6 +8,8 @@ mod commands;
 mod direct;
 mod heos;
 mod library;
+mod wire;
+// keep-sorted end
 
 use crate::audio::Audio;
 use crate::catalog::{Page, Song, shelves};
@@ -36,7 +39,7 @@ enum Event {
     Covers(u64, Vec<(String, String)>),
     Favorite(u64, String, bool, bool),
     Timeout(u64),
-    Started(u64, Box<dyn music::Player>),
+    Started(u64, Box<dyn music::Player>, Duration),
     Playback(u64, Box<music::PlaybackEvent>),
     Failure(u64, &'static str),
     Lyrics(u64, V),
@@ -64,6 +67,7 @@ struct State {
     covers: Option<JoinHandle<()>>,
     audio: Audio,
     heos: heos::Receiver,
+    receiver_events: mpsc::Sender<Event>,
     outputs: Vec<V>,
     output: Option<String>,
     pending: usize,
@@ -330,9 +334,10 @@ impl State {
                     self.browse();
                 }
             }
-            Event::Started(serial, p) if serial == self.audio.serial => {
-                if self.audio.elapsed > 0. {
-                    p.seek(Duration::from_secs_f64(self.audio.elapsed));
+            Event::Started(serial, p, at) if serial == self.audio.serial => {
+                let requested = Duration::from_secs_f64(self.audio.elapsed);
+                if requested != at {
+                    p.seek(requested);
                 }
                 self.audio.player = Some(p);
                 return Ok(false);
@@ -430,6 +435,8 @@ async fn outputs(tx: Sender) {
 async fn run(root: PathBuf, cache: PathBuf) -> Result<()> {
     let local = Library::open(&root, &cache)?;
     let (tx, mut rx) = mpsc::unbounded_channel();
+    // Apply backpressure even if a receiver floods us with short, valid events.
+    let (receiver_events, mut replies) = mpsc::channel(16);
     let (save, mut pending) = tokio::sync::watch::channel::<Option<Vec<u8>>>(None);
     let input = tx.clone();
     std::thread::spawn(move || {
@@ -485,6 +492,7 @@ async fn run(root: PathBuf, cache: PathBuf) -> Result<()> {
         covers: None,
         audio: Audio::default(),
         heos: heos::Receiver::default(),
+        receiver_events,
         outputs: vec![],
         output: None,
         pending: 0,
@@ -500,7 +508,11 @@ async fn run(root: PathBuf, cache: PathBuf) -> Result<()> {
             break;
         }
         dirty = false;
-        let Some(event) = rx.recv().await else { break };
+        let event = tokio::select! {
+            Some(event) = rx.recv() => event,
+            Some(event) = replies.recv() => event,
+            else => break,
+        };
         if matches!(event, Event::Quit) {
             break;
         }

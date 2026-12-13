@@ -2,10 +2,10 @@
 //! Advertise the WAV only once the decoder has supplied audio. A missed
 //! request can be repeated without re-opening the provider or losing samples.
 use crate::heos::Control;
-use anyhow::{Context as _, Result, bail};
+use anyhow::{Result, bail};
 use std::net::Ipv4Addr;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio::sync::mpsc;
 use tokio::time::timeout;
@@ -15,20 +15,9 @@ const FETCH_WINDOW: Duration = Duration::from_secs(6);
 const RESPONSE: &[u8] = b"HTTP/1.1 200 OK\r\nContent-Type: audio/wav\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n";
 
 async fn request(socket: &mut TcpStream, path: &str, first: &[u8]) -> Result<bool> {
-    let mut lines = BufReader::new(&mut *socket).lines();
-    let line = lines.next_line().await?.context("Missing request")?;
-    let mut fields = line.split_whitespace();
-    let method = fields.next();
-    if !matches!(method, Some("HEAD" | "GET")) || fields.next() != Some(path) {
-        return Ok(false);
-    }
-    while let Some(line) = lines.next_line().await? {
-        if line.is_empty() {
-            break;
-        }
-    }
+    let method = crate::wire::request(&mut *socket, path).await?;
     socket.write_all(RESPONSE).await?;
-    if method == Some("HEAD") {
+    if method == crate::wire::Method::Head {
         return Ok(false);
     }
     socket.write_all(&crate::audio::wave(0x7fff0000)).await?;
@@ -69,7 +58,7 @@ async fn open(
     let local = route.local_addr()?.ip();
     for _ in 0..ATTEMPTS {
         let listener = TcpListener::bind((local, 0)).await?;
-        let path = format!("/{:032x}.wav", fastrand::u128(..));
+        let path = crate::wire::stream_path("wav")?;
         let url = format!("http://{}{path}", listener.local_addr()?);
         control.send(Control::Stream(serial, url.clone()))?;
         if let Ok(result) = timeout(window, accept(&listener, ip, &path, first)).await {

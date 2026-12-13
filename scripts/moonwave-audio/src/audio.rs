@@ -274,6 +274,7 @@ impl Audio {
         tx: Sender,
     ) {
         let serial = self.serial;
+        let at = Duration::from_secs_f64(self.elapsed);
         self.task = Some(tokio::spawn(async move {
             if let Some(index) = song.meta["demo"].as_u64()
                 && let TrackId::Local(path) = song.source.clone()
@@ -311,11 +312,11 @@ impl Audio {
                 analyzer: Default::default(),
                 vault: None,
             });
-            if player.load(&song.source, Duration::ZERO, false).is_err() {
+            if player.load(&song.source, at, false).is_err() {
                 let _ = tx.send(Event::Failure(serial, "Could not open this track."));
                 return;
             }
-            if tx.send(Event::Started(serial, player)).is_err() {
+            if tx.send(Event::Started(serial, player, at)).is_err() {
                 return;
             }
             while let Some(event) = events.next().await {

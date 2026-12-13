@@ -7,7 +7,7 @@ use anyhow::{Context as _, Result, ensure};
 use serde_json::{Value as V, json};
 use std::net::Ipv4Addr;
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::{AsyncWriteExt, BufReader};
 use tokio::net::{TcpStream, UdpSocket};
 use tokio::sync::mpsc;
 use tokio::task::JoinHandle;
@@ -25,11 +25,7 @@ fn lan(host: &str) -> Result<Ipv4Addr> {
 async fn lookup(ip: Ipv4Addr) -> Result<Vec<V>> {
     let mut stream = TcpStream::connect((ip, 1255)).await?;
     stream.write_all(b"heos://player/get_players\r\n").await?;
-    let reply = BufReader::new(stream)
-        .lines()
-        .next_line()
-        .await?
-        .context("HEOS disconnected")?;
+    let reply = crate::wire::line(&mut BufReader::new(stream), &mut Vec::new()).await?;
     let data: V = serde_json::from_str(&reply)?;
     let players = data["payload"].as_array().context("Missing players")?;
     let found = players.iter().filter_map(|p| {
@@ -58,6 +54,9 @@ pub async fn find(host: String) -> Result<Vec<V>> {
                 && let Ok(ip) = lan(&peer.ip().to_string())
             {
                 hosts.insert(ip);
+                if hosts.len() == 16 {
+                    break;
+                }
             }
         }
     }
@@ -65,7 +64,6 @@ pub async fn find(host: String) -> Result<Vec<V>> {
     for result in futures::future::join_all(
         hosts
             .into_iter()
-            .take(16)
             .map(|ip| timeout(Duration::from_secs(5), lookup(ip))),
     )
     .await
@@ -114,7 +112,7 @@ impl Receiver {
     pub fn selected(&self) -> bool {
         self.control.is_some()
     }
-    pub fn choose(&mut self, pid: &str, events: Sender) -> Result<()> {
+    pub fn choose(&mut self, pid: &str, events: mpsc::Sender<Event>) -> Result<()> {
         let player = self
             .choices
             .iter()
@@ -130,7 +128,7 @@ impl Receiver {
         self.control = Some(tx);
         tokio::spawn(async move {
             if control(ip, pid, rx, &events, generation).await.is_err() {
-                let _ = events.send(Event::Heos(generation, Update::Failed));
+                let _ = events.send(Event::Heos(generation, Update::Failed)).await;
             }
         });
         Ok(())
@@ -433,12 +431,13 @@ async fn control(
     ip: Ipv4Addr,
     pid: i64,
     mut commands: mpsc::UnboundedReceiver<Control>,
-    events: &Sender,
+    events: &mpsc::Sender<Event>,
     generation: u64,
 ) -> Result<()> {
     let socket = timeout(Duration::from_secs(5), TcpStream::connect((ip, 1255))).await??;
     let (read, mut write) = socket.into_split();
-    let mut lines = BufReader::new(read).lines();
+    let mut reader = BufReader::new(read);
+    let mut partial = Vec::new();
     let mut session = Session {
         pid,
         playback: None,
@@ -469,13 +468,13 @@ async fn control(
                 () = async { if let Some(at) = deadline { tokio::time::sleep_until(at).await } },
                     if deadline.is_some() => {
                         let Some(track) = &session.playback else { anyhow::bail!("HEOS timeout") };
-                        let _ = events.send(Event::Failure(track.serial, "The receiver opened the stream but didn’t start playing."));
+                        let _ = events.send(Event::Failure(track.serial, "The receiver opened the stream but didn’t start playing.")).await;
                         session.deadline = None;
                         continue;
                     },
-                line = lines.next_line() => {
-                    if let Some(update) = session.reply(&line?.context("Closed")?)?
-                        && events.send(Event::Heos(generation, update)).is_err() {
+                line = crate::wire::line(&mut reader, &mut partial) => {
+                    if let Some(update) = session.reply(&line?)?
+                        && events.send(Event::Heos(generation, update)).await.is_err() {
                         break;
                     }
                     continue;

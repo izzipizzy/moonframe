@@ -5,7 +5,7 @@ use anyhow::{Context as _, Result, bail, ensure};
 use music::TrackId;
 use reqwest::{Client, Url};
 use std::time::Duration;
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::io::AsyncWriteExt;
 use tokio::net::TcpListener;
 
 #[derive(Default)]
@@ -33,7 +33,7 @@ impl Input {
             .build()?;
         if url.path().to_lowercase().ends_with(".m3u8") {
             let listener = TcpListener::bind("127.0.0.1:0").await?;
-            let path = format!("/{:032x}.aac", fastrand::u128(..));
+            let path = crate::wire::stream_path("aac")?;
             *source = TrackId::Station(format!("http://{}{path}", listener.local_addr()?));
             input.task = Some(tokio::spawn(async move {
                 let _ = hls(listener, path, client, url).await;
@@ -80,17 +80,12 @@ async fn read(client: &Client, url: &Url, limit: usize) -> Result<Vec<u8>> {
 }
 async fn hls(listener: TcpListener, path: String, client: Client, mut url: Url) -> Result<()> {
     let (mut socket, _) = listener.accept().await?;
-    let mut lines = BufReader::new(&mut socket).lines();
-    let request = lines.next_line().await?.context("No request")?;
-    ensure!(
-        request.split_whitespace().nth(1) == Some(&path),
-        "Unknown stream"
-    );
-    while let Some(line) = lines.next_line().await? {
-        if line.is_empty() {
-            break;
-        }
-    }
+    let method = tokio::time::timeout(
+        Duration::from_secs(2),
+        crate::wire::request(&mut socket, &path),
+    )
+    .await??;
+    ensure!(method == crate::wire::Method::Get, "Expected GET");
     let mut last = None;
     let mut level = 0;
     let mut header = false;

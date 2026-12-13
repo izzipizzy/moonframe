@@ -87,6 +87,31 @@ impl Drop for App {
 }
 
 #[test]
+fn output_change_keeps_paused_position_until_play() {
+    let mut app = App::open();
+    app.start(&json!("demo:0"));
+    app.send(json!({"toggle":true}));
+    app.wait(|v| v["playback"] == "paused");
+    app.send(json!({"seek":14}));
+    app.wait(|v| v["position"].as_f64().unwrap() >= 14.);
+    app.send(json!({"output":{"refresh":true}}));
+    let state = app.wait(|v| v["outputs"]["current"]["id"].is_string());
+    let output = &state["outputs"]["current"];
+    // A following volume command is a barrier for the output change, even
+    // on hosts with a single output where the selected device is unchanged.
+    app.send(json!({"output":{"select":output}}));
+    app.send(json!({"mute":true}));
+    let paused = app.wait(|v| v["muted"] == true);
+    assert_eq!(paused["playback"], "paused");
+    assert_eq!(paused["position"], state["position"]);
+    app.send(json!({"toggle":true}));
+    let resumed = app.wait(|v| v["playing"] == true);
+    assert_eq!(resumed["now"]["id"], "demo:0");
+    assert!(resumed["position"].as_f64().unwrap() >= 14.);
+    app.wait(|v| v["playing"] == true && v["position"].as_f64().unwrap() > 14.);
+}
+
+#[test]
 fn local_playback_and_source_switch() {
     let mut app = App::open();
     let state = app.start(&json!("demo:0"));
