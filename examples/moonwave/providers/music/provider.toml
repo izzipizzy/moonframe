@@ -1,0 +1,5 @@
+command = ["../../../../target/moonwave-audio/payload/moonwave-audio"]
+kind    = "process"
+latest  = ["volume", "seek"]
+publish = "latest"
+restart = "on-failure"

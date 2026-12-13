@@ -270,6 +270,20 @@ url_types() {
     printf '\n    <key>CFBundleURLTypes</key><array><dict><key>CFBundleURLName</key><string>%s</string><key>CFBundleURLSchemes</key><array>%s</array></dict></array>' "$id" "$list"
 }
 urls=$(url_types)
+audio_usage=
+if [ "$id" = dev.moonframe.app.moonwave ]; then
+    audio_usage='
+    <key>NSLocalNetworkUsageDescription</key><string>Find HEOS players and stream your selected music to the receiver.</string>'
+    native="$bundle/Contents/Resources/payload/moonwave-audio"
+    if [ ! -x "$native" ]; then
+        echo "Build scripts/moonwave-audio/build.sh and set PAYLOAD to target/moonwave-audio/payload" >&2
+        exit 1
+    fi
+    # The linked example runs from the build tree. The bundle carries its own engine.
+    manifest="$bundle/Contents/Resources/bundle/app/providers/music/provider.toml"
+    sed 's|^command .*|command = ["../../../../payload/moonwave-audio"]|' "$manifest" >"$manifest.tmp"
+    mv "$manifest.tmp" "$manifest"
+fi
 
 cat > "$bundle/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -287,7 +301,7 @@ cat > "$bundle/Contents/Info.plist" <<PLIST
     <key>LSMinimumSystemVersion</key><string>13.0</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSMicrophoneUsageDescription</key><string>$title listens only while you dictate.</string>
-    <key>NSSpeechRecognitionUsageDescription</key><string>$title turns what you dictate into text on this Mac.</string>$urls
+    <key>NSSpeechRecognitionUsageDescription</key><string>$title turns what you dictate into text on this Mac.</string>$urls$audio_usage
 </dict>
 </plist>
 PLIST

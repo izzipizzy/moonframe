@@ -1,0 +1,281 @@
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -4535,2 +4535,36 @@
+ [[package]]
++name = "moonwave-audio"
++version = "0.53.0"
++dependencies = [
++ "anyhow",
++ "apple",
++ "base64 0.23.1",
++ "dirs 7.0.0",
++ "fastrand",
++ "futures",
++ "jellyfin",
++ "libc",
++ "local",
++ "lyrics",
++ "music",
++ "objc2 0.6.5",
++ "objc2-app-kit 0.3.2",
++ "objc2-foundation 0.3.2",
++ "open",
++ "reqwest 0.13.5",
++ "ring",
++ "rustls",
++ "serde",
++ "serde_json",
++ "sound",
++ "spotify",
++ "storage",
++ "subsonic",
++ "tempfile",
++ "tokio",
++ "webview",
++ "youtube",
++]
++
++[[package]]
+ name = "moxcms"
+--- a/crates/music/src/lib.rs
++++ b/crates/music/src/lib.rs
+@@ -641,6 +641,7 @@
+ /// reading it, so a change reaches the output without a restart.
+ #[derive(Clone, Debug)]
+ pub struct PlaybackConfig {
++    pub relay: Option<tokio::sync::mpsc::Sender<Vec<u8>>>,
+     pub tuning: Tuning,
+     pub position_interval: Duration,
+     pub gain: f32,
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -557,4 +557,5 @@
+     let heard_audio = heard.clone();
+     let chain = Chain {
++        relay: config.relay.clone(),
+         volume: Volume::new(config.gain),
+         equalizer: config.equalizer.clone(),
+@@ -1894,4 +1895,5 @@
+     fn config() -> PlaybackConfig {
+         PlaybackConfig {
++            relay: None,
+             tuning: Tuning::default(),
+             position_interval: Duration::from_millis(100),
+--- a/crates/sound/src/audio.rs
++++ b/crates/sound/src/audio.rs
+@@ -162,6 +162,7 @@
+ /// then the equalizer and the volume ramp, with the spectrum tap and the meter listening at the
+ /// end. Every engine builds one and hands it to the output.
+ pub struct Chain {
++    pub relay: Option<tokio::sync::mpsc::Sender<Vec<u8>>>,
+     pub volume: Volume,
+     /// Hears the music ahead of the equalizer for the equalizer screen, shared like `meter`.
+     pub analyzer: Analyzer,
+--- a/crates/sound/src/sink.rs
++++ b/crates/sound/src/sink.rs
+@@ -749,6 +749,7 @@
+         let format = PublishedFormat::default();
+         let writer = EqualizerWriter::new(true, Curve::bands(&[12.; 10]));
+         let chain = Chain {
++            relay: None,
+             volume: Volume::new(0.5),
+             equalizer: writer.reader(),
+             spectrum: Spectrum::new(),
+--- a/crates/sound/src/output/mod.rs
++++ b/crates/sound/src/output/mod.rs
+@@ -964,3 +964,4 @@
+     format: audio::PublishedFormat,
+-    device: Arc<Device>,
++    device: Option<Arc<Device>>,
++    closed: Arc<AtomicBool>,
+     /// Whether this output counts as playing on the device.
+@@ -970,2 +971,41 @@
+ impl Output {
++    // Feed the same resampled, gain-controlled player to an HTTP consumer instead of
++    // opening a hardware output. Blocking on the bounded queue paces only this thread.
++    fn network(chain: Chain, tx: tokio::sync::mpsc::Sender<Vec<u8>>) -> Result<Self> {
++        let (sink, source) = rodio::Player::new();
++        sink.pause();
++        let format = audio::PublishedFormat::default();
++        let samples = chain.apply(source, format.clone(), 44100, true);
++        let mut stereo = rodio::source::UniformSourceIterator::new(
++            samples,
++            std::num::NonZeroU16::new(2).context("channels")?,
++            std::num::NonZeroU32::new(44100).context("sample rate")?,
++        );
++        let closed = Arc::new(AtomicBool::new(false));
++        let done = closed.clone();
++        thread::Builder::new()
++            .name("HEOS audio".into())
++            .spawn(move || {
++                while !done.load(Ordering::Acquire) && !tx.is_closed() {
++                    let mut bytes = Vec::with_capacity(3528);
++                    for sample in stereo.by_ref().take(1764) {
++                        bytes.extend_from_slice(
++                            &((sample.clamp(-1., 1.) * 32767.) as i16).to_le_bytes(),
++                        );
++                    }
++                    if bytes.is_empty() || tx.blocking_send(bytes).is_err() {
++                        break;
++                    }
++                }
++            })?;
++        Ok(Self {
++            chain,
++            sink: Arc::new(sink),
++            format,
++            device: None,
++            closed,
++            playing: AtomicBool::new(false),
++        })
++    }
++
+     /// Joins the shared stream for packets resampled to its rate already, and runs every sample
+@@ -973,3 +1013,6 @@
+     /// hears when the stream has to reopen, playing or not.
+-    pub fn open(chain: Chain, changed: UnboundedSender<()>) -> Result<Self> {
++    pub fn open(mut chain: Chain, changed: UnboundedSender<()>) -> Result<Self> {
++        if let Some(tx) = chain.relay.take() {
++            return Self::network(chain, tx);
++        }
+         let device = Device::acquire()?;
+@@ -984,3 +1027,4 @@
+             format,
+-            device,
++            device: Some(device),
++            closed: Arc::default(),
+             playing: AtomicBool::new(false),
+@@ -996,3 +1040,5 @@
+         if !self.playing.swap(true, Ordering::Relaxed) {
+-            self.device.wake();
++            if let Some(device) = &self.device {
++                device.wake();
++            }
+         }
+@@ -1011,3 +1057,5 @@
+         if self.playing.swap(false, Ordering::Relaxed) {
+-            self.device.rest();
++            if let Some(device) = &self.device {
++                device.rest();
++            }
+         }
+@@ -1022,3 +1070,5 @@
+     pub fn rate(&self) -> u32 {
+-        self.device.info.format.rate
++        self.device
++            .as_ref()
++            .map_or(44100, |device| device.info.format.rate)
+     }
+@@ -1032,3 +1082,3 @@
+     pub fn failed(&self) -> bool {
+-        !self.device.live()
++        self.device.as_ref().is_some_and(|device| !device.live())
+     }
+@@ -1038,4 +1088,7 @@
+     fn drop(&mut self) {
++        self.closed.store(true, Ordering::Release);
+         if *self.playing.get_mut() {
+-            self.device.rest();
++            if let Some(device) = &self.device {
++                device.rest();
++            }
+         }
+--- a/crates/jellyfin/src/auth.rs
++++ b/crates/jellyfin/src/auth.rs
+@@ -7,4 +7,4 @@
+ /// What Jellyfin's dashboard lists the session under.
+-const CLIENT: &str = "Sonora";
+-
++const CLIENT: &str = "Moonwave";
++
+ /// A Jellyfin sign-in as it is kept on disk. The password is never kept: the server hands out
+@@ -29,3 +29,3 @@
+ pub fn device_id() -> String {
+-    format!("sonora-{:016x}", fastrand::u64(..))
++    format!("moonwave-{:016x}", fastrand::u64(..))
+ }
+@@ -107,3 +107,3 @@
+             format!(
+-                "MediaBrowser Client=\"Sonora\", Device=\"desk%20top\", DeviceId=\"sonora-1\", \
++                "MediaBrowser Client=\"Moonwave\", Device=\"desk%20top\", DeviceId=\"sonora-1\", \
+                  Version=\"{}\", Token=\"abc123\"",
+--- a/crates/jellyfin/src/client.rs
++++ b/crates/jellyfin/src/client.rs
+@@ -1831,3 +1831,3 @@
+                 .authorization
+-                .starts_with("MediaBrowser Client=\"Sonora\", Device=\"desk\"")
++                .starts_with("MediaBrowser Client=\"Moonwave\", Device=\"desk\"")
+         );
+--- a/crates/jellyfin/src/remote.rs
++++ b/crates/jellyfin/src/remote.rs
+@@ -768,2 +768,3 @@
+             "sonora",
++            "moonwave",
+         ]
+--- a/crates/spotify/src/connect/mod.rs
++++ b/crates/spotify/src/connect/mod.rs
+@@ -40,4 +40,4 @@
+ };
+-
+-const DEVICE_NAME: &str = "Sonora";
++
++const DEVICE_NAME: &str = "Moonwave";
+ const SEMVER: &str = env!("CARGO_PKG_VERSION");
+@@ -1570,3 +1570,3 @@
+             repeat_track: start.repeat.map(|repeat| repeat == Repeat::One),
+-            origin: ("sonora", SEMVER),
++            origin: ("moonwave", SEMVER),
+             tracks: &tracks,
+@@ -1611,3 +1611,3 @@
+             repeat_track: options.map(|options| options.repeating_track),
+-            origin: ("sonora", SEMVER),
++            origin: ("moonwave", SEMVER),
+             tracks: &[],
+--- a/crates/subsonic/src/client.rs
++++ b/crates/subsonic/src/client.rs
+@@ -55,3 +55,3 @@
+ const API_VERSION: &str = "1.16.1";
+-const CLIENT_NAME: &str = "sonora";
++const CLIENT_NAME: &str = "moonwave";
+ /// The first Navidrome that takes a playlist picture through its own API.
+@@ -2438,5 +2438,5 @@
+     use super::*;
+-
+-    const COVERS: &str = "https://navidrome.example/rest/getCoverArt?u=de%40ep.me&t=token&s=salt&v=1.16.1&c=sonora&f=json";
+-
++
++    const COVERS: &str = "https://navidrome.example/rest/getCoverArt?u=de%40ep.me&t=token&s=salt&v=1.16.1&c=moonwave&f=json";
++
+     #[test]
+@@ -2470,3 +2470,3 @@
+     fn cover_at_refuses_a_foreign_url() {
+-        let foreign = "https://other.example/rest/getCoverArt?u=de%40ep.me&t=token&s=salt&v=1.16.1&c=sonora&f=json&id=al-1&size=300";
++        let foreign = "https://other.example/rest/getCoverArt?u=de%40ep.me&t=token&s=salt&v=1.16.1&c=moonwave&f=json&id=al-1&size=300";
+         assert_eq!(cover_url_at(COVERS, foreign, CoverSize::Full), None);
+--- a/crates/youtube/src/cast.rs
++++ b/crates/youtube/src/cast.rs
+@@ -32,5 +32,5 @@
+ /// This app's id among the devices, which a transfer back here names.
+-const HERE: &str = "sonora";
++const HERE: &str = "moonwave";
+ /// What the screen calls this remote.
+-const REMOTE_NAME: &str = "Sonora";
++const REMOTE_NAME: &str = "Moonwave";
+ /// How many upcoming tracks a handoff carries. Each is a request of its own.
+--- a/crates/sound/src/radio.rs
++++ b/crates/sound/src/radio.rs
+@@ -53,3 +53,3 @@
+         .read_timeout(SILENT)
+-        .user_agent(concat!("Sonora/", env!("CARGO_PKG_VERSION")))
++        .user_agent(concat!("Moonwave/", env!("CARGO_PKG_VERSION")))
+         .build()
+--- a/crates/spotifyapis/src/access_point.rs
++++ b/crates/spotifyapis/src/access_point.rs
+@@ -314,5 +314,5 @@
+             device_id: Some(device.to_owned()),
+-            system_information_string: Some("Sonora".to_owned()),
++            system_information_string: Some("Moonwave".to_owned()),
+         },
+-        version_string: Some(concat!("Sonora ", env!("CARGO_PKG_VERSION")).to_owned()),
++        version_string: Some(concat!("Moonwave ", env!("CARGO_PKG_VERSION")).to_owned()),
+     };

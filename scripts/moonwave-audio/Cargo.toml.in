@@ -1,0 +1,40 @@
+[package]
+name = "moonwave-audio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+apple.workspace = true
+base64.workspace = true
+dirs.workspace = true
+fastrand.workspace = true
+futures.workspace = true
+jellyfin.workspace = true
+libc.workspace = true
+local.workspace = true
+lyrics.workspace = true
+music.workspace = true
+open.workspace = true
+reqwest.workspace = true
+ring.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sound.workspace = true
+spotify.workspace = true
+storage.workspace = true
+subsonic.workspace = true
+tempfile.workspace = true
+tokio.workspace = true
+webview.workspace = true
+youtube.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2.workspace = true
+objc2-app-kit = { workspace = true, features = ["NSApplication", "NSEvent", "NSRunningApplication"] }
+objc2-foundation = { workspace = true, features = ["NSDate", "NSRunLoop"] }
+
+[lints]
+workspace = true
