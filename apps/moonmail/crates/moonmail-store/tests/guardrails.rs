@@ -41,10 +41,23 @@ fn prepare_message(parser: &StalwartParser, seq: u64) -> Result<StoredMime> {
     Ok(StoredMime::prepare(parser, &MemBlobs, raw.as_bytes())?)
 }
 
-fn p99(samples: &mut [Duration]) -> Duration {
+// Use the same one-based nearest rank as the large_inbox_concurrency benchmark.
+fn p99_and_max(samples: &mut [Duration]) -> (Duration, Duration) {
+    assert!(!samples.is_empty());
     samples.sort_unstable();
-    let idx = (samples.len() * 99 / 100).min(samples.len() - 1);
-    samples[idx]
+    let rank = (samples.len() * 99).div_ceil(100);
+    (samples[rank - 1], samples[samples.len() - 1])
+}
+
+#[test]
+fn p99_uses_the_nearest_rank_for_writes_and_reads() {
+    for (count, rank) in [(1, 1), (100, 99), (120, 119), (200, 198)] {
+        let mut samples: Vec<_> = (1..=count).rev().map(Duration::from_millis).collect();
+        assert_eq!(
+            p99_and_max(&mut samples),
+            (Duration::from_millis(rank), Duration::from_millis(count))
+        );
+    }
 }
 
 /// Reader-under-write-load guardrail:
@@ -244,8 +257,8 @@ fn interactive_reads_and_high_writes_stay_under_50ms_p99_under_sync_and_fts_load
         .map_err(|_| "fts thread panicked")?
         .map_err(|error| format!("fts thread failed: {error}"))?;
 
-    let read_p99 = p99(&mut read_latencies);
-    let high_p99 = p99(&mut high_latencies);
+    let (read_p99, read_max) = p99_and_max(&mut read_latencies);
+    let (high_p99, high_max) = p99_and_max(&mut high_latencies);
 
     assert!(
         sync_ingested.load(Ordering::Relaxed) > 0,
@@ -257,11 +270,11 @@ fn interactive_reads_and_high_writes_stay_under_50ms_p99_under_sync_and_fts_load
     );
     assert!(
         read_p99 < Duration::from_millis(50),
-        "interactive reader p99 was {read_p99:?} (budget < 50 ms)"
+        "interactive reader p99 was {read_p99:?} (budget < 50 ms, max {read_max:?})"
     );
     assert!(
         high_p99 < Duration::from_millis(50),
-        "interactive write_high p99 was {high_p99:?} (budget < 50 ms)"
+        "interactive write_high p99 was {high_p99:?} (budget < 50 ms, max {high_max:?})"
     );
 
     writer.shutdown();
