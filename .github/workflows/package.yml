@@ -12,17 +12,10 @@ on:
         description: Commit to package
         required: true
         type: string
-  pull_request:
-    paths:
-      - .github/workflows/package.yml
-      - .github/workflows/release.yml
-      - assets/macos/**
-      - examples/*/moonframe.toml
-      - homebrew/**
-      - scripts/bundle-app.sh
-      - scripts/install-linux-deps.sh
-      - scripts/release/**
-      - scripts/stage-app.sh
+      platforms:
+        description: Selected platform families as JSON (all by default)
+        type: string
+        default: '["macos","linux","windows"]'
   workflow_dispatch:
 
 permissions: {}
@@ -45,6 +38,7 @@ jobs:
   # Both architectures build on Apple Silicon; x86_64 cross-compiles and is
   # checked under Rosetta.
   macos:
+    if: inputs.platforms == '' || contains(fromJSON(inputs.platforms), 'macos')
     name: macOS (universal)
     runs-on: macos-15
     timeout-minutes: 90
@@ -87,6 +81,7 @@ jobs:
           retention-days: 7
 
   linux:
+    if: inputs.platforms == '' || contains(fromJSON(inputs.platforms), 'linux')
     name: Linux (${{ matrix.target }})
     strategy:
       fail-fast: false
@@ -129,6 +124,7 @@ jobs:
           retention-days: 7
 
   windows:
+    if: inputs.platforms == '' || contains(fromJSON(inputs.platforms), 'windows')
     name: Windows (${{ matrix.target }})
     strategy:
       fail-fast: false
@@ -170,6 +166,7 @@ jobs:
   # above. `rune-package-*` stays out of the release's `package-*` download, so
   # what ships signed is unchanged until a release chooses to carry these.
   rune:
+    if: inputs.platforms == '' || github.event_name != 'pull_request' || contains(fromJSON(inputs.platforms), 'windows') && contains(fromJSON(inputs.platforms), 'linux') && contains(fromJSON(inputs.platforms), 'macos')
     name: Rune (${{ matrix.target }})
     strategy:
       fail-fast: false

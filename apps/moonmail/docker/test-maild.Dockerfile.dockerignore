@@ -1,0 +1,7 @@
+**
+!Cargo.toml
+!rust-toolchain.toml
+!crates/**
+!apps/moonmail/Cargo.*
+!apps/moonmail/crates/**
+**/target/

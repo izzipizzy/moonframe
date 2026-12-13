@@ -1,0 +1,24 @@
+[package]
+default-run            = "moonbase"
+description            = "Moonbase: a local-first personal knowledge base and second brain built on Moonframe"
+edition.workspace      = true
+license.workspace      = true
+name                   = "moonbase-app"
+publish.workspace      = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "moonbase"
+path = "src/main.rs"
+
+[dependencies]
+moonbase.workspace = true
+moonframe          = { features = ["acp", "browser", "chat", "docs", "git", "markdown", "math", "notes", "prose", "shell", "studio", "tokio", "updates", "wasm"], workspace = true }
+
+[features]
+capture = ["moonframe/capture"]

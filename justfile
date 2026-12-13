@@ -433,4 +433,57 @@ release:
     echo "Releasing v$version from $sha"
     gh workflow run release.yml --ref main -f expected_sha="$sha"
 
-ci: format-check check-file-size check-sorted check-invariants test-ci-runners lint test test-t3 rune-check test-sealed-bundles component-types-check provider-types-check types providers providers-examples check-builtin components-check check-examples patterns-check wasm-guide-check
+ci: test-ci-plan format-check check-file-size check-sorted check-invariants test-ci-runners lint test test-t3 rune-check test-sealed-bundles component-types-check provider-types-check types providers providers-examples check-builtin components-check check-examples patterns-check wasm-guide-check
+
+# Run an independent product or a recipe in its own workspace.
+[positional-arguments]
+product name task="run" *args:
+    python3 -B scripts/ci/product.py "$@"
+
+# Build just one product, with its own features and lockfile.
+build-app name:
+    python3 -B scripts/ci/product.py {{quote(name)}} build
+
+# Exercise the Kotlin bridge against the native Luau VM.
+kotlin-test:
+    just _kotlin testDebugUnitTest
+
+# Build the Android library in runtimes/moonkotlin/build/outputs/aar.
+kotlin-build:
+    just _kotlin assembleRelease
+
+_kotlin task:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd runtimes/moonkotlin
+    if [[ -z ${JAVA_HOME:-} ]] && command -v mise >/dev/null; then
+        if jdk=$(mise where java@temurin-21 2>/dev/null); then export JAVA_HOME="$jdk"; fi
+    fi
+    if [[ -z ${ANDROID_HOME:-} && ! -f local.properties ]]; then
+        for sdk in "${ANDROID_SDK_ROOT:-}" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" /opt/homebrew/share/android-commandlinetools; do
+            if [[ -n $sdk && -d "$sdk/platforms" ]]; then export ANDROID_HOME="$sdk"; break; fi
+        done
+    fi
+    exec ./gradlew --console=plain {{quote(task)}}
+
+# Show jobs for explicit files, or all local changes since origin/main.
+[positional-arguments]
+ci-plan *args:
+    python3 -B scripts/ci/plan.py "$@"
+
+test-ci-plan:
+    python3 -B -m unittest discover -s scripts/ci
+
+# Run each product's checks independently.
+check-apps:
+    for app in apps/*/Cargo.toml; do just product "$(basename "$(dirname "$app")")" test || exit; done
+
+
+# Compare CI selections with completed checks on recent pull requests.
+ci-replay:
+    python3 -B scripts/ci/replay.py
+
+# Release a single product from the checked-out main commit.
+release-product name:
+    python3 -B scripts/ci/product.py {{quote(name)}} matrix --mode package
+    gh workflow run release-product.yml --ref main -f app={{quote(name)}} -f expected_sha="$(git rev-parse HEAD)"
