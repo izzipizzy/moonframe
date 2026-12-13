@@ -1,0 +1,7 @@
+interval = 0.25
+kind     = "native"
+
+[settings]
+agent    = "claude"
+allow    = { feedback = "app" }
+starters = ["feedback"]

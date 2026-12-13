@@ -1,0 +1,15 @@
+{
+  "usage": {
+    "kind": "csv",
+    "title": "Agent usage · sample",
+    "path": "usage.csv",
+    "fields": {"day": "text", "model": "text", "requests": "number", "cost": "number"}
+  },
+  "status": {
+    "kind": "https",
+    "title": "GitHub services",
+    "url": "https://www.githubstatus.com/api/v2/components.json",
+    "key": "components",
+    "fields": {"name": "text", "status": "text"}
+  }
+}

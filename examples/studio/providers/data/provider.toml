@@ -1,0 +1,3 @@
+command = ["python3", "-B", "data.py"]
+kind    = "process"
+publish = "latest"

@@ -1,0 +1,524 @@
+-- A view is ordinary Luau. Only source names cross the process boundary.
+local metric = use "metric"
+local bars = use "bar-chart"
+
+type Card = {
+	id: string,
+	title: string,
+	source: string,
+	where: { [string]: string }?,
+	group: string?,
+	sum: string?,
+	distinct: string?,
+	columns: { string }?,
+	prefix: string?,
+	wide: boolean?,
+}
+type Board = { title: string, cards: { Card } }
+type Layout = { order: { string }, widths: { [string]: boolean } }
+type State = {
+	tab: string,
+	pins: { string },
+	saved: { Card },
+	layouts: { [string]: Layout },
+	undo: Layout?,
+	filter: { source: string, key: string, value: string }?,
+	browsing: boolean,
+	pages: { [string]: number },
+}
+
+local boards: { [string]: Board } = {
+	repo = {
+		title = "Repository pulse",
+		cards = {
+			{ id = "worktrees", title = "Worktrees", source = "git.worktrees" },
+			{ id = "people", title = "Contributors", source = "git.log", distinct = "author" },
+			{ id = "changes", title = "Changed files", source = "git.files" },
+			{ id = "authors", title = "Commits by author", source = "git.log", group = "author", wide = true },
+			{ id = "recent", title = "Latest commits", source = "git.log", columns = { "short", "author", "subject" }, wide = true },
+		},
+	},
+	usage = {
+		title = "Agent usage · sample",
+		cards = {
+			{ id = "cost", title = "Total cost", source = "usage", sum = "cost", prefix = "$" },
+			{ id = "requests", title = "Requests", source = "usage", sum = "requests" },
+			{ id = "models", title = "Models", source = "usage", distinct = "model" },
+			{ id = "daily", title = "Daily spend in USD", source = "usage", group = "day", sum = "cost", wide = true },
+			{ id = "split", title = "Spend by model", source = "usage", group = "model", sum = "cost" },
+			{ id = "details", title = "Usage records", source = "usage", columns = { "day", "model", "requests", "cost" }, wide = true },
+		},
+	},
+}
+
+local function fieldsOf(spec: any): { string }
+	local fields = {}
+	for key in spec.fields do
+		table.insert(fields, key)
+	end
+	table.sort(fields)
+	return fields
+end
+
+-- A registered source is immediately usable, before someone designs a custom view.
+local function automatic(name: string, spec: any): Board
+	local fields = fieldsOf(spec)
+	local cards: { Card } = { { id = "rows", title = "Records", source = name } }
+	local group, total
+	for _, key in fields do
+		if spec.fields[key] == "number" and not total then
+			total = key
+			table.insert(cards, { id = "total", title = "Total " .. key, source = name, sum = key })
+		elseif spec.fields[key] == "text" then
+			group = key
+		end
+	end
+	if group then
+		table.insert(cards, { id = "groups", title = (total or "Records") .. " by " .. group, source = name, group = group, sum = total, wide = true })
+	end
+	table.insert(cards, { id = "records", title = spec.title, source = name, columns = fields, wide = true })
+	return { title = spec.title, cards = cards }
+end
+
+local function selected(state: State): Board?
+	if state.tab == "mine" then
+		return { title = "My board", cards = state.saved }
+	end
+	return boards[state.tab]
+end
+
+local function load(state: State, refresh: boolean): { any }
+	local sources, seen, sends = {}, {}, {}
+	local board = selected(state)
+	local function request(name: string)
+		if seen[name] then
+			return
+		end
+		seen[name] = true
+		if not string.find(name, ".", 1, true) then
+			table.insert(sources, name)
+		end
+	end
+	if board then
+		for _, card in board.cards do
+			request(card.source)
+		end
+	else
+		request(state.tab)
+	end
+	table.insert(sends, { to = "provider:git", msg = { log = if seen["git.log"] then 100 else false } })
+	table.insert(sends, { to = "provider:data", msg = { sources = sources, refresh = refresh } })
+	return sends
+end
+
+local function query(app: App, name: string): any
+	local provider, field = string.match(name, "^(%w+)%.([%w_]+)$")
+	if provider and field then
+		local data = app[provider]
+		if data and (data.available == false or data.repository == false) then
+			return { error = data.reason or "Open Studio from a Git repository" }
+		end
+		return { rows = data and data[field] }
+	end
+	local data = app.data
+	local run = app.providers and app.providers.data
+	if run and run.state == "stopped" then
+		return { error = run.reason or "Data provider stopped. Check Python 3 is installed." }
+	end
+	if data and data.error then
+		return { error = data.error }
+	end
+	return data and data.results[name] or {}
+end
+
+local function matches(row: any, where: { [string]: string }?): boolean
+	if where then
+		for key, value in where do
+			if tostring(row[key]) ~= value then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+local function valueOf(row: any, key: string?): number
+	if not key then
+		return 1
+	end
+	return tonumber(row[key]) or 0
+end
+
+local function number(value: number): string
+	return if value % 1 == 0 then tostring(value) else string.format("%.2f", value)
+end
+
+local function caption(text: string)
+	return ui.text { text, class = "caption", truncate = true, wrap = false }
+end
+
+local function grid(id: string, columns: { string }, rows: { any }, page: number)
+	local items: { Element } = {}
+	local function line(row: any)
+		local cells: { Element } = {}
+		for _, key in columns do
+			local value = if not row then key else if row[key] == nil then "·" else tostring(row[key])
+			local cell = ui.text { value, tooltip = value, wrap = false, truncate = true, class = if row then "cell" else "caption" }
+			table.insert(cells, ui.column { width = 0, grow = true, style = { clip = true }, cell })
+		end
+		return ui.row { class = "record", align = "center", table.unpack(cells) }
+	end
+	table.insert(items, line(nil))
+	local current = math.min(page, math.ceil(#rows / 6))
+	for i = (current - 1) * 6 + 1, math.min(current * 6, #rows) do
+		table.insert(items, line(rows[i]))
+	end
+	if #rows > 6 then
+		table.insert(items, ui.row {
+			align = "center",
+			caption(`{current} / {math.ceil(#rows / 6)}`),
+			ui.spacer(),
+			ui.button { icon = "chevron-left", variant = "ghost", disabled = current <= 1, msg = { grid = id, page = current - 1 } },
+			ui.button { icon = "chevron-right", variant = "ghost", disabled = current * 6 >= #rows, msg = { grid = id, page = current + 1 } },
+		})
+	end
+	return ui.column { gap = "none", table.unpack(items) }
+end
+
+local function chart(card: Card, rows: { any }, group: string)
+	local keys, totals = {}, {}
+	for _, row in rows do
+		local key = tostring(row[group])
+		if not totals[key] then
+			table.insert(keys, key)
+			totals[key] = 0
+		end
+		totals[key] += valueOf(row, card.sum)
+	end
+	if #keys > 8 then
+		table.sort(keys, function(a, b)
+			return totals[a] > totals[b]
+		end)
+	end
+	local buckets = {}
+	local filters: { Element } = {}
+	for i = 1, math.min(#keys, 8) do
+		local key = keys[i]
+		local label = if #key <= 18 then key else string.match(key, "^%S+") or key
+		if #label > 18 then
+			local cut = utf8.offset(label, 14)
+			if cut then
+				label = string.sub(label, 1, cut - 1) .. "…"
+			end
+		end
+		local filter = { source = card.source, key = group, value = key }
+		if totals[key] < 0 then
+			return caption("Bar charts require nonnegative totals")
+		end
+		table.insert(buckets, { values = { totals[key] }, label = label, tooltip = key .. " · " .. number(totals[key]), msg = { filter = filter } })
+		table.insert(filters, ui.button { label = label .. "  " .. number(totals[key]), small = true, variant = "outline", tooltip = key, msg = { filter = filter } })
+	end
+	return ui.column {
+		bars { buckets = buckets, grow = true, bar = 40, height = 115, ticks = 4, axis = true, series = { { name = card.title, tone = "accent" } }, legend = false },
+		ui.row { align = "center", wrap = true, table.unpack(filters) },
+		if #keys > 8 then caption("Top 8 groups") else nil,
+	}
+end
+
+local function content(card: Card, result: any, state: State)
+	if not result.rows then
+		return caption(result.error or "Loading…")
+	end
+	local rows, unique, total = {}, {}, 0
+	local filter = state.filter
+	for _, row in result.rows do
+		if matches(row, card.where) and (not filter or filter.source ~= card.source or filter.key == card.group or tostring(row[filter.key]) == filter.value) then
+			table.insert(rows, row)
+			total += valueOf(row, card.sum)
+			if card.distinct and row[card.distinct] ~= nil then
+				unique[row[card.distinct]] = true
+			end
+		end
+	end
+	if #rows == 0 and (card.columns or card.group) then
+		return caption("No matching rows")
+	elseif card.columns then
+		return grid(card.id, card.columns, rows, state.pages[card.id] or 1)
+	elseif card.group then
+		return chart(card, rows, card.group)
+	end
+	if card.distinct then
+		total = 0
+		for _ in unique do
+			total += 1
+		end
+	end
+	local value = if card.prefix then card.prefix .. string.format("%.2f", total) else number(total)
+	return metric { label = card.title, value = value, size = "hero" }
+end
+
+local function layoutFor(state: State): Layout
+	return state.layouts[state.tab] or { order = {}, widths = {} }
+end
+
+-- Export the definition only. Rows, paths, query results and credentials stay behind.
+local function literal(value: any): string
+	if type(value) == "string" then
+		return string.format("%q", value)
+	elseif type(value) ~= "table" then
+		return tostring(value)
+	end
+	local parts = {}
+	for k, v in value do
+		local key = if type(k) == "string" then "[" .. literal(k) .. "] = " else ""
+		table.insert(parts, key .. literal(v))
+	end
+	return "{ " .. table.concat(parts, ", ") .. " }"
+end
+
+local function pinButton(state: State, card: Card)
+	local sources, count = {}, 0
+	for _, saved in state.saved do
+		if saved.id == card.id then
+			return ui.button { icon = "pin-off", small = true, variant = "ghost", tooltip = "Remove from My board", msg = { remove = card.id } }
+		end
+		if not sources[saved.source] and not string.find(saved.source, ".", 1, true) then
+			sources[saved.source] = true
+			count += 1
+		end
+	end
+	local full = #state.saved >= 12 or (count >= 4 and not sources[card.source] and not string.find(card.source, ".", 1, true))
+	return ui.button {
+		icon = "pin", small = true, variant = "ghost", disabled = full, msg = { pin = card },
+		tooltip = if full then "My board holds 12 cards and four external sources" else "Pin to My board",
+	}
+end
+
+local function renderCards(board: Board, state: State, app: App)
+	local layout = layoutFor(state)
+	local cards, order, byId, results = {}, {}, {}, {}
+	for _, card in board.cards do
+		byId[card.id] = card
+	end
+	for _, id in layout.order do
+		if byId[id] then
+			table.insert(cards, byId[id])
+			byId[id] = nil
+		end
+	end
+	for _, card in board.cards do
+		if byId[card.id] then
+			table.insert(cards, card)
+		end
+	end
+	for _, card in cards do
+		table.insert(order, card.id)
+	end
+	local exported = {}
+	local lines: { Element } = {}
+	local line: { Element } = {}
+	local function flush()
+		if #line > 0 then
+			table.insert(lines, ui.row { align = "stretch", class = "strip", table.unpack(line) })
+			line = {}
+		end
+	end
+	for _, card in cards do
+		local wide = layout.widths[card.id]
+		if wide == nil then
+			wide = card.wide
+		end
+		if wide then
+			flush()
+		end
+		local definition = table.clone(card)
+		definition.wide = wide
+		table.insert(exported, literal(definition))
+		if state.tab ~= "mine" then
+			definition.id = state.tab .. "/" .. card.id
+		end
+		local result = results[card.source] or query(app, card.source)
+		results[card.source] = result
+		local label = if card.group or card.columns then card.title elseif card.source == "usage" then "Sample CSV" else card.source
+		local head = ui.row {
+			align = "center",
+			ui.row { grow = true, align = "center", carry = card.id, carry_label = card.title, cursor = "pointer",
+				ui.icon { name = "grip-vertical", size = "small" }, ui.text { label, weight = "medium", truncate = true, wrap = false } },
+			if result.updated then caption(result.updated) else nil,
+			pinButton(state, definition),
+			ui.button { icon = if wide then "minimize-2" else "maximize-2", small = true, variant = "ghost", tooltip = if wide then "Share row" else "Full width", msg = { resize = card.id, wide = not wide } },
+		}
+		table.insert(line, ui.column {
+			class = "card", width = 0, grow = true, accept = { target = card.id, order = order },
+			head,
+			if result.error and result.rows then caption("Last good data · " .. result.error) else nil,
+			content(card, result, state),
+		})
+		if wide or #line == 3 then
+			flush()
+		end
+	end
+	flush()
+	if #cards == 0 then
+		table.insert(lines, ui.column { class = "card", ui.text "Pin a card from any tab to combine sources here.", ui.button { label = "Browse sources", msg = "sources" } })
+	end
+	return ui.column { class = "strip", shrink = false, table.unpack(lines) }, "{\n  " .. table.concat(exported, ",\n  ") .. "\n}"
+end
+
+return mod {
+	region = "main",
+	title = "Studio",
+	styles = {
+		[".studio"] = { background = "canvas" },
+		[".nav"] = { padding = { 0, 22, 0, 92 }, background = "background", gap = 12, border = "bottom", border_color = "border" },
+		[".body"] = { padding = { 22, 28, 65, 28 }, gap = 16 },
+		[".strip"] = { gap = 14 },
+		[".card"] = { background = "background", border = true, border_color = "border", radius = 14, padding = { 12, 18, 18, 18 }, gap = 12 },
+		[".record"] = { border = "bottom", border_color = "border", padding = { 8, 0 }, gap = 10 },
+		[".caption"] = { color = "muted-foreground", size = "small" },
+		[".cell"] = { size = "small" },
+	},
+
+	init = function(previous: State?)
+		local state: State = previous or { tab = "repo", pins = {}, saved = {}, layouts = {}, pages = {}, browsing = false }
+		state.pages = state.pages or {}
+		return state, load(state, false)
+	end,
+
+	update = function(state: State, msg: any)
+		if msg == "sources" then
+			state.browsing = not state.browsing
+		elseif msg == "refresh" then
+			return state, load(state, true)
+		elseif msg == "clear" then
+			state.filter = nil
+			state.pages = {}
+		elseif msg == "undo" and state.undo then
+			state.layouts[state.tab] = state.undo
+			state.undo = nil
+		elseif type(msg) == "table" then
+			if msg.pin then
+				table.insert(state.saved, msg.pin)
+			elseif msg.remove then
+				for i, saved in state.saved do
+					if saved.id == msg.remove then
+						table.remove(state.saved, i)
+						break
+					end
+				end
+				if state.tab == "mine" then
+					state.filter = nil
+					state.undo = nil
+					return state, load(state, false)
+				end
+			elseif msg.tab then
+				if msg.tab ~= "mine" and not boards[msg.tab] and not table.find(state.pins, msg.tab) then
+					if #state.pins >= 2 then
+						table.remove(state.pins, 1)
+					end
+					table.insert(state.pins, msg.tab)
+				end
+				state.tab = msg.tab
+				state.pages = {}
+				state.filter = nil
+				state.undo = nil
+				state.browsing = false
+				return state, load(state, false)
+			elseif msg.filter then
+				state.filter = msg.filter
+				state.pages = {}
+			elseif msg.page and msg.grid then
+				state.pages[msg.grid] = msg.page
+			elseif msg.resize or (msg.target and msg.phase == "drop" and msg.from == "studio" and not msg.other_window) then
+				local old = layoutFor(state)
+				local layout = { order = old.order, widths = table.clone(old.widths) }
+				if msg.resize then
+					layout.widths[msg.resize] = msg.wide
+				else
+					local from, target = table.find(msg.order, msg.carry), table.find(msg.order, msg.target)
+					if not from or not target or from == target then
+						return
+					end
+					layout.order = table.clone(msg.order)
+					table.remove(layout.order, from)
+					table.insert(layout.order, target, msg.carry)
+				end
+				state.undo = old
+				state.layouts[state.tab] = layout
+			end
+		end
+	end,
+
+	view = function(state: State, app: App)
+		local data = app.data
+		local catalog = if data then data.catalog else {}
+		local board = selected(state) or (catalog[state.tab] and automatic(state.tab, catalog[state.tab]))
+		local tabs: { Element } = {}
+		local function tab(key: string, label: string)
+			table.insert(tabs, ui.button { label = label, variant = if key == state.tab and not state.browsing then "primary" else "ghost", msg = { tab = key } })
+		end
+		tab("repo", "Repository")
+		tab("usage", "Agent usage")
+		tab("mine", if #state.saved == 0 then "My board" else `My board · {#state.saved}`)
+		for _, name in state.pins do
+			if catalog[name] then
+				tab(name, catalog[name].title)
+			end
+		end
+		local nav = ui.row {
+			class = "nav", height = 60, align = "center", drag = true, shrink = false,
+			ui.icon { name = "panels-top-left" }, ui.text { "Studio", weight = "semibold" },
+			ui.row { grow = true, table.unpack(tabs) },
+			ui.button { icon = "database", label = "Sources", variant = "outline", msg = "sources" },
+			ui.button { icon = "refresh-cw", variant = "ghost", tooltip = "Refresh sources", msg = "refresh" },
+		}
+		local body: { Element } = {}
+		if state.browsing then
+			table.insert(body, ui.text { "Data sources", size = "title", weight = "semibold" })
+			table.insert(body, caption("Open a source to preview its data. Pin any card to My board. HTTPS sources connect when opened."))
+			local names = {}
+			for name in catalog do
+				table.insert(names, name)
+			end
+			table.sort(names)
+			local function source(key: string, title: string, kind: string, fields: string)
+				table.insert(body, ui.row {
+					class = "card", align = "center",
+					ui.column { grow = true, ui.text { title, weight = "semibold" }, caption(kind .. "   /   " .. fields) },
+					ui.button { label = "Open", variant = "outline", msg = { tab = key } },
+				})
+			end
+			source("repo", "Repository", "Native", "git.log, git.files, git.worktrees")
+			for _, name in names do
+				local spec = catalog[name]
+				source(name, spec.title, spec.kind, table.concat(fieldsOf(spec), ", "))
+			end
+			if not data or data.error then
+				table.insert(body, caption(if data then data.error else "Waiting for the data provider. Check python3 is available."))
+			end
+		elseif board then
+			local filter = state.filter
+			local cards, export = renderCards(board, state, app)
+			table.insert(body, ui.row {
+				align = "center",
+				ui.text { board.title, size = "title", weight = "semibold" },
+				ui.spacer(),
+				if filter then ui.button { label = filter.key .. " · " .. filter.value, icon = "x", variant = "outline", msg = "clear" } else nil,
+				ui.button { label = "Undo layout", icon = "undo-2", variant = "ghost", disabled = not state.undo, msg = "undo" },
+				ui.button { label = "Copy Luau", icon = "copy", variant = "outline", copy = export, tooltip = "Copy card definitions without data" },
+				ui.button { label = "Ask an agent", icon = "sparkles", variant = "primary", to = "feedback", msg = "open" },
+			})
+			if state.tab == "repo" then
+				local git = app.git
+				table.insert(body, caption(if git and git.repository then git.branch .. "   /   Up to 100 recent commits across branches" else "Run Studio inside a Git repository to see live activity."))
+			end
+			table.insert(body, cards)
+		else
+			table.insert(body, caption(if data then data.error or "Source removed. Open Sources to choose another." else "Loading sources…"))
+		end
+		return ui.column {
+			class = "studio", grow = true, gap = "none", nav,
+			ui.column { grow = true, scroll = true, ui.column { class = "body", shrink = false, table.unpack(body) } },
+		}
+	end,
+}
