@@ -503,7 +503,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Client build prerequisites
-        run: sudo apt-get update && sudo apt-get install -y cmake pkg-config libssl-dev
+        run: ../../scripts/install-linux-deps.sh cmake pkg-config libssl-dev
       - name: Install repository-pinned Rust
         run: rustup show active-toolchain
       - name: Build fixture image
