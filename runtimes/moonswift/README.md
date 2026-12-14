@@ -9,6 +9,20 @@ app whose whole window is written in [Luau](https://luau.org) and reshapes
 itself while it runs. Swift and SwiftUI draw it, check it and keep it safe;
 every panel and row is a Luau file that reloads as you save, with its state kept.
 
+## Use MoonKit in an app
+
+Add `https://github.com/moonframehq/moonframe` in Xcode and choose a commit
+revision. The [root manifest](../../Package.swift) publishes the Swift
+runtime and components together at each revision. No separate repository,
+release upload or component sync is needed for consumers.
+
+In a Swift package, use `.package(url: "https://github.com/moonframehq/moonframe", revision: "<commit SHA>")`
+and add `.product(name: "MoonKit", package: "moonframe")` to the target.
+Add `MoonUI` for SwiftUI rendering. Keep `MoonLive` out of store builds.
+
+Run `swift test` at the repository root to check the distribution. The
+development package below still uses `just components-sync` for local builds.
+
 ## Run it
 
 Needs Xcode 27+ for dynamic SwiftUI toolbar content, `just`, and `xcodegen`.
@@ -200,6 +214,12 @@ its own height among the app's views. A `Dialect` is chunks that run before the
 VM is sealed, so an app can give the program another host's API and take away
 MoonKit's. What the program sends to `app:<what>` reaches `workspace.answer`,
 which decides.
+
+With `background: true` the program runs on a thread of its own, so it cannot
+hold up the app for as long as its limits allow. What it draws then arrives a
+moment after each message, and its controls show what the person chose until it
+does. `workspace.ran` hears how long each message took, `workspace.cause` is the
+message behind what it sends, and `workspace.stop()` ends it.
 
 ## Providers
 

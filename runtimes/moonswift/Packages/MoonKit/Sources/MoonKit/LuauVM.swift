@@ -1,6 +1,6 @@
 import CLuau
 
-public struct LuauError: Error, Equatable, CustomStringConvertible {
+nonisolated public struct LuauError: Error, Equatable, CustomStringConvertible {
     public let message: String
 
     public init(_ message: String) {

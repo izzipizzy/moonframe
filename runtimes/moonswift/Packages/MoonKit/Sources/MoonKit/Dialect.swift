@@ -8,7 +8,7 @@
 /// called with what the program's own `main.luau` returned, and gives the
 /// `mod { }` to run. A program in a dialect has its own globals over the
 /// sealed ones.
-public struct Dialect: Equatable, Sendable {
+nonisolated public struct Dialect: Equatable, Sendable {
     public struct Chunk: Equatable, Sendable {
         public let name: String
         public let source: String
@@ -30,7 +30,20 @@ extension Workspace {
     /// One program held in memory rather than in an app's folder, such as
     /// one that came in a message: its `main.luau`, and optionally a
     /// stylesheet. Call `reload()` to run it. It can `use` no components.
-    public convenience init(program source: String, style: String = "", dialect: Dialect? = nil, limits: Limits = Limits()) {
-        self.init(folders: Folders(files: ["main.luau": source, "style.luau": style]), limits: limits, dialect: dialect)
+    ///
+    /// In the `background` it runs on a thread of its own rather than the
+    /// main one, which a program you don't trust could otherwise hold up for
+    /// as long as its limits allow. What it draws then arrives a moment after
+    /// each message; `isAnswering` says one is still to come. It can send to
+    /// `app:` only, and draw no rows on demand. `style` is the app's own, not
+    /// the program's, and still runs on the main thread.
+    public convenience init(
+        program source: String, style: String = "", dialect: Dialect? = nil, limits: Limits = Limits(),
+        background: Bool = false
+    ) {
+        self.init(
+            folders: Folders(files: ["main.luau": source, "style.luau": style]), limits: limits, dialect: dialect,
+            runner: background ? ProgramRunner(source: source, dialect: dialect, limits: limits) : nil
+        )
     }
 }

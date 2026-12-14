@@ -25,10 +25,10 @@ public final class Drawing {
 /// module that fails to load leaves the running one, and its view, in place.
 @Observable
 public final class Workspace {
-    public static let shell = "shell"
+    public nonisolated static let shell = "shell"
     private static let styleFile = "style.luau"
     /// Messages one send may set off, which stops two mods ping-ponging.
-    private static let maxMessages = 1000
+    nonisolated static let maxMessages = 1000
 
     /// Every mod's tree. Reading this follows all of them: a view should
     /// read `drawing(of:)` instead.
@@ -91,11 +91,45 @@ public final class Workspace {
     @ObservationIgnored private var queue: [Queued] = []
     @ObservationIgnored private var draining = false
 
-    public init(folders: Folders, limits: Limits = Limits(), dialect: Dialect? = nil) {
+    /// What the app is answering in `answer`: the message a mod was sent,
+    /// nil while it starts. Two sends with the same `number` come from one
+    /// message.
+    public struct Cause: Equatable, Sendable {
+        public let message: LuauValue?
+        public let number: Int
+    }
+
+    @ObservationIgnored public private(set) var cause = Cause(message: nil, number: 0)
+    @ObservationIgnored private var answered = 0
+
+    /// The program run off the main thread, if this is one.
+    @ObservationIgnored private let runner: ProgramRunner?
+    @ObservationIgnored private var backgroundStyles: LuauValue?
+    @ObservationIgnored private var running: Task<Void, Never>?
+    @ObservationIgnored private var jobs: AsyncStream<ProgramRunner.Job>.Continuation?
+    /// Jobs a background program has not answered yet.
+    private var waiting = 0
+    /// Whether a background program still has messages to answer.
+    public var isAnswering: Bool { waiting > 0 }
+    /// Goes up each time a background program has answered everything it was
+    /// sent: what it drew is then what its controls show.
+    public private(set) var settled = 0
+    /// Hears how long a background program ran for each message, before
+    /// `answer` hears what it sent.
+    @ObservationIgnored public var ran: ((Cause, Duration) -> Void)?
+
+    public convenience init(folders: Folders, limits: Limits = Limits(), dialect: Dialect? = nil) {
+        self.init(folders: folders, limits: limits, dialect: dialect, runner: nil)
+    }
+
+    init(folders: Folders, limits: Limits, dialect: Dialect?, runner: ProgramRunner?) {
         self.folders = folders
         self.limits = limits
         self.dialect = dialect
+        self.runner = runner
     }
+
+    isolated deinit { running?.cancel() }
 
     // MARK: Reading
 
@@ -168,6 +202,10 @@ public final class Workspace {
 
     /// Brings the app in line with the folders. Cheap when nothing changed.
     public func reload() {
+        if let runner {
+            start(runner)
+            return
+        }
         let clock = ContinuousClock()
         let start = clock.now
         // Resolve only the components actually referenced by mods or style.luau,
@@ -420,6 +458,10 @@ public final class Workspace {
     }
 
     func send(_ message: LuauValue, to: String, from: String?) {
+        if runner != nil {
+            if to == Self.shell { post(.update(message)) }
+            return
+        }
         // Only a provider, Swift the app links, may speak for providers.
         queue.append(Queued(send: Send(to: to, message: message), from: from, host: from?.hasPrefix("provider:") == true))
         drain()
@@ -446,6 +488,7 @@ public final class Workspace {
             }
             if next.send.to.hasPrefix("app:") {
                 let what = String(next.send.to.dropFirst("app:".count))
+                cause = Cause(message: next.cause, number: next.number)
                 if let from = next.from, answer?(what, next.send.message, from) == true { continue }
                 let file = next.from.map(file(of:)) ?? "messages"
                 problems[file] = Problem(file: file, message: "this app answers no \(next.send.to)")
@@ -485,8 +528,10 @@ public final class Workspace {
 
     private func deliver(_ message: LuauValue, to name: String) {
         guard let module = modules[name] else { return }
+        answered += 1
+        let number = answered
         do throws(LuauError) {
-            queue += try module.update(message).map { Queued(send: $0, from: name) }
+            queue += try module.update(message).map { Queued(send: $0, from: name, cause: message, number: number) }
             problems[module.file] = nil
         } catch {
             problems[module.file] = Problem(file: module.file, message: error.message)
@@ -528,6 +573,10 @@ public final class Workspace {
     }
 
     private func renderContextChanged(from old: AppContext, to new: AppContext) {
+        if runner != nil {
+            post(.draw)
+            return
+        }
         var changed: Set<String> = []
         if old.width != new.width || old.height != new.height { changed.insert("window") }
         if old.dark != new.dark {
@@ -623,6 +672,73 @@ public final class Workspace {
         }
     }
 
+    // MARK: In the background
+
+    /// Loads the program once, and from then on answers one job at a time.
+    private func start(_ runner: ProgramRunner) {
+        guard running == nil else { return }
+        var components: [String: Component?] = [:]
+        _ = reloadStyle(componentCache: &components, force: false)
+        let (stream, jobs) = AsyncStream.makeStream(of: ProgramRunner.Job.self, bufferingPolicy: .bufferingOldest(Self.maxWaiting))
+        self.jobs = jobs
+        running = Task { [weak self] in
+            for await job in stream {
+                guard let context = self?.context.value else { return }
+                let outcome = await runner.run(job, context: context)
+                guard !Task.isCancelled else { return }
+                self?.take(outcome, of: job)
+            }
+        }
+        post(.load)
+    }
+
+    /// Stops a background program for good, whatever it still had to answer.
+    /// The call it is in runs to its end or its limit, unheard.
+    public func stop() {
+        running?.cancel()
+        jobs?.finish()
+        jobs = nil
+        waiting = 0
+        settled += 1
+    }
+
+    /// Messages a background program may fall behind by; more are dropped.
+    private static let maxWaiting = 64
+
+    private func post(_ job: ProgramRunner.Job) {
+        guard case .enqueued? = jobs?.yield(job) else { return }
+        waiting += 1
+    }
+
+    private func take(_ outcome: ProgramRunner.Outcome, of job: ProgramRunner.Job) {
+        waiting -= 1
+        let file = file(of: Self.shell)
+        // A context change after a failed load has no module to redraw.
+        if let error = outcome.error {
+            problems[file] = Problem(file: file, message: error)
+        } else if outcome.tree != nil {
+            problems[file] = nil
+        }
+        if case .load = job, let styles = outcome.styles {
+            backgroundStyles = styles
+            modSheets[Self.shell] = nil
+        }
+        if let tree = outcome.tree { show(tree, of: Self.shell) }
+        if waiting == 0 { settled += 1 }
+        var message: LuauValue?
+        if case let .update(sent) = job { message = sent }
+        answered += 1
+        cause = Cause(message: message, number: answered)
+        ran?(cause, outcome.worked)
+        for send in outcome.sends {
+            // An answer, or `ran`, may have stopped it.
+            guard jobs != nil else { return }
+            let what = send.to.hasPrefix("app:") ? String(send.to.dropFirst("app:".count)) : nil
+            if let what, answer?(what, send.message, Self.shell) == true { continue }
+            problems[file] = Problem(file: file, message: "this app answers no \(send.to)")
+        }
+    }
+
     // MARK: Conformance
 
     /// The tree `mod`'s view returns now, as data, its functions kept as
@@ -643,7 +759,8 @@ public final class Workspace {
     /// `styles` under it.
     public func stylesheet(for mod: String) -> Stylesheet {
         let sheet = stylesheet
-        guard let styles = modules[mod]?.styles else { return sheet }
+        let styles = modules[mod]?.styles ?? (mod == Self.shell ? backgroundStyles : nil)
+        guard let styles else { return sheet }
         if let kept = modSheets[mod], kept.base == sheet, kept.styles == styles { return kept.sheet }
         let merged = sheet.with(styles: styles)
         modSheets[mod] = ModSheet(base: sheet, styles: styles, sheet: merged)
@@ -736,4 +853,7 @@ struct Queued {
     /// publish, rather than by a mod or a control a mod drew: only these
     /// may carry a `provider/` or `app/` topic.
     var host = false
+    /// The message its sender was answering, and which one that was.
+    var cause: LuauValue?
+    var number = 0
 }

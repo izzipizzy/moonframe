@@ -1,5 +1,5 @@
 /// A message a mod sends: to another mod, `topic:<name>` or `provider:<name>`.
-public struct Send: Equatable, Sendable {
+nonisolated public struct Send: Equatable, Sendable {
     public let to: String
     public let message: LuauValue
 
@@ -22,7 +22,7 @@ nonisolated public struct Limits: Sendable {
 }
 
 /// A source file a module can `use`, by name.
-public struct Component: Equatable, Sendable {
+nonisolated public struct Component: Equatable, Sendable {
     public let name: String
     public let file: String
     public let source: String
@@ -31,7 +31,7 @@ public struct Component: Equatable, Sendable {
 /// One loaded `main.luau` or mod: its own sealed VM, and the state inside it.
 /// Elm-shaped, as in Moonframe: `init` makes the state, `update` changes it,
 /// `view` draws it, and the first two may send messages on.
-final class Module {
+nonisolated final class Module {
     /// The keys `mod { }` takes: Moonframe's, so a mod that loads here loads
     /// there. Some only mean something on the desktop and are not used here.
     static let keys: Set<String> = [

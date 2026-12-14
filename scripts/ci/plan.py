@@ -146,7 +146,7 @@ def plan(files=None, *, nightly=False):
             flags.add("kotlin")
             if not sub.startswith(("src/test/", "design/components/fixtures/")):
                 flags.add("aar")
-        elif top == "runtimes" and name == "moonswift":
+        elif path == "Package.swift" or (top == "runtimes" and name == "moonswift"):
             if not path.endswith(".md"):
                 flags.add("swift")
             if sub.startswith(("Packages/MoonKit/Sources/CLuau/luau/",
