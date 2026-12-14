@@ -6,6 +6,40 @@
     "identity": ["day", "model"],
     "fields": {"day": "text", "model": "text", "requests": "number", "cost": "number"}
   },
+  "rates": {
+    "kind": "json",
+    "title": "Quoted rates · sample",
+    "path": "rates.json",
+    "identity": ["model"],
+    "fields": {"model": "text", "rate": "number"}
+  },
+  "quotes": {
+    "kind": "derived",
+    "title": "Quoted spend · sample",
+    "from": "usage",
+    "join": {"source": "rates", "on": {"model": "model"}},
+    "identity": ["day", "model"],
+    "select": {
+      "day": "usage.day",
+      "model": "usage.model",
+      "requests": "usage.requests",
+      "cost": "usage.cost",
+      "quoted": {"multiply": ["usage.requests", "rates.rate"]}
+    }
+  },
+  "comparison": {
+    "kind": "derived",
+    "title": "Plan comparison · sample",
+    "from": "quotes",
+    "identity": ["day", "model"],
+    "select": {
+      "day": "quotes.day",
+      "model": "quotes.model",
+      "cost": "quotes.cost",
+      "quoted": "quotes.quoted",
+      "savings": {"subtract": ["quotes.cost", "quotes.quoted"]}
+    }
+  },
   "status": {
     "kind": "https",
     "title": "GitHub services",

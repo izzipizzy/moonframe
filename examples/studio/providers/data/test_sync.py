@@ -220,6 +220,29 @@ class Remote(unittest.TestCase):
         self.server.payload["items"] = []
         self.assertEqual(self.sync()["rows"], [])
 
+    def test_local_change_and_trace_do_not_refetch_remote_join_input(self):
+        quantities = self.root / "quantities.csv"
+        quantities.write_text("id,qty\none,3\n")
+        self.path.write_text(json.dumps({
+            "feed": self.spec,
+            "orders": {"kind": "csv", "title": "Orders", "path": str(quantities), "ttl": 0,
+                       "fields": {"id": "text", "qty": "number"}},
+            "totals": {"kind": "derived", "title": "Totals", "from": "orders",
+                       "join": {"source": "feed", "on": {"id": "id"}},
+                       "select": {"amount": {"multiply": ["orders.qty", "feed.price"]}}},
+        }))
+        first = self.registry.fetch(["totals", "feed"])
+        self.assertEqual(first["results"]["totals"]["rows"], [{"amount": 3}])
+        quantities.write_text("id,qty\none,5\n")
+        second = self.registry.fetch(["totals"])
+        self.assertEqual(second["results"]["totals"]["rows"], [{"amount": 5}])
+        trace = self.registry.snapshot(inspect={"source": "totals", "row": 1})["trace"]
+        self.assertEqual(trace["steps"][-1]["source"], "feed")
+        self.assertEqual(len(self.server.requests), 1)
+        validated = self.registry.fetch(["totals"], refresh=True)
+        self.assertEqual(validated["catalog"]["feed"]["sync"]["mode"], "unchanged")
+        self.assertEqual(validated["results"]["totals"], second["results"]["totals"])
+
     def test_last_modified_fallback(self):
         self.server.etag = ""
         self.sync()

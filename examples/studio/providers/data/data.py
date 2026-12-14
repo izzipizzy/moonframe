@@ -14,6 +14,7 @@ from pathlib import Path
 from queue import Queue
 from threading import Thread
 
+import compose
 from remote import MAX_BYTES, download
 from store import MAX_ROWS, Batch, Store, database_path
 
@@ -134,13 +135,17 @@ def catalog(path):
     for name, spec in sources.items():
         if name in ("repo", "mine") or not name.isidentifier() or not isinstance(spec, dict):
             raise ValueError("Expected a named source definition")
+        if spec.get("kind") not in ("csv", "sqlite", "json", "https", "derived") or not isinstance(spec.get("title"), str):
+            raise ValueError(f"Invalid kind or title in {name}")
+        if spec.get("kind") != "derived" and not isinstance(spec.get("fields"), dict):
+            raise ValueError(f"Missing fields for {name}")
+    sources = compose.compile_catalog(sources)
+    for name, spec in sources.items():
         fields = spec.get("fields")
         if not isinstance(fields, dict) or not 1 <= len(fields) <= MAX_FIELDS:
             raise ValueError(f"{name} needs 1 to {MAX_FIELDS} fields")
         if not all(key and value in ("boolean", "number", "text") for key, value in fields.items()):
             raise ValueError(f"Invalid fields in {name}")
-        if spec.get("kind") not in ("csv", "sqlite", "json", "https") or not isinstance(spec.get("title"), str):
-            raise ValueError(f"Invalid kind or title in {name}")
         identity = spec.get("identity", [])
         if (not isinstance(identity, list) or not all(isinstance(k, str) and k in fields for k in identity)
                 or len(identity) != len(set(identity))):
@@ -178,6 +183,7 @@ class Registry:
         self.store = Store(database)
         self.sources = {}
         self.names = []
+        self.active = []
         self.error = ""
 
     def close(self):
@@ -190,14 +196,16 @@ class Registry:
         except (OSError, ValueError, RecursionError) as error:
             self.error = str(error)
             self.names = []
+            self.active = []
             return {}
         self.error = ""
         states = self.store.register(sources)
         self.sources = sources
+        self.active = compose.plan(sources, self.names)
         jobs = {}
         now = time.time()
-        for name in self.names:
-            if name not in sources:
+        for name in self.active:
+            if sources[name]["kind"] == "derived":
                 continue
             spec = sources[name]
             state = states[name]
@@ -209,23 +217,51 @@ class Registry:
             jobs[name] = (spec, state)
         return jobs
 
-    def snapshot(self):
+    def snapshot(self, pending=(), inspect=None):
         if self.error:
             return {"error": self.error, "catalog": {}, "results": {}}
-        states, results = self.store.read(self.sources, self.names)
+        writable = any(self.sources[name]["kind"] == "derived" for name in self.active)
+        inspection = None
+        try:
+            with self.store.snapshot(self.sources, writable=writable) as states:
+                waiting = compose.materialize(self.store, self.sources, states, self.active, pending)
+                results = {name: self.store.result(name, states[name]) if name in states
+                           else {"error": "Source isn't registered"} for name in self.names}
+                for name in waiting.intersection(results):
+                    results[name]["updating"] = True
+                if inspect:
+                    target = inspect.get("source")
+                    if target in self.names and target in states and target not in waiting:
+                        revision = inspect.get("revision", states[target].get("revision"))
+                        inspection = compose.trace(self.store, self.sources, states, target, inspect.get("row"), revision)
+                    else:
+                        inspection = {"error": "Wait for the selected source to finish loading."}
+        except ValueError as error:
+            return {"error": str(error), "catalog": {}, "results": {}}
         public = {}
         for name, spec in self.sources.items():
             item = {k: spec[k] for k in ("title", "kind", "fields")}
             stats = states[name]
             sync = {k: stats[k] for k in ("mode", "requests", "bytes", "revision") if k in stats}
-            sync["ttl"] = spec.get("ttl", 60)
+            if spec["kind"] == "derived":
+                item["parents"] = compose.dependencies(spec)
+                item["operation"] = compose.describe(spec)
+                sync["inputs"] = stats.get("inputs", {})
+                sync["outdated"] = any(sync["inputs"].get(p) != states[p].get("revision")
+                                       or public[p]["sync"].get("outdated")
+                                       or public[p]["sync"]["failed"] for p in item["parents"])
+            else:
+                sync["ttl"] = spec.get("ttl", 60)
             sync["failed"] = bool(stats.get("error"))
             for key in ("checked", "changed", "retry"):
                 if stats.get(key):
                     sync[key] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(stats[key]))
             item["sync"] = sync
             public[name] = item
-        return {"catalog": public, "results": results}
+        payload = {"catalog": public, "results": results}
+        if inspection:
+            payload["trace"] = inspection
+        return payload
 
     def fetch(self, names, refresh=False):
         for name, job in self.request(names, refresh).items():
@@ -239,6 +275,9 @@ def read_requests(events):
             request = json.loads(line)
             message = request.get("message")
             if request.get("from") != "studio" or not isinstance(message, dict):
+                continue
+            if isinstance(message.get("trace"), dict):
+                events.put(message["trace"])
                 continue
             names = message.get("sources")
             if names == {}:
@@ -254,10 +293,13 @@ def serve(registry):
     events = Queue()
     pending = {}
     last = None
+    inspect = None
 
     def publish():
         nonlocal last
-        payload = registry.snapshot()
+        busy = {name for future, (name, spec, _) in pending.items()
+                if not future.cancelled() and registry.sources.get(name) == spec}
+        payload = registry.snapshot(busy, inspect)
         if payload != last:
             print(json.dumps(payload), flush=True)
             last = payload
@@ -271,7 +313,11 @@ def serve(registry):
             event = events.get()
             if event is None:
                 closed = True
+            elif isinstance(event, dict):
+                inspect = event
+                publish()
             elif isinstance(event, tuple):
+                inspect = None
                 jobs = registry.request(*event)
                 for future, (name, spec, _) in list(pending.items()):
                     if name not in jobs or jobs[name][0] != spec:
@@ -290,7 +336,7 @@ def serve(registry):
                 name, spec, state = pending.pop(event)
                 if not event.cancelled() and registry.sources.get(name) == spec:
                     registry.store.apply(name, spec, state, event.result())
-                    if not registry.names or name in registry.names:
+                    if not registry.names or name in registry.active:
                         publish()
 
 
@@ -303,5 +349,9 @@ if __name__ == "__main__":
             print(json.dumps(registry.fetch([]), indent=2))
         elif len(sys.argv) == 3 and sys.argv[1] == "query":
             print(json.dumps(registry.fetch([sys.argv[2]]), indent=2))
+        elif len(sys.argv) == 4 and sys.argv[1] == "trace" and sys.argv[3].isdigit():
+            registry.request([sys.argv[2]])
+            result = registry.snapshot(inspect={"source": sys.argv[2], "row": int(sys.argv[3])})
+            print(json.dumps(result.get("trace", result), indent=2))
         else:
-            sys.exit("Usage: data.py [list | query NAME]")
+            sys.exit("Usage: data.py [list | query NAME | trace NAME ROW]")

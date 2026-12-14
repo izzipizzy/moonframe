@@ -24,10 +24,21 @@ type State = {
 	undo: Layout?,
 	filter: { source: string, key: string, value: string }?,
 	browsing: boolean,
+	tracing: boolean?,
 	pages: { [string]: number },
 }
 
 local boards: { [string]: Board } = {
+	comparison = {
+		title = "Plan comparison · sample",
+		cards = {
+			{ id = "actual", title = "Recorded cost", source = "comparison", sum = "cost", prefix = "$" },
+			{ id = "quote", title = "Quoted cost", source = "comparison", sum = "quoted", prefix = "$" },
+			{ id = "saving", title = "Estimated savings", source = "comparison", sum = "savings", prefix = "$" },
+			{ id = "breakdown", title = "Daily comparison in USD", source = "comparison", columns = { "day", "model", "cost", "quoted", "savings" }, wide = true },
+			{ id = "daily", title = "Quoted spend by day in USD", source = "comparison", sum = "quoted", group = "day", wide = true },
+		},
+	},
 	repo = {
 		title = "Repository pulse",
 		cards = {
@@ -122,11 +133,14 @@ local function syncStatus(sync: any, network: boolean): string
 		table.insert(parts, "Last read failed")
 	end
 	if sync.checked then
-		local mode = if sync.mode == "unchanged" then "HTTP 304" elseif sync.mode == "delta" then "Delta" else "Snapshot"
+		local mode = if sync.mode == "derived" then "Computed locally" elseif sync.mode == "unchanged" then "HTTP 304" elseif sync.mode == "delta" then "Delta" else "Snapshot"
 		table.insert(parts, mode .. " · checked " .. sync.checked)
 		table.insert(parts, `v{sync.revision} · changed {sync.changed}`)
 	elseif not sync.failed then
 		table.insert(parts, "No saved data")
+	end
+	if sync.outdated then
+		table.insert(parts, "Inputs changed")
 	end
 	if network then
 		local bytes = sync.bytes or 0
@@ -183,29 +197,46 @@ local function caption(text: string)
 	return ui.text { text, class = "caption", truncate = true, wrap = false }
 end
 
-local function grid(id: string, columns: { string }, rows: { any }, page: number)
+local function display(value: any): string
+	if value == nil then
+		return "·"
+	elseif type(value) == "number" then
+		return string.format("%.12g", value)
+	end
+	return tostring(value)
+end
+
+local function grid(card: Card, columns: { string }, rows: { any }, page: number, positions: { number }, result: any)
 	local items: { Element } = {}
-	local function line(row: any)
+	local function line(row: any, index: number?)
 		local cells: { Element } = {}
 		for _, key in columns do
-			local value = if not row then key else if row[key] == nil then "·" else tostring(row[key])
+			local value = if not row then key else display(row[key])
 			local cell = ui.text { value, tooltip = value, wrap = false, truncate = true, class = if row then "cell" else "caption" }
 			table.insert(cells, ui.column { width = 0, grow = true, style = { clip = true }, cell })
 		end
+		if result.mode == "derived" then
+			local action = if index then ui.button {
+				label = "Trace", icon = "git-fork", small = true, variant = "ghost",
+				disabled = result.error ~= nil or result.updating == true,
+				msg = { trace = { source = card.source, revision = result.revision, row = positions[index] } },
+			} else caption("Lineage")
+			table.insert(cells, ui.row { width = 88, action })
+		end
 		return ui.row { class = "record", align = "center", table.unpack(cells) }
 	end
-	table.insert(items, line(nil))
+	table.insert(items, line(nil, nil))
 	local current = math.min(page, math.ceil(#rows / 6))
 	for i = (current - 1) * 6 + 1, math.min(current * 6, #rows) do
-		table.insert(items, line(rows[i]))
+		table.insert(items, line(rows[i], i))
 	end
 	if #rows > 6 then
 		table.insert(items, ui.row {
 			align = "center",
 			caption(`{current} / {math.ceil(#rows / 6)}`),
 			ui.spacer(),
-			ui.button { icon = "chevron-left", variant = "ghost", disabled = current <= 1, msg = { grid = id, page = current - 1 } },
-			ui.button { icon = "chevron-right", variant = "ghost", disabled = current * 6 >= #rows, msg = { grid = id, page = current + 1 } },
+			ui.button { icon = "chevron-left", variant = "ghost", disabled = current <= 1, msg = { grid = card.id, page = current - 1 } },
+			ui.button { icon = "chevron-right", variant = "ghost", disabled = current * 6 >= #rows, msg = { grid = card.id, page = current + 1 } },
 		})
 	end
 	return ui.column { gap = "none", table.unpack(items) }
@@ -256,10 +287,17 @@ local function content(card: Card, result: any, state: State)
 		return caption(result.error or "Loading…")
 	end
 	local rows, unique, total = {}, {}, 0
+	local positions: { number } = {}
 	local filter = state.filter
-	for _, row in result.rows do
+	for index, row in result.rows do
 		if matches(row, card.where) and (not filter or filter.source ~= card.source or filter.key == card.group or tostring(row[filter.key]) == filter.value) then
+			if card.sum and row[card.sum] == nil then
+				return caption("Incomplete data · missing " .. card.sum)
+			end
 			table.insert(rows, row)
+			if card.columns then
+				table.insert(positions, index)
+			end
 			total += valueOf(row, card.sum)
 			if card.distinct and row[card.distinct] ~= nil then
 				unique[row[card.distinct]] = true
@@ -269,7 +307,7 @@ local function content(card: Card, result: any, state: State)
 	if #rows == 0 and (card.columns or card.group) then
 		return caption("No matching rows")
 	elseif card.columns then
-		return grid(card.id, card.columns, rows, state.pages[card.id] or 1)
+		return grid(card, card.columns, rows, state.pages[card.id] or 1, positions, result)
 	elseif card.group then
 		return chart(card, rows, card.group)
 	end
@@ -370,7 +408,7 @@ local function renderCards(board: Board, state: State, app: App)
 			align = "center",
 			ui.row { grow = true, align = "center", carry = card.id, carry_label = card.title, cursor = "pointer",
 				ui.icon { name = "grip-vertical", size = "small" }, ui.text { label, weight = "medium", truncate = true, wrap = false } },
-			if result.updated then caption(result.updated) else nil,
+			if result.updating then caption("Refreshing…") elseif result.updated then caption(result.updated) else nil,
 			pinButton(state, definition),
 			ui.button { icon = if wide then "minimize-2" else "maximize-2", small = true, variant = "ghost", tooltip = if wide then "Share row" else "Full width", msg = { resize = card.id, wide = not wide } },
 		}
@@ -391,6 +429,73 @@ local function renderCards(board: Board, state: State, app: App)
 	return ui.column { class = "strip", shrink = false, table.unpack(lines) }, "{\n  " .. table.concat(exported, ",\n  ") .. "\n}"
 end
 
+local function inputSummary(name: string, catalog: any)
+	local names: { string } = {}
+	local seen = {}
+	local function visit(key: string)
+		if seen[key] or not catalog[key] then
+			return
+		end
+		seen[key] = true
+		local spec = catalog[key]
+		if spec.parents then
+			for _, parent in spec.parents do
+				visit(parent)
+			end
+		else
+			local sync = spec.sync
+			local status = if sync.failed then "read failed" else sync.checked or "waiting"
+			table.insert(names, `{key} ({spec.kind}) · {status}`)
+		end
+	end
+	visit(name)
+	return caption("Local inputs    /    " .. table.concat(names, "    /    "))
+end
+
+local function inspector(trace: any, catalog: any)
+	local items: { Element } = {
+		ui.row {
+			align = "center",
+			ui.text { "Row lineage", size = "title", weight = "semibold" },
+			ui.spacer(),
+			ui.button { label = "Back to board", icon = "arrow-left", variant = "outline", msg = "back" },
+		},
+	}
+	if not trace or trace.error then
+		table.insert(items, caption(if trace then trace.error else "Reading the saved inputs…"))
+	else
+		for _, step in trace.steps do
+			local spec = catalog[step.source]
+			local values: { string } = {}
+			local formulas: { string } = {}
+			for _, field in fieldsOf(spec) do
+				local value = display(step.values[field])
+				table.insert(values, `{field}  {value}`)
+				local formula = step.formulas and step.formulas[field]
+				if formula and string.find(formula, "(", 1, true) then
+					table.insert(formulas, `{field} = {formula}`)
+				end
+			end
+			local label = if step.operation then step.operation else string.upper(step.kind) .. " input"
+			table.insert(items, ui.column {
+				class = "card",
+				ui.row {
+					align = "center",
+					ui.text { step.source, weight = "semibold" },
+					caption(`Row {step.row} · v{step.revision}`),
+					ui.spacer(),
+					caption(label),
+				},
+				ui.text { table.concat(values, "      /      ") },
+				if #formulas > 0 then ui.text { table.concat(formulas, "    ·    "), style = { font = "mono", color = "accent" } } else nil,
+				if step.unmatched then caption("No matching record in " .. step.unmatched) else nil,
+				caption(syncStatus(spec.sync, step.kind == "https")),
+			})
+		end
+	end
+	return ui.column { class = "strip", table.unpack(items) }
+end
+
 return mod {
 	region = "main",
 	title = "Studio",
@@ -408,14 +513,22 @@ return mod {
 	init = function(previous: State?)
 		local state: State = previous or { tab = "repo", pins = {}, saved = {}, layouts = {}, pages = {}, browsing = false }
 		state.pages = state.pages or {}
+		state.tracing = false
 		return state, load(state, false)
 	end,
 
 	update = function(state: State, msg: any)
-		if msg == "sources" then
+		if type(msg) == "table" and msg.trace then
+			state.tracing = true
+			return state, { { to = "provider:data", msg = { trace = msg.trace } } }
+		elseif msg == "back" then
+			state.tracing = false
+		elseif msg == "sources" then
+			state.tracing = false
 			state.browsing = not state.browsing
 			return state, load(state, false)
 		elseif msg == "refresh" then
+			state.tracing = false
 			return state, load(state, true)
 		elseif msg == "clear" then
 			state.filter = nil
@@ -446,6 +559,7 @@ return mod {
 					table.insert(state.pins, msg.tab)
 				end
 				state.tab = msg.tab
+				state.tracing = false
 				state.pages = {}
 				state.filter = nil
 				state.undo = nil
@@ -486,6 +600,7 @@ return mod {
 		end
 		tab("repo", "Repository")
 		tab("usage", "Agent usage")
+		tab("comparison", "Compare plans")
 		tab("mine", if #state.saved == 0 then "My board" else `My board · {#state.saved}`)
 		for _, name in state.pins do
 			if catalog[name] then
@@ -500,7 +615,9 @@ return mod {
 			ui.button { icon = "refresh-cw", variant = "ghost", tooltip = "Refresh sources", msg = "refresh" },
 		}
 		local body: { Element } = {}
-		if state.browsing then
+		if state.tracing then
+			table.insert(body, inspector(data and data.trace, catalog))
+		elseif state.browsing then
 			table.insert(body, ui.text { "Data sources", size = "title", weight = "semibold" })
 			table.insert(body, caption("Open a source to preview its data. Reads run on demand without AI. Network totals count response bodies since setup."))
 			local names = {}
@@ -514,7 +631,8 @@ return mod {
 					ui.column {
 						grow = true,
 						ui.text { title, weight = "semibold" },
-						caption(kind .. "   /   " .. fields .. (if sync then `   /   Reuse for {sync.ttl}s` else "")),
+						caption(kind .. "   /   " .. fields .. (if sync and sync.ttl then `   /   Reuse for {sync.ttl}s` else "")),
+						if kind == "derived" then caption(catalog[key].operation .. "   /   " .. table.concat(catalog[key].parents, " + ")) else nil,
 						if sync then caption(syncStatus(sync, kind == "https")) else nil,
 					},
 					ui.button { label = "Open", variant = "outline", msg = { tab = key } },
@@ -543,6 +661,8 @@ return mod {
 			if state.tab == "repo" then
 				local git = app.git
 				table.insert(body, caption(if git and git.repository then git.branch .. "   /   Up to 100 recent commits across branches" else "Run Studio inside a Git repository to see live activity."))
+			elseif catalog[state.tab] and catalog[state.tab].parents then
+				table.insert(body, inputSummary(state.tab, catalog))
 			end
 			table.insert(body, cards)
 		else

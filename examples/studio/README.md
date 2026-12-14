@@ -39,7 +39,8 @@ checkout to see its worktrees, changed files and latest 100 commits across branc
 
 Edit `providers/data/sources.json` in a trusted app folder, then refresh.
 Use a unique identifier for each source. The app reserves `repo` and `mine`.
-The bundled `usage` view expects the example schema. Here are two more entries.
+The bundled `usage` and `comparison` views expect the example schemas.
+Here are two more entries.
 
 ```json
 {
@@ -78,6 +79,68 @@ example. Any mod in this profile can read published data. Only the
 `studio` mod can request a source by name. There's no per-view security
 boundary or sign-in flow. Review agent edits to providers and source
 definitions before using sensitive data.
+
+## Combine sources and inspect a row
+
+Open **Compare plans** to compare recorded costs in `usage.csv` to the
+fictional per-request prices in `rates.json`. The first **Trace** button
+shows how 83 requests at $0.09 cost $7.47, saving $0.73 against the recorded
+$8.20. The board uses two local steps. The first joins usage and rates on
+model. The second subtracts the quote from recorded cost. Neither needs a
+network connection or an agent.
+
+Define a derived dataset in `providers/data/sources.json`. For example, this
+entry uses the existing sample datasets and gives you an automatic view
+under **Sources**.
+
+```json
+{
+  "estimate": {
+    "kind": "derived",
+    "title": "Quoted cost per model and day",
+    "from": "usage",
+    "join": {"source": "rates", "on": {"model": "model"}},
+    "identity": ["day", "model"],
+    "select": {
+      "day": "usage.day",
+      "model": "usage.model",
+      "quoted": {"multiply": ["usage.requests", "rates.rate"]}
+    }
+  }
+}
+```
+
+- `from` and an optional `join.source` name registered datasets, including
+  other derived datasets. Chain steps to combine more inputs. Native Luau
+  topics like `git.log` can share the board but are outside this registry.
+- `on` maps left column names to right column names. Composite keys match
+  on all fields. Types must agree. A null key never matches. Right-hand
+  keys must be unique to prevent accidental double counting.
+- `join.how` defaults to `required`, which rejects unmatched rows. Choose
+  `inner` to discard unmatched rows or `left` to keep them with missing
+  right-hand values. Left-hand order is preserved.
+- `select` determines output names and types. Copy a field or use `add`,
+  `subtract`, `multiply` or `divide` on two numeric fields. Missing values
+  propagate. Sums with missing inputs show a warning. Division by zero,
+  ambiguous matches or duplicate identities keep the last good output
+  with an error. Numbers use floating point. Use integer minor units for
+  exact amounts within the safe integer range.
+
+The provider validates references and rejects dependency cycles before
+fetching anything. Only inputs reachable from requested cards are scheduled.
+Opening a derived dataset can contact its HTTPS inputs. Each input retains
+its own freshness policy. A refresh checks all reachable inputs. The
+provider waits for the required reads before replacing a derived result.
+
+SQLite stores each result, its input revisions and row positions together.
+A changed input revision reruns the affected step over its bounded dataset.
+If the output values and order are identical, the downstream revision stays
+unchanged. Inactive views catch up when opened. Changes to a source definition
+invalidate its transitive dependents. **Sources** shows the last computation
+and flags changed inputs. **Trace** follows the selected row through up to
+16 records in the latest consistent snapshot, including projected input
+fields, source checks and formulas. Tracing never refreshes remote inputs.
+An outdated selection requires a new trace. There is no historical archive.
 
 ## Reuse in an app
 
@@ -173,6 +236,8 @@ The provider supports neither chained pages nor authenticated requests yet.
 ```sh
 python3 examples/studio/providers/data/data.py list
 python3 examples/studio/providers/data/data.py query usage
+python3 examples/studio/providers/data/data.py query comparison
+python3 examples/studio/providers/data/data.py trace comparison 1
 python3 examples/studio/providers/data/data.py query status
 uv run --no-project python -B -m unittest discover -s examples/studio/providers/data -v
 just types examples/studio

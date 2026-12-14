@@ -6,6 +6,7 @@ import os
 import sqlite3
 import time
 from collections import Counter
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -101,20 +102,27 @@ class Store:
             )
             return {name: json.loads(state) for name, state in self.db.execute("SELECT name, state FROM sources")}
 
-    def read(self, specs, names):
+    @contextmanager
+    def snapshot(self, specs, *, writable):
         # Another process may update the same profile. Read order, checkpoint
         # and payloads in one transaction, and never cross a configuration change.
         with self.db:
-            self.db.execute("BEGIN")
+            self.db.execute("BEGIN IMMEDIATE" if writable else "BEGIN")
             stored = {name: (definition, state) for name, definition, state in
                       self.db.execute("SELECT name, definition, state FROM sources")}
             states = {}
             for name, spec in specs.items():
                 definition, state = stored.get(name, (None, "{}"))
-                states[name] = json.loads(state) if definition == digest(spec) else {}
-            results = {name: self.result(name, states[name]) if name in states
-                       else {"error": "Source isn't registered"} for name in names}
-            return states, results
+                if definition != digest(spec):
+                    raise ValueError("Source definitions changed. Refresh the board.")
+                states[name] = json.loads(state)
+            yield states
+
+    def record(self, name, key):
+        row = self.db.execute("SELECT payload FROM records WHERE source = ? AND id = ?", (name, key)).fetchone()
+        if not row:
+            raise ValueError("Input record no longer available")
+        return json.loads(row[0])
 
     def records(self, name, state):
         rows = dict(self.db.execute("SELECT id, payload FROM records WHERE source = ?", (name,)))
@@ -135,28 +143,10 @@ class Store:
             state["bytes"] = state.get("bytes", 0) + batch.received
             now = time.time()
             if not batch.error and batch.mode != "unchanged":
-                previous = self.records(name, before)
                 try:
-                    records = reconcile(previous, batch, spec.get("identity", []))
+                    self.replace_rows(name, spec, state, batch, now)
                 except ValueError as error:
                     batch.error = str(error)
-                else:
-                    removed = previous.keys() - records.keys()
-                    writes = [(name, key, json.dumps(row)) for key, row in records.items()
-                              if row != previous.get(key)]
-                    self.db.executemany(
-                        "DELETE FROM records WHERE source = ? AND id = ?",
-                        ((name, key) for key in removed),
-                    )
-                    self.db.executemany("""
-                        INSERT INTO records VALUES (?, ?, ?)
-                        ON CONFLICT(source, id) DO UPDATE SET payload = excluded.payload
-                    """, writes)
-                    if writes or removed or list(records) != before.get("order"):
-                        state["revision"] = state.get("revision", 0) + 1
-                        state["changed"] = now
-                    state.update(order=list(records), cursor=batch.cursor,
-                                 etag=batch.etag, modified=batch.modified)
             if batch.error:
                 failures = min(10, state.get("failures", 0) + 1)
                 delay = max(batch.retry_after, min(3600, 5 * 2 ** (failures - 1)))
@@ -167,7 +157,31 @@ class Store:
                 if batch.mode == "unchanged":
                     state.update(etag=batch.etag or before.get("etag", ""),
                                  modified=batch.modified or before.get("modified", ""))
-            self.db.execute("UPDATE sources SET state = ? WHERE name = ?", (json.dumps(state), name))
+            self.save(name, state)
+
+    def save(self, name, state):
+        self.db.execute("UPDATE sources SET state = ? WHERE name = ?", (json.dumps(state), name))
+
+    def replace_rows(self, name, spec, state, batch, now):
+        """Reconcile within the caller's transaction, after all inputs validate."""
+        previous = self.records(name, state)
+        records = reconcile(previous, batch, spec.get("identity", []))
+        removed = previous.keys() - records.keys()
+        writes = [(name, key, json.dumps(row)) for key, row in records.items()
+                  if row != previous.get(key)]
+        self.db.executemany(
+            "DELETE FROM records WHERE source = ? AND id = ?",
+            ((name, key) for key in removed),
+        )
+        self.db.executemany("""
+            INSERT INTO records VALUES (?, ?, ?)
+            ON CONFLICT(source, id) DO UPDATE SET payload = excluded.payload
+        """, writes)
+        if writes or removed or list(records) != state.get("order"):
+            state["revision"] = state.get("revision", 0) + 1
+            state["changed"] = now
+        state.update(order=list(records), cursor=batch.cursor,
+                     etag=batch.etag, modified=batch.modified)
 
     def result(self, name, state):
         result = {k: state[k] for k in ("revision", "changed", "checked", "mode", "requests", "bytes")
