@@ -5,7 +5,7 @@ import operator
 import time
 from graphlib import CycleError, TopologicalSorter
 
-from store import Batch, digest
+from .store import Batch, digest
 
 OPERATIONS = {
     # keep-sorted start

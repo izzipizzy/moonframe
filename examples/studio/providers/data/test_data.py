@@ -10,7 +10,8 @@ import unittest
 from contextlib import closing
 from pathlib import Path
 
-from data import MAX_ROWS, ROOT, Registry, project
+from data import ROOT, Registry
+from moondata.provider import MAX_ROWS, project
 
 
 class Sources(unittest.TestCase):
@@ -137,7 +138,7 @@ class Sources(unittest.TestCase):
         )
         catalog, snapshot = map(json.loads, output.stdout.splitlines())
         self.assertIn("usage", catalog["catalog"])
-        self.assertEqual(snapshot["results"]["usage"]["rows"], project(json.loads((ROOT / "sources.json").read_text())["usage"]))
+        self.assertEqual(snapshot["results"]["usage"]["rows"], project(dict(json.loads((ROOT / "sources.json").read_text())["usage"], path=str(ROOT / "usage.csv"))))
 
 
 if __name__ == "__main__":

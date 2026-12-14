@@ -7,10 +7,10 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from queue import Queue
 
-import connectors
-import reviews
-from data import ROOT, Registry, validate_catalog
-from store import digest
+from data import ROOT, Registry
+from moondata import connectors, reviews
+from moondata.provider import validate_catalog
+from moondata.store import digest
 
 
 class StudioFeatures(unittest.TestCase):

@@ -301,13 +301,28 @@ documents the subset implemented so far.
 
 ### Current implementation
 
-The [Studio example](../examples/studio/README.md) implements the four phases
-inside a single profile. Compare plans demonstrates local multi-source joins,
-row lineage and selective recomputation. [Connector manifests](../examples/studio/CONNECTORS.md)
-limit extensions to built-in readers with per-definition grants. The host
-remains trusted. Browser reads parse static HTML only and MCP reads one resource.
-Camera listings demonstrates optional on-device review, per-record evidence,
-daily budgets, manual corrections and separately approved local export.
+The [Studio example](../examples/studio/README.md) uses the shared
+[Moondata provider](../runtimes/moondata/README.md). Compare plans demonstrates
+local joins, row lineage and selective recomputation. Other Moonframe apps can
+embed the engine with their own trusted mod, or publish opt-in snapshots for
+discovery. Grant changes and withdrawn shared schemas invalidate cached inputs
+and their dependent projections on catalog reload.
 
-Cross-app discovery, an executable plugin sandbox, authenticated browser
-sessions, cloud models and external write actions remain outside this example.
+[Connector manifests](../examples/studio/CONNECTORS.md) support files,
+HTTPS, static HTML, MCP, dedicated Chromium sessions and host-bound acquisition
+agents. The host controls network access. A metered Luau program can transform
+a complete JSON or MCP payload. Moonframe exposes the same transform API to
+Rust hosts. Unchanged projected candidates reuse a saved selection even
+without remote validators.
+
+Camera listings demonstrates model consent, evidence, manual corrections,
+usage limits and export. The [Marketplace template](../examples/studio/marketplace/cameras.json)
+combines a signed-in page with selection and review. It needs a permitted
+account and site-specific configuration. Agents and chat services can replace
+local inference via explicit host bindings. External delivery requires a
+separate preview and confirmation for each approved record.
+
+The example handles bounded scalar records and snapshot exchange between
+trusted apps on one computer. Rich media, distributed discovery, arbitrary
+network access from connector code and service-specific sign-in automation
+are outside this implementation.

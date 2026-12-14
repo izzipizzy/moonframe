@@ -5,7 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from data import ROOT, Registry, catalog, collect
+from data import ROOT, Registry
+from moondata.provider import catalog, collect
 
 
 class Composition(unittest.TestCase):

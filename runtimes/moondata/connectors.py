@@ -1,4 +1,4 @@
-"""Capability-limited manifests. Never run package-supplied code or commands."""
+"""Capability-limited manifests. Only a metered transform can execute package code."""
 
 import json
 import os
@@ -8,8 +8,9 @@ from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 
-from remote import MAX_BYTES, NoRedirect, retry_seconds
-from store import CONSENT_VERSION, digest
+from . import runtime
+from .remote import MAX_BYTES, NoRedirect, retry_seconds
+from .store import CONSENT_VERSION, digest
 
 PROTOCOL = "2025-06-18"
 
@@ -30,17 +31,21 @@ def validate(spec):
     kind = spec["kind"]
     options = {
         # keep-sorted start
+        "agent": set(),
         "browser": {"url", "table"},
         "csv": {"path"},
         "https": {"url", "key", "delta"},
         "json": {"path", "key"},
         "mcp": {"url", "resource", "key"},
+        "session": {"session"},
+        "shared": {"app", "dataset"},
         "sqlite": {"path", "table"},
         # keep-sorted end
     }
     if not isinstance(kind, str) or kind not in options:
         raise ValueError("Unsupported connector type")
-    unknown = spec.keys() - {"kind", "title", "fields", "ttl", "identity", "review"} - options[kind]
+    unknown = spec.keys() - {"kind", "title", "fields", "ttl", "identity", "review",
+                             "luau", "acquire", "action"} - options[kind]
     if unknown:
         raise ValueError("Unexpected connector settings: " + ", ".join(sorted(unknown)))
     if "key" in spec and not isinstance(spec["key"], str):
@@ -53,7 +58,10 @@ def validate(spec):
             raise ValueError(f"Invalid {key}")
     if kind in ("browser", "mcp", "https"):
         endpoint(spec["url"])
-    else:
+    elif kind == "shared":
+        if any(not isinstance(spec.get(k), str) or not spec[k].isidentifier() for k in ("app", "dataset")):
+            raise ValueError("Expected a published app and dataset")
+    elif kind in ("json", "csv", "sqlite"):
         if not isinstance(spec.get("path"), str) or not Path(spec["path"]).expanduser().is_absolute():
             raise ValueError("User files require absolute paths")
     if kind == "mcp" and not isinstance(spec.get("resource"), str):
@@ -71,12 +79,14 @@ class Packages:
         self.folder = folder
         self.db = db
         db.execute("CREATE TABLE IF NOT EXISTS grants (name TEXT PRIMARY KEY, fingerprint TEXT NOT NULL)")
+        db.execute("CREATE TABLE IF NOT EXISTS acquisition (name TEXT PRIMARY KEY, definition TEXT NOT NULL)")
         self.items = {}
 
     def install(self, name, spec):
         if self.folder is None or not name.isidentifier() or len(name) > 48:
             raise ValueError("Use a short source identifier")
         validate(spec)
+        runtime.bind(spec.copy())
         encoded = json.dumps(spec, indent=2)
         if len(encoded) > 16384 or len(list(self.folder.glob("*.json"))) >= 24:
             raise ValueError("Limit of 24 manifests, 16 KiB each")
@@ -87,6 +97,7 @@ class Packages:
     def load(self, sources, validate_catalog):
         self.items = {}
         grants = dict(self.db.execute("SELECT name, fingerprint FROM grants"))
+        acquisition = dict(self.db.execute("SELECT name, definition FROM acquisition"))
         paths = sorted(self.folder.glob("*.json"))[:24] if self.folder else []
         for path in paths:
             name = path.stem
@@ -98,16 +109,21 @@ class Packages:
                 spec = json.loads(path.read_text(encoding="utf-8"))
                 validate(spec)
                 validate_catalog({name: spec})
+                runtime.bind(spec)
                 fingerprint = digest([CONSENT_VERSION, spec])
                 allowed = grants.get(name) == fingerprint
                 item = {"title": spec["title"], "kind": spec["kind"], "fingerprint": fingerprint,
-                        "allowed": allowed, "target": spec.get("url") or spec["path"],
+                        "allowed": allowed, "target": spec.get("url") or spec.get("path"),
                         "fields": list(spec["fields"]), "ttl": spec.get("ttl", 60)}
                 for key in ("resource", "table", "key"):
                     if key in spec:
                         item[key] = spec[key]
+                runtime.describe(spec, item)
+                if "acquire" in spec:
+                    item["acquisition"]["grant"] = digest(spec)
+                    item["acquisition"]["allowed"] = allowed and acquisition.get(name) == digest(spec)
                 self.items[name] = item
-                if allowed:
+                if allowed and item.get("acquisition", {}).get("allowed", True):
                     sources[name] = spec
             except (KeyError, TypeError, ValueError, OSError, RecursionError, RuntimeError) as error:
                 self.items[name] = {"error": str(error)}
@@ -115,6 +131,9 @@ class Packages:
         # Remember revoked names across restarts so missing connector inputs
         # retire only their own projections. Never revive a removed grant.
         with self.db:
+            for name, definition in acquisition.items():
+                if not self.items.get(name, {}).get("acquisition", {}).get("allowed"):
+                    self.db.execute("DELETE FROM acquisition WHERE name=? AND definition=?", (name, definition))
             for name, fingerprint in grants.items():
                 if fingerprint and not self.items.get(name, {}).get("allowed"):
                     self.db.execute("UPDATE grants SET fingerprint='' WHERE name=? AND fingerprint=?",
@@ -123,11 +142,23 @@ class Packages:
                                 ((name,) for name in self.items.keys() - grants.keys()))
         return (grants.keys() | self.items.keys()) - sources.keys()
 
+    def authorize_acquisition(self, name, grant, allowed):
+        item = self.items.get(name, {})
+        policy = item.get("acquisition", {})
+        if not grant or not item.get("allowed") or policy.get("grant") != grant:
+            raise ValueError("Review the current source and its model before authorizing acquisition")
+        with self.db:
+            self.db.execute("DELETE FROM acquisition WHERE name=?", (name,))
+            if allowed:
+                self.db.execute("INSERT INTO acquisition VALUES (?, ?)", (name, grant))
+
     def grant(self, name, fingerprint, allowed):
         item = self.items.get(name)
         if not item or not fingerprint or fingerprint != item.get("fingerprint"):
             raise ValueError("Manifest changed. Review the new source before granting access.")
         with self.db:
+            if not allowed:
+                self.db.execute("DELETE FROM acquisition WHERE name=?", (name,))
             self.db.execute("INSERT OR REPLACE INTO grants VALUES (?, ?)",
                             (name, fingerprint if allowed else ""))
 

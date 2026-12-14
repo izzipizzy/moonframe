@@ -33,13 +33,15 @@ checkout to see its worktrees, changed files and latest 100 commits across branc
 5. **Ask an agent** opens Moonframe's existing Make it yours window. Select an
    installed ACP agent and try “Add a card to Agent usage showing the total
    cost of Codex requests.” The agent edits the app, which reloads on save.
-   The feedback window handles undo for agent edits. A running board needs no LLM.
+   The feedback window handles undo for agent edits. Deterministic boards run without a model.
 
 ## Connect data
 
 Open **Sources → Add source** to install a connector for this profile.
 [The connector guide](CONNECTORS.md) covers manual setup, on-device drafting,
-read permissions, browser and MCP adapters, bearer credentials and AI review.
+read permissions, browser sessions, MCP, Luau transforms, agent acquisition,
+model review and separately confirmed actions. Apps can publish snapshots
+through [Moondata](../../runtimes/moondata/README.md) for discovery here.
 Try **Sources → Camera listings** to inspect the optional review workflow.
 
 For app-wide definitions, edit `providers/data/sources.json` in a trusted app
@@ -82,8 +84,8 @@ result per source). Oversized sources show an error to avoid partial totals.
 The Python process runs as the local user. Treat its code and registry as
 trusted configuration. Never store credentials or private data in this
 example. Any mod in this profile can read published data. Only the
-`studio` mod can request a source by name. There's no per-view security
-boundary or sign-in flow. Review agent edits to providers and source
+`studio` mod can request a source by name. The profile has no per-view security
+boundary. Browser sessions use a dedicated sign-in profile. Review agent edits to providers and source
 definitions before using sensitive data.
 
 ## Combine sources and inspect a row
@@ -257,6 +259,8 @@ moonframe --profile studio --check
 
 The status query contacts GitHub. The automated tests run offline and use
 the `openssl` command to issue a temporary certificate for loopback HTTPS.
-The working prototype lives in this example. Cross-app discovery, a
-Sheprd connection, writable actions and a dedicated agent tool protocol
-are still design proposals.
+To include the JavaScript and sandbox integration tests, set `STUDIO_CHROME`
+and `MOONFRAME_TRANSFORM` to absolute executable paths as described in
+[the connector guide](CONNECTORS.md). The suite uses local services and
+temporary browser profiles. The sample [Marketplace manifest](marketplace/cameras.json)
+needs a configured session. No live account is required to run the tests.

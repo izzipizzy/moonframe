@@ -13,8 +13,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from data import ROOT, Registry, collect
-from remote import retry_seconds
+from data import ROOT, Registry
+from moondata.provider import collect
+from moondata.remote import retry_seconds
 
 
 class Snapshots(unittest.TestCase):
@@ -398,7 +399,7 @@ class Remote(unittest.TestCase):
     def test_process_coalesces_overlapping_reads_and_publishes_fast_source(self):
         self.server.release = threading.Event()
         self.path.write_text(json.dumps({"slow": dict(self.spec, url=self.url + "/slow"), "fast": self.spec}))
-        script = "import sys; from pathlib import Path; from data import Registry, serve; serve(Registry(Path(sys.argv[1])))"
+        script = "import sys; from pathlib import Path; from data import Registry, serve; serve(Registry(Path(sys.argv[1])), owner='studio')"
         process = subprocess.Popen([sys.executable, "-B", "-c", script, str(self.path)],
                                    cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
         def message(names):

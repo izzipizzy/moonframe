@@ -31,6 +31,7 @@ def database_path(registry):
 @dataclass
 class Batch:
     rows: list = field(default_factory=list)
+    candidates: str = ""
     removed: list = field(default_factory=list)
     mode: str = "snapshot"
     cursor: str = ""
@@ -76,6 +77,13 @@ def reconcile(previous, batch, fields):
     return records
 
 
+def log_activity(db, source, event):
+    """Store recent operations, without prompts, record contents or credentials."""
+    db.execute("INSERT INTO activity (source, at, event) VALUES (?, ?, ?)", (source, int(time.time()), event))
+    db.execute("""DELETE FROM activity WHERE source=? AND id NOT IN
+        (SELECT id FROM activity WHERE source=? ORDER BY id DESC LIMIT 12)""", (source, source))
+
+
 class Store:
     def __init__(self, path):
         self.db = sqlite3.connect(path, timeout=2)
@@ -83,6 +91,10 @@ class Store:
             PRAGMA foreign_keys = ON;
             CREATE TABLE IF NOT EXISTS sources (
                 name TEXT PRIMARY KEY, definition TEXT NOT NULL, state TEXT NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS activity (
+                id INTEGER PRIMARY KEY, source TEXT REFERENCES sources(name) ON DELETE CASCADE,
+                at INTEGER NOT NULL, event TEXT NOT NULL
             );
             CREATE TABLE IF NOT EXISTS records (
                 source TEXT REFERENCES sources(name) ON DELETE CASCADE,
@@ -121,6 +133,10 @@ class Store:
                 states[name] = json.loads(state)
             yield states
 
+    def recent(self, name):
+        return [f"{time.strftime('%b %d %H:%M', time.localtime(at))} · {event}" for at, event in
+                self.db.execute("SELECT at, event FROM activity WHERE source=? ORDER BY id DESC LIMIT 6", (name,))]
+
     def record(self, name, key):
         row = self.db.execute("SELECT payload FROM records WHERE source = ? AND id = ?", (name, key)).fetchone()
         if not row:
@@ -145,7 +161,7 @@ class Store:
             state["requests"] = state.get("requests", 0) + batch.requests
             state["bytes"] = state.get("bytes", 0) + batch.received
             now = time.time()
-            if not batch.error and batch.mode != "unchanged":
+            if not batch.error and batch.mode not in ("unchanged", "reused"):
                 try:
                     self.replace_rows(name, spec, state, batch, now)
                 except ValueError as error:
@@ -157,9 +173,16 @@ class Store:
                              limited_until=now + batch.retry_after)
             else:
                 state.update(checked=now, mode=batch.mode, error="", failures=0, retry=0, limited_until=0)
+                if batch.candidates:
+                    state.update(candidates=batch.candidates)
+                if batch.mode == "reused":
+                    state.update(etag=batch.etag, modified=batch.modified)
                 if batch.mode == "unchanged":
                     state.update(etag=batch.etag or before.get("etag", ""),
                                  modified=batch.modified or before.get("modified", ""))
+            if "acquire" in spec or "review" in spec:
+                status = "read failed" if batch.error else batch.mode
+                log_activity(self.db, name, f"{status} · {batch.requests} requests · {batch.received} B")
             self.save(name, state)
 
     def save(self, name, state):

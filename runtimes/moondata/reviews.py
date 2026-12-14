@@ -1,15 +1,17 @@
-"""Explicit on-device review grants, persistent per-record results and hard call limits."""
+"""Explicit model review grants, persistent per-record results and hard call limits."""
 
 import datetime
 import json
 import os
 import platform
 import shutil
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
 
-from store import CONSENT_VERSION, digest
+from . import host
+from .store import CONSENT_VERSION, digest, log_activity
 
 SCRIPT = Path(__file__).with_name("LocalModel.swift")
 MODEL = "Apple Foundation Models"
@@ -57,7 +59,7 @@ def validate(spec):
         return
     if not isinstance(policy, dict) or not spec.get("identity"):
         raise ValueError("Review requires a policy and stable identity")
-    if policy.keys() - {"fields", "prompt", "mode", "daily", "where"} or "$review" in spec["fields"]:
+    if policy.keys() - {"fields", "prompt", "mode", "daily", "where", "model"} or "$review" in spec["fields"]:
         raise ValueError("Unexpected review options or reserved $review column")
     prompt, fields = policy.get("prompt"), policy.get("fields")
     if not isinstance(prompt, str) or not 1 <= len(prompt) <= 1024:
@@ -92,8 +94,10 @@ def validate_answer(answer, record):
 
 def infer(job):
     record = job["record"]
-    prompt = json.dumps({"criterion": job["prompt"], "record": record}, ensure_ascii=False)
-    return validate_answer(generate("review", prompt), record)
+    data = {"criterion": job["prompt"], "record": record}
+    if job.get("model"):
+        return validate_answer(host.model_call(job["model"], "review", data), record)
+    return validate_answer(generate("review", json.dumps(data, ensure_ascii=False)), record)
 
 
 class Reviews:
@@ -119,12 +123,22 @@ class Reviews:
         used = dict(self.db.execute("SELECT source, used FROM calls WHERE day = ?", (day,)))
         return used.get(name, 0), sum(used.values())
 
-    def reserve(self, name, limit):
+    def reserve(self, name, limit, acquisition=None, review=None):
         with self.db:
             self.db.execute("BEGIN IMMEDIATE")
+            if acquisition and not self.db.execute(
+                    "SELECT 1 FROM acquisition WHERE name=? AND definition=?", acquisition).fetchone():
+                raise ValueError("Acquisition permission changed")
+            if review and not self.db.execute(
+                    "SELECT 1 FROM approvals WHERE source=? AND policy=?", (name, review)).fetchone():
+                raise ValueError("Review permission changed")
             used, total = self.count(name)
             if total >= DAILY or used >= limit:
-                raise ValueError("Daily on-device call limit reached")
+                raise ValueError("Daily model call limit reached")
+            if acquisition:
+                log_activity(self.db, acquisition[0], "Acquisition call reserved")
+            elif review:
+                log_activity(self.db, name, "Review call reserved")
             self.db.execute("""INSERT INTO calls VALUES (?, ?, 1)
                 ON CONFLICT(day, source) DO UPDATE SET used = used + 1""", (datetime.date.today().isoformat(), name))
 
@@ -138,6 +152,11 @@ class Reviews:
                 "fields": policy["fields"], "prompt": policy["prompt"], "daily": policy["daily"],
                 "used": used, "remaining": max(0, min(DAILY - total, policy["daily"] - used)),
                 "available": available(), "items": [], "pending": 0, "total": total}
+        info["cost"] = host.estimate(spec.get("_model"), used)
+        if "_model" in spec:
+            info.update(available=True, external=True, model=host.label(spec["_model"]))
+        if "_action" in spec:
+            info["action"] = spec["_action"]["url"]
         if "where" in policy:
             info["filter"] = json.dumps(policy["where"], ensure_ascii=False)
         jobs = {}
@@ -163,7 +182,7 @@ class Reviews:
                 info["pending"] += 1
             info["items"].append(item)
             jobs[key] = {"source": name, "key": key, "grant": grant, "record": record,
-                         "prompt": policy["prompt"], "limit": policy["daily"], "cached": bool(saved)}
+                         "prompt": policy["prompt"], "limit": policy["daily"], "cached": bool(saved), "model": spec.get("_model")}
         return info, jobs
 
     def authorize(self, name, info, command):
@@ -207,7 +226,7 @@ class Reviews:
 
 
 class Assistant:
-    """Run one bounded local task at a time, outside the provider's SQLite transactions."""
+    """Run one bounded task at a time, outside the provider's SQLite transactions."""
 
     def __init__(self, registry, pool, events):
         self.registry = registry
@@ -218,13 +237,14 @@ class Assistant:
         self.job = None
         self.failure = ""
         self.proposal = ""
+        self.blocked = {}
 
     def start(self, job):
         if self.future:
-            raise ValueError("A local model call is already running")
-        if not available():
+            raise ValueError("A model call is already running")
+        if not job.get("model") and not available():
             raise ValueError("On-device AI requires Apple Intelligence and Swift")
-        self.reviews.reserve(job["source"], job["limit"])
+        self.reviews.reserve(job["source"], job["limit"], review=job.get("grant"))
         self.job = job
         self.future = self.pool.submit(draft if "description" in job else infer, job)
         self.future.add_done_callback(self.events.put)
@@ -237,10 +257,12 @@ class Assistant:
                 draft_input = command["draft"]
                 if not isinstance(draft_input, dict) or not 1 <= len(draft_input["description"]) <= 1024:
                     raise ValueError("Describe the connector in up to 1024 characters")
-                self.start(dict(draft_input, source="@draft", limit=10))
+                self.start(dict(draft_input, source="@draft", limit=10, model=None))
                 return
             name, action = command["name"], command["action"]
             info, jobs = self.registry.review_jobs[name]
+            if action in ("allow", "revoke", "rerun"):
+                self.blocked.pop(name, None)
             if action in ("allow", "revoke"):
                 self.reviews.authorize(name, info, command)
             elif info["allowed"]:
@@ -252,7 +274,7 @@ class Assistant:
                     self.start(job)
                 else:
                     self.reviews.decide(job, action)
-        except (KeyError, TypeError, ValueError) as error:
+        except (KeyError, TypeError, ValueError, sqlite3.Error) as error:
             self.failure = str(error)
 
     def complete(self):
@@ -262,19 +284,23 @@ class Assistant:
                 self.proposal = answer
             else:
                 self.reviews.save(self.job, answer)
-        except (ValueError, KeyError, TypeError, IndexError, OSError) as error:
-            self.failure = str(error)
+        except (ValueError, KeyError, TypeError, IndexError, OSError, sqlite3.Error, RecursionError) as error:
+            if "description" in self.job:
+                self.failure = str(error)
+            else:
+                self.blocked[self.job["source"]] = str(error)
         self.future = self.job = None
 
     def update(self, payload, closed):
-        if not closed and not self.failure and not self.future:
-            for info, jobs in self.registry.review_jobs.values():
-                if info["allowed"] and info["pending"] and info["remaining"]:
-                    try:
-                        self.start(next(j for j in jobs.values() if not j["cached"]))
-                    except ValueError as error:
-                        self.failure = str(error)
-                    break
+        for name, (info, jobs) in self.registry.review_jobs.items():
+            if (not closed and not self.future and name not in self.blocked and info["allowed"]
+                    and info["pending"] and info["remaining"]):
+                try:
+                    self.start(next(j for j in jobs.values() if not j["cached"]))
+                except (ValueError, sqlite3.Error) as error:
+                    self.blocked[name] = str(error)
+            if name in self.blocked:
+                info["failure"] = self.blocked[name]
         if self.failure:
             payload["model_error"] = self.failure
         if self.job:

@@ -46,6 +46,7 @@ mod roots;
 mod schema;
 mod scroll_follow;
 mod style;
+pub mod transform;
 mod view_access;
 mod vm;
 mod window;

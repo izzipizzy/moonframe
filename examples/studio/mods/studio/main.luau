@@ -144,7 +144,7 @@ local function syncStatus(sync: any, network: boolean): string
 		table.insert(parts, "Last read failed")
 	end
 	if sync.checked then
-		local mode = if sync.mode == "derived" then "Computed locally" elseif sync.mode == "unchanged" then "HTTP 304" elseif sync.mode == "delta" then "Delta" else "Snapshot"
+		local mode = if sync.mode == "derived" then "Computed locally" elseif sync.mode == "unchanged" then "HTTP 304" elseif sync.mode == "reused" then "Selection reused" elseif sync.mode == "delta" then "Delta" else "Snapshot"
 		table.insert(parts, mode .. " · checked " .. sync.checked)
 		table.insert(parts, `v{sync.revision} · changed {sync.changed}`)
 	elseif not sync.failed then
@@ -435,7 +435,8 @@ local function renderCards(board: Board, state: State, app: App)
 		table.insert(line, ui.column {
 			class = "card", width = 0, grow = true, accept = { target = card.id, order = order },
 			head,
-			if state.tab == "mine" and result.review and result.review.allowed then caption(`On-device AI · {result.review.used} of {result.review.daily} calls today`) else nil,
+			if state.tab == "mine" and result.review and result.review.allowed then caption(`AI review · {result.review.model} · {result.review.used} of {result.review.daily} calls today`) else nil,
+			if result.acquisition then caption(`Agent · {result.acquisition.destination} · {result.acquisition.used} of {result.acquisition.daily} calls today`) else nil,
 			if result.error and result.rows then caption("Last good data · " .. result.error) else nil,
 			content(card, result, state),
 		})
@@ -514,7 +515,8 @@ local function inspector(trace: any, catalog: any)
 					`AI review · {step.review.verdict} · {step.review.reason}`,
 				} else nil,
 				if step.review and step.review.override then caption("Manual decision · " .. step.review.override) else nil,
-				caption(syncStatus(spec.sync, step.kind == "https" or step.kind == "mcp" or step.kind == "browser")),
+				if spec.activity and #spec.activity > 0 then caption("Recent activity\n" .. table.concat(spec.activity, "\n")) else nil,
+				caption(syncStatus(spec.sync, step.kind == "https" or step.kind == "mcp" or step.kind == "browser" or step.kind == "agent" or step.kind == "session")),
 			})
 		end
 	end
@@ -567,10 +569,22 @@ local function connectionPanel(state: State, data: any)
 	elseif data.running == "@draft" then
 		table.insert(rows, caption("Drafting a connector on this Mac…"))
 	end
+	for _, shared in data.shared or {} do
+		table.insert(rows, ui.row {
+			class = "card", align = "center",
+			ui.column {
+				grow = true,
+				ui.text { shared.title, weight = "semibold" },
+				caption("Shared on this computer · " .. shared.app .. " / " .. shared.dataset),
+			},
+			ui.button { to = "provider:data", label = "Add for review", variant = "outline", msg = { install = shared.manifest } },
+		})
+	end
 	for key, item in data.packages or {} do
 		if item.error then
 			table.insert(rows, caption(key .. " · " .. item.error))
 		else
+			local policy = item.acquisition
 			local target = item.target .. (if item.resource then "  /  " .. item.resource else if item.table then "  /  table " .. tostring(item.table) else "")
 			table.insert(rows, ui.column {
 				class = "card",
@@ -585,6 +599,30 @@ local function connectionPanel(state: State, data: any)
 				ui.text { target },
 				if item.key then caption("JSON array · " .. item.key) else nil,
 				caption(`Read on open · reuse for {item.ttl}s · save locally · {table.concat(item.fields, ", ")}`),
+				if item.kind == "session" then caption("Signed-in browser · runs page scripts in a dedicated profile") else nil,
+				if item.resources and item.resources ~= "" then caption("Additional resource origins · " .. item.resources) else nil,
+				if item.program then ui.column {
+					caption("Sandboxed Luau transform"),
+					ui.text { item.program, style = { font = "mono" } },
+				} else nil,
+				if item.action then caption("Optional POST · confirm each record separately · " .. item.action) else nil,
+				if policy then ui.column {
+					ui.row {
+						align = "center", ui.icon { name = "sparkles" },
+						ui.text { if item.kind == "agent" then "Agent fetch" else "Agent selection", weight = "semibold" },
+						caption(`{policy.used} of {policy.daily} calls today · {policy.remaining} available`),
+						ui.spacer(),
+						ui.button {
+							label = if policy.allowed then "Stop agent" else "Allow agent", disabled = not item.allowed,
+							to = "provider:data", variant = "outline",
+							msg = { acquisition = key, allow = not policy.allowed, fingerprint = policy.grant },
+						},
+					},
+					ui.text { policy.prompt },
+					caption(policy.destination .. (if policy.cost then "   /   " .. policy.cost else "")),
+					caption((if item.kind == "agent" then "Sends criterion and schema" else "Evaluates all projected columns")
+						.. (if policy.model == "local" then " on this Mac" else " · external service may charge per call")),
+				} else nil,
 				if item.kind == "browser" then ui.text "Reads a static HTML table from this URL. No scripts, redirects or linked resources." else nil,
 			})
 		end
@@ -610,11 +648,12 @@ local function reviewPanel(name: string, data: any, expanded: boolean?): Element
 		ui.row {
 			align = "center",
 			ui.icon { name = "sparkles" }, ui.text { "AI review · " .. status, weight = "semibold" },
-			caption(`{info.model}   /   {schedule}   /   $0 API cost`),
+			caption(schedule),
 			ui.spacer(),
-			if info.allowed then action("Stop and clear", "revoke", nil) else action("Allow local AI", "allow", nil, not info.available),
+			if info.allowed then action("Stop and clear", "revoke", nil) else action(if info.external then "Allow external AI" else "Allow local AI", "allow", nil, not info.available),
 			ui.button { label = if expanded then "Hide reviews" else "Show reviews", variant = "ghost", msg = "reviews" },
 		},
+		caption(info.model .. "   /   " .. info.cost),
 		ui.text { info.prompt },
 		caption(`Fields: {table.concat(info.fields, ", ")}    /    {info.pending} pending    /    {info.used} of {info.daily} calls today    /    {info.remaining} available`),
 	}
@@ -625,11 +664,11 @@ local function reviewPanel(name: string, data: any, expanded: boolean?): Element
 		table.insert(rows, ui.text { info.error })
 	elseif not info.available then
 		table.insert(rows, caption("On-device review needs Apple Intelligence and Swift on a supported Mac."))
-	elseif data.model_error then
-		table.insert(rows, ui.row { caption(data.model_error), action("Retry", "allow", nil, not info.allowed) })
+	elseif info.failure or data.model_error then
+		table.insert(rows, ui.row { caption(info.failure or data.model_error), action("Retry", "allow", nil, not info.allowed) })
 	end
 	if expanded then
-		table.insert(rows, caption("Choose a verdict to override the model. Approval makes this record eligible for local export only."))
+		table.insert(rows, caption("Choose a verdict to override the model. Approval enables export. Sending requires a separate preview and confirmation."))
 		for _, item in info.items do
 			local verdict = item.override or item.verdict or "Pending"
 			table.insert(rows, ui.column {
@@ -644,6 +683,11 @@ local function reviewPanel(name: string, data: any, expanded: boolean?): Element
 						if item.approved then action("Withdraw approval", "withdraw", item.key) else action("Approve export", "approve", item.key),
 					} else nil,
 				},
+				if item.approved and info.action then ui.row {
+					ui.button { label = "Preview send", to = "provider:data", variant = "outline",
+						msg = { window = window, delivery = { name = name, key = item.key } } },
+					caption(info.action),
+				} else nil,
 				if item.reason then ui.text { item.reason } else nil,
 				if item.evidence and item.evidence ~= "" then caption("Evidence · “" .. item.evidence .. "”") else nil,
 			})
@@ -810,8 +854,8 @@ return mod {
 						ui.text { title, weight = "semibold" },
 						caption(kind .. "   /   " .. fields .. (if sync and sync.ttl then `   /   Reuse for {sync.ttl}s` else "")),
 						if kind == "derived" then caption(catalog[key].operation .. "   /   " .. table.concat(catalog[key].parents, " + ")) else nil,
-						if sync then caption(syncStatus(sync, kind == "https" or kind == "mcp" or kind == "browser")) else nil,
-						if catalog[key] and catalog[key].review then caption("Optional on-device AI review") else nil,
+						if sync then caption(syncStatus(sync, kind == "https" or kind == "mcp" or kind == "browser" or kind == "agent" or kind == "session")) else nil,
+						if catalog[key] and catalog[key].review then caption(if catalog[key].review_external then "Optional external AI review" else "Optional on-device AI review") else nil,
 					},
 					ui.button { label = "Open", variant = "outline", msg = { tab = key } },
 				})
@@ -841,6 +885,27 @@ return mod {
 				table.insert(body, caption(if git and git.repository then git.branch .. "   /   Up to 100 recent commits across branches" else "Run Studio inside a Git repository to see live activity."))
 			elseif catalog[state.tab] and catalog[state.tab].parents then
 				table.insert(body, inputSummary(state.tab, catalog))
+			end
+			if data and data.delivery_status then
+				table.insert(body, caption(data.delivery_status))
+			end
+			local preview = data and data.preview
+			if preview and preview.name == state.tab then
+				table.insert(body, ui.column {
+					class = "card",
+					ui.text { "Send one approved record?", weight = "semibold" },
+					ui.text { "POST " .. preview.url },
+					ui.text { preview.body, style = { font = "mono" } },
+					caption("Valid for two minutes. Studio will make one attempt and clear the approval."),
+					ui.row {
+						ui.button { label = "Confirm POST", variant = "primary", to = "provider:data",
+							msg = { window = window, delivery = {
+								name = preview.name, key = preview.key, confirm = preview.nonce, url = preview.url, body = preview.body,
+							} } },
+						ui.button { label = "Cancel", variant = "outline", to = "provider:data",
+							msg = { window = window, delivery = { cancel = true } } },
+					},
+				})
 			end
 			if data and catalog[state.tab] and catalog[state.tab].review then
 				local panel = reviewPanel(state.tab, data, state.reviews)
