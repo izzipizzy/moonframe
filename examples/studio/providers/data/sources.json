@@ -3,6 +3,7 @@
     "kind": "csv",
     "title": "Agent usage · sample",
     "path": "usage.csv",
+    "identity": ["day", "model"],
     "fields": {"day": "text", "model": "text", "requests": "number", "cost": "number"}
   },
   "status": {
@@ -10,6 +11,8 @@
     "title": "GitHub services",
     "url": "https://www.githubstatus.com/api/v2/components.json",
     "key": "components",
+    "identity": ["name"],
+    "ttl": 300,
     "fields": {"name": "text", "status": "text"}
   }
 }

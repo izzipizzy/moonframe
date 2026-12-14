@@ -48,6 +48,7 @@ The bundled `usage` view expects the example schema. Here are two more entries.
     "kind": "sqlite",
     "path": "~/reports/store.sqlite",
     "table": "daily_sales",
+    "identity": ["day"],
     "fields": {"day": "text", "revenue": "number"}
   },
   "builds": {
@@ -64,7 +65,9 @@ Paths resolve relative to the provider directory. CSV needs a header. JSON
 and HTTPS accept a top-level array of objects or an array under a single
 `key`. HTTPS uses a fixed GET URL without redirects. SQLite reads a named
 table or view in read-only mode. Use a view for joins, ordering and large
-aggregations. Only declared fields are published. Nulls are omitted.
+aggregations. Only declared fields are published. Fields support `text`,
+`number` and `boolean` (true, false, 1 or 0). Nulls are omitted.
+Declare large numeric identifiers as text to retain all digits.
 Keep sources small (200 rows, eight fields, 512 characters per text cell,
 1 MiB input for files other than SQLite and HTTP responses, 160 KB encoded
 result per source). Oversized sources show an error to avoid partial totals.
@@ -100,11 +103,70 @@ The chart displays up to eight groups. Selection filters other cards from
 that source. The two latest external tabs stay in the header. My board can
 hold 12 cards from up to four external sources plus native providers.
 
-Native data follows provider updates. The process reads each requested
-external source once per batch on tab selection, startup or refresh. It
-reuses successful reads for 60 seconds, with no timer. Refresh bypasses
-the cache. If a read fails, the previous snapshot stays visible with a
-warning unless the definition changed. External reads run sequentially.
+## Local storage and sync
+
+Native data follows provider updates. Studio stores projected external records,
+their display order, HTTP validators, cursor and counters in SQLite. The file
+is `$XDG_STATE_HOME/moonframe/studio/<scope>/sources.sqlite`, defaulting to
+`~/.local/state` for the state root. The scope hashes the resolved registry
+path and Moonframe profile name. For CLI queries use the same profile name
+in `MOONFRAME_PROFILE` (default `studio`). Profiles sharing that name,
+registry and state root share storage. The database is unencrypted. Removing
+or changing a definition purges its previous data on the next successful
+catalog read. To erase all saved state, stop the provider and delete its
+scoped database. Use separate state roots for different accounts.
+
+Opening a board publishes saved results first. Up to four workers independently
+refresh sources due for a check. Cards and overlapping tab requests share one
+in-flight read per source in the provider. Running reads can finish after a tab
+change. The current tab determines which rows are published. Nothing polls.
+`ttl` is the maximum reuse time in seconds (0 to 86400, default 60), evaluated
+on demand. Manual refresh bypasses freshness and ordinary failure backoff.
+HTTP Retry-After still applies. Failed reads retain the last good snapshot
+with a warning. On the Sources screen, refresh rereads just the registry.
+
+Sources shows the last successful check, last content change and revision,
+plus cumulative HTTP attempts and application response bytes read since the
+definition was registered. This excludes headers, transport overhead and
+HTTP error bodies. A 304 counts as a request with zero body bytes. The
+counters describe the work committed by this provider, not a billing meter.
+
+- **Snapshots.** Set `identity` to one or more unique, non-null fields.
+  Duplicate or missing identities reject the whole update. Without an
+  identity, normalized content plus occurrence number distinguishes exact
+  duplicates. Edits then look like a deletion and insertion. Updates write
+  only changed rows. Order changes count as a new revision. Only connect
+  complete results, since missing records in a snapshot mean deletion.
+- **Conditional HTTPS.** A saved ETag or Last-Modified date lets the server
+  confirm an unchanged snapshot. Without either validator the whole response
+  must be downloaded again.
+- **Cursor HTTPS.** For a service implementing the following single-page
+  contract, add an entry like this one. Other protocols need an adapter.
+
+```json
+{
+  "prices": {
+    "kind": "https",
+    "title": "Prices",
+    "url": "https://example.org/prices",
+    "key": "items",
+    "fields": {"id": "text", "price": "number"},
+    "identity": ["id"],
+    "ttl": 300,
+    "delta": {"param": "since", "next": "cursor", "deleted": "removed"}
+  }
+}
+```
+
+The first GET returns a complete snapshot such as
+`{"items":[{"id":"A","price":9}],"cursor":"v1"}`. The next GET includes
+`?since=v1`. Its response might be
+`{"items":[{"id":"B","price":4}],"removed":[{"id":"A"}],"cursor":"v2"}`.
+Each item replaces a whole record. Unmentioned records remain. Deletions
+must be explicit, even if the array is empty. The next cursor is an opaque,
+nonempty string. A 410 triggers one full reload. Validation and size limits
+apply to the merged dataset before rows and the next cursor commit together.
+The provider supports neither chained pages nor authenticated requests yet.
 
 ## Inspect and test
 
@@ -117,7 +179,8 @@ just types examples/studio
 moonframe --profile studio --check
 ```
 
-The status query contacts GitHub. The automated data tests run offline.
+The status query contacts GitHub. The automated tests run offline and use
+the `openssl` command to issue a temporary certificate for loopback HTTPS.
 The working prototype lives in this example. Cross-app discovery, a
 Sheprd connection, writable actions and a dedicated agent tool protocol
 are still design proposals.

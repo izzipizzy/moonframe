@@ -99,7 +99,12 @@ local function load(state: State, refresh: boolean): { any }
 			table.insert(sources, name)
 		end
 	end
-	if board then
+	if state.browsing then
+		return {
+			{ to = "provider:git", msg = { log = false } },
+			{ to = "provider:data", msg = { sources = {} } },
+		}
+	elseif board then
 		for _, card in board.cards do
 			request(card.source)
 		end
@@ -109,6 +114,27 @@ local function load(state: State, refresh: boolean): { any }
 	table.insert(sends, { to = "provider:git", msg = { log = if seen["git.log"] then 100 else false } })
 	table.insert(sends, { to = "provider:data", msg = { sources = sources, refresh = refresh } })
 	return sends
+end
+
+local function syncStatus(sync: any, network: boolean): string
+	local parts: { string } = {}
+	if sync.failed then
+		table.insert(parts, "Last read failed")
+	end
+	if sync.checked then
+		local mode = if sync.mode == "unchanged" then "HTTP 304" elseif sync.mode == "delta" then "Delta" else "Snapshot"
+		table.insert(parts, mode .. " · checked " .. sync.checked)
+		table.insert(parts, `v{sync.revision} · changed {sync.changed}`)
+	elseif not sync.failed then
+		table.insert(parts, "No saved data")
+	end
+	if network then
+		local bytes = sync.bytes or 0
+		local size = if bytes < 1024 then `{bytes} B` else string.format("%.1f KiB", bytes / 1024)
+		local count = sync.requests or 0
+		table.insert(parts, `{count} {if count == 1 then "request" else "requests"} · {size}`)
+	end
+	return table.concat(parts, "     /     ")
 end
 
 local function query(app: App, name: string): any
@@ -388,6 +414,7 @@ return mod {
 	update = function(state: State, msg: any)
 		if msg == "sources" then
 			state.browsing = not state.browsing
+			return state, load(state, false)
 		elseif msg == "refresh" then
 			return state, load(state, true)
 		elseif msg == "clear" then
@@ -475,23 +502,28 @@ return mod {
 		local body: { Element } = {}
 		if state.browsing then
 			table.insert(body, ui.text { "Data sources", size = "title", weight = "semibold" })
-			table.insert(body, caption("Open a source to preview its data. Pin any card to My board. HTTPS sources connect when opened."))
+			table.insert(body, caption("Open a source to preview its data. Reads run on demand without AI. Network totals count response bodies since setup."))
 			local names = {}
 			for name in catalog do
 				table.insert(names, name)
 			end
 			table.sort(names)
-			local function source(key: string, title: string, kind: string, fields: string)
+			local function source(key: string, title: string, kind: string, fields: string, sync: any)
 				table.insert(body, ui.row {
 					class = "card", align = "center",
-					ui.column { grow = true, ui.text { title, weight = "semibold" }, caption(kind .. "   /   " .. fields) },
+					ui.column {
+						grow = true,
+						ui.text { title, weight = "semibold" },
+						caption(kind .. "   /   " .. fields .. (if sync then `   /   Reuse for {sync.ttl}s` else "")),
+						if sync then caption(syncStatus(sync, kind == "https")) else nil,
+					},
 					ui.button { label = "Open", variant = "outline", msg = { tab = key } },
 				})
 			end
-			source("repo", "Repository", "Native", "git.log, git.files, git.worktrees")
+			source("repo", "Repository", "Native", "git.log, git.files, git.worktrees", nil)
 			for _, name in names do
 				local spec = catalog[name]
-				source(name, spec.title, spec.kind, table.concat(fieldsOf(spec), ", "))
+				source(name, spec.title, spec.kind, table.concat(fieldsOf(spec), ", "), spec.sync)
 			end
 			if not data or data.error then
 				table.insert(body, caption(if data then data.error else "Waiting for the data provider. Check python3 is available."))

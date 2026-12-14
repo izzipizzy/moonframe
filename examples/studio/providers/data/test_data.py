@@ -1,6 +1,7 @@
 """Exercise file adapters, registry caching and the actual process protocol."""
 
 import json
+import os
 import sqlite3
 import subprocess
 import sys
@@ -27,6 +28,7 @@ class Sources(unittest.TestCase):
         self.path = self.root / "sources.json"
         self.path.write_text(json.dumps({"stats": self.spec}))
         self.registry = Registry(self.path)
+        self.addCleanup(self.registry.close)
 
     def test_csv_projection_and_quotes(self):
         self.file.write_text('name,total,private\n"one,two",2.5,hidden\n')
@@ -100,6 +102,7 @@ class Sources(unittest.TestCase):
         output = subprocess.run(
             [sys.executable, "-B", str(ROOT / "data.py")],
             input="".join(json.dumps(msg) + "\n" for msg in messages),
+            env=dict(os.environ, XDG_STATE_HOME=str(self.root)),
             text=True, capture_output=True, check=True, timeout=5,
         )
         catalog, snapshot = map(json.loads, output.stdout.splitlines())

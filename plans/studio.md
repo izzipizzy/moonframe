@@ -186,3 +186,115 @@ The thing I'd be particularly careful about is avoiding a separate dashboard lan
 > I love this. remember this prompt and what you said in a markdown file and build it.
 
 The [Studio example](../examples/studio/README.md) tracks what works today. The conversation above records the original proposal.
+
+## Local-first architecture
+
+The dashboard author may be the first person to connect a particular service.
+They may combine several services, including one that requires an agent to
+collect data or make a judgment. Each dashboard should explain what runs,
+what it costs and how fresh its answers are.
+
+### Separate acquisition from presentation
+
+```text
+  API / local file / browser / native provider / agent
+                           |
+                  connector and sync
+                           |
+            local records + sync checkpoints
+                           |
+             deterministic transforms first
+                           |
+             optional AI steps on changed inputs
+                           |
+                 derived datasets + lineage
+                           |
+              dashboards / apps / alerts
+```
+
+Render the local result immediately, including offline. Refresh independently
+of rendering. Publish bounded views with the last successful check, last
+change and any error. One slow service must not delay the others. A view
+subscribes to a dataset, never to a network request.
+
+### Connector contract
+
+Register a schema, stable record identity, source/account scope, capabilities,
+permissions, retention policy and refresh budget. The same URL with different
+accounts, parameters or permissions represents different data. Keep secrets
+in the host. Share work only across equivalent authorized subscriptions.
+
+Choose the cheapest mechanism the service supports.
+
+| Capability | How to synchronize |
+| --- | --- |
+| Push | Subscribe to events. Reconcile after gaps or reconnects. |
+| Delta | Apply changes and explicit tombstones. Commit the cursor with the records. Rebuild on cursor expiration. |
+| Conditional HTTP | Persist validators. A 304 advances freshness without replacing records. |
+| Snapshot | Compare normalized content by identity locally. Only infer deletion from a complete, validated snapshot. |
+| Local files | Prefer file events and coalesce bursts of writes. |
+| Browser | Use an authorized session and deterministic extraction when possible. |
+| Agent or manual | Run only when explicitly configured or requested. Show the cost and limitations. |
+
+For snapshot-only services, local comparison saves database writes and
+downstream work. It cannot save the bytes of a mandatory full download.
+Use server filters, compression, lazy media, shared in-flight requests,
+adaptive intervals, backoff and explicit network budgets. Idle views do no
+work. Background monitoring is a separate opt-in subscription.
+
+### Data model and composition
+
+Support records, time series, events, documents, assets, relationships and
+scalars. Preserve source identifiers, types, units, timestamps, provenance
+and, when permitted, original payloads. Keep large assets out of view messages.
+Join and transform locally. Version each dataset separately from its last
+check. Invalidate only dependent results when relevant inputs change.
+
+For example, combine Marketplace and eBay listings with historical sales,
+exchange rates and a risk assessment. An exchange-rate update changes the
+normalized price and ranking. It should never fetch listings or reanalyze
+photos. Mixed-source views should show each source's age and whether a
+required input is missing. Never silently treat missing data as zero.
+
+### User-defined sources and agents
+
+An Add source flow accepts a description, service, URL, file, MCP resource
+or database. Preview an inspectable connector package with schema, acquisition
+and normalization code. Prefer sandboxed Luau or WASM with narrow grants.
+Show the proposed schedule, storage, permissions and measured network and
+inference estimates before enabling it.
+
+Distinguish **build-time** agent assistance, **on-change** inference and
+**every-sync** agent acquisition. Deterministic collection and processing
+are the default. Keep read access, sending data to a model and taking external
+actions as separate grants. Treat external content as untrusted input.
+
+For the camera search, deduplicate and filter by location, price and model
+before evaluating descriptions and photos. Of 500 listings, 20 might be new
+or changed and just five eligible for evaluation. Cache structured results by
+relevant input content, model, prompt, criteria and context version. Keep
+evidence and uncertainty, support manual corrections, and enforce a hard
+budget. A read-only monitor cannot contact sellers.
+
+The inspector should show freshness, changes, requests, bytes, agent mode,
+calls, cost, remaining budget and an activity log. A user can trace a value
+back to source rows, transforms and decisions, then request reevaluation.
+
+### Delivery sequence
+
+1. **Local engine.** SQLite records, typed projection, stable identity,
+   snapshot reconciliation, conditional and cursor HTTP, shared scheduling
+   and network accounting. Start in the example provider. Keep the protocol
+   independent of the storage implementation.
+2. **Composition.** Local joins, derived datasets, dependency tracking,
+   selective recomputation and a freshness and lineage inspector.
+3. **Connectors.** Sandboxed SDK, agent-assisted generation, browser and MCP
+   adapters, credential isolation and permission management.
+4. **Inference.** Structured AI transforms, caching, review, budgets and
+   separate approval for side effects.
+
+The intended Luau surface covers discovery, schema inspection, queries,
+subscriptions, refresh, lineage and usage. Storage, sources, sync, pipelines
+and inference are separate responsibilities. Extract framework modules as
+more apps adopt them. The [example guide](../examples/studio/README.md)
+documents the subset implemented so far.

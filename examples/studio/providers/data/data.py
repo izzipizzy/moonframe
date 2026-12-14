@@ -7,22 +7,19 @@ import math
 import sqlite3
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from http.client import HTTPException
 from pathlib import Path
-from urllib.parse import urlsplit
-from urllib.request import HTTPRedirectHandler, build_opener
+from queue import Queue
+from threading import Thread
+
+from remote import MAX_BYTES, download
+from store import MAX_ROWS, Batch, Store, database_path
 
 ROOT = Path(__file__).resolve().parent
-MAX_BYTES = 1_048_576
-MAX_ROWS = 200
 MAX_FIELDS = 8
 MAX_SOURCES = 4
-
-
-class NoRedirect(HTTPRedirectHandler):
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
 
 
 def bounded(stream):
@@ -32,15 +29,12 @@ def bounded(stream):
     return raw.decode("utf-8-sig")
 
 
-def records(spec):
+def records(spec, checkpoint, batch):
     kind = spec["kind"]
     if kind == "https":
-        url = spec["url"]
-        parts = urlsplit(url)
-        if parts.scheme != "https" or not parts.hostname or parts.username is not None:
-            raise ValueError("Expected a public HTTPS URL without credentials")
-        with build_opener(NoRedirect).open(url, timeout=8) as response:
-            body = bounded(response)
+        rows = download(spec, checkpoint, batch)
+        if batch.mode == "unchanged":
+            return
     else:
         path = (ROOT / Path(spec["path"]).expanduser()).resolve()
         if kind == "sqlite":
@@ -78,7 +72,7 @@ def records(spec):
         if kind != "json":
             raise ValueError("Unknown source kind")
 
-    rows = json.loads(body)
+        rows = json.loads(body)
     if "key" in spec:
         rows = rows[spec["key"]]
     if not isinstance(rows, list):
@@ -86,27 +80,40 @@ def records(spec):
     yield from rows
 
 
-def project(spec):
+def project(spec, checkpoint=None, batch=None):
+    return normalize(spec["fields"], records(spec, checkpoint or {}, batch or Batch()))
+
+
+def normalize(fields, records):
     rows = []
-    for index, record in enumerate(records(spec)):
+    for index, record in enumerate(records):
         if index == MAX_ROWS:
             raise ValueError(f"More than {MAX_ROWS} rows. Narrow the source or use a SQLite view.")
         if not isinstance(record, dict):
             raise ValueError(f"Row {index + 1} must be an object")
         row = {}
-        for name, kind in spec["fields"].items():
+        for name, kind in fields.items():
             if name not in record:
                 raise ValueError(f"Missing column {name}")
             value = record[name]
             if value is None:
                 continue
             if kind == "number":
+                if isinstance(value, bool):
+                    raise ValueError(f"Expected a number for {name}")
                 try:
                     value = float(value)
                     if not math.isfinite(value):
                         raise ValueError
                 except (ValueError, TypeError, OverflowError):
                     raise ValueError(f"Expected a number for {name} in row {index + 1}") from None
+            elif kind == "boolean":
+                if value in (True, "true", "1"):
+                    value = True
+                elif value in (False, "false", "0"):
+                    value = False
+                else:
+                    raise ValueError(f"Expected a boolean for {name} in row {index + 1}")
             elif isinstance(value, (str, int, float, bool)):
                 value = str(value)
                 if len(value) > 512:
@@ -130,68 +137,171 @@ def catalog(path):
         fields = spec.get("fields")
         if not isinstance(fields, dict) or not 1 <= len(fields) <= MAX_FIELDS:
             raise ValueError(f"{name} needs 1 to {MAX_FIELDS} fields")
-        if not all(key and value in ("number", "text") for key, value in fields.items()):
+        if not all(key and value in ("boolean", "number", "text") for key, value in fields.items()):
             raise ValueError(f"Invalid fields in {name}")
         if spec.get("kind") not in ("csv", "sqlite", "json", "https") or not isinstance(spec.get("title"), str):
             raise ValueError(f"Invalid kind or title in {name}")
+        identity = spec.get("identity", [])
+        if (not isinstance(identity, list) or not all(isinstance(k, str) and k in fields for k in identity)
+                or len(identity) != len(set(identity))):
+            raise ValueError(f"Invalid identity for {name}")
+        ttl = spec.get("ttl", 60)
+        if type(ttl) is not int or not 0 <= ttl <= 86400:
+            raise ValueError(f"Invalid ttl for {name}")
+        if "delta" in spec:
+            delta = spec["delta"]
+            if (not identity or spec["kind"] != "https" or not isinstance(spec.get("key"), str)
+                    or not isinstance(delta, dict)
+                    or not all(isinstance(delta.get(k), str) and delta[k] for k in ("param", "next", "deleted"))):
+                raise ValueError(f"Invalid delta configuration for {name}")
     return sources
 
 
+def collect(spec, checkpoint):
+    batch = Batch()
+    try:
+        batch.rows = project(spec, checkpoint, batch)
+        if batch.removed:
+            fields = {key: spec["fields"][key] for key in spec["identity"]}
+            batch.removed = normalize(fields, batch.removed)
+    except (OSError, HTTPException, sqlite3.Error, ValueError, TypeError, KeyError,
+            csv.Error, RecursionError, OverflowError) as error:
+        batch.error = str(error) or "Source read failed"
+    return batch
+
+
 class Registry:
-    def __init__(self, path):
+    """One coordinator per profile. No timers or polling between requests."""
+
+    def __init__(self, path, database=":memory:"):
         self.path = path
-        self.cache = {}
+        self.store = Store(database)
         self.sources = {}
+        self.names = []
+        self.error = ""
+
+    def close(self):
+        self.store.close()
+
+    def request(self, names, refresh=False):
+        self.names = list(dict.fromkeys(names))
+        try:
+            sources = catalog(self.path)
+        except (OSError, ValueError, RecursionError) as error:
+            self.error = str(error)
+            self.names = []
+            return {}
+        self.error = ""
+        states = self.store.register(sources)
+        self.sources = sources
+        jobs = {}
+        now = time.time()
+        for name in self.names:
+            if name not in sources:
+                continue
+            spec = sources[name]
+            state = states[name]
+            age = now - state.get("checked", 0)
+            if state.get("limited_until" if refresh else "retry", 0) > now:
+                continue
+            if not refresh and not state.get("error") and 0 <= age < spec.get("ttl", 60):
+                continue
+            jobs[name] = (spec, state)
+        return jobs
+
+    def snapshot(self):
+        if self.error:
+            return {"error": self.error, "catalog": {}, "results": {}}
+        states, results = self.store.read(self.sources, self.names)
+        public = {}
+        for name, spec in self.sources.items():
+            item = {k: spec[k] for k in ("title", "kind", "fields")}
+            stats = states[name]
+            sync = {k: stats[k] for k in ("mode", "requests", "bytes", "revision") if k in stats}
+            sync["ttl"] = spec.get("ttl", 60)
+            sync["failed"] = bool(stats.get("error"))
+            for key in ("checked", "changed", "retry"):
+                if stats.get(key):
+                    sync[key] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(stats[key]))
+            item["sync"] = sync
+            public[name] = item
+        return {"catalog": public, "results": results}
 
     def fetch(self, names, refresh=False):
-        try:
-            definitions = catalog(self.path)
-        except (OSError, ValueError, RecursionError) as error:
-            return {"error": str(error), "catalog": {}, "results": {}}
-        self.cache = {k: v for k, v in self.cache.items() if k in definitions and definitions[k] == self.sources[k]}
-        self.sources = definitions
-        public = {k: {field: v[field] for field in ("title", "kind", "fields")} for k, v in definitions.items()}
-        results = {}
-        for name in dict.fromkeys(names):
-            if name not in definitions:
-                results[name] = {"error": "Source isn't registered"}
+        for name, job in self.request(names, refresh).items():
+            self.store.apply(name, *job, collect(*job))
+        return self.snapshot()
+
+
+def read_requests(events):
+    try:
+        for line in sys.stdin:
+            request = json.loads(line)
+            message = request.get("message")
+            if request.get("from") != "studio" or not isinstance(message, dict):
                 continue
-            cached = self.cache.get(name)
-            if not refresh and cached and time.monotonic() - cached[0] < 60:
-                results[name] = cached[1]
-                continue
-            try:
-                result = {"rows": project(definitions[name]), "updated": time.strftime("%H:%M:%S")}
-                self.cache[name] = (time.monotonic(), result)
-                results[name] = result
-            except (OSError, HTTPException, sqlite3.Error, ValueError, TypeError, KeyError, csv.Error, RecursionError) as error:
-                # Keep the warning until a successful read, even on a quick tab switch.
-                stale = {**(cached[1] if cached else {}), "error": str(error)}
-                self.cache[name] = (float("-inf"), stale)
-                results[name] = stale
-        return {"catalog": public, "results": results}
+            names = message.get("sources")
+            if names == {}:
+                # Luau's empty table can be encoded as either an object or array.
+                names = []
+            if isinstance(names, list) and len(names) <= MAX_SOURCES and all(isinstance(n, str) for n in names):
+                events.put((names, message.get("refresh") is True))
+    finally:
+        events.put(None)
 
 
 def serve(registry):
-    print(json.dumps(registry.fetch([])), flush=True)
-    for line in sys.stdin:
-        request = json.loads(line)
-        message = request.get("message")
-        if request.get("from") != "studio" or not isinstance(message, dict):
-            continue
-        names = message.get("sources")
-        if not isinstance(names, list) or len(names) > MAX_SOURCES or not all(isinstance(n, str) for n in names):
-            continue
-        print(json.dumps(registry.fetch(names, message.get("refresh") is True)), flush=True)
+    events = Queue()
+    pending = {}
+    last = None
+
+    def publish():
+        nonlocal last
+        payload = registry.snapshot()
+        if payload != last:
+            print(json.dumps(payload), flush=True)
+            last = payload
+
+    registry.request([])
+    publish()
+    Thread(target=read_requests, args=(events,), daemon=True).start()
+    closed = False
+    with ThreadPoolExecutor(max_workers=MAX_SOURCES) as pool:
+        while not closed or pending:
+            event = events.get()
+            if event is None:
+                closed = True
+            elif isinstance(event, tuple):
+                jobs = registry.request(*event)
+                for future, (name, spec, _) in list(pending.items()):
+                    if name not in jobs or jobs[name][0] != spec:
+                        future.cancel()
+                    elif not future.cancelled():
+                        del jobs[name]
+                for name, job in jobs.items():
+                    future = pool.submit(collect, *job)
+                    pending[future] = (name, *job)
+                    future.add_done_callback(events.put)
+                # Publish any local snapshot immediately while workers refresh it.
+                cold = {name for name, (_, state) in jobs.items() if "order" not in state}
+                if not cold or set(registry.names) - cold:
+                    publish()
+            else:
+                name, spec, state = pending.pop(event)
+                if not event.cancelled() and registry.sources.get(name) == spec:
+                    registry.store.apply(name, spec, state, event.result())
+                    if not registry.names or name in registry.names:
+                        publish()
 
 
 if __name__ == "__main__":
-    registry = Registry(ROOT / "sources.json")
-    if len(sys.argv) == 1:
-        serve(registry)
-    elif sys.argv[1:] == ["list"]:
-        print(json.dumps(registry.fetch([]), indent=2))
-    elif len(sys.argv) == 3 and sys.argv[1] == "query":
-        print(json.dumps(registry.fetch([sys.argv[2]]), indent=2))
-    else:
-        sys.exit("Usage: data.py [list | query NAME]")
+    path = ROOT / "sources.json"
+    with closing(Registry(path, database_path(path))) as registry:
+        if len(sys.argv) == 1:
+            serve(registry)
+        elif sys.argv[1:] == ["list"]:
+            print(json.dumps(registry.fetch([]), indent=2))
+        elif len(sys.argv) == 3 and sys.argv[1] == "query":
+            print(json.dumps(registry.fetch([sys.argv[2]]), indent=2))
+        else:
+            sys.exit("Usage: data.py [list | query NAME]")
