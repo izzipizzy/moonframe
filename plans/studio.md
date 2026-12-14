@@ -298,3 +298,16 @@ subscriptions, refresh, lineage and usage. Storage, sources, sync, pipelines
 and inference are separate responsibilities. Extract framework modules as
 more apps adopt them. The [example guide](../examples/studio/README.md)
 documents the subset implemented so far.
+
+### Current implementation
+
+The [Studio example](../examples/studio/README.md) implements the four phases
+inside a single profile. Compare plans demonstrates local multi-source joins,
+row lineage and selective recomputation. [Connector manifests](../examples/studio/CONNECTORS.md)
+limit extensions to built-in readers with per-definition grants. The host
+remains trusted. Browser reads use fresh profiles and MCP reads one resource.
+Camera listings demonstrates optional on-device review, per-record evidence,
+daily budgets, manual corrections and separately approved local export.
+
+Cross-app discovery, an executable plugin sandbox, authenticated browser
+sessions, cloud models and external write actions remain outside this example.

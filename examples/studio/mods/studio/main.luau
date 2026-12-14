@@ -1,4 +1,4 @@
--- A view is ordinary Luau. Only source names cross the process boundary.
+-- A view is ordinary Luau. Board queries select registered sources by name.
 local metric = use "metric"
 local bars = use "bar-chart"
 
@@ -17,6 +17,9 @@ type Card = {
 type Board = { title: string, cards: { Card } }
 type Layout = { order: { string }, widths: { [string]: boolean } }
 type State = {
+	adding: boolean?,
+	reviews: boolean?,
+	form: { [string]: string },
 	tab: string,
 	pins: { string },
 	saved: { Card },
@@ -84,7 +87,9 @@ local function automatic(name: string, spec: any): Board
 			group = key
 		end
 	end
-	if group then
+	if spec.review then
+		table.insert(cards, { id = "decisions", title = "Review decisions", source = name, group = "$review", wide = true })
+	elseif group then
 		table.insert(cards, { id = "groups", title = (total or "Records") .. " by " .. group, source = name, group = group, sum = total, wide = true })
 	end
 	table.insert(cards, { id = "records", title = spec.title, source = name, columns = fields, wide = true })
@@ -258,6 +263,7 @@ local function chart(card: Card, rows: { any }, group: string)
 		end)
 	end
 	local buckets = {}
+	local peak = 0
 	local filters: { Element } = {}
 	for i = 1, math.min(#keys, 8) do
 		local key = keys[i]
@@ -272,11 +278,12 @@ local function chart(card: Card, rows: { any }, group: string)
 		if totals[key] < 0 then
 			return caption("Bar charts require nonnegative totals")
 		end
+		peak = math.max(peak, totals[key])
 		table.insert(buckets, { values = { totals[key] }, label = label, tooltip = key .. " · " .. number(totals[key]), msg = { filter = filter } })
 		table.insert(filters, ui.button { label = label .. "  " .. number(totals[key]), small = true, variant = "outline", tooltip = key, msg = { filter = filter } })
 	end
 	return ui.column {
-		bars { buckets = buckets, grow = true, bar = 40, height = 115, ticks = 4, axis = true, series = { { name = card.title, tone = "accent" } }, legend = false },
+		bars { buckets = buckets, grow = true, bar = 40, height = 115, ticks = if card.sum then 4 else math.clamp(peak, 1, 4), axis = true, series = { { name = card.title, tone = "accent" } }, legend = false },
 		ui.row { align = "center", wrap = true, table.unpack(filters) },
 		if #keys > 8 then caption("Top 8 groups") else nil,
 	}
@@ -286,11 +293,18 @@ local function content(card: Card, result: any, state: State)
 	if not result.rows then
 		return caption(result.error or "Loading…")
 	end
+	if card.group == "$review" then
+		if not result.review or not result.review.allowed then
+			return caption("Open the source to enable on-device review")
+		elseif result.review.error or result.updating or result.error then
+			return caption(result.review.error or result.error or "Refreshing…")
+		end
+	end
 	local rows, unique, total = {}, {}, 0
 	local positions: { number } = {}
 	local filter = state.filter
 	for index, row in result.rows do
-		if matches(row, card.where) and (not filter or filter.source ~= card.source or filter.key == card.group or tostring(row[filter.key]) == filter.value) then
+		if (card.group ~= "$review" or row["$review"]) and matches(row, card.where) and (not filter or filter.source ~= card.source or filter.key == card.group or tostring(row[filter.key]) == filter.value) then
 			if card.sum and row[card.sum] == nil then
 				return caption("Incomplete data · missing " .. card.sum)
 			end
@@ -415,6 +429,7 @@ local function renderCards(board: Board, state: State, app: App)
 		table.insert(line, ui.column {
 			class = "card", width = 0, grow = true, accept = { target = card.id, order = order },
 			head,
+			if state.tab == "mine" and result.review and result.review.allowed then caption(`On-device AI · {result.review.used} of {result.review.daily} calls today`) else nil,
 			if result.error and result.rows then caption("Last good data · " .. result.error) else nil,
 			content(card, result, state),
 		})
@@ -489,11 +504,144 @@ local function inspector(trace: any, catalog: any)
 				ui.text { table.concat(values, "      /      ") },
 				if #formulas > 0 then ui.text { table.concat(formulas, "    ·    "), style = { font = "mono", color = "accent" } } else nil,
 				if step.unmatched then caption("No matching record in " .. step.unmatched) else nil,
-				caption(syncStatus(spec.sync, step.kind == "https")),
+				if step.review and step.review.verdict then ui.text {
+					`AI review · {step.review.verdict} · {step.review.reason}`,
+				} else nil,
+				if step.review and step.review.override then caption("Manual decision · " .. step.review.override) else nil,
+				caption(syncStatus(spec.sync, step.kind == "https" or step.kind == "mcp")),
 			})
 		end
 	end
 	return ui.column { class = "strip", table.unpack(items) }
+end
+
+local function input(id: string, hint: string, value: string?, multiline: boolean?)
+	return ui.input {
+		id = id, value = value or "", placeholder = hint, change = id, grow = true,
+		multiline = multiline, rows = if multiline then 5 else nil,
+	}
+end
+
+local function connectionPanel(state: State, data: any)
+	local rows: { Element } = {}
+	if state.adding then
+		table.insert(rows, ui.column {
+			class = "card",
+			ui.text { "New read-only source", weight = "semibold" },
+			caption("Paste one named JSON connector below or draft one on this Mac. Do not paste credentials."),
+			ui.row {
+				input("name", "Source identifier", state.form.name),
+				input("url", "https://service.example/data", state.form.url),
+				input("resource", "Resource URI for MCP", state.form.resource),
+			},
+			ui.row {
+				input("description", "Describe the adapter and columns, e.g. HTTPS array with title and price", state.form.description),
+				ui.button { label = "Draft locally", icon = "sparkles", variant = "outline", disabled = data.running ~= nil,
+					msg = { assistant = { draft = { description = state.form.description or "", name = state.form.name or "",
+						url = state.form.url or "", resource = state.form.resource or "" } } } },
+			},
+			caption("Drafting uses Apple Intelligence once per click. Only the description goes to the model. Limit 10 drafts per day."),
+			if data.proposal then ui.row {
+				ui.button { label = "Load proposed JSON", msg = { proposal = data.proposal } },
+			} else nil,
+			ui.row { input("manifest", "Connector JSON", state.form.manifest, true) },
+			ui.row {
+				ui.button { label = "Save for review", variant = "primary", msg = { install = state.form.manifest or "" } },
+				ui.button { label = "Cancel", variant = "ghost", msg = "add" },
+			},
+		})
+	end
+	if data.notice then
+		table.insert(rows, caption(data.notice))
+	end
+	if data.model_error then
+		table.insert(rows, caption(data.model_error))
+	elseif data.running == "@draft" then
+		table.insert(rows, caption("Drafting a connector on this Mac…"))
+	end
+	for key, item in data.packages or {} do
+		if item.error then
+			table.insert(rows, caption(key .. " · " .. item.error))
+		else
+			local target = item.target .. (if item.resource then "  /  " .. item.resource else if item.table then "  /  table " .. tostring(item.table) else "")
+			table.insert(rows, ui.column {
+				class = "card",
+				ui.row {
+					ui.text { item.title, weight = "semibold" }, caption(item.kind .. " · " .. key), ui.spacer(),
+					ui.button {
+						label = if item.allowed then "Revoke read" else "Allow read",
+						variant = if item.allowed then "outline" else "primary",
+						msg = { grant = key, allow = not item.allowed, fingerprint = item.fingerprint },
+					},
+				},
+				ui.text { target },
+				if item.key then caption("JSON array · " .. item.key) else nil,
+				caption(`Read on open · reuse for {item.ttl}s · save locally · {table.concat(item.fields, ", ")}`),
+				if item.kind == "browser" then ui.text "Fresh browser session. Pages can load scripts, redirects and third-party resources. Traffic is unmetered." else nil,
+			})
+		end
+	end
+	return ui.column { class = "strip", table.unpack(rows) }
+end
+
+local function reviewPanel(name: string, data: any, expanded: boolean?): Element?
+	local result = data.results[name]
+	local info = result and result.review
+	if not info then
+		return nil
+	end
+	local function action(label: string, verb: string, key: string?, disabled: boolean?)
+		return ui.button {
+			label = label, small = true, variant = "outline", disabled = disabled,
+			msg = { assistant = { name = name, action = verb, key = key, grant = info.grant } },
+		}
+	end
+	local schedule = if info.mode == "on_change" then "On changed inputs" else "Every successful sync"
+	local status = if not info.allowed then "Off" elseif data.running == name then "Running" else "Enabled"
+	local rows: { Element } = {
+		ui.row {
+			align = "center",
+			ui.icon { name = "sparkles" }, ui.text { "AI review · " .. status, weight = "semibold" },
+			caption(`{info.model}   /   {schedule}   /   $0 API cost`),
+			ui.spacer(),
+			if info.allowed then action("Stop and clear", "revoke", nil) else action("Allow local AI", "allow", nil, not info.available),
+			ui.button { label = if expanded then "Hide reviews" else "Show reviews", variant = "ghost", msg = "reviews" },
+		},
+		ui.text { info.prompt },
+		caption(`Fields: {table.concat(info.fields, ", ")}    /    {info.pending} pending    /    {info.used} of {info.daily} calls today    /    {info.remaining} available`),
+	}
+	if info.filter then
+		table.insert(rows, caption("Eligible records · " .. info.filter))
+	end
+	if info.error then
+		table.insert(rows, ui.text { info.error })
+	elseif not info.available then
+		table.insert(rows, caption("On-device review needs Apple Intelligence and Swift on a supported Mac."))
+	elseif data.model_error then
+		table.insert(rows, ui.row { caption(data.model_error), action("Retry", "allow", nil, not info.allowed) })
+	end
+	if expanded then
+		table.insert(rows, caption("Choose a verdict to override the model. Approval makes this record eligible for local export only."))
+		for _, item in info.items do
+			local verdict = item.override or item.verdict or "Pending"
+			table.insert(rows, ui.column {
+				class = "record",
+				ui.row {
+					align = "center", ui.text { item.title, weight = "semibold" },
+					ui.text { verdict .. (if item.override then " · manual" else ""), style = { color = "accent" } },
+					ui.spacer(),
+					if item.verdict then ui.row {
+						action("Keep", "keep", item.key), action("Check", "check", item.key), action("Skip", "skip", item.key),
+						action("Recheck", "rerun", item.key, info.remaining <= 0 or data.running ~= nil),
+						if item.approved then action("Withdraw approval", "withdraw", item.key) else action("Approve export", "approve", item.key),
+					} else nil,
+				},
+				if item.reason then ui.text { item.reason } else nil,
+				if item.evidence and item.evidence ~= "" then caption("Evidence · “" .. item.evidence .. "”") else nil,
+			})
+		end
+	end
+	return ui.column { class = "card", table.unpack(rows) }
 end
 
 return mod {
@@ -511,14 +659,26 @@ return mod {
 	},
 
 	init = function(previous: State?)
-		local state: State = previous or { tab = "repo", pins = {}, saved = {}, layouts = {}, pages = {}, browsing = false }
+		local state: State = previous or { form = {}, tab = "repo", pins = {}, saved = {}, layouts = {}, pages = {}, browsing = false }
 		state.pages = state.pages or {}
+		state.form = state.form or {}
 		state.tracing = false
 		return state, load(state, false)
 	end,
 
 	update = function(state: State, msg: any)
-		if type(msg) == "table" and msg.trace then
+		if msg == "add" then
+			state.adding = not state.adding
+			state.form = {}
+		elseif msg == "reviews" then
+			state.reviews = not state.reviews
+		elseif type(msg) == "table" and msg.proposal then
+			state.form.manifest = msg.proposal
+		elseif type(msg) == "table" and msg.msg and type(msg.value) == "string" then
+			state.form[msg.msg] = msg.value
+		elseif type(msg) == "table" and (msg.install or msg.grant or msg.assistant) then
+			return state, { { to = "provider:data", msg = msg } }
+		elseif type(msg) == "table" and msg.trace then
 			state.tracing = true
 			return state, { { to = "provider:data", msg = { trace = msg.trace } } }
 		elseif msg == "back" then
@@ -618,8 +778,15 @@ return mod {
 		if state.tracing then
 			table.insert(body, inspector(data and data.trace, catalog))
 		elseif state.browsing then
-			table.insert(body, ui.text { "Data sources", size = "title", weight = "semibold" })
-			table.insert(body, caption("Open a source to preview its data. Reads run on demand without AI. Network totals count response bodies since setup."))
+			table.insert(body, ui.row {
+				align = "center",
+				ui.text { "Data sources", size = "title", weight = "semibold" }, ui.spacer(),
+				ui.button { label = "Add source", icon = "plus", variant = "primary", msg = "add" },
+			})
+			table.insert(body, caption("Open a source to preview its data. AI reviews require separate permission. Network totals count response bodies."))
+			if data then
+				table.insert(body, connectionPanel(state, data))
+			end
 			local names = {}
 			for name in catalog do
 				table.insert(names, name)
@@ -633,7 +800,8 @@ return mod {
 						ui.text { title, weight = "semibold" },
 						caption(kind .. "   /   " .. fields .. (if sync and sync.ttl then `   /   Reuse for {sync.ttl}s` else "")),
 						if kind == "derived" then caption(catalog[key].operation .. "   /   " .. table.concat(catalog[key].parents, " + ")) else nil,
-						if sync then caption(syncStatus(sync, kind == "https")) else nil,
+						if sync then caption(syncStatus(sync, kind == "https" or kind == "mcp")) else nil,
+						if catalog[key] and catalog[key].review then caption("Optional on-device AI review") else nil,
 					},
 					ui.button { label = "Open", variant = "outline", msg = { tab = key } },
 				})
@@ -653,7 +821,7 @@ return mod {
 				align = "center",
 				ui.text { board.title, size = "title", weight = "semibold" },
 				ui.spacer(),
-				if filter then ui.button { label = filter.key .. " · " .. filter.value, icon = "x", variant = "outline", msg = "clear" } else nil,
+				if filter then ui.button { label = (if filter.key == "$review" then "Review" else filter.key) .. " · " .. filter.value, icon = "x", variant = "outline", msg = "clear" } else nil,
 				ui.button { label = "Undo layout", icon = "undo-2", variant = "ghost", disabled = not state.undo, msg = "undo" },
 				ui.button { label = "Copy Luau", icon = "copy", variant = "outline", copy = export, tooltip = "Copy card definitions without data" },
 				ui.button { label = "Ask an agent", icon = "sparkles", variant = "primary", to = "feedback", msg = "open" },
@@ -663,6 +831,12 @@ return mod {
 				table.insert(body, caption(if git and git.repository then git.branch .. "   /   Up to 100 recent commits across branches" else "Run Studio inside a Git repository to see live activity."))
 			elseif catalog[state.tab] and catalog[state.tab].parents then
 				table.insert(body, inputSummary(state.tab, catalog))
+			end
+			if data and catalog[state.tab] and catalog[state.tab].review then
+				local panel = reviewPanel(state.tab, data, state.reviews)
+				if panel then
+					table.insert(body, panel)
+				end
 			end
 			table.insert(body, cards)
 		else

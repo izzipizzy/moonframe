@@ -40,6 +40,20 @@
       "savings": {"subtract": ["quotes.cost", "quotes.quoted"]}
     }
   },
+  "listings": {
+    "kind": "json",
+    "title": "Camera listings · sample",
+    "path": "listings.json",
+    "identity": ["listing"],
+    "fields": {"listing": "text", "price": "number", "description": "text", "available": "boolean"},
+    "review": {
+      "prompt": "Choose skip if the seller says the charger is not included. Choose keep only when a charger is explicitly included. Otherwise choose check.",
+      "fields": ["listing", "description"],
+      "where": {"available": true},
+      "mode": "on_change",
+      "daily": 6
+    }
+  },
   "status": {
     "kind": "https",
     "title": "GitHub services",

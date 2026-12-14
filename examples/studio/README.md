@@ -37,7 +37,13 @@ checkout to see its worktrees, changed files and latest 100 commits across branc
 
 ## Connect data
 
-Edit `providers/data/sources.json` in a trusted app folder, then refresh.
+Open **Sources → Add source** to install a connector for this profile.
+[The connector guide](CONNECTORS.md) covers manual setup, on-device drafting,
+read permissions, browser and MCP adapters, bearer credentials and AI review.
+Try **Sources → Camera listings** to inspect the optional review workflow.
+
+For app-wide definitions, edit `providers/data/sources.json` in a trusted app
+folder, then refresh.
 Use a unique identifier for each source. The app reserves `repo` and `mine`.
 The bundled `usage` and `comparison` views expect the example schemas.
 Here are two more entries.
@@ -177,7 +183,7 @@ in `MOONFRAME_PROFILE` (default `studio`). Profiles sharing that name,
 registry and state root share storage. The database is unencrypted. Removing
 or changing a definition purges its previous data on the next successful
 catalog read. To erase all saved state, stop the provider and delete its
-scoped database. Use separate state roots for different accounts.
+scoped directory, including its installed connectors. Use separate state roots for different accounts.
 
 Opening a board publishes saved results first. Up to four workers independently
 refresh sources due for a check. Cards and overlapping tab requests share one
@@ -229,11 +235,12 @@ Each item replaces a whole record. Unmentioned records remain. Deletions
 must be explicit, even if the array is empty. The next cursor is an opaque,
 nonempty string. A 410 triggers one full reload. Validation and size limits
 apply to the merged dataset before rows and the next cursor commit together.
-The provider supports neither chained pages nor authenticated requests yet.
+Chained pages are unsupported. For bearer authentication see the connector guide.
 
 ## Inspect and test
 
 ```sh
+python3 examples/studio/providers/data/benchmark.py
 python3 examples/studio/providers/data/data.py list
 python3 examples/studio/providers/data/data.py query usage
 python3 examples/studio/providers/data/data.py query comparison

@@ -123,6 +123,33 @@ class Feed(BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def do_POST(self):
+        # A read-only MCP server exposing this feed over Streamable HTTP.
+        message = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        method = message["method"]
+        self.server.requests.append((method, self.headers))
+        if method == "initialize":
+            result = {"protocolVersion": "2025-06-18", "capabilities": {"resources": {}},
+                      "serverInfo": {"name": "price-feed", "version": "1"}}
+        elif (self.headers.get("Mcp-Session-Id") != "feed" or
+              self.headers.get("MCP-Protocol-Version") != "2025-06-18"):
+            self.send_error(400)
+            return
+        elif method == "notifications/initialized":
+            self.send_response(202)
+            self.end_headers()
+            return
+        elif method == "resources/read" and message["params"]["uri"] == "feed://prices":
+            result = {"contents": [{"uri": "feed://prices", "text": json.dumps(self.server.payload)}]}
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Mcp-Session-Id", "feed")
+        self.end_headers()
+        self.wfile.write(json.dumps({"jsonrpc": "2.0", "id": message["id"], "result": result}).encode())
+
     def do_GET(self):
         server = self.server
         server.requests.append((self.path, self.headers))
@@ -248,6 +275,31 @@ class Remote(unittest.TestCase):
         self.sync()
         self.assertEqual(self.sync()["mode"], "unchanged")
         self.assertEqual(self.server.requests[-1][1]["If-Modified-Since"], self.server.date)
+
+    def test_mcp_reads_only_declared_resource_and_reuses_it(self):
+        self.spec.update(kind="mcp", resource="feed://prices")
+        result = self.sync()
+        self.assertEqual(result["rows"], self.server.payload["items"])
+        self.assertEqual(self.sync(False), result)
+        self.assertEqual([method for method, _ in self.server.requests],
+                         ["initialize", "notifications/initialized", "resources/read"])
+        self.assertEqual(result["requests"], 3)
+
+    def test_bearer_binding_is_host_only_and_endpoint_specific(self):
+        path = self.root / "bindings.json"
+        path.write_text(json.dumps({self.spec["url"]: "STUDIO_TEST_KEY"}))
+        for key, value in {"STUDIO_BINDINGS": str(path), "STUDIO_TEST_KEY": "test-only-credential"}.items():
+            if key in os.environ:
+                self.addCleanup(os.environ.__setitem__, key, os.environ[key])
+            else:
+                self.addCleanup(os.environ.pop, key)
+            os.environ[key] = value
+        self.sync()
+        self.assertEqual(self.server.requests[0][1]["Authorization"], "Bearer test-only-credential")
+        self.assertNotIn("test-only-credential", json.dumps(self.registry.snapshot()))
+        self.spec["url"] += "/other"
+        self.sync()
+        self.assertNotIn("Authorization", self.server.requests[-1][1])
 
     def test_cursor_reconciliation_failure_and_expiration(self):
         self.spec.update(url=self.url + "/delta?region=us",

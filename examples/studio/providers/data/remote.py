@@ -26,13 +26,13 @@ def retry_seconds(value):
         return 0
 
 
-def download(spec, checkpoint, batch):
+def download(spec, checkpoint, batch, auth=None):
     url = spec["url"]
     parts = urlsplit(url)
     if parts.scheme != "https" or not parts.hostname or parts.username is not None or parts.fragment:
         raise ValueError("Expected an HTTPS URL without credentials or fragment")
     cursor = checkpoint.get("cursor")
-    headers = {"Accept": "application/json"}
+    headers = {"Accept": "application/json", **(auth or {})}
     if "delta" in spec:
         param = spec["delta"]["param"]
         if any(name == param for name, _ in parse_qsl(parts.query, keep_blank_values=True)):
@@ -59,7 +59,7 @@ def download(spec, checkpoint, batch):
             if error.code == 410 and batch.mode == "delta":
                 # The old snapshot remains valid until its replacement commits.
                 batch.mode = "snapshot"
-                return download(spec, {}, batch)
+                return download(spec, {}, batch, auth)
             batch.retry_after = retry_seconds(error.headers.get("Retry-After"))
             raise ValueError(f"HTTP {error.code}") from None
 
