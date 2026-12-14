@@ -12,7 +12,14 @@ public protocol MoonLayout: Codable, Sendable {
 /// or draw native rows until preparation finishes. Reload on live edits.
 @MainActor
 public final class MoonTemplate<Layout: MoonLayout> {
-    public enum Origin: Sendable { case compiled, cached, generated, overlay }
+    public enum Origin: Sendable {
+        // keep-sorted start
+        case cached
+        case compiled
+        case generated
+        case overlay
+        // keep-sorted end
+    }
 
     private let source: URL
     private let cache: URL?
@@ -22,7 +29,9 @@ public final class MoonTemplate<Layout: MoonLayout> {
     public private(set) var layout: Layout?
     public private(set) var origin: Origin?
     public private(set) var problem: String?
-    /// Drop any bound native rows on each change, including a failed edit.
+    /// Each row cache checks this before reuse, including after a failed edit.
+    public private(set) var generation: UInt64 = 0
+    /// Notify the host after publishing a new generation.
     public var onChange: () -> Void = {}
 
     public init(source: URL, cache: URL? = nil, generated: URL? = nil) {
@@ -80,6 +89,7 @@ public final class MoonTemplate<Layout: MoonLayout> {
                 origin = nil
                 problem = String(describing: error)
             }
+            generation &+= 1
             onChange()
         }
     }

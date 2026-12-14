@@ -3,7 +3,14 @@ import MoonKit
 
 /// One sample per process so the VM's in-memory chunk cache starts empty.
 package enum InboxBenchmark: String {
-    case native, workspace, cold, cached, prefetched, generated
+    // keep-sorted start
+    case cached
+    case cold
+    case generated
+    case native
+    case prefetched
+    case workspace
+    // keep-sorted end
 
     @MainActor package func run(in folder: URL) async throws {
         let start = ContinuousClock.now

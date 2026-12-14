@@ -112,6 +112,40 @@ struct TemplateTests {
         #expect(inbox.prepare([item]).first?.icon == "envelope.open")
     }
 
+    @Test func sharedCachesInvalidateBeforeHostRefresh() async throws {
+        let plan = Plan(source: inboxSource)
+        let first = Inbox(plan)
+        let second = Inbox(plan)
+        let mail = [Mail(id: 1, sender: "A", subject: "B", unread: true)]
+        var refreshed: [String] = []
+        plan.onChange = {
+            refreshed.append(contentsOf: first.prepare(mail).map(\.subject))
+        }
+        await plan.prepare()
+        #expect(second.prepare(mail) == Inbox().prepare(mail))
+        let source = try String(contentsOf: inboxSource, encoding: .utf8)
+        await plan.reload(overlay: source.replacingOccurrences(of: "Re: ", with: "Edited "))
+        #expect(second.prepare(mail).first?.subject == "Edited B")
+        await plan.reload(overlay: "return mod {")
+        #expect(second.prepare(mail) == Inbox().prepare(mail))
+        #expect(refreshed == ["Re: B", "Edited B", "Re: B"])
+        #expect(first.misses == refreshed.count)
+        #expect(second.misses == refreshed.count)
+    }
+
+    @Test func concurrentCompilersCanOpenAlongsideWorkspace() async throws {
+        let source = try String(contentsOf: inboxSource, encoding: .utf8)
+        let plans = (0..<8).map { _ in Plan(source: inboxSource) }
+        for plan in plans { plan.prefetch() }
+        let workspace = Workspace(program: source)
+        workspace.reload()
+        #expect(workspace.drawing(of: Workspace.shell).tree?.kind == .list)
+        for plan in plans {
+            await plan.prepare()
+            #expect(plan.origin == .compiled)
+        }
+    }
+
     @Test func cacheWriteFailureStillPublishesTheLayout() async throws {
         let app = try Sandbox(["file": ""])
         let plan = Plan(source: inboxSource, cache: app.root.appending(path: "file/plan"))

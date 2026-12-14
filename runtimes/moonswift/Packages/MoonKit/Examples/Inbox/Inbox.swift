@@ -68,14 +68,18 @@ extension Face {
 final class Inbox {
     private var rows: [Int: (Mail, Face)] = [:]
     private let template: MoonTemplate<InboxLayout>?
+    private var generation: UInt64 = 0
     private(set) var misses = 0
 
     init(_ template: MoonTemplate<InboxLayout>? = nil) {
         self.template = template
-        template?.onChange = { [weak self] in self?.rows.removeAll(keepingCapacity: true) }
     }
 
     func prepare(_ mail: [Mail], draw: ((Mail) -> Face)? = nil) -> [Face] {
+        if let template, generation != template.generation {
+            rows.removeAll()
+            generation = template.generation
+        }
         var next: [Int: (Mail, Face)] = [:]
         next.reserveCapacity(mail.count)
         let faces = mail.map { item in

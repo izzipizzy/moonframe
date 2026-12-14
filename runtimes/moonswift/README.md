@@ -146,7 +146,7 @@ and rejects dynamic trees, but cannot prove determinism. Keep ordinary
 ```swift
 // In the host, on the main actor. Each URL names a separate file.
 let plan = MoonTemplate<InboxLayout>(source: source, cache: cache, generated: generated)
-let inbox = Inbox(plan)  // registers onChange to discard bound rows
+let inbox = Inbox(plan)  // checks plan.generation before reusing rows
 plan.prefetch()          // optional, starts work early
 // When opening the list, or in a task while showing native rows:
 await plan.prepare()     // joins any prefetch and publishes the result
@@ -160,6 +160,8 @@ first open if an override exists. Pass `nil` when the override is removed
 or the bundled source changes. Edits bypass both disk records. The latest
 reload wins. On failure `problem` explains why the layout is nil, so the
 host can draw native rows. Refresh the list from `onChange` in either case.
+Each native cache tracks `generation` independently. The generation advances
+before the callback runs, so multiple lists can safely share one plan.
 
 Both disk URLs are optional. Use an existing local caches directory for
 the writable file. A record contains a checksum and an unbound binary plist.
