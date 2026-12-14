@@ -188,7 +188,11 @@ scoped directory, including its installed connectors. Use separate state roots f
 Opening a board publishes saved results first. Up to four workers independently
 refresh sources due for a check. Cards and overlapping tab requests share one
 in-flight read per source in the provider. Running reads can finish after a tab
-change. The current tab determines which rows are published. Nothing polls.
+change. Each window requests its own board and receives a tagged snapshot,
+including its own row trace. Refresh checks only the requesting board's inputs.
+Git history stays enabled once requested because the Git provider is shared.
+The process protocol has no window-close signal. Studio retains the last 32
+window selections in memory until the provider stops. Nothing polls for data.
 `ttl` is the maximum reuse time in seconds (0 to 86400, default 60), evaluated
 on demand. Manual refresh bypasses freshness and ordinary failure backoff.
 HTTP Retry-After still applies. Failed reads retain the last good snapshot

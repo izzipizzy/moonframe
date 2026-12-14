@@ -94,6 +94,36 @@ class Sources(unittest.TestCase):
             with self.assertRaises(ValueError):
                 project(dict(self.spec, kind="https", url=url))
 
+    def test_windows_receive_separate_boards_and_traces(self):
+        messages = [
+            {"window": "a", "sources": ["comparison"]},
+            {"window": "b", "sources": ["listings"]},
+            {"window": "a", "trace": {"source": "comparison", "row": 1}},
+            {"window": "b", "trace": {"source": "listings", "row": 2}},
+        ]
+        output = subprocess.run(
+            [sys.executable, "-B", str(ROOT / "data.py")],
+            input="".join(json.dumps({"from": "studio", "message": m}) + "\n" for m in messages),
+            env=dict(os.environ, XDG_STATE_HOME=str(self.root)),
+            text=True, capture_output=True, check=True, timeout=8,
+        )
+        views = {v["window"]: v for v in map(json.loads, output.stdout.splitlines()) if "window" in v}
+        for window, name, row in [("a", "comparison", 1), ("b", "listings", 2)]:
+            view = views[window]
+            self.assertEqual(set(view["results"]), {name})
+            self.assertTrue(view["results"][name]["rows"])
+            first = view["trace"]["steps"][0]
+            self.assertEqual((first["source"], first["row"]), (name, row))
+
+    def test_other_window_does_not_refresh_or_clear_selection(self):
+        self.file.write_text("name,total\nA,15\n")
+        self.spec["ttl"] = 0
+        self.path.write_text(json.dumps({"stats": self.spec, "other": self.spec}))
+        self.registry.fetch(["stats"])
+        self.assertEqual(set(self.registry.request(["other"], True, "b")), {"other"})
+        self.registry.request([], window="b")
+        self.assertEqual(self.registry.snapshot()["results"]["stats"]["rows"][0]["total"], 15)
+
     def test_provider_process_authorizes_sender_and_publishes_once(self):
         messages = [
             {"from": "other", "message": {"sources": ["usage"]}},

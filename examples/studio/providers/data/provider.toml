@@ -1,3 +1,4 @@
 command = ["python3", "-B", "data.py"]
 kind    = "process"
-publish = "latest"
+# Each board gets a separate snapshot on the shared provider topic.
+publish = "all"

@@ -1,4 +1,8 @@
 -- A view is ordinary Luau. Board queries select registered sources by name.
+-- The provider serves every window. Keep this window's last board in
+-- memory only, outside the mod state saved to disk.
+local window = string.format("%08x%08x%08x", math.random(0, 0x3fffffff), math.random(0, 0x3fffffff), math.random(0, 0x3fffffff))
+local snapshot: any = nil
 local metric = use "metric"
 local bars = use "bar-chart"
 
@@ -117,8 +121,7 @@ local function load(state: State, refresh: boolean): { any }
 	end
 	if state.browsing then
 		return {
-			{ to = "provider:git", msg = { log = false } },
-			{ to = "provider:data", msg = { sources = {} } },
+			{ to = "provider:data", msg = { window = window, sources = {} } },
 		}
 	elseif board then
 		for _, card in board.cards do
@@ -127,8 +130,11 @@ local function load(state: State, refresh: boolean): { any }
 	else
 		request(state.tab)
 	end
-	table.insert(sends, { to = "provider:git", msg = { log = if seen["git.log"] then 100 else false } })
-	table.insert(sends, { to = "provider:data", msg = { sources = sources, refresh = refresh } })
+	-- Log selection belongs to the shared Git provider. Never clear another window's history.
+	if seen["git.log"] then
+		table.insert(sends, { to = "provider:git", msg = { log = 100 } })
+	end
+	table.insert(sends, { to = "provider:data", msg = { window = window, sources = sources, refresh = refresh } })
 	return sends
 end
 
@@ -165,7 +171,7 @@ local function query(app: App, name: string): any
 		end
 		return { rows = data and data[field] }
 	end
-	local data = app.data
+	local data = snapshot
 	local run = app.providers and app.providers.data
 	if run and run.state == "stopped" then
 		return { error = run.reason or "Data provider stopped. Check Python 3 is installed." }
@@ -220,7 +226,7 @@ local function grid(card: Card, columns: { string }, rows: { any }, page: number
 			local cell = ui.text { value, tooltip = value, wrap = false, truncate = true, class = if row then "cell" else "caption" }
 			table.insert(cells, ui.column { width = 0, grow = true, style = { clip = true }, cell })
 		end
-		if result.mode == "derived" then
+		if result.mode == "derived" or result.review then
 			local action = if index then ui.button {
 				label = "Trace", icon = "git-fork", small = true, variant = "ghost",
 				disabled = result.error ~= nil or result.updating == true,
@@ -647,6 +653,7 @@ end
 return mod {
 	region = "main",
 	title = "Studio",
+	subscribe = { "provider/data" },
 	styles = {
 		[".studio"] = { background = "canvas" },
 		[".nav"] = { padding = { 0, 22, 0, 92 }, background = "background", gap = 12, border = "bottom", border_color = "border" },
@@ -667,7 +674,11 @@ return mod {
 	end,
 
 	update = function(state: State, msg: any)
-		if msg == "add" then
+		if type(msg) == "table" and msg.topic == "provider/data" then
+			if msg.value and msg.value.window == window then
+				snapshot = msg.value
+			end
+		elseif msg == "add" then
 			state.adding = not state.adding
 			state.form = {}
 		elseif msg == "reviews" then
@@ -680,7 +691,7 @@ return mod {
 			return state, { { to = "provider:data", msg = msg } }
 		elseif type(msg) == "table" and msg.trace then
 			state.tracing = true
-			return state, { { to = "provider:data", msg = { trace = msg.trace } } }
+			return state, { { to = "provider:data", msg = { window = window, trace = msg.trace } } }
 		elseif msg == "back" then
 			state.tracing = false
 		elseif msg == "sources" then
@@ -751,7 +762,7 @@ return mod {
 	end,
 
 	view = function(state: State, app: App)
-		local data = app.data
+		local data = snapshot
 		local catalog = if data then data.catalog else {}
 		local board = selected(state) or (catalog[state.tab] and automatic(state.tab, catalog[state.tab]))
 		local tabs: { Element } = {}

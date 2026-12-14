@@ -211,6 +211,7 @@ class Registry:
         self.packages = connectors.Packages(folder, self.store.db)
         self.notice = ""
         self.sources = {}
+        self.views = {}
         self.names = []
         self.active = []
         self.error = ""
@@ -218,8 +219,14 @@ class Registry:
     def close(self):
         self.store.close()
 
-    def request(self, names, refresh=False):
-        self.names = list(dict.fromkeys(names))
+    def request(self, names, refresh=False, window=""):
+        if window is not None:
+            # Process providers get no window-close event. Bound the selection history.
+            self.views.pop(window, None)
+            self.views[window] = list(dict.fromkeys(names))
+            if len(self.views) > 32:
+                del self.views[next(iter(self.views))]
+        self.names = list(dict.fromkeys(name for view in self.views.values() for name in view))
         try:
             sources = catalog(self.path, self.packages)
         except (OSError, ValueError, TypeError, RecursionError) as error:
@@ -233,7 +240,9 @@ class Registry:
         self.active = compose.plan(sources, self.names)
         jobs = {}
         now = time.time()
-        for name in self.active:
+        # Only the requesting window may initiate reads. Other selections
+        # participate in local recomputation and receive shared updates.
+        for name in compose.plan(sources, names):
             if sources[name]["kind"] == "derived":
                 continue
             spec = sources[name]
@@ -264,14 +273,14 @@ class Registry:
                 self.notice = "Read access updated."
         except (KeyError, ValueError, OSError, TypeError, RuntimeError) as error:
             self.notice = "Could not update connector: " + str(error)
-        self.request([])
+        self.request([], window=None)
 
-    def snapshot(self, pending=(), inspect=None):
+    def snapshot(self, pending=(), inspect=None, *, traces=None):
         self.review_jobs = {}
         if self.error:
             return {"error": self.error, "catalog": {}, "results": {}, "packages": self.packages.items}
         writable = any(self.sources[name]["kind"] == "derived" for name in self.active)
-        inspection = None
+        inspections = {}
         try:
             with self.store.snapshot(self.sources, writable=writable) as states:
                 waiting = compose.materialize(self.store, self.sources, states, self.active, pending)
@@ -279,13 +288,17 @@ class Registry:
                            else {"error": "Source isn't registered"} for name in self.names}
                 for name in waiting.intersection(results):
                     results[name]["updating"] = True
-                if inspect:
-                    target = inspect.get("source")
-                    if target in self.names and target in states and target not in waiting:
-                        revision = inspect.get("revision", states[target].get("revision"))
-                        inspection = compose.trace(self.store, self.sources, states, target, inspect.get("row"), revision)
-                    else:
-                        inspection = {"error": "Wait for the selected source to finish loading."}
+                for window, selection in ({"": inspect} if inspect else traces or {}).items():
+                    target = selection.get("source")
+                    if target not in self.views.get(window, []) or target not in states or target in waiting:
+                        inspections[window] = {"error": "Wait for the selected source to finish loading."}
+                        continue
+                    revision = selection.get("revision", states[target].get("revision"))
+                    try:
+                        inspections[window] = compose.trace(self.store, self.sources, states, target,
+                                                            selection.get("row"), revision)
+                    except ValueError as error:
+                        inspections[window] = {"error": str(error)}
         except ValueError as error:
             return {"error": str(error), "catalog": {}, "results": {}}
         public = {}
@@ -314,7 +327,9 @@ class Registry:
                     results[name]["review"] = info
                     # Only enrich the published copy. Cached rows and revisions stay deterministic.
                     for decision in info["items"]:
-                        if inspection and inspection.get("steps"):
+                        for inspection in inspections.values():
+                            if not inspection.get("steps"):
+                                continue
                             first = inspection["steps"][0]
                             if first["source"] == name and first["row"] == decision["row"]:
                                 first["review"] = decision
@@ -327,8 +342,10 @@ class Registry:
             payload["packages"] = self.packages.items
         if self.notice:
             payload["notice"] = self.notice
-        if inspection:
-            payload["trace"] = inspection
+        if inspect:
+            payload["trace"] = inspections[""]
+        if traces:
+            payload["traces"] = inspections
         return payload
 
     def fetch(self, names, refresh=False):
@@ -344,6 +361,9 @@ def read_requests(events):
             message = request.get("message")
             if request.get("from") != "studio" or not isinstance(message, dict):
                 continue
+            window = message.get("window", "")
+            if not isinstance(window, str) or len(window) > 64:
+                continue
             if any(k in message for k in ("trace", "grant", "install", "assistant")):
                 events.put(message)
                 continue
@@ -352,7 +372,7 @@ def read_requests(events):
                 # Luau's empty table can be encoded as either an object or array.
                 names = []
             if isinstance(names, list) and len(names) <= MAX_SOURCES and all(isinstance(n, str) for n in names):
-                events.put((names, message.get("refresh") is True))
+                events.put((names, message.get("refresh") is True, window))
     finally:
         events.put(None)
 
@@ -367,20 +387,29 @@ def run(registry, inference):
     assistant = reviews.Assistant(registry, inference, events)
     closed = False
     pending = {}
-    last = None
-    inspect = None
+    last = {}
+    traces = {}
 
     def publish():
-        nonlocal last
         busy = {name for future, (name, spec, _) in pending.items()
                 if not future.cancelled() and registry.sources.get(name) == spec}
-        payload = registry.snapshot(busy, inspect)
+        payload = registry.snapshot(busy, traces=traces)
+        inspections = payload.pop("traces", {})
         assistant.update(payload, closed)
-        if payload != last:
-            print(json.dumps(payload), flush=True)
-            last = payload
+        results = payload.pop("results")
+        # Deliver each board separately so more windows cannot push one
+        # publish over Moonframe's size limit. The catalog stays shared.
+        for window, names in (registry.views or {"": []}).items():
+            view = dict(payload, results={n: results[n] for n in names if n in results})
+            if window:
+                view["window"] = window
+            if window in traces:
+                view["trace"] = inspections.get(window, {"error": "Refresh the board."})
+            if view != last.get(window):
+                print(json.dumps(view), flush=True)
+                last[window] = view
 
-    registry.request([])
+    registry.request([], window=None)
     publish()
     Thread(target=read_requests, args=(events,), daemon=True).start()
     with ThreadPoolExecutor(max_workers=MAX_SOURCES) as pool:
@@ -392,27 +421,34 @@ def run(registry, inference):
                 assistant.complete()
                 publish()
             elif isinstance(event, dict):
-                inspect = event.get("trace")
-                if isinstance(event.get("assistant"), dict):
+                window = event.get("window", "")
+                if isinstance(event.get("trace"), dict) and window in registry.views:
+                    traces[window] = event["trace"]
+                elif isinstance(event.get("assistant"), dict):
                     assistant.handle(event["assistant"])
-                elif not inspect:
+                elif "grant" in event or "install" in event:
                     registry.manage(event)
                 publish()
             elif isinstance(event, tuple):
-                inspect = None
                 jobs = registry.request(*event)
+                traces.pop(event[2], None)
+                if event[2]:
+                    last.pop(event[2], None)
+                for retired in last.keys() - registry.views.keys():
+                    del last[retired]
+                    traces.pop(retired, None)
                 for future, (name, spec, _) in list(pending.items()):
-                    if name not in jobs or jobs[name][0] != spec:
+                    if name not in registry.active or registry.sources.get(name) != spec:
                         future.cancel()
                     elif not future.cancelled():
-                        del jobs[name]
+                        jobs.pop(name, None)
                 for name, job in jobs.items():
                     future = pool.submit(collect, *job)
                     pending[future] = (name, *job)
                     future.add_done_callback(events.put)
                 # Publish any local snapshot immediately while workers refresh it.
                 cold = {name for name, (_, state) in jobs.items() if "order" not in state}
-                if not cold or set(registry.names) - cold:
+                if not cold or set(event[0]) - cold:
                     publish()
             else:
                 name, spec, state = pending.pop(event)
