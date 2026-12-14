@@ -55,10 +55,39 @@ class StudioFeatures(unittest.TestCase):
         self.assertIn("changed", self.registry.notice)
         self.assertNotIn("cameras", self.registry.snapshot()["catalog"])
 
+    def test_revoke_then_delete_retires_dependent_boards_across_restart(self):
+        fingerprint = self.install()
+        self.grant(fingerprint)
+        other = dict(self.spec)
+        del other["review"]
+        self.path.write_text(json.dumps({
+            "other": other,
+            "joined": {"kind": "derived", "title": "Join", "from": "other",
+                       "join": {"source": "cameras", "on": {"listing": "listing"}},
+                       "select": {"price": "cameras.price"}},
+            "summary": {"kind": "derived", "title": "Summary", "from": "joined",
+                        "select": {"price": "joined.price"}},
+        }))
+        self.assertTrue(self.registry.fetch(["summary"])["results"]["summary"]["rows"])
+        self.grant(fingerprint, False)
+        (self.root / "connectors/cameras.json").unlink()
+        reopened = self.open()
+        payload = reopened.fetch(["other"])
+        self.assertEqual(set(payload["catalog"]), {"other"})
+        self.assertTrue(payload["results"]["other"]["rows"])
+        self.assertEqual(reopened.store.db.execute("SELECT name FROM sources").fetchall(), [("other",)])
+
+    def test_deleted_grant_does_not_reactivate_on_reinstallation(self):
+        self.grant(self.install())
+        (self.root / "connectors/cameras.json").unlink()
+        self.assertNotIn("cameras", self.registry.fetch([])["catalog"])
+        self.install()
+        self.assertFalse(self.registry.packages.items["cameras"]["allowed"])
+
     def test_grants_from_the_old_message_handler_are_not_trusted(self):
         self.install()
         with self.registry.store.db as db:
-            db.execute("INSERT INTO grants VALUES (?, ?)", ("cameras", digest(self.spec)))
+            db.execute("INSERT OR REPLACE INTO grants VALUES (?, ?)", ("cameras", digest(self.spec)))
         reopened = self.open().fetch(["cameras"])
         self.assertFalse(reopened["packages"]["cameras"]["allowed"])
         self.assertNotIn("cameras", reopened["catalog"])

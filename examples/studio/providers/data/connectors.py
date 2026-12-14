@@ -86,10 +86,9 @@ class Packages:
 
     def load(self, sources, validate_catalog):
         self.items = {}
-        if not self.folder or not self.folder.is_dir():
-            return
         grants = dict(self.db.execute("SELECT name, fingerprint FROM grants"))
-        for path in sorted(self.folder.glob("*.json"))[:24]:
+        paths = sorted(self.folder.glob("*.json"))[:24] if self.folder else []
+        for path in paths:
             name = path.stem
             try:
                 if path.is_symlink() or not path.is_file() or path.stat().st_size > 16384:
@@ -113,14 +112,24 @@ class Packages:
             except (KeyError, TypeError, ValueError, OSError, RecursionError, RuntimeError) as error:
                 self.items[name] = {"error": str(error)}
 
+        # Remember revoked names across restarts so missing connector inputs
+        # retire only their own projections. Never revive a removed grant.
+        with self.db:
+            for name, fingerprint in grants.items():
+                if fingerprint and not self.items.get(name, {}).get("allowed"):
+                    self.db.execute("UPDATE grants SET fingerprint='' WHERE name=? AND fingerprint=?",
+                                    (name, fingerprint))
+            self.db.executemany("INSERT OR IGNORE INTO grants VALUES (?, '')",
+                                ((name,) for name in self.items.keys() - grants.keys()))
+        return (grants.keys() | self.items.keys()) - sources.keys()
+
     def grant(self, name, fingerprint, allowed):
         item = self.items.get(name)
         if not item or not fingerprint or fingerprint != item.get("fingerprint"):
             raise ValueError("Manifest changed. Review the new source before granting access.")
         with self.db:
-            self.db.execute("DELETE FROM grants WHERE name = ?", (name,))
-            if allowed:
-                self.db.execute("INSERT INTO grants VALUES (?, ?)", (name, fingerprint))
+            self.db.execute("INSERT OR REPLACE INTO grants VALUES (?, ?)",
+                            (name, fingerprint if allowed else ""))
 
 
 def credentials(url):

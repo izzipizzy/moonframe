@@ -142,9 +142,7 @@ def normalize(fields, records):
 def catalog(path, packages=None):
     sources = json.loads(path.read_text(encoding="utf-8"))
     if packages and isinstance(sources, dict):
-        packages.load(sources, validate_catalog)
-        # Revoking a package also retires local projections that depend on it.
-        unavailable = {name for name, item in packages.items.items() if not item.get("allowed") and name not in sources}
+        unavailable = packages.load(sources, validate_catalog)
         while unavailable:
             blocked = {name for name, spec in sources.items() if isinstance(spec, dict)
                        and spec.get("kind") == "derived" and
