@@ -7,7 +7,14 @@ from graphlib import CycleError, TopologicalSorter
 
 from store import Batch, digest
 
-OPERATIONS = {"add": operator.add, "subtract": operator.sub, "multiply": operator.mul, "divide": operator.truediv}
+OPERATIONS = {
+    # keep-sorted start
+    "add": operator.add,
+    "divide": operator.truediv,
+    "multiply": operator.mul,
+    "subtract": operator.sub,
+    # keep-sorted end
+}
 
 
 def dependencies(spec):

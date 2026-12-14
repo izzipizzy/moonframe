@@ -1,4 +1,82 @@
-use super::*;
+use crate::tests::*;
+
+#[test]
+fn topic_filters_skip_other_windows_before_update_and_on_reload() {
+    let dir = app(&[(
+        "board",
+        r#"return mod {
+        subscribe = { "provider/*" },
+        subscribe_where = { ["provider/feed"] = { window = "a", mode = "board" } },
+        init = function() return { count = 0 } end,
+        update = function(state) state.count += 1 end,
+        view = function(state) return ui.text(tostring(state.count)) end,
+    }"#,
+    )]);
+    let mut workspace = Workspace::open_with(dir.path(), false, None);
+    let feed = |window: &str| {
+        Data::map([
+            ("window", Data::from(window)),
+            ("mode", Data::from("board")),
+        ])
+    };
+    let count = |workspace: &Workspace| match workspace.slot("board").and_then(crate::Slot::view) {
+        Some(Node::Text(text)) => text.text.clone(),
+        other => panic!("{other:?}"),
+    };
+    assert_eq!(workspace.set_host("feed", feed("b")), 0);
+    assert_eq!(
+        workspace.set_host("feed", Data::map([("window", Data::from("a"))])),
+        0
+    );
+    assert_eq!(workspace.set_host("feed", Data::Bool(true)), 0);
+    workspace.reload();
+    assert_eq!(count(&workspace), "0");
+    assert_eq!(workspace.set_host("feed", feed("a")), 1);
+    assert_eq!(count(&workspace), "1");
+    assert_eq!(workspace.set_host("other", Data::Bool(true)), 1);
+    assert_eq!(count(&workspace), "2");
+}
+
+/// Compare filtering inside update with filtering before delivery.
+#[test]
+#[ignore = "timing benchmark, run with --ignored --nocapture"]
+fn topic_filters_benchmark() {
+    for (filter, expected) in [
+        ("", 1),
+        (
+            r#"subscribe_where = { ["provider/feed"] = { window = "a" } },"#,
+            0,
+        ),
+    ] {
+        let board = format!(
+            r#"return mod {{
+            subscribe = {{ "provider/feed" }}, {filter}
+            update = function(state, msg)
+                if msg.value.window == "a" then state.rows = msg.value.rows end
+            end,
+            view = function() return ui.text("board") end,
+        }}"#
+        );
+        let dir = app(&[("board", &board)]);
+        let mut workspace = Workspace::open_with(dir.path(), false, None);
+        let mut samples = Vec::new();
+        for i in 0..500 {
+            let payload = Data::map([
+                ("window", Data::from("b")),
+                ("rows", Data::List(vec![Data::Integer(i); 200])),
+            ]);
+            let start = std::time::Instant::now();
+            let drawn = workspace.set_host("feed", payload);
+            samples.push(start.elapsed());
+            assert_eq!(drawn, expected);
+        }
+        samples.sort_unstable();
+        println!(
+            "{expected} views per publish, median {:?}",
+            samples[samples.len() / 2]
+        );
+    }
+}
 
 /// Publishes what it is sent on `topic:<msg.topic>`.
 const PUBLISHER: &str = r#"

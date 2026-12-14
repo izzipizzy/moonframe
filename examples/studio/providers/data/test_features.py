@@ -3,7 +3,9 @@
 import json
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from queue import Queue
 
 import connectors
 import reviews
@@ -145,6 +147,23 @@ class StudioFeatures(unittest.TestCase):
         engine.authorize("cameras", info, {"action": "revoke", "grant": info["grant"]})
         self.save(job)
         self.assertFalse(self.registry.store.db.execute("SELECT 1 FROM assessments").fetchone())
+
+    def test_failed_recheck_clears_export_before_any_model_work(self):
+        self.save(self.configure())
+        self.registry.snapshot()
+        info, jobs = self.registry.review_jobs["cameras"]
+        job = next(iter(jobs.values()))
+        engine = self.registry.reviews
+        engine.decide(job, "approve")
+        self.assertTrue(list(engine.approved(jobs)))
+        for _ in range(info["daily"]):
+            engine.reserve("cameras", info["daily"])
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            assistant = reviews.Assistant(self.registry, pool, Queue())
+            assistant.handle({"name": "cameras", "key": job["key"], "action": "rerun"})
+            self.assertTrue(assistant.failure)
+            self.assertIsNone(assistant.future)
+        self.assertEqual(list(self.open().reviews.approved(jobs)), [])
 
     def test_budget_survives_restart_and_includes_drafts(self):
         self.registry.reviews.reserve("@draft", 1)

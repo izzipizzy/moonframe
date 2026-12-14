@@ -600,7 +600,7 @@ local function reviewPanel(name: string, data: any, expanded: boolean?): Element
 	end
 	local function action(label: string, verb: string, key: string?, disabled: boolean?)
 		return ui.button {
-			label = label, small = true, variant = "outline", disabled = disabled,
+			label = label, small = true, variant = "outline", disabled = disabled or (key ~= nil and data.running_key == key),
 			to = "provider:data", msg = { assistant = { name = name, action = verb, key = key, grant = info.grant } },
 		}
 	end
@@ -656,6 +656,7 @@ return mod {
 	region = "main",
 	title = "Studio",
 	subscribe = { "provider/data" },
+	subscribe_where = { ["provider/data"] = { window = window } },
 	styles = {
 		[".studio"] = { background = "canvas" },
 		[".nav"] = { padding = { 0, 22, 0, 92 }, background = "background", gap = 12, border = "bottom", border_color = "border" },
@@ -677,9 +678,7 @@ return mod {
 
 	update = function(state: State, msg: any)
 		if type(msg) == "table" and msg.topic == "provider/data" then
-			if msg.value and msg.value.window == window then
-				snapshot = msg.value
-			end
+			snapshot = msg.value
 		elseif msg == "add" then
 			state.adding = not state.adding
 			state.form = {}

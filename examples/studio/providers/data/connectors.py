@@ -4,10 +4,11 @@ import json
 import os
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 
-from remote import MAX_BYTES, NoRedirect
+from remote import MAX_BYTES, NoRedirect, retry_seconds
 from store import CONSENT_VERSION, digest
 
 PROTOCOL = "2025-06-18"
@@ -28,9 +29,14 @@ def validate(spec):
         raise ValueError("Expected a connector object")
     kind = spec["kind"]
     options = {
-        "browser": {"url", "table"}, "mcp": {"url", "resource", "key"},
-        "https": {"url", "key", "delta"}, "sqlite": {"path", "table"},
-        "json": {"path", "key"}, "csv": {"path"},
+        # keep-sorted start
+        "browser": {"url", "table"},
+        "csv": {"path"},
+        "https": {"url", "key", "delta"},
+        "json": {"path", "key"},
+        "mcp": {"url", "resource", "key"},
+        "sqlite": {"path", "table"},
+        # keep-sorted end
     }
     if not isinstance(kind, str) or kind not in options:
         raise ValueError("Unsupported connector type")
@@ -146,7 +152,13 @@ def resource(spec, batch):
         if number is not None:
             message["id"] = number
         batch.requests += 1
-        with opener.open(Request(url, data=json.dumps(message).encode(), headers=headers), timeout=8) as response:
+        try:
+            response = opener.open(Request(url, data=json.dumps(message).encode(), headers=headers), timeout=8)
+        except HTTPError as error:
+            with error:
+                batch.retry_after = retry_seconds(error.headers.get("Retry-After"))
+                raise ValueError(f"MCP HTTP {error.code}") from None
+        with response:
             raw = response.read(MAX_BYTES + 1)
             batch.received += len(raw)
             if len(raw) > MAX_BYTES:

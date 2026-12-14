@@ -245,7 +245,10 @@ class Assistant:
                 self.reviews.authorize(name, info, command)
             elif info["allowed"]:
                 job = jobs[command["key"]]
+                if self.job and self.job.get("key") == job["key"]:
+                    raise ValueError("Wait for the current assessment to finish")
                 if action == "rerun":
+                    self.reviews.decide(job, "withdraw")
                     self.start(job)
                 else:
                     self.reviews.decide(job, action)
@@ -276,5 +279,7 @@ class Assistant:
             payload["model_error"] = self.failure
         if self.job:
             payload["running"] = self.job["source"]
+            if "key" in self.job:
+                payload["running_key"] = self.job["key"]
         if self.proposal:
             payload["proposal"] = self.proposal

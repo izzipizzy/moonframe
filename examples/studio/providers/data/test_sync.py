@@ -129,6 +129,11 @@ class Feed(BaseHTTPRequestHandler):
         message = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         method = message["method"]
         self.server.requests.append((method, self.headers))
+        if self.path == "/busy" and method == "resources/read":
+            self.send_response(503)
+            self.send_header("Retry-After", "900")
+            self.end_headers()
+            return
         if method == "initialize":
             result = {"protocolVersion": "2025-06-18", "capabilities": {"resources": {}},
                       "serverInfo": {"name": "price-feed", "version": "1"}}
@@ -294,6 +299,13 @@ class Remote(unittest.TestCase):
         self.assertEqual([method for method, _ in self.server.requests],
                          ["initialize", "notifications/initialized", "resources/read"])
         self.assertEqual(result["requests"], 3)
+
+    def test_mcp_retry_after_prevents_new_handshake_on_refresh(self):
+        self.spec.update(kind="mcp", resource="feed://prices", url=self.url + "/busy")
+        failed = self.sync()
+        self.assertIn("503", failed["error"])
+        self.assertEqual(self.sync(True), failed)
+        self.assertEqual(len(self.server.requests), 3)
 
     def test_bearer_binding_is_host_only_and_endpoint_specific(self):
         path = self.root / "bindings.json"
