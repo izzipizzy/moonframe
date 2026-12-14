@@ -483,6 +483,8 @@ jobs:
         with:
           persist-credentials: false
       - run: brew install just xcodegen swiftlint
+      # Exercise the consumer package before components-sync stages any files.
+      - run: swift test --quiet
       - working-directory: runtimes/moonswift
         run: just lint check app check-examples test ios-build store-audit
 

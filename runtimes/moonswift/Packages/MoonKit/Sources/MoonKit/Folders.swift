@@ -29,7 +29,7 @@ public struct Folders: Equatable, Sendable {
     }
 
     /// Moonframe's components, as MoonKit bundles them.
-    public static let bundledLibrary: URL? = Bundle.module.url(forResource: "Library", withExtension: nil)
+    public static let bundledLibrary: URL? = Bundle.module.resourceURL
 
     public var all: [URL] { [builtin] + (user.map { [$0] } ?? []) }
 

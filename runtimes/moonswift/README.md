@@ -9,6 +9,20 @@ app whose whole window is written in [Luau](https://luau.org) and reshapes
 itself while it runs. Swift and SwiftUI draw it, check it and keep it safe;
 every panel and row is a Luau file that reloads as you save, with its state kept.
 
+## Use MoonKit in an app
+
+Add `https://github.com/moonframehq/moonframe` in Xcode and choose a commit
+revision. The [root manifest](../../Package.swift) publishes the Swift
+runtime and components together at each revision. No separate repository,
+release upload or component sync is needed for consumers.
+
+In a Swift package, use `.package(url: "https://github.com/moonframehq/moonframe", revision: "<commit SHA>")`
+and add `.product(name: "MoonKit", package: "moonframe")` to the target.
+Add `MoonUI` for SwiftUI rendering. Keep `MoonLive` out of store builds.
+
+Run `swift test` at the repository root to check the distribution. The
+development package below still uses `just components-sync` for local builds.
+
 ## Run it
 
 Needs Xcode 27+ for dynamic SwiftUI toolbar content, `just`, and `xcodegen`.
