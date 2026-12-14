@@ -2,7 +2,7 @@ import Foundation
 import MoonKit
 
 /// One sample per process so the VM's in-memory chunk cache starts empty.
-package enum InboxBenchmark: String {
+package enum InboxBenchmark: String, CaseIterable {
     // keep-sorted start
     case cached
     case cold

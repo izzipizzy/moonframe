@@ -10,7 +10,9 @@ runs = int(sys.argv[2])
 command = [binary]
 if len(sys.argv) == 5:
     command = ["xcrun", "simctl", "spawn", sys.argv[3], Path(sys.argv[4]).resolve()]
-modes = ["native", "workspace", "cold", "cached", "prefetched", "generated"]
+modes = subprocess.check_output([*command, "--list-modes"], text=True).splitlines()
+if not modes or len(set(modes)) != len(modes):
+    sys.exit("Expected a nonempty list of unique inbox benchmark modes")
 samples = {mode: [] for mode in modes}
 source = Path("Packages/MoonKit/Examples/Inbox/main.luau").read_text()
 with tempfile.TemporaryDirectory(dir=binary.parent) as directory:
