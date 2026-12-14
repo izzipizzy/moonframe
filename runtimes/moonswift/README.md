@@ -127,6 +127,69 @@ in Moonframe: a 10,000-row list costs what the visible ones do. A stack's
 `screen = function(route)` draws pushed routes the same way. `plans/ios-parity.md` maps
 all of it to SwiftUI, and `examples/sheprd` uses most of it: `just example sheprd`.
 
+## Typed layouts for native lists
+
+When only the content changes, a host can compile the row variants in one
+single-file Luau view to a Swift value. See [the inbox](Packages/MoonKit/Examples/Inbox)
+for a working example. Its `view()` draws a read and an unread row with named
+slots. `InboxLayout.init(template:)` checks their shape and extracts text,
+icons and weights. Only a native cache miss selects a variant and calls
+`MoonText.bind`. An identity slot returns the input string directly, and braces
+inside the value stay literal.
+
+Use this only for deterministic, bundled layouts. The mod must contain just a
+zero-argument view returning a static tree. No components, callbacks, random
+choices, external state or app data. The compiler checks the view signature
+and rejects dynamic trees, but cannot prove determinism. Keep ordinary
+`Workspace` views for providers, messages, app context and lazy row functions.
+
+```swift
+// In the host, on the main actor. Each URL names a separate file.
+let plan = MoonTemplate<InboxLayout>(source: source, cache: cache, generated: generated)
+let inbox = Inbox(plan)  // registers onChange to discard bound rows
+plan.prefetch()          // optional, starts work early
+// When opening the list, or in a task while showing native rows:
+await plan.prepare()     // joins any prefetch and publishes the result
+let faces = inbox.prepare(messages)
+```
+
+Reading, decoding, compiling and writing run off the main actor. The instance
+keeps the published layout until explicit reload. In a live host, pass the
+editor's current source to `await plan.reload(overlay: text)`, including on
+first open if an override exists. Pass `nil` when the override is removed
+or the bundled source changes. Edits bypass both disk records. The latest
+reload wins. On failure `problem` explains why the layout is nil, so the
+host can draw native rows. Refresh the list from `onChange` in either case.
+
+Both disk URLs are optional. Use an existing local caches directory for
+the writable file. A record contains a checksum and an unbound binary plist.
+Only encode layout constants and slots in your `nonisolated` Swift layout.
+Never supply user content as source or capture it in the initializer. The
+checksum covers source bytes, prelude, format version, host schema and
+payload. Give each layout a unique schema and bump it when its interpretation
+changes. A corrupt or stale generated record falls through to the writable
+cache, then compilation. A failed cache write leaves the layout usable.
+
+To skip first-run compilation, link the same layout type into a macOS build
+tool and call `MoonTemplate<InboxLayout>.generate(source:to:)`. Bundle the
+output alongside the original source. The example generator and benchmark
+run from this directory:
+
+```sh
+just components-sync
+swift run --package-path Packages/MoonKit -c release inbox-plan Packages/MoonKit/.build/inbox.plan
+just template-bench
+just template-bench 11 <booted-simulator-UDID>
+```
+
+The benchmark rotates modes in fresh Release processes and checks all 80
+faces against native Swift. The Workspace case calls the same Luau row
+builder per item. Cold includes a cache write. Cached reads that file.
+Generated reads the Mac tool's output. Prefetched finishes a cached read
+before opening. List time includes setup and building the native row cache.
+Full time also includes prefetch and creating the sample mail, starting
+inside the process. It excludes process launch, UIKit layout and drawing.
+
 ## Luau from elsewhere
 
 `Workspace(program: source, dialect: dialect, limits: limits)` runs one program

@@ -10,7 +10,7 @@ public struct Send: Equatable, Sendable {
 }
 
 /// The limits every module runs under.
-public struct Limits: Sendable {
+nonisolated public struct Limits: Sendable {
     public var memory = 64 * 1024 * 1024
     /// Interrupts per call: roughly one per loop iteration and function call.
     public var budget: UInt64 = 10_000_000
@@ -316,7 +316,7 @@ final class Module {
         }
     }
 
-    private static func sealedVM(
+    nonisolated static func sealedVM(
         chunk: String, components: [Component], limits: Limits, dialect: Dialect? = nil, log: @escaping (String) -> Void
     ) throws(LuauError) -> (LuauVM, lens: Int32, finish: Int32?) {
         let vm = try LuauVM(chunk: chunk, memory: limits.memory, budget: limits.budget, seconds: limits.seconds, log: log)

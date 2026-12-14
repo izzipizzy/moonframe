@@ -33,6 +33,20 @@ check-examples:
 bench: components-sync
     swift test -c release --quiet --package-path Packages/MoonKit --filter Benchmark 2>&1 | grep -E '^bench |passed|failed'
 
+# Headless inbox, one optimized process per sample.
+template-bench runs="11" simulator="": components-sync
+    #!/usr/bin/env bash
+    set -euo pipefail
+    swift build -c release --package-path Packages/MoonKit --product inbox-plan
+    host=$(swift build -c release --package-path Packages/MoonKit --show-bin-path)
+    args=()
+    if [[ -n "{{simulator}}" ]]; then
+        (cd Packages/MoonKit && xcodebuild -scheme inbox-plan -destination 'generic/platform=iOS Simulator' \
+            -configuration Release -derivedDataPath .build/ios -quiet CODE_SIGNING_ALLOWED=NO build)
+        args=("{{simulator}}" Packages/MoonKit/.build/ios/Build/Products/Release-iphonesimulator/inbox-plan)
+    fi
+    python3 scripts/template-bench.py "$host/inbox-plan" {{runs}} "${args[@]}"
+
 # The runtime's tests: mods, reloads, the sandbox.
 test: components-sync
     swift test --quiet --package-path Packages/MoonKit
