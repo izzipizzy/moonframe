@@ -97,12 +97,40 @@ extension Node {
     }
 }
 
+/// What a control of a background program shows until the program answered:
+/// what the person chose, then what it drew. Any other program answers
+/// before its control is drawn again, so there it is always the drawn value.
+private struct Chosen: DynamicProperty {
+    @Environment(Workspace.self) private var workspace
+    @State private var value: LuauValue?
+    @State private var settled = 0
+
+    /// `drawn` unless the person's choice still waits for its answer.
+    func shown(_ drawn: LuauValue?) -> LuauValue? {
+        settled == workspace.settled ? value ?? drawn : drawn
+    }
+
+    func choose(_ chosen: LuauValue, _ send: () -> Void) {
+        send()
+        guard workspace.isAnswering else { return }
+        value = chosen
+        settled = workspace.settled
+    }
+}
+
 /// Text fields, toggles and sliders. Each is controlled by the mod: it shows
 /// the `value` the view gave and reports changes.
 struct ControlNode: View {
     let node: Node
     let identifier: String
     let send: (LuauValue) -> Void
+
+    private let chosen = Chosen()
+
+    private func change(_ value: LuauValue) {
+        guard let message = event(node.props["change"], value: value) else { return }
+        chosen.choose(value) { send(message) }
+    }
 
     var body: some View {
         switch node.kind {
@@ -111,9 +139,9 @@ struct ControlNode: View {
         case .picker: PickerNode(node: node, identifier: identifier, send: send)
         case .toggle:
             let toggle = Toggle(isOn: Binding {
-                node.flag("value")
+                chosen.shown(node.props["value"])?.bool ?? false
             } set: { value in
-                event(node.props["change"], value: .bool(value)).map(send)
+                change(.bool(value))
             }) {
                 if let icon = node.string("icon") {
                     Label(node.string("label") ?? "", systemImage: Icons.symbol(or: icon, default: "questionmark"))
@@ -135,9 +163,9 @@ struct ControlNode: View {
             let high = max(node.number("max") ?? 1, low + .ulpOfOne)
             Slider(
                 value: Binding {
-                    node.number("value") ?? low
+                    chosen.shown(node.props["value"])?.number ?? low
                 } set: { value in
-                    event(node.props["change"], value: .number(value)).map(send)
+                    change(.number(value))
                 },
                 in: low...high,
                 step: node.number("step") ?? (high - low) / 100
@@ -152,6 +180,7 @@ private struct InputNode: View {
     let identifier: String
     let send: (LuauValue) -> Void
 
+    @Environment(Workspace.self) private var workspace
     @State private var text = ""
     @FocusState private var focused: Bool
 
@@ -169,7 +198,13 @@ private struct InputNode: View {
             .accessibilityIdentifier(identifier)
             .disabled(node.flag("disabled"))
             .onChange(of: node.string("value") ?? "", initial: true) { _, value in
-                if value != text { text = value }
+                // What is typed while a background program answers stays.
+                if value != text, !workspace.isAnswering { text = value }
+            }
+            .onChange(of: workspace.settled) {
+                // It has heard everything typed: another value is its own
+                // choice, as when it refuses an edit.
+                if let value = node.string("value"), value != text { text = value }
             }
             .onChange(of: text) { _, value in
                 if value != node.string("value") ?? "" {
@@ -215,13 +250,16 @@ struct StepperNode: View {
     let identifier: String
     let send: (LuauValue) -> Void
 
+    private let chosen = Chosen()
+
     var body: some View {
         let low = node.number("min") ?? -.infinity
         let high = node.number("max") ?? .infinity
         Stepper(value: Binding {
-            node.number("value") ?? 0
+            chosen.shown(node.props["value"])?.number ?? 0
         } set: { value in
-            event(node.props["change"], value: .number(value)).map(send)
+            guard let message = event(node.props["change"], value: .number(value)) else { return }
+            chosen.choose(.number(value)) { send(message) }
         }, in: low...max(low, high), step: node.number("step") ?? 1) {
             Text(verbatim: node.string("label") ?? "")
         }
@@ -238,6 +276,8 @@ struct PickerNode: View {
     let identifier: String
     let send: (LuauValue) -> Void
 
+    private let chosen = Chosen()
+
     /// `label_hidden = true` keeps the label for VoiceOver alone, where a
     /// list would show it beside the picker.
     var body: some View {
@@ -247,9 +287,10 @@ struct PickerNode: View {
     @ViewBuilder
     private var picker: some View {
         let picker = Picker(selection: Binding {
-            node.props["value"] ?? .bool(false)
+            chosen.shown(node.props["value"]) ?? .bool(false)
         } set: { value in
-            event(node.props["change"], value: value).map(send)
+            guard let message = event(node.props["change"], value: value) else { return }
+            chosen.choose(value) { send(message) }
         }) {
             ForEach(options, id: \.value) { option in
                 if let icon = option.icon {

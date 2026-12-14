@@ -215,6 +215,12 @@ VM is sealed, so an app can give the program another host's API and take away
 MoonKit's. What the program sends to `app:<what>` reaches `workspace.answer`,
 which decides.
 
+With `background: true` the program runs on a thread of its own, so it cannot
+hold up the app for as long as its limits allow. What it draws then arrives a
+moment after each message, and its controls show what the person chose until it
+does. `workspace.ran` hears how long each message took, `workspace.cause` is the
+message behind what it sends, and `workspace.stop()` ends it.
+
 ## Providers
 
 Native data and capabilities reach a mod through providers, Swift the app
