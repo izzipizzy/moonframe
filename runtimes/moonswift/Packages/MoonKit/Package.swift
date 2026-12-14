@@ -50,7 +50,12 @@ let package = Package(
         .target(name: "MoonLive", dependencies: ["MoonKit", "MoonUI"], swiftSettings: isolated),
         // `moon check <folder>`: every module loaded headlessly.
         .executableTarget(name: "moon", dependencies: ["MoonKit"], swiftSettings: isolated),
-        .testTarget(name: "MoonKitTests", dependencies: ["MoonKit", "MoonUI", "MoonLive"], swiftSettings: isolated),
+        .target(
+            name: "InboxExample", dependencies: ["MoonKit"], path: "Examples/Inbox",
+            resources: [.copy("main.luau")], swiftSettings: isolated
+        ),
+        .executableTarget(name: "inbox-plan", dependencies: ["InboxExample", "MoonKit"], path: "Examples/Generate"),
+        .testTarget(name: "MoonKitTests", dependencies: ["MoonKit", "MoonUI", "MoonLive", "InboxExample"], swiftSettings: isolated),
     ],
     cxxLanguageStandard: .cxx17
 )
