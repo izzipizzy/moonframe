@@ -305,7 +305,7 @@ The [Studio example](../examples/studio/README.md) implements the four phases
 inside a single profile. Compare plans demonstrates local multi-source joins,
 row lineage and selective recomputation. [Connector manifests](../examples/studio/CONNECTORS.md)
 limit extensions to built-in readers with per-definition grants. The host
-remains trusted. Browser reads use fresh profiles and MCP reads one resource.
+remains trusted. Browser reads parse static HTML only and MCP reads one resource.
 Camera listings demonstrates optional on-device review, per-record evidence,
 daily budgets, manual corrections and separately approved local export.
 

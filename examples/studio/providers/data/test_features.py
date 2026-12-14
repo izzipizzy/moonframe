@@ -8,6 +8,7 @@ from pathlib import Path
 import connectors
 import reviews
 from data import ROOT, Registry, validate_catalog
+from store import digest
 
 
 class StudioFeatures(unittest.TestCase):
@@ -51,6 +52,14 @@ class StudioFeatures(unittest.TestCase):
         self.grant(fingerprint)
         self.assertIn("changed", self.registry.notice)
         self.assertNotIn("cameras", self.registry.snapshot()["catalog"])
+
+    def test_grants_from_the_old_message_handler_are_not_trusted(self):
+        self.install()
+        with self.registry.store.db as db:
+            db.execute("INSERT INTO grants VALUES (?, ?)", ("cameras", digest(self.spec)))
+        reopened = self.open().fetch(["cameras"])
+        self.assertFalse(reopened["packages"]["cameras"]["allowed"])
+        self.assertNotIn("cameras", reopened["catalog"])
 
     def test_reject_commands_disguised_targets_and_external_headers(self):
         for extra in ({"command": "anything"}, {"url": "https://example.org"}, {"headers": {}},

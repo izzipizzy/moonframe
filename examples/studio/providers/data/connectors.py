@@ -2,16 +2,13 @@
 
 import json
 import os
-import shutil
-import subprocess
-import tempfile
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import Request, build_opener
 
 from remote import MAX_BYTES, NoRedirect
-from store import digest
+from store import CONSENT_VERSION, digest
 
 PROTOCOL = "2025-06-18"
 
@@ -96,7 +93,7 @@ class Packages:
                 spec = json.loads(path.read_text(encoding="utf-8"))
                 validate(spec)
                 validate_catalog({name: spec})
-                fingerprint = digest(spec)
+                fingerprint = digest([CONSENT_VERSION, spec])
                 allowed = grants.get(name) == fingerprint
                 item = {"title": spec["title"], "kind": spec["kind"], "fingerprint": fingerprint,
                         "allowed": allowed, "target": spec.get("url") or spec["path"],
@@ -227,26 +224,3 @@ def table_rows(html, number, fields):
     if any(len(row) != len(header) for row in rows):
         raise ValueError("Inconsistent table width")
     return [dict(zip(header, row)) for row in rows]
-
-
-def browser(spec):
-    url = endpoint(spec["url"])
-    exe = os.environ.get("STUDIO_CHROME") or shutil.which("chromium") or shutil.which("google-chrome")
-    if not exe:
-        exe = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-    if not Path(exe).is_file():
-        raise ValueError("Set STUDIO_CHROME to an installed Chromium executable")
-    with tempfile.TemporaryDirectory() as profile, tempfile.TemporaryFile() as output:
-        command = [exe, "--headless", "--disable-background-networking", "--no-first-run",
-                   "--disable-sync", "--no-default-browser-check", "--disable-extensions",
-                   "--user-data-dir=" + profile, "--timeout=8000", "--dump-dom", url]
-        try:
-            subprocess.run(command, stdout=output, stderr=subprocess.DEVNULL, check=True, timeout=15,
-                           env={"HOME": profile, "PATH": os.defpath, "TMPDIR": profile})
-        except subprocess.SubprocessError:
-            raise ValueError("Browser capture failed or timed out") from None
-        output.seek(0)
-        dom = output.read(MAX_BYTES + 1)
-    if len(dom) > MAX_BYTES:
-        raise ValueError("Rendered page exceeds 1 MiB")
-    return table_rows(dom.decode(), spec["table"], spec["fields"])

@@ -514,7 +514,7 @@ local function inspector(trace: any, catalog: any)
 					`AI review · {step.review.verdict} · {step.review.reason}`,
 				} else nil,
 				if step.review and step.review.override then caption("Manual decision · " .. step.review.override) else nil,
-				caption(syncStatus(spec.sync, step.kind == "https" or step.kind == "mcp")),
+				caption(syncStatus(spec.sync, step.kind == "https" or step.kind == "mcp" or step.kind == "browser")),
 			})
 		end
 	end
@@ -528,6 +528,8 @@ local function input(id: string, hint: string, value: string?, multiline: boolea
 	}
 end
 
+-- Send privileged button actions directly. The update handler also
+-- receives inter-mod messages and cannot authenticate their sender.
 local function connectionPanel(state: State, data: any)
 	local rows: { Element } = {}
 	if state.adding then
@@ -542,7 +544,7 @@ local function connectionPanel(state: State, data: any)
 			},
 			ui.row {
 				input("description", "Describe the adapter and columns, e.g. HTTPS array with title and price", state.form.description),
-				ui.button { label = "Draft locally", icon = "sparkles", variant = "outline", disabled = data.running ~= nil,
+				ui.button { to = "provider:data", label = "Draft locally", icon = "sparkles", variant = "outline", disabled = data.running ~= nil,
 					msg = { assistant = { draft = { description = state.form.description or "", name = state.form.name or "",
 						url = state.form.url or "", resource = state.form.resource or "" } } } },
 			},
@@ -552,7 +554,7 @@ local function connectionPanel(state: State, data: any)
 			} else nil,
 			ui.row { input("manifest", "Connector JSON", state.form.manifest, true) },
 			ui.row {
-				ui.button { label = "Save for review", variant = "primary", msg = { install = state.form.manifest or "" } },
+				ui.button { to = "provider:data", label = "Save for review", variant = "primary", msg = { install = state.form.manifest or "" } },
 				ui.button { label = "Cancel", variant = "ghost", msg = "add" },
 			},
 		})
@@ -577,13 +579,13 @@ local function connectionPanel(state: State, data: any)
 					ui.button {
 						label = if item.allowed then "Revoke read" else "Allow read",
 						variant = if item.allowed then "outline" else "primary",
-						msg = { grant = key, allow = not item.allowed, fingerprint = item.fingerprint },
+						to = "provider:data", msg = { grant = key, allow = not item.allowed, fingerprint = item.fingerprint },
 					},
 				},
 				ui.text { target },
 				if item.key then caption("JSON array · " .. item.key) else nil,
 				caption(`Read on open · reuse for {item.ttl}s · save locally · {table.concat(item.fields, ", ")}`),
-				if item.kind == "browser" then ui.text "Fresh browser session. Pages can load scripts, redirects and third-party resources. Traffic is unmetered." else nil,
+				if item.kind == "browser" then ui.text "Reads a static HTML table from this URL. No scripts, redirects or linked resources." else nil,
 			})
 		end
 	end
@@ -599,7 +601,7 @@ local function reviewPanel(name: string, data: any, expanded: boolean?): Element
 	local function action(label: string, verb: string, key: string?, disabled: boolean?)
 		return ui.button {
 			label = label, small = true, variant = "outline", disabled = disabled,
-			msg = { assistant = { name = name, action = verb, key = key, grant = info.grant } },
+			to = "provider:data", msg = { assistant = { name = name, action = verb, key = key, grant = info.grant } },
 		}
 	end
 	local schedule = if info.mode == "on_change" then "On changed inputs" else "Every successful sync"
@@ -687,8 +689,6 @@ return mod {
 			state.form.manifest = msg.proposal
 		elseif type(msg) == "table" and msg.msg and type(msg.value) == "string" then
 			state.form[msg.msg] = msg.value
-		elseif type(msg) == "table" and (msg.install or msg.grant or msg.assistant) then
-			return state, { { to = "provider:data", msg = msg } }
 		elseif type(msg) == "table" and msg.trace then
 			state.tracing = true
 			return state, { { to = "provider:data", msg = { window = window, trace = msg.trace } } }
@@ -811,7 +811,7 @@ return mod {
 						ui.text { title, weight = "semibold" },
 						caption(kind .. "   /   " .. fields .. (if sync and sync.ttl then `   /   Reuse for {sync.ttl}s` else "")),
 						if kind == "derived" then caption(catalog[key].operation .. "   /   " .. table.concat(catalog[key].parents, " + ")) else nil,
-						if sync then caption(syncStatus(sync, kind == "https" or kind == "mcp")) else nil,
+						if sync then caption(syncStatus(sync, kind == "https" or kind == "mcp" or kind == "browser")) else nil,
 						if catalog[key] and catalog[key].review then caption("Optional on-device AI review") else nil,
 					},
 					ui.button { label = "Open", variant = "outline", msg = { tab = key } },

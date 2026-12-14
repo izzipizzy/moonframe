@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from store import digest
+from store import CONSENT_VERSION, digest
 
 SCRIPT = Path(__file__).with_name("LocalModel.swift")
 MODEL = "Apple Foundation Models"
@@ -99,7 +99,7 @@ def infer(job):
 class Reviews:
     def __init__(self, db):
         self.db = db
-        self.version = digest([MODEL, platform.release(), SCRIPT.read_text(encoding="utf-8")])
+        self.version = digest([CONSENT_VERSION, MODEL, platform.release(), SCRIPT.read_text(encoding="utf-8")])
         db.executescript("""
             CREATE TABLE IF NOT EXISTS approvals (
                 source TEXT PRIMARY KEY REFERENCES sources(name) ON DELETE CASCADE, policy TEXT NOT NULL

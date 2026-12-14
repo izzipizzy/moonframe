@@ -11,6 +11,9 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 MAX_ROWS = 200
+# Approvals made through the former inter-mod message handler cannot
+# establish that the user pressed a button.
+CONSENT_VERSION = "direct-provider-buttons-v1"
 
 
 def digest(value):

@@ -56,12 +56,11 @@ Define local joins separately in the app registry.
 
 - **Browser** uses `"kind":"browser"`, an HTTPS `url`, and a one-based integer
   `table`. Use exact headings as field names. The first row is the header.
-  Studio starts a fresh headless Chromium profile without extensions or existing
-  cookies, renders the page and reads the table. Set `STUDIO_CHROME` to the
-  executable if automatic discovery fails. Use trusted public pages only.
-  JavaScript, redirects and subresources can contact other hosts. Browser
-  traffic is unmetered. The 1 MiB limit applies to the rendered DOM. Login
-  automation, account sessions and arbitrary page navigation are unsupported.
+  Studio reads only the UTF-8 HTML returned by the exact approved URL, up to
+  1 MiB. It uses the same request counters and conditional GETs as JSON feeds.
+  It never follows redirects, executes scripts, requests linked resources or
+  sends browser cookies or bearer credentials. Tables built by JavaScript and
+  pages requiring sign-in are unsupported.
 - **MCP** uses `"kind":"mcp"`, an HTTPS server `url` and one fixed `resource`
   URI. Each sync initializes a session, acknowledges initialization and calls
   `resources/read`. The server must support Streamable HTTP with JSON responses,
@@ -73,8 +72,8 @@ private JSON file mapping an exact HTTPS or MCP endpoint to the **name** of
 a token environment variable, for example
 `{"https://service.example/items":"ITEMS_TOKEN"}`. Supply the variable to the
 host separately. Keep secrets out of URLs, manifests, descriptions and the
-checkout. HTTP redirects are refused. Browser and local model subprocesses
-receive a restricted environment. Use a separate profile/state root per account.
+checkout. HTTP redirects are refused. Local model subprocesses receive a restricted
+environment. Use a separate profile/state root per account.
 The SQLite cache is unencrypted and server responses are visible to the profile.
 
 ## Evaluate only eligible records

@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from data import ROOT, Registry, collect
+from remote import retry_seconds
 
 
 class Snapshots(unittest.TestCase):
@@ -154,6 +155,11 @@ class Feed(BaseHTTPRequestHandler):
         server = self.server
         server.requests.append((self.path, self.headers))
         url = urlsplit(self.path)
+        if url.path == "/redirect":
+            self.send_response(302)
+            self.send_header("Location", "/snapshot")
+            self.end_headers()
+            return
         if url.path == "/slow":
             server.release.wait(4)
         if url.path == "/limited":
@@ -170,7 +176,11 @@ class Feed(BaseHTTPRequestHandler):
             self.send_response(304)
             self.end_headers()
             return
-        body = json.dumps(server.payload).encode()
+        if url.path == "/table":
+            body = (b'<meta http-equiv="refresh" content="0;url=/snapshot"><script>location="/snapshot"</script>'
+                    b'<img src="/snapshot"><table><tr><th>id</th></tr><tr><td>sample</td></tr></table>')
+        else:
+            body = json.dumps(server.payload).encode()
         self.send_response(200)
         if server.etag:
             self.send_header("ETag", server.etag)
@@ -324,6 +334,23 @@ class Remote(unittest.TestCase):
         self.assertEqual(reset["mode"], "snapshot")
         self.assertEqual(reset["rows"], self.server.payload["items"])
         self.assertEqual(reset["requests"], bad["requests"] + 2)
+
+    def test_browser_reads_only_the_approved_response_and_revalidates(self):
+        self.spec = {"kind": "browser", "title": "Table", "fields": {"id": "text"},
+                     "table": 1, "url": self.url + "/table"}
+        first = self.sync()
+        self.assertEqual(first["rows"], [{"id": "sample"}])
+        self.assertGreater(first["bytes"], 0)
+        self.assertEqual(self.sync()["mode"], "unchanged")
+        self.spec["url"] = self.url + "/redirect"
+        self.assertIn("302", self.sync()["error"])
+        self.assertEqual([path for path, _ in self.server.requests], ["/table", "/table", "/redirect"])
+
+    def test_retry_after_caps_seconds_and_http_dates(self):
+        self.assertEqual(retry_seconds("99999999"), 86400)
+        self.assertEqual(retry_seconds("Thu, 01 Jan 2099 00:00:00 GMT"), 86400)
+        self.assertEqual(retry_seconds("Thu, 01 Jan 1970 00:00:00 GMT"), 0)
+        self.assertEqual(retry_seconds("600"), 600)
 
     def test_server_backoff_applies_to_manual_refresh(self):
         self.spec["url"] = self.url + "/limited"

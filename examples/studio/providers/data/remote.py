@@ -20,9 +20,11 @@ def retry_seconds(value):
         return 0
     try:
         if value.isdigit():
-            return min(int(value), 86400)
-        return max(0, int(parsedate_to_datetime(value).timestamp() - time.time()) + 1)
-    except (ValueError, TypeError, OverflowError):
+            seconds = int(value)
+        else:
+            seconds = int(parsedate_to_datetime(value).timestamp() - time.time()) + 1
+        return min(86400, max(0, seconds))
+    except (ValueError, TypeError, OverflowError, OSError):
         return 0
 
 
@@ -32,7 +34,8 @@ def download(spec, checkpoint, batch, auth=None):
     if parts.scheme != "https" or not parts.hostname or parts.username is not None or parts.fragment:
         raise ValueError("Expected an HTTPS URL without credentials or fragment")
     cursor = checkpoint.get("cursor")
-    headers = {"Accept": "application/json", **(auth or {})}
+    html = spec.get("kind") == "browser"
+    headers = {"Accept": "text/html" if html else "application/json", **(auth or {})}
     if "delta" in spec:
         param = spec["delta"]["param"]
         if any(name == param for name, _ in parse_qsl(parts.query, keep_blank_values=True)):
@@ -75,6 +78,8 @@ def download(spec, checkpoint, batch, auth=None):
             raise ValueError("Incomplete HTTP body")
         batch.etag = response.headers.get("ETag", "")
         batch.modified = response.headers.get("Last-Modified", "")
+        if html:
+            return raw.decode("utf-8-sig")
         body = json.loads(raw.decode("utf-8-sig"))
 
     if "delta" in spec:

@@ -35,7 +35,11 @@ def bounded(stream):
 def records(spec, checkpoint, batch):
     kind = spec["kind"]
     if kind == "browser":
-        yield from connectors.browser(spec)
+        # Parse only the approved response. Never run page scripts or
+        # load subresources, follow redirects, or attach bearer credentials.
+        html = download(spec, checkpoint, batch)
+        if batch.mode != "unchanged":
+            yield from connectors.table_rows(html, spec["table"], spec["fields"])
         return
     if kind == "mcp":
         rows = connectors.resource(spec, batch)
@@ -149,6 +153,11 @@ def catalog(path, packages=None):
             for name in blocked:
                 del sources[name]
             unavailable = blocked
+    if isinstance(sources, dict):
+        for spec in sources.values():
+            if isinstance(spec, dict) and spec.get("kind") == "browser":
+                # Drop any DOM cached by an older, script-capable reader.
+                spec["reader"] = "static-html"
     return validate_catalog(sources)
 
 
@@ -248,7 +257,8 @@ class Registry:
             spec = sources[name]
             state = states[name]
             age = now - state.get("checked", 0)
-            if state.get("limited_until" if refresh else "retry", 0) > now:
+            retry = state.get("limited_until" if refresh else "retry", 0)
+            if now < retry <= now + 86400:
                 continue
             if not refresh and not state.get("error") and 0 <= age < spec.get("ttl", 60):
                 continue
