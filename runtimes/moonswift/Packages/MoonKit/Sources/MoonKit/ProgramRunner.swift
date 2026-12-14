@@ -46,6 +46,7 @@ actor ProgramRunner {
 
     struct Outcome: Sendable {
         var tree: Node?
+        var styles: LuauValue?
         var sends: [Send] = []
         var error: String?
         var worked: Duration = .zero
@@ -75,6 +76,7 @@ actor ProgramRunner {
                     components: [], limits: limits, dialect: dialect, log: { _ in }
                 )
                 outcome.tree = try loaded.view(context)
+                outcome.styles = loaded.styles
                 outcome.sends = loaded.takePending()
                 module = loaded
             case let .update(message):

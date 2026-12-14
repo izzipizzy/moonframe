@@ -104,6 +104,7 @@ public final class Workspace {
 
     /// The program run off the main thread, if this is one.
     @ObservationIgnored private let runner: ProgramRunner?
+    @ObservationIgnored private var backgroundStyles: LuauValue?
     @ObservationIgnored private var running: Task<Void, Never>?
     @ObservationIgnored private var jobs: AsyncStream<ProgramRunner.Job>.Continuation?
     /// Jobs a background program has not answered yet.
@@ -698,6 +699,7 @@ public final class Workspace {
         jobs?.finish()
         jobs = nil
         waiting = 0
+        settled += 1
     }
 
     /// Messages a background program may fall behind by; more are dropped.
@@ -716,6 +718,10 @@ public final class Workspace {
             problems[file] = Problem(file: file, message: error)
         } else if outcome.tree != nil {
             problems[file] = nil
+        }
+        if case .load = job, let styles = outcome.styles {
+            backgroundStyles = styles
+            modSheets[Self.shell] = nil
         }
         if let tree = outcome.tree { show(tree, of: Self.shell) }
         if waiting == 0 { settled += 1 }
@@ -753,7 +759,8 @@ public final class Workspace {
     /// `styles` under it.
     public func stylesheet(for mod: String) -> Stylesheet {
         let sheet = stylesheet
-        guard let styles = modules[mod]?.styles else { return sheet }
+        let styles = modules[mod]?.styles ?? (mod == Self.shell ? backgroundStyles : nil)
+        guard let styles else { return sheet }
         if let kept = modSheets[mod], kept.base == sheet, kept.styles == styles { return kept.sheet }
         let merged = sheet.with(styles: styles)
         modSheets[mod] = ModSheet(base: sheet, styles: styles, sheet: merged)

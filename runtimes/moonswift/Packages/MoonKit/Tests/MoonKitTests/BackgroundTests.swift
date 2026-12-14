@@ -110,8 +110,10 @@ struct BackgroundTests {
             return true
         }
         workspace.send(.string("a"), to: Workspace.shell)
+        let beforeStop = workspace.settled
         workspace.stop()
         #expect(!workspace.isAnswering)
+        #expect(workspace.settled > beforeStop, "stopping drops pending control choices")
         workspace.send(.string("b"), to: Workspace.shell)
         try await Task.sleep(for: .milliseconds(100))
         #expect(told == 0)
@@ -182,5 +184,20 @@ struct BackgroundTests {
         let workspace = started("return " + String(repeating: "(", count: 900) + "1" + String(repeating: ")", count: 900))
         try await settle(workspace)
         #expect(workspace.problem(of: Workspace.shell)?.message.contains("recursion") == true)
+    }
+
+    @Test func itKeepsItsOwnStyles() async throws {
+        let workspace = started("""
+            return mod {
+                styles = {
+                    [".accent"] = { padding = 14 },
+                },
+                view = function() return ui.text { "styled", class = "accent" } end,
+            }
+            """)
+        try await settle(workspace)
+        let tree = try #require(workspace.drawing(of: Workspace.shell).tree)
+        let rule = workspace.stylesheet(for: Workspace.shell).resolve(tree)
+        #expect(rule.padding?.top == 14)
     }
 }
