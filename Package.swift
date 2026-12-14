@@ -36,6 +36,11 @@ let package = Package(
                 .headerSearchPath("luau/VM/src"),
                 .define("LUA_API", to: "extern \"C\""),
                 .define("LUACODE_API", to: "extern \"C\""),
+                // Remote SwiftPM dependencies cannot pass `-O2` via `.unsafeFlags`.
+                // Unoptimized Luau VM frames are ~9 KB each, so cap nested C calls
+                // in Debug to match Release's ~350 KB ceiling and stay well inside
+                // a device's 1 MB main stack (and 512 KB worker stacks).
+                .define("LUAI_MAXCCALLS", to: "32", .when(configuration: .debug)),
             ]
         ),
         // Use the checked-in components directly, even on a fresh SwiftPM checkout.

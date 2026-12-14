@@ -21,6 +21,26 @@ import Testing
     #expect(greeting.text.bind("MoonKit") == "Hello MoonKit")
 }
 
+@Test(arguments: [
+    "local t; t = setmetatable({}, { __index = function() return t.x end }); return t.x",
+    "local function f() local ok, err = pcall(f); if not ok then error(err) end end; f()",
+    "local t; t = setmetatable({}, { __tostring = function() return tostring(t) end }); return tostring(t)",
+    "local function f() return ('a'):gsub('a', f) end; return f()",
+    "local function f() return xpcall(f, f) end; local ok, err = f(); error(tostring(err))",
+])
+func debugStackLimitCatchesRecursiveCCalls(program: String) async throws {
+    let workspace = Workspace(program: program)
+    workspace.reload()
+    #expect(workspace.problem(of: Workspace.shell) != nil)
+
+    // MoonTemplate compiles on Swift's cooperative pool (512 KB stack on Apple
+    // platforms), stricter than an iOS device's 1 MB main thread stack.
+    let template = MoonTemplate<Greeting>(source: URL.temporaryDirectory.appending(path: "unused.luau"))
+    await template.reload(overlay: program)
+    #expect(template.layout == nil)
+    #expect(template.problem != nil)
+}
+
 private nonisolated struct Greeting: MoonLayout {
     static let schema = "distribution.greeting.v1"
     let text: MoonText
