@@ -197,3 +197,31 @@ Milliseconds, excluding sample zero from each series. Nearest-rank p95 is the ma
 | isolated after-b apply pair | 60 | 6.4655 | 6.884 | 6.091 | 7.243 |
 | isolated after apply_pair | 120 | 6.4525 | 6.884 | 5.977 | 7.243 |
 | isolated after replay | 120 | 42.1095 | 45.047 | 39.157 | 48.759 |
+
+## Two visible windows, tracing disabled
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| gpui before | 10 | 82.4600 | 116.025 | 51.228 | 116.025 |
+| gpui after | 10 | 63.8960 | 117.646 | 54.068 | 117.646 |
+| rune before | 10 | 48.6160 | 66.786 | 36.581 | 66.786 |
+| rune after | 10 | 42.2710 | 66.844 | 36.540 | 66.844 |
+
+## Two visible windows, traced across a restart
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| gpui post to enqueue | 6 | 4.0520 | 9.725 | 1.536 | 9.725 |
+| gpui enqueue to publish | 6 | 14.4140 | 21.307 | 5.290 | 21.307 |
+| gpui publish to accept | 6 | 0.0510 | 1.103 | 0.023 | 1.103 |
+| gpui accept to build | 6 | 14.5170 | 16.150 | 3.883 | 16.150 |
+| gpui build to draw callback | 6 | 2.1645 | 4.546 | 2.098 | 4.546 |
+| gpui draw callback to visible | 6 | 30.5585 | 44.410 | 30.365 | 44.410 |
+| gpui post to visible | 6 | 61.2970 | 89.536 | 55.053 | 89.536 |
+| rune post to enqueue | 6 | 3.1780 | 41.433 | 1.691 | 41.433 |
+| rune enqueue to publish | 6 | 8.9690 | 13.609 | 5.498 | 13.609 |
+| rune publish to accept | 6 | 13.5925 | 17.121 | 2.218 | 17.121 |
+| rune accept to build | 6 | 4.1385 | 6.015 | 2.146 | 6.015 |
+| rune build to draw callback | 6 | 0.6805 | 1.261 | 0.525 | 1.261 |
+| rune draw callback to visible | 6 | 20.1360 | 33.313 | 18.816 | 33.313 |
+| rune post to visible | 6 | 55.6315 | 81.482 | 43.645 | 81.482 |

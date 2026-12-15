@@ -545,7 +545,9 @@ impl Workspace {
         crate::perf::mark("applied", key);
         let drawn = self.views_run - before;
         if let Some(source) = input {
-            tracing::trace!(target: "moonframe::interaction", scope = %key.escape_debug(), worker=?source.worker, dispatch=?source.dispatch, request=source.revision.request, generation=source.revision.generation, drawn, "applied revision");
+            tracing::trace!(target: "moonframe::interaction", stage="applied", at_us=%crate::perf::unix_micros(),
+                scope=%key.escape_debug(), worker=?source.worker, dispatch=?source.dispatch,
+                request=source.revision.request, generation=source.revision.generation, drawn, "applied revision");
         }
         let elapsed = started.elapsed();
         crate::perf!(

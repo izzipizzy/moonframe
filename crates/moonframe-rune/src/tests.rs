@@ -28,6 +28,7 @@ mod scroll_sync;
 mod splits;
 mod stack_ends;
 mod terminals;
+mod window_restart;
 mod windows;
 // keep-sorted end
 

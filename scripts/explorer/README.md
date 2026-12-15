@@ -245,3 +245,58 @@ The report reads the archived CSV under `raw/`. Each build runs twice.
 Each invocation includes four batches of 31 observations, one warmup per
 batch. The timing covers shared workspace work with the two real workers.
 Neither renderer runs inside the CPU benchmark.
+
+## Two visible windows and a provider restart
+
+Read the [experiment journal](../../plans/window-attribution.md). Regenerate
+both datasets and the summary from the repository root with Python 3.
+
+```sh
+python3 -B scripts/explorer/windows.py scripts/explorer/raw/windows >controls.csv
+python3 -B scripts/explorer/windows.py scripts/explorer/raw/windows --trace >joined.csv
+python3 -B -m unittest discover -s scripts/explorer -p test_windows.py
+python3 -B scripts/explorer/report.py >report.md
+cmp report.md plans/interaction-measurements.md
+```
+
+The [archive](raw/windows) includes SHA-256 hashes of the six guest
+binaries and probe source. GP and Rune identify the host. Base and Fixed
+are controls. Probe adds the [optional adapter](upstream/README.md#correlating-a-worker-with-a-draw)
+to Fixed. Use the Build section above with the same GPUI paths override
+for all three builds. Guest was macOS 27.2 (26B123), four vCPUs and 8 GiB
+on an M4 Max, with a single 1280 × 720 point display at 2×.
+
+1. Make two independent copies of the minimal app, under `gpui/app`
+   and `rune/app`, setting width to 640 and height to 550. Use one
+   absolute `MOONFRAME_FILES` path to the prepared Dataset. Start both
+   hosts with `--no-user` in their respective directories. Use a fresh
+   `XDG_STATE_HOME` per build. For controls keep binaries beside each
+   app and set `RUST_LOG=warn`. For traces place both binaries under a
+   separate `bin/` with no adjacent app, run from the same working
+   directories and use `RUST_LOG=moonframe::interaction=trace`. Redirect
+   stdout and stderr to separate host logs. Disable ANSI or strip escape
+   codes before parsing. The archive keeps every line containing
+   `at_us=` with the log prefix removed.
+2. Position GPUI at (0,68), Rune at (640,68). Verify alignment and start
+   closed. Activate the target by clicking its title bar, wait 0.7 s,
+   then run its line below. Run one probe at a time and check exit status.
+   The last two arguments locate the other window's blank child rows.
+   Coordinates are in points. Recalibrate them for other setups.
+3. For controls run six cycles per host per batch, using the journal's
+   order and naming batches before-a, after-a, after-b and before-b.
+   For traces use four cycles each, first GPUI then Rune. Before each
+   host's second batch append a comment to its own provider manifest,
+   e.g. `printf '\n# new worker\n' >>gpui/app/providers/files/provider.toml`.
+   Wait two seconds and verify a new worker started. Keep both processes
+   alive throughout the traced run.
+
+```sh
+./visible 16 208 70 251 110 90 "$cycles" 710 221 >"gpui-$batch.txt"
+./visible 656 177 710 221 110 90 "$cycles" 70 251 >"rune-$batch.txt"
+```
+
+Each pair row holds a one-based index, posted wall time, posted uptime,
+display time, presentation timestamp (all in microseconds), then target
+and peer fractions. The join reads gpui.log and rune.log with first and
+second batches. Its stage columns are microseconds since posting. Sample
+zero in the CSV is the warmup for that batch.

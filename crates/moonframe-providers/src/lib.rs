@@ -219,7 +219,11 @@ impl Link {
 
 /// The newest of a `publish = "latest"` provider's data.
 #[derive(Clone, Debug, Default)]
-pub struct Newest(Arc<Mutex<Option<publication::Packet>>>);
+pub struct Newest {
+    pending: Arc<Mutex<Option<publication::Packet>>>,
+    // Each managed run has its own stop flag, including runs without a Latest worker.
+    stopped: Option<Arc<AtomicBool>>,
+}
 
 /// The providers of an app, each running on its own thread.
 pub use {
@@ -637,7 +641,8 @@ impl Providers {
                 _ => None,
             }
             .map(|time| (time, left.clone()));
-            let publisher = Publisher::new(name.clone(), self.events.clone(), manifest.publish);
+            let publisher = Publisher::new(name.clone(), self.events.clone(), manifest.publish)
+                .until_stopped(&stop);
             let context = Context {
                 ready: ready.clone(),
                 capabilities: self.options.capabilities.clone(),
@@ -857,7 +862,8 @@ impl Providers {
             window: origin,
             sequence: std::num::NonZeroU64::new(self.last_dispatch),
         };
-        tracing::trace!(target: "moonframe::interaction", stage="enqueue", provider=%name.escape_debug(),
+        tracing::trace!(target: "moonframe::interaction", stage="enqueue",
+            at_us=%moonframe_core::perf::unix_micros(), provider=%name.escape_debug(),
             owner=%from.escape_debug(), window=?origin, dispatch=?dispatch.sequence, "provider dispatch");
         running
             .send(Message {

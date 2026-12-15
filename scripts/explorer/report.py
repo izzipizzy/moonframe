@@ -7,6 +7,7 @@ from pathlib import Path
 from statistics import median
 
 from stages import STAGES
+from windows import HOSTS, collect
 
 HERE = Path(__file__).resolve().parent
 RAW = HERE / "raw"
@@ -138,6 +139,31 @@ def attribution():
                 summary(f"{mode} {build} {key[:-3]}", [int(r[key]) / 1000 for r in combined])
 
 
+def windows():
+    header("Two visible windows, tracing disabled")
+    controls = list(collect(RAW / "windows", trace=False))
+    for host in HOSTS:
+        for build in ("before", "after"):
+            rows = [r for r in controls if r["host"] == host and r["sample"]
+                    and r["batch"].startswith(build)]
+            summary(f"{host} {build}", [r["visible_us"] / 1000 for r in rows])
+
+    header("Two visible windows, traced across a restart")
+    traces = list(collect(RAW / "windows", trace=True))
+    for host in HOSTS:
+        rows = [r for r in traces if r["host"] == host and r["sample"]]
+        for label, start, end in (
+            ("post to enqueue", None, "enqueue"),
+            ("enqueue to publish", "enqueue", "published"),
+            ("publish to accept", "published", "accepted"),
+            ("accept to build", "accepted", "built"),
+            ("build to draw callback", "built", "observed_draw"),
+            ("draw callback to visible", "observed_draw", "visible_us"),
+            ("post to visible", None, "visible_us"),
+        ):
+            summary(f"{host} {label}", [(r[end] - (r[start] if start else 0)) / 1000 for r in rows])
+
+
 if __name__ == "__main__":
     print("# Interaction measurements\n")
     print("Milliseconds, excluding sample zero from each series. "
@@ -151,3 +177,4 @@ if __name__ == "__main__":
         inbox(f"Inbox control, {build} runtime", f"inbox-{build}-a.csv", f"inbox-{build}-b.csv")
     two_inboxes()
     attribution()
+    windows()

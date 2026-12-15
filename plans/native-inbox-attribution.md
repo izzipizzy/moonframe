@@ -104,3 +104,6 @@ passive and opt-in. Rune's existing Drawn callback can identify main
 window submissions. The [optional GPUI patch](../scripts/explorer/upstream/README.md)
 observes return from platform draw. Neither proves scanout. No additional
 upstream dependency, live permissions or language changes were needed.
+
+The [two-window follow-up](window-attribution.md) records the live
+experiment, the failed pilot and the stale process mailbox it uncovered.

@@ -3,7 +3,10 @@
 use {
     crate::{Context, Event, Events, Newest, Publish, latest::Revision},
     moonframe_core::Data,
-    std::sync::PoisonError,
+    std::sync::{
+        Arc, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 #[derive(Debug)]
@@ -30,23 +33,29 @@ impl Newest {
     /// Drain once, preserving worker identity across delivery and restarts.
     pub fn take_with_input(&self) -> Option<(Data, Option<moonframe_core::perf::ProviderInput>)> {
         let packet = self
-            .0
+            .pending
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .take()?;
+        let stopped = self
+            .stopped
+            .as_ref()
+            .is_some_and(|stop| stop.load(Ordering::Acquire));
         if let Some(revision) = &packet.revision {
-            if revision.cancelled() {
+            if stopped || revision.cancelled() {
                 revision.mark("stale");
                 return None;
             }
             revision.accept();
+        } else if stopped {
+            return None;
         }
         Some((packet.data, packet.revision.as_ref().map(Revision::input)))
     }
 
     fn put(&self, packet: Packet) -> bool {
         let previous = self
-            .0
+            .pending
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .replace(packet);
@@ -80,6 +89,14 @@ impl Publisher {
 
     pub(crate) fn of(context: &Context) -> Self {
         context.publisher.clone()
+    }
+
+    /// A queued wake may outlive its run and reach the host after a restart.
+    pub(crate) fn until_stopped(mut self, stop: &Arc<AtomicBool>) -> Self {
+        if let Some(newest) = &mut self.newest {
+            newest.stopped = Some(Arc::clone(stop));
+        }
+        self
     }
 
     pub(crate) fn publish(&self, data: Data) {

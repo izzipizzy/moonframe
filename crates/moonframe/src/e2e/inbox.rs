@@ -1,5 +1,8 @@
 //! The two-inbox replay at GPUI's focus, scrolling and scene boundaries.
+// keep-sorted start
 mod feed;
+mod restart;
+// keep-sorted end
 
 use {
     crate::{

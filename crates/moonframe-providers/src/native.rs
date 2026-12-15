@@ -256,7 +256,8 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
                     if let Some(data) = data.take() {
                         moonframe_core::perf::mark("receive", host.name());
                         tracing::trace!(target: "moonframe::interaction", stage="receive",
-                            provider=%host.name().escape_debug(), dispatch=?dispatch_sequence(), "provider dispatch");
+                            at_us=%moonframe_core::perf::unix_micros(), provider=%host.name().escape_debug(),
+                            dispatch=?dispatch_sequence(), "provider dispatch");
                         provider.receive(&host, &message.from, data);
                     }
                     Ok(())

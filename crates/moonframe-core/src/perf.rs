@@ -25,6 +25,15 @@ macro_rules! perf {
     }};
 }
 
+/// Wall-clock anchor for joining interaction traces to a same-machine probe.
+/// Read only inside enabled trace events. Use Instant for elapsed work.
+pub fn unix_micros() -> u128 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_micros()
+}
+
 /// Opt-in timestamps for matching isolated interactions to an external
 /// presentation probe. Logs scope names, never message or state payloads.
 /// Wall time is for joining processes only. Use Instant for elapsed time
@@ -34,10 +43,7 @@ pub fn mark(stage: &'static str, scope: &str) {
     tracing::trace!(
         target: "moonframe::interaction",
         "interaction {} {} {}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap_or_default()
-            .as_micros(),
+        unix_micros(),
         stage,
         scope.escape_debug()
     );
@@ -79,7 +85,8 @@ pub fn revision(stage: &'static str, scope: &str, input: impl Into<ProviderInput
     let input = input.into();
     tracing::trace!(
         target: "moonframe::interaction",
-        worker=?input.worker, dispatch=?input.dispatch, request=input.revision.request, generation=input.revision.generation,
+        at_us=%unix_micros(), worker=?input.worker, dispatch=?input.dispatch,
+        request=input.revision.request, generation=input.revision.generation,
         stage, scope = %scope.escape_debug(), "provider revision"
     );
 }

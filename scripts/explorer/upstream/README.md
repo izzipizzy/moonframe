@@ -66,3 +66,15 @@ to hand off work that became ready during input. Changing global flex
 defaults or poll order would change unrelated applications. Keep both
 fixes local. A future Rune proposal needs a minimal example showing
 a delay independent of Moonframe's adapter on physical hardware.
+
+## Correlating a worker with a draw
+
+For the [two-window campaign](../../../plans/window-attribution.md), apply
+`window-attribution.patch` to Moonframe **instead of** `moonframe-probe.patch`.
+Use the same optional GPUI patch and paths override above. Rune already
+provides `on_frame_drawn` on the main runtime. No Rune fork is needed.
+Both probes record the traced Explorer input and logical row count at
+build, then log them at the host callback. Rune can draw the same built
+view repeatedly. GPUI can run queued observers at the next platform draw.
+The join checks matching expanded draws against an independent screen
+sample. This is a diagnostic fixture for one primary window per host.
