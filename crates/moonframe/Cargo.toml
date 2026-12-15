@@ -107,9 +107,8 @@ displays = []
 # `app:dock`: a badge and a progress bar on the Dock icon (macOS). Off by
 # default; the starter turns it on.
 dock = []
-# The `docs` native provider: reads and saves the project's text files
-# for the markdown editor.
-docs = []
+# The editor's native `docs` provider and Explorer's read-only `files` provider.
+docs = ["dep:moonframe-docs"]
 # The `library` native provider (`app.library`): a folder of markdown
 # documents, for a writing app. Off by default; the starter turns it on.
 documents = ["dep:moonframe-documents"]
@@ -321,7 +320,7 @@ moonframe-chat                = { optional = true, workspace = true }
 moonframe-core.workspace      = true
 moonframe-diagram             = { optional = true, workspace = true }
 moonframe-diagrams            = { optional = true, workspace = true }
-moonframe-docs.workspace      = true
+moonframe-docs                = { optional = true, workspace = true }
 moonframe-documents           = { optional = true, workspace = true }
 moonframe-edit                = { optional = true, workspace = true }
 moonframe-edits               = { optional = true, workspace = true }

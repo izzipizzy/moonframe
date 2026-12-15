@@ -42,7 +42,7 @@ patch -p1 < scripts/explorer/upstream/moonframe-probe.patch
 printf 'paths = ["%s/crates/gpui"]\n' "$GP" > /tmp/gpui-observer.toml
 CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo \
   --config scripts/explorer/perf.toml --config /tmp/gpui-observer.toml \
-  build --locked -p moonframe-app --no-default-features --features gpui,capture,alacritty
+  build --locked -p moonframe-app --no-default-features --features gpui,capture,alacritty,docs
 ```
 
 For a Cargo paths override prefer the published gpui-0.3.0 source

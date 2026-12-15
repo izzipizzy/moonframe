@@ -26,7 +26,7 @@ pub(crate) fn natives() -> Natives {
         ("diagrams", diagrams),
         ("docs", docs),
         ("edit", edit),
-        ("files", moonframe_docs::explorer::native),
+        ("files", files),
         ("git", git),
         ("github", github),
         ("gitlab", gitlab),
@@ -74,6 +74,11 @@ fn chat() -> Box<dyn Native> {
 #[cfg(feature = "docs")]
 fn docs() -> Box<dyn Native> {
     moonframe_docs::native()
+}
+
+#[cfg(feature = "docs")]
+fn files() -> Box<dyn Native> {
+    moonframe_docs::explorer::native()
 }
 
 #[cfg(feature = "git")]
@@ -208,6 +213,11 @@ fn diagrams() -> Box<dyn Native> {
 
 #[cfg(not(feature = "docs"))]
 fn docs() -> Box<dyn Native> {
+    Box::new(LeftOut)
+}
+
+#[cfg(not(feature = "docs"))]
+fn files() -> Box<dyn Native> {
     Box::new(LeftOut)
 }
 

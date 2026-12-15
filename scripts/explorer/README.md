@@ -14,7 +14,7 @@ repository's level 2 for dependencies. It retains debug assertions.
 ```sh
 bench=$(mktemp -d)
 export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
-for features in rune gpui,capture,alacritty
+for features in rune gpui,capture,alacritty,docs
 do
   cargo --config scripts/explorer/perf.toml build --locked -p moonframe-app \
     --no-default-features --features "$features" || exit 1
