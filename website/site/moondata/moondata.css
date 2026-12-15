@@ -41,6 +41,9 @@ output { font-size:44px; color:#a3daca }
 .columns { grid-template-columns:repeat(3,1fr); margin-top:36px }
 .columns p,#start p:not(.label) { margin-top:14px }
 #studio { grid-template-columns:39% 56%; align-items:center }
+#studio:has(figure[hidden]) { display:block }
+#studio:has(figure[hidden]) > div { max-width:73ch }
+.scenes a { color:var(--rust); text-decoration:underline; font:14px var(--sans) }
 .scenes { margin-top:26px }
 details { padding:16px 0; border-top:1px solid var(--rule) }
 summary { cursor:pointer; font:600 16px var(--sans); display:flex; justify-content:space-between; gap:12px }
@@ -68,9 +71,7 @@ details p { margin-top:10px; font-size:17px }
   .deck { max-width:44ch }
   .demo:not([hidden]),.columns,#studio,#start { display:block }
   section:not(.hero) { padding:34px 0 }
-  noscript p { margin:22px 0; max-width:70ch }
-noscript a { color:var(--rust) }
-.intro { font-size:18px }
+  .intro { font-size:18px }
   .columns div+div,#start div+div,figure { margin-top:32px }
   .receipt dl { grid-template-columns:auto 1fr; gap:12px }
   .receipt dt:not(:first-child) { margin:0 }

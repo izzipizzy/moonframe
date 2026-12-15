@@ -90,17 +90,25 @@ function render() {
 render()
 find('.demo').hidden = false
 
-const shot = find('.frame img')
-for (const scene of document.querySelectorAll('details')) {
-  scene.ontoggle = () => {
+const frame = find('#studio .frame')
+const shot = new Image()
+shot.loading = 'lazy'
+frame.append(shot)
+for (const scene of document.querySelectorAll('.scenes details')) {
+  const link = scene.querySelector('a')
+  function showScene() {
     if (!scene.open) return
-    find('.frame').href = scene.dataset.shot
-    shot.src = scene.dataset.shot
+    frame.href = link.href
+    shot.src = link.href
     shot.alt = scene.dataset.alt
+    find('#studio figure').hidden = false
   }
+  scene.ontoggle = showScene
+  showScene()
+  link.hidden = true
 }
 const dialog = find('dialog')
-find('.frame').onclick = event => {
+frame.onclick = event => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
   event.preventDefault()
   const full = new Image()
