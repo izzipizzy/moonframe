@@ -157,3 +157,6 @@ largest improvement came from skipping oversized rows and releasing
 entries on empty. The remaining conversion cost includes cloning
 owned nodes. Next, measure that clone separately and test an ownership
 transfer that preserves the previous view if a later row fails.
+
+[The transfer experiment](row-transfer.md) implements that rollback
+test and compares whole installations with and without the clone.

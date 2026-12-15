@@ -351,7 +351,7 @@ impl Slot {
             .drawn
             .as_ref()
             .filter(|drawn| drawn.style_generation == style)
-            .and(self.view.as_ref());
+            .and(self.view.as_mut());
         match module.rules(sheet).and_then(|rules| {
             Ok((
                 rules,

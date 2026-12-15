@@ -551,3 +551,9 @@ the timing evidence.
 same Luau row through native validation and a second draw. It tests
 six update patterns, measures the memory left when an inbox empties
 and records when building fresh rows is cheaper.
+
+[Transferring checked rows](row-transfer.md) tests whether a successful
+draw can take ownership of old row allocations safely and repeats the
+experiment on Commonplace's notes library. [Incremental frame work](frame-work.md)
+compares a single changed inbox with a forced redraw and a clean or
+stale step on each renderer.

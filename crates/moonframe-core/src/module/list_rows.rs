@@ -361,42 +361,43 @@ pub(crate) fn find_list<'a>(node: &'a Node, id: &str) -> Option<&'a List> {
     }
 }
 
-/// Finds the unique `ui.list` with `id` in `node`, mutably, to splice rows in place.
+/// Only lists outside row bodies have retained builders. A scoped scroll
+/// may introduce a nested list whose id also occurs outside the row.
 pub(crate) fn find_list_mut<'a>(node: &'a mut Node, id: &str) -> Option<&'a mut List> {
+    visit_lists_mut(node, &mut |list| (list.id == id).then_some(list))
+}
+
+/// Visits the same list boundaries as the full reader, stopping at a match.
+pub(crate) fn visit_lists_mut<'a, T>(
+    node: &'a mut Node,
+    visit: &mut impl FnMut(&'a mut List) -> Option<T>,
+) -> Option<T> {
     match node {
-        Node::List(list) => {
-            if list.id == id {
-                Some(list)
-            } else {
-                list.rows
-                    .iter_mut()
-                    .find_map(|child| find_list_mut(child, id))
-            }
-        },
+        Node::List(list) => visit(list),
         Node::Stack(stack) => stack
             .children
             .iter_mut()
-            .find_map(|child| find_list_mut(child, id)),
+            .find_map(|child| visit_lists_mut(child, visit)),
         Node::Panel(panel) => panel
             .actions
             .iter_mut()
             .chain(&mut panel.children)
-            .find_map(|child| find_list_mut(child, id)),
+            .find_map(|child| visit_lists_mut(child, visit)),
         Node::Split(split) => split
             .panes
             .iter_mut()
             .flat_map(|pane| &mut pane.children)
-            .find_map(|child| find_list_mut(child, id)),
+            .find_map(|child| visit_lists_mut(child, visit)),
         Node::Popover(popover) => popover
             .anchor
             .iter_mut()
-            .find_map(|child| find_list_mut(child, id))
-            .or_else(|| find_list_mut(&mut popover.content, id)),
-        Node::Overlay(overlay) => find_list_mut(&mut overlay.content, id),
+            .find_map(|child| visit_lists_mut(child, visit))
+            .or_else(|| visit_lists_mut(&mut popover.content, visit)),
+        Node::Overlay(overlay) => visit_lists_mut(&mut overlay.content, visit),
         Node::Image(image) => image
             .overlay
             .iter_mut()
-            .find_map(|child| find_list_mut(child, id)),
+            .find_map(|child| visit_lists_mut(child, visit)),
         _ => None,
     }
 }

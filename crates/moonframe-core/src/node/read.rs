@@ -110,7 +110,7 @@ pub(crate) fn read_view(
     windows: &BTreeMap<String, ListWindow>,
     strict: bool,
     scratch: bool,
-    previous: Option<(&Node, CheckedRows)>,
+    previous: Option<(&mut Node, CheckedRows)>,
 ) -> Result<ReadView, Error> {
     let mut tree = Tree {
         reuse: (!strict).then(|| reuse::Pass::new(previous)),
@@ -124,10 +124,14 @@ pub(crate) fn read_view(
         in_list_row: false,
         captured_lists: BTreeMap::new(),
     };
-    let node = tree.node(value, &Cx::root(sheet.names()))?;
+    let mut node = tree.node(value, &Cx::root(sheet.names()))?;
     tree.unstyled();
     Ok(ReadView {
-        checked: tree.reuse.map(|pass| pass.next).unwrap_or_default(),
+        checked: tree
+            .reuse
+            .map(|pass| pass.commit(&mut node))
+            .transpose()?
+            .unwrap_or_default(),
         node,
         base_problems: tree.problems,
         lists: tree.captured_lists,

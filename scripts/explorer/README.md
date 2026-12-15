@@ -490,3 +490,33 @@ modes rotate the executable order at every sample. The allocation
 experiment uses the first four samples per batch, including warmup.
 Heap runs retain all 35 observations per combination, including both
 empty endpoints.
+
+## Row transfer and a third workload
+
+See [the transfer journal](../../plans/row-transfer.md) and the
+[separate renderer experiments](../../plans/frame-work.md). Use a
+checkout of the revision that added this comparison, with 1b1253bf
+available locally. Run from the repository root on macOS. The older
+checked-row comparison above now also needs 1b1253bf for its after build.
+
+```sh
+set -eu
+out=$(mktemp -d)
+sh scripts/explorer/controls/build-checked.sh "$out" --transfer base baseCount
+sh scripts/explorer/controls/build-checked.sh "$out" --transfer after afterCount
+sh scripts/explorer/controls/build-checked.sh "$out" --transfer baseThird afterThird
+python3 -B scripts/explorer/transfer.py "$out"
+python3 -B scripts/explorer/transfer.py --report "$out" > "$out/new.md"
+python3 -B scripts/explorer/transfer.py > "$out/archived.md"
+cmp "$out/archived.md" plans/transfer-measurements.md
+python3 -B -m unittest discover -s scripts/explorer
+```
+
+The first two invocations create four independent archives. Keep them
+in place for the third, which installs the Commonplace example into
+both uninstrumented builds. Both owners enable reuse in the paired
+replay. Both counted controls use the same patch. The six churn scenarios
+and three Library scenarios each use the batch order described above.
+The [raw folder](raw/transfer) includes all seven CSVs and binary hashes.
+To inspect one Library run separately, use `"$out/third-after" --reuse`
+or omit the flag to run the unmodified callback.

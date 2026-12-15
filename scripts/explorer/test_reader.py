@@ -43,3 +43,23 @@ class Checked(TestCase):
                 checked.churn(bad)
         with self.assertRaises(ValueError):
             checked.memory(checked.rows("after-memory")[:-1])
+
+
+class Transfer(TestCase):
+    def test_reproduce_transfer_tables(self):
+        import transfer
+        stream = StringIO()
+        with redirect_stdout(stream):
+            transfer.report()
+        journal = transfer.RAW.parents[3] / "plans" / "transfer-measurements.md"
+        self.assertEqual(stream.getvalue(), journal.read_text())
+
+    def test_reject_changed_notes_or_missing_work(self):
+        import transfer
+        records = transfer.rows("third", transfer.RAW)
+        for key in ("rows", "ns", "total", "fingerprint", "build", "stage", "reuse"):
+            bad = [*records[:-1], {**records[-1], key: "0"}]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                transfer.check_notes(bad)
+        with self.assertRaises(ValueError):
+            transfer.check_notes(records[:-1])

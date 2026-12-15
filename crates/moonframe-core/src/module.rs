@@ -3,7 +3,7 @@
 
 mod list_rows;
 
-pub(crate) use list_rows::{ListRefresh, find_list, find_list_mut};
+pub(crate) use list_rows::{ListRefresh, find_list, find_list_mut, visit_lists_mut};
 
 use {
     crate::{
@@ -524,7 +524,7 @@ impl Module {
         sheet: &Stylesheet,
         windows: &BTreeMap<String, ListWindow>,
         strict: bool,
-        previous: Option<&Node>,
+        previous: Option<&mut Node>,
     ) -> Result<(Node, Vec<Error>, Reads), Error> {
         self.lists.clear();
         let checked = std::mem::take(&mut self.checked);

@@ -4,17 +4,34 @@ set -eu
 out=$(cd "$1" && pwd)
 shift
 base=3264c67c8f1c859157ab389b6848f93906ddaa5b
+checked=1b1253bf6a57606846d14ad346de9bb916060a6b
+comparison=checked
+if [ "${1:-}" = --transfer ]; then
+    comparison=transfer
+    base=$checked
+    shift
+fi
 root=$PWD
 core=crates/moonframe-core/src
 ex=crates/moonframe-docs/examples
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/target}"
-if [ ! -f "$out/checked.tar" ]; then
-    git archive "$base" > "$out/checked.tar"
+if [ ! -f "$out/$comparison.tar" ]; then
+    git archive "$base" > "$out/$comparison.tar"
 fi
 for build in "$@"; do
+    case "$build" in
+        baseThird|afterThird)
+            src="$out/src-${build%Third}"
+            cp "$ex/third.rs" "$src/$ex/"
+            cp -R "$ex/third" "$src/$ex/"
+            (cd "$src" && cargo build --locked --release -p moonframe-docs --example third)
+            cp "$CARGO_TARGET_DIR/release/examples/third" "$out/third-${build%Third}"
+            continue
+            ;;
+    esac
     src="$out/src-$build"
     mkdir "$src"
-    tar -xf "$out/checked.tar" -C "$src"
+    tar -xf "$out/$comparison.tar" -C "$src"
     cp "$ex/churn.rs" "$src/$ex/"
     case "$build" in
         base|baseCount)
@@ -22,8 +39,12 @@ for build in "$@"; do
             cp "$core/tests/row_memory.rs" "$src/$core/tests/"
             ;;
         after|afterCount)
-            cp -R "$core/." "$src/$core/"
-            cp app/components/conversation-list.luau "$src/app/components/"
+            if [ "$comparison" = transfer ]; then
+                cp -R "$core/." "$src/$core/"
+            else
+                git archive "$checked" "$core" app/components/conversation-list.luau > "$out/reader-after.tar"
+                tar -xf "$out/reader-after.tar" -C "$src"
+            fi
             ;;
         *) echo "unknown build: $build" >&2; exit 1 ;;
     esac
@@ -34,7 +55,7 @@ for build in "$@"; do
     case "$build" in
         *Count)
             cp "$root/scripts/explorer/controls/allocations.rs" "$core/"
-            if [ "$build" = afterCount ]; then
+            if [ "$build" = afterCount ] || [ "$comparison" = transfer ]; then
                 patch -p1 < "$root/scripts/explorer/controls/checked.patch"
             else
                 patch -p1 < "$root/scripts/explorer/controls/allocations.patch"
