@@ -64,16 +64,18 @@ return component {
 		entries = "list of directory entries",
 		selected = "selected entry path",
 		tile_size = "number (96..180) controlling tile width",
+		pane_width = "available browser pane width in pixels",
 		empty = "message when folder has no items",
 	},
-	example = { entries = {}, tile_size = 128 },
+	example = { entries = {}, tile_size = 128, pane_width = 960 },
 	build = function(props: any)
 		local entries = props.entries or {}
 		local selected = props.selected
 		local tile_w = math.max(96, math.min(180, props.tile_size or 128))
 		local icon_w = math.floor(tile_w * 0.62)
 		local icon_h = math.floor(icon_w * 0.78)
-		local cols = math.max(4, math.floor(960 / (tile_w + 16)))
+		local avail_w = math.max(tile_w + 32, (props.pane_width or 920) - 48)
+		local cols = math.max(1, math.floor(avail_w / (tile_w + 16)))
 
 		if #entries == 0 then
 			return ui.column {
@@ -87,17 +89,17 @@ return component {
 			}
 		end
 
-		local rows = {}
+		local rows: { Child } = {}
 		local i = 1
 		while i <= #entries do
-			local row_items = {}
+			local row_items: { Child } = {}
 			for c = 0, cols - 1 do
 				local entry = entries[i + c]
 				if not entry then
 					break
 				end
 				local is_sel = selected == entry.path
-				local visual
+				local visual: Child
 				if entry.dir then
 					visual = mac_folder_large(icon_w, icon_h)
 				elseif is_image(entry) then
@@ -109,7 +111,7 @@ return component {
 							radius = 5,
 							shadow = { color = "#000000/18", y = 2, blur = 6 },
 						},
-						ui.image { src = entry.path, fit = "cover", width = icon_w, height = icon_h },
+						ui.image { src = tostring(entry.path), fit = "cover", width = icon_w, height = icon_h },
 					}
 				else
 					visual = doc_tile(entry, icon_h)
@@ -127,6 +129,11 @@ return component {
 					visual,
 				}
 
+				local label_weight: Weight? = if is_sel then "medium" else nil
+				local label_tone: Tone? = if not is_sel and entry.hidden then "muted" else nil
+				local label_style: Style? = if is_sel then { color = "#ffffff" } else nil
+				local accept_drop: Data = if entry.dir then { drop_into = entry.path } else nil
+
 				local label_pill = ui.row {
 					justify = "center",
 					ui.row {
@@ -139,10 +146,10 @@ return component {
 						ui.text {
 							entry.name,
 							size = "normal",
-							weight = is_sel and "medium" or nil,
-							tone = (not is_sel and entry.hidden) and "muted" or nil,
+							weight = label_weight,
+							tone = label_tone,
 							truncate = true,
-							style = is_sel and { color = "#ffffff" } or nil,
+							style = label_style,
 						},
 					},
 				}
@@ -155,7 +162,7 @@ return component {
 					msg = { pick = entry.path },
 					carry = { move_path = entry.path },
 					carry_label = entry.name,
-					accept = entry.dir and { drop_into = entry.path } or nil,
+					accept = accept_drop,
 					icon_box,
 					label_pill,
 				})

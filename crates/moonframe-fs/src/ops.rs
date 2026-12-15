@@ -2,7 +2,8 @@
 //! duplicate, copy, move, and move-to-Trash.
 
 use std::{
-    fs, io,
+    fs::{self, File, OpenOptions},
+    io,
     path::{Path, PathBuf},
 };
 
@@ -18,10 +19,16 @@ pub(crate) fn validate_name(raw: &str) -> Result<String, String> {
     Ok(name.to_owned())
 }
 
-/// Pick a non-colliding path in `dir` starting from `base_name`.
+/// Whether `path` already has any directory entry (including a dangling symlink).
+fn entry_exists(path: &Path) -> bool {
+    fs::symlink_metadata(path).is_ok()
+}
+
+/// Pick a non-colliding path in `dir` starting from `base_name`. Uses
+/// `symlink_metadata` so dangling symlinks are never treated as free names.
 pub(crate) fn unique_path(dir: &Path, base_name: &str) -> PathBuf {
     let candidate = dir.join(base_name);
-    if !candidate.exists() {
+    if !entry_exists(&candidate) {
         return candidate;
     }
     let path = Path::new(base_name);
@@ -36,7 +43,7 @@ pub(crate) fn unique_path(dir: &Path, base_name: &str) -> PathBuf {
             _ => format!("{base_name} {n}"),
         };
         let p = dir.join(next);
-        if !p.exists() {
+        if !entry_exists(&p) {
             return p;
         }
     }
@@ -57,7 +64,7 @@ pub(crate) fn mkdir(parent: &Path, raw_name: Option<&str>) -> Result<PathBuf, St
 }
 
 pub(crate) fn rename(path: &Path, raw_name: &str) -> Result<PathBuf, String> {
-    if !path.exists() {
+    if !entry_exists(path) {
         return Err(format!("not found: {}", path.display()));
     }
     let name = validate_name(raw_name)?;
@@ -68,7 +75,7 @@ pub(crate) fn rename(path: &Path, raw_name: &str) -> Result<PathBuf, String> {
     if target == path {
         return Ok(target);
     }
-    if target.exists() {
+    if entry_exists(&target) {
         return Err(format!("already exists: {name}"));
     }
     fs::rename(path, &target).map_err(|e| format!("rename {}: {e}", path.display()))?;
@@ -76,9 +83,7 @@ pub(crate) fn rename(path: &Path, raw_name: &str) -> Result<PathBuf, String> {
 }
 
 pub(crate) fn duplicate(path: &Path) -> Result<PathBuf, String> {
-    if !path.exists() {
-        return Err(format!("not found: {}", path.display()));
-    }
+    let meta = fs::symlink_metadata(path).map_err(|_| format!("not found: {}", path.display()))?;
     let parent = path
         .parent()
         .ok_or_else(|| "cannot duplicate root".to_owned())?;
@@ -90,7 +95,7 @@ pub(crate) fn duplicate(path: &Path) -> Result<PathBuf, String> {
         path.file_stem().and_then(|s| s.to_str()),
         path.extension().and_then(|e| e.to_str()),
     ) {
-        (Some(stem), Some(ext)) if !path.is_dir() && !file_name.starts_with('.') => {
+        (Some(stem), Some(ext)) if !meta.is_dir() && !file_name.starts_with('.') => {
             format!("{stem} copy.{ext}")
         },
         _ => format!("{file_name} copy"),
@@ -109,10 +114,9 @@ pub(crate) fn copy_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
     }
     let mut created = Vec::new();
     for src in sources {
-        if !src.exists() {
-            return Err(format!("not found: {}", src.display()));
-        }
-        if src.is_dir() && is_descendant(dest_dir, src) {
+        let meta =
+            fs::symlink_metadata(src).map_err(|_| format!("not found: {}", src.display()))?;
+        if meta.is_dir() && is_descendant(dest_dir, src) {
             return Err(format!("cannot copy {} into itself", src.display()));
         }
         let name = src
@@ -135,13 +139,12 @@ pub(crate) fn move_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
     }
     let mut moved = Vec::new();
     for src in sources {
-        if !src.exists() {
-            return Err(format!("not found: {}", src.display()));
-        }
+        let meta =
+            fs::symlink_metadata(src).map_err(|_| format!("not found: {}", src.display()))?;
         if src.parent() == Some(dest_dir) {
             continue;
         }
-        if src.is_dir() && is_descendant(dest_dir, src) {
+        if meta.is_dir() && is_descendant(dest_dir, src) {
             return Err(format!("cannot move {} into itself", src.display()));
         }
         let name = src
@@ -150,9 +153,9 @@ pub(crate) fn move_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
             .ok_or_else(|| "invalid source name".to_owned())?;
         let target = unique_path(dest_dir, name);
         if fs::rename(src, &target).is_err() {
-            // Cross-device move fallback: copy then remove source.
+            // Cross-device move fallback: copy (preserving symlinks) then remove source.
             copy_recursive(src, &target).map_err(|e| format!("move {}: {e}", src.display()))?;
-            if src.is_dir() {
+            if meta.is_dir() {
                 fs::remove_dir_all(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;
             } else {
                 fs::remove_file(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;
@@ -164,10 +167,69 @@ pub(crate) fn move_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
 }
 
 /// Move items to the user's OS Trash folder (never permanently unlinking).
+/// On Linux, writes the FreeDesktop.org `Trash/info/<name>.trashinfo` record
+/// alongside moving the item into `Trash/files/<name>`.
 pub(crate) fn trash_items(paths: &[PathBuf], trash_dir: &Path) -> Result<Vec<PathBuf>, String> {
     fs::create_dir_all(trash_dir)
         .map_err(|e| format!("prepare Trash {}: {e}", trash_dir.display()))?;
-    move_into(paths, trash_dir)
+    #[cfg(target_os = "linux")]
+    let info_dir = trash_dir
+        .parent()
+        .map(|p| p.join("info"))
+        .unwrap_or_else(|| trash_dir.to_path_buf());
+    #[cfg(target_os = "linux")]
+    fs::create_dir_all(&info_dir)
+        .map_err(|e| format!("prepare Trash info {}: {e}", info_dir.display()))?;
+
+    let mut trashed = Vec::new();
+    for src in paths {
+        let moved = move_into(std::slice::from_ref(src), trash_dir)?;
+        if let Some(dest) = moved.into_iter().next() {
+            #[cfg(target_os = "linux")]
+            write_trashinfo(&info_dir, src, &dest)?;
+            trashed.push(dest);
+        }
+    }
+    Ok(trashed)
+}
+
+#[cfg(target_os = "linux")]
+fn write_trashinfo(info_dir: &Path, original: &Path, dest: &Path) -> Result<(), String> {
+    use std::io::Write as _;
+    let name = dest
+        .file_name()
+        .and_then(|n| n.to_str())
+        .ok_or_else(|| "invalid trashed file name".to_owned())?;
+    let info_path = info_dir.join(format!("{name}.trashinfo"));
+    let encoded_path = percent_encode_path(&original.to_string_lossy());
+    let timestamp = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S");
+    let content = format!("[Trash Info]\nPath={encoded_path}\nDeletionDate={timestamp}\n");
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(&info_path)
+        .map_err(|e| format!("write trashinfo {}: {e}", info_path.display()))?;
+    file.write_all(content.as_bytes())
+        .map_err(|e| format!("write trashinfo {}: {e}", info_path.display()))?;
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+fn percent_encode_path(raw: &str) -> String {
+    let mut out = String::with_capacity(raw.len());
+    for byte in raw.bytes() {
+        match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'/' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(byte as char);
+            },
+            _ => {
+                use std::fmt::Write as _;
+                let _ = write!(out, "%{byte:02X}");
+            },
+        }
+    }
+    out
 }
 
 pub(crate) fn default_trash_dir(home: &Path) -> PathBuf {
@@ -197,15 +259,39 @@ fn is_descendant(candidate: &Path, ancestor: &Path) -> bool {
 
 fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
     let meta = fs::symlink_metadata(src)?;
-    if meta.is_dir() {
-        fs::create_dir_all(dst)?;
+    let ft = meta.file_type();
+    if ft.is_symlink() {
+        let target = fs::read_link(src)?;
+        #[cfg(unix)]
+        {
+            return std::os::unix::fs::symlink(target, dst);
+        }
+        #[cfg(windows)]
+        {
+            if fs::metadata(src).is_ok_and(|m| m.is_dir()) {
+                return std::os::windows::fs::symlink_dir(target, dst);
+            }
+            return std::os::windows::fs::symlink_file(target, dst);
+        }
+    }
+    if ft.is_dir() {
+        fs::create_dir(dst)?;
         for entry in fs::read_dir(src)? {
             let entry = entry?;
             copy_recursive(&entry.path(), &dst.join(entry.file_name()))?;
         }
         Ok(())
-    } else {
-        fs::copy(src, dst)?;
+    } else if ft.is_file() {
+        // Use O_EXCL (`create_new`) so a symlink planted at `dst` can never be
+        // written through.
+        let mut reader = File::open(src)?;
+        let mut writer = OpenOptions::new().write(true).create_new(true).open(dst)?;
+        io::copy(&mut reader, &mut writer)?;
         Ok(())
+    } else {
+        Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "cannot copy special file (pipe, socket, or device)",
+        ))
     }
 }

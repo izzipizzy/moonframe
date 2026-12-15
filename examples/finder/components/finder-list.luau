@@ -113,8 +113,11 @@ return component {
 				local is_sel = selected == entry.path
 				local zebra = (i % 2 == 0) and not is_sel
 				local row_bg = if is_sel then "accent" elseif zebra then "muted/70" else nil
-				local fg_color = if is_sel then "#ffffff" else nil
-				local muted_color = if is_sel then "#ffffffcc" else nil
+				local fg_style: Style? = if is_sel then { color = "#ffffff" } else nil
+				local muted_style: Style? = if is_sel then { color = "#ffffffcc" } else nil
+				local name_tone: Tone? = if not is_sel and entry.hidden then "muted" else nil
+				local meta_tone: Tone? = if is_sel then nil else "muted"
+				local accept_drop: Data = if entry.dir then { drop_into = entry.path } else nil
 
 				local icon_el = if entry.dir then mac_folder_icon(is_sel) else file_icon { name = entry.name, dir = false }
 
@@ -131,7 +134,7 @@ return component {
 						msg = { pick = entry.path },
 						carry = { move_path = entry.path },
 						carry_label = entry.name,
-						accept = entry.dir and { drop_into = entry.path } or nil,
+						accept = accept_drop,
 						style = {
 							padding = { 0, 8 },
 							radius = 6,
@@ -144,16 +147,16 @@ return component {
 							entry.dir and ui.icon {
 								"chevron-right",
 								size = "small",
-								tone = if is_sel then nil else "muted",
-								style = is_sel and { color = "#ffffffcc" } or nil,
+								tone = meta_tone,
+								style = muted_style,
 							} or ui.column { width = 12, height = 12 },
 							icon_el,
 							ui.text {
 								entry.name,
 								size = "normal",
 								truncate = true,
-								tone = (not is_sel and entry.hidden) and "muted" or nil,
-								style = fg_color and { color = fg_color } or nil,
+								tone = name_tone,
+								style = fg_style,
 							},
 						},
 						ui.row {
@@ -163,9 +166,9 @@ return component {
 							ui.text {
 								entry.modified_label or "--",
 								size = "normal",
-								tone = if is_sel then nil else "muted",
+								tone = meta_tone,
 								truncate = true,
-								style = muted_color and { color = muted_color } or nil,
+								style = muted_style,
 							},
 						},
 						ui.row {
@@ -176,8 +179,8 @@ return component {
 							ui.text {
 								entry.size_label or "--",
 								size = "normal",
-								tone = if is_sel then nil else "muted",
-								style = muted_color and { color = muted_color } or nil,
+								tone = meta_tone,
+								style = muted_style,
 							},
 						},
 						ui.row {
@@ -187,9 +190,9 @@ return component {
 							ui.text {
 								entry.kind or "Document",
 								size = "normal",
-								tone = if is_sel then nil else "muted",
+								tone = meta_tone,
 								truncate = true,
-								style = muted_color and { color = muted_color } or nil,
+								style = muted_style,
 							},
 						},
 					},

@@ -34,7 +34,7 @@ return mod {
 				surface = "muted",
 				border = "all",
 				style = { radius = 8 },
-				ui.image { src = preview.path, fit = "contain", height = 172 },
+				ui.image { src = tostring(preview.path), fit = "contain", height = 172 },
 			}
 		elseif preview.preview_kind == "text" and preview.text then
 			local snippet = string.sub(preview.text, 1, 800)

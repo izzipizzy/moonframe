@@ -12,8 +12,13 @@ use {
 };
 
 /// Maximum entries returned for a single directory so payloads stay well under
-/// the host's 1 MiB provider publish limit.
-pub(crate) const MAX_ENTRIES: usize = 2000;
+/// the host's 10,000-value / 1 MiB provider publish limit (even with multiple
+/// Miller columns watched concurrently).
+pub(crate) const MAX_ENTRIES: usize = 400;
+
+/// Maximum directory entries scanned before stopping so huge directories
+/// cannot exhaust memory or stall the provider worker.
+pub(crate) const MAX_SCAN: usize = 4000;
 
 /// Sort field requested by the UI.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -58,13 +63,11 @@ pub(crate) struct Entry {
     pub(crate) size_label: String,
     pub(crate) modified: i64,
     pub(crate) modified_label: String,
-    pub(crate) created_label: String,
 }
 
 impl Entry {
     pub(crate) fn to_json(&self) -> Value {
         json!({
-            "id": self.path,
             "name": self.name,
             "path": self.path,
             "dir": self.dir,
@@ -72,11 +75,9 @@ impl Entry {
             "hidden": self.hidden,
             "extension": self.extension,
             "kind": self.kind,
-            "size": self.size,
             "size_label": self.size_label,
             "modified": self.modified,
             "modified_label": self.modified_label,
-            "created_label": self.created_label,
         })
     }
 }
@@ -103,18 +104,27 @@ pub(crate) fn read_directory(
     };
 
     let mut entries = Vec::new();
+    let mut scan_truncated = false;
     for item in read.flatten() {
         let name = item.file_name().to_string_lossy().into_owned();
         let hidden = name.starts_with('.');
         if hidden && !show_hidden {
             continue;
         }
+        if entries.len() >= MAX_SCAN {
+            scan_truncated = true;
+            break;
+        }
         let item_path = item.path();
         let sym_meta = fs::symlink_metadata(&item_path).ok();
         let symlink = sym_meta
             .as_ref()
             .is_some_and(|meta| meta.file_type().is_symlink());
-        let meta = fs::metadata(&item_path).ok().or(sym_meta);
+        let meta = if symlink {
+            fs::metadata(&item_path).ok().or(sym_meta)
+        } else {
+            sym_meta
+        };
         let dir = meta.as_ref().is_some_and(|m| m.is_dir());
         let size = if dir {
             None
@@ -130,7 +140,6 @@ pub(crate) fn read_directory(
                 .map(str::to_ascii_lowercase)
         };
         let modified_time = meta.as_ref().and_then(|m| m.modified().ok());
-        let created_time = meta.as_ref().and_then(|m| m.created().ok());
         let modified = modified_time.map(epoch_seconds).unwrap_or(0);
         let kind = kind_label(dir, symlink, extension.as_deref());
         entries.push(Entry {
@@ -147,16 +156,13 @@ pub(crate) fn read_directory(
             modified_label: modified_time
                 .map(format_time)
                 .unwrap_or_else(|| "—".to_owned()),
-            created_label: created_time
-                .map(format_time)
-                .unwrap_or_else(|| "—".to_owned()),
         });
     }
 
     sort_entries(&mut entries, sort, descending);
     let total = entries.len();
-    let truncated = total > MAX_ENTRIES;
-    if truncated {
+    let truncated = scan_truncated || total > MAX_ENTRIES;
+    if total > MAX_ENTRIES {
         entries.truncate(MAX_ENTRIES);
     }
 

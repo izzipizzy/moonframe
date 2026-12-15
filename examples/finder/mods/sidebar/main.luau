@@ -44,12 +44,15 @@ local function nav_row(label: string, icon: string?, active: boolean, path: stri
 		}
 	end
 
+	local accept_drop: Data = if not tag_color then { drop_into = path } else nil
+	local label_weight: Weight? = if active then "medium" else nil
+
 	return ui.row {
 		gap = "small",
 		align = "center",
 		padding = "none",
 		msg = { go = path },
-		accept = (not tag_color) and { drop_into = path } or nil,
+		accept = accept_drop,
 		to = "browser",
 		style = {
 			padding = { 6, 10 },
@@ -60,7 +63,7 @@ local function nav_row(label: string, icon: string?, active: boolean, path: stri
 		ui.text {
 			label,
 			size = "normal",
-			weight = active and "medium" or nil,
+			weight = label_weight,
 			truncate = true,
 		},
 	}

@@ -21,8 +21,9 @@ moonframe --profile finder
   List (`⌘2`) with sortable columns, Miller Columns (`⌘3`) with live ancestor
   drill-down and inline preview, and Gallery (`⌘4`) with large preview stage
   and filmstrip.
-- **Quick Look (`Space`):** modal preview overlay for images, text/code, and
-  folders with keyboard stepping and Open / Copy Path actions.
+- **Quick Look (`⌘Y`):** modal preview overlay for images, text/code, and
+  folders with keyboard stepping (`↑`/`↓`, `Esc` to close) and Open / Copy
+  Path actions.
 - **Sidebar & Chrome:** hidden title bar with traffic lights, macOS menus
   (`File`, `View`, `Go`, `Window`), back/forward history (`⌘[`/`⌘]`),
   enclosing folder (`⌘↑`), live folder filter, toggleable Preview/Inspector

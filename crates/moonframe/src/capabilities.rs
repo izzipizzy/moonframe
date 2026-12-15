@@ -38,6 +38,7 @@ fn compiled() -> std::collections::BTreeMap<String, bool> {
         "exec",
         "files",
         "forge",
+        "fs",
         "ghostty",
         "git",
         "guard",

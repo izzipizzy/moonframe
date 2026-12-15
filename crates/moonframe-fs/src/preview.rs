@@ -64,11 +64,15 @@ pub(crate) fn read_preview(path: &Path) -> Value {
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|| "/".to_owned());
 
-    let is_image = matches!(
-        ext.as_deref(),
-        Some("png" | "jpg" | "jpeg" | "gif" | "webp")
-    );
-    let text = if !dir && !is_image {
+    let is_regular = meta.file_type().is_file();
+    let is_image = is_regular
+        && matches!(
+            ext.as_deref(),
+            Some("png" | "jpg" | "jpeg" | "gif" | "webp")
+        );
+    // Only open regular files so FIFOs/named pipes, sockets, and device nodes
+    // can never block the provider worker.
+    let text = if is_regular && !is_image {
         read_text_snippet(path)
     } else {
         None

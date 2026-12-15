@@ -77,7 +77,7 @@ return component {
 				align = "center",
 				padding = "large",
 				gap = "small",
-				ui.image { src = preview.path, fit = "contain", height = 400 },
+				ui.image { src = tostring(preview.path), fit = "contain", height = 400 },
 				ui.text {
 					(preview.name or "") .. " · " .. (preview.size_label or ""),
 					size = "small",
@@ -141,12 +141,10 @@ return component {
 			}
 		end
 
-		local strip = {}
-		local limit = math.min(#entries, 60)
-		for i = 1, limit do
-			local entry = entries[i]
+		local strip: { Child } = {}
+		for i, entry in entries do
 			local is_sel = selected == entry.path or (not selected and i == 1)
-			local thumb
+			local thumb: Child
 			if entry.dir then
 				thumb = ui.column {
 					width = 88,
@@ -160,7 +158,7 @@ return component {
 					width = 88,
 					height = 60,
 					style = { radius = 5 },
-					ui.image { src = entry.path, fit = "cover", width = 88, height = 60 },
+					ui.image { src = tostring(entry.path), fit = "cover", width = 88, height = 60 },
 				}
 			else
 				thumb = ui.column {
@@ -181,12 +179,16 @@ return component {
 				}
 			end
 
+			local tile_border: Border? = if is_sel then "all" else nil
+			local tile_tone: Tone = if is_sel then "normal" else "muted"
+			local tile_weight: Weight? = if is_sel then "medium" else nil
+
 			table.insert(strip, ui.column {
 				width = 100,
 				padding = "none",
 				gap = "none",
 				align = "center",
-				border = is_sel and "all" or nil,
+				border = tile_border,
 				msg = { pick = entry.path },
 				style = {
 					padding = 4,
@@ -200,8 +202,8 @@ return component {
 					entry.name,
 					size = "small",
 					truncate = true,
-					tone = is_sel and "normal" or "muted",
-					weight = is_sel and "medium" or nil,
+					tone = tile_tone,
+					weight = tile_weight,
 				},
 			})
 		end

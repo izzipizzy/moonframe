@@ -29,7 +29,7 @@ return component {
 				align = "center",
 				surface = "muted",
 				style = { radius = 8 },
-				ui.image { src = preview.path, fit = "contain", height = 368 },
+				ui.image { src = tostring(preview.path), fit = "contain", height = 368 },
 			}
 		elseif preview.preview_kind == "text" and preview.text then
 			stage = ui.column {

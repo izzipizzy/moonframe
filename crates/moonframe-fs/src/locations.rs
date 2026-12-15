@@ -1,10 +1,12 @@
 //! Sidebar favorites, mounted volumes, and disk space for `moonframe-fs`.
 
+#[cfg(target_os = "macos")]
+use std::fs;
 use {
     crate::dir::format_size,
     serde_json::{Value, json},
     std::{
-        env, fs,
+        env,
         path::{Path, PathBuf},
     },
 };
@@ -64,6 +66,7 @@ pub(crate) fn locations(home: &Path) -> Value {
     })
 }
 
+#[cfg(target_os = "macos")]
 fn is_system_volume(name: &str) -> bool {
     name.starts_with('.')
         || name.starts_with("Backups of ")

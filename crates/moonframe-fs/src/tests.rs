@@ -3,13 +3,22 @@
 use {
     crate::{
         Provider,
-        dir::{SortBy, expand_path, format_size, kind_label, read_directory},
+        dir::{MAX_ENTRIES, SortBy, expand_path, format_size, kind_label, read_directory},
+        ops::{copy_into, trash_items, unique_path},
         preview::read_preview,
     },
-    serde_json::json,
-    std::{fs, path::Path},
+    serde_json::{Value, json},
+    std::{fs, path::Path, time::Instant},
     tempfile::tempdir,
 };
+
+fn count_json_values(v: &Value) -> usize {
+    match v {
+        Value::Array(items) => 1 + items.iter().map(count_json_values).sum::<usize>(),
+        Value::Object(map) => 1 + map.values().map(count_json_values).sum::<usize>(),
+        _ => 1,
+    }
+}
 
 #[test]
 fn lists_folders_first_and_filters_hidden_entries() {
@@ -102,6 +111,33 @@ fn expands_tilde_paths() {
 }
 
 #[test]
+fn untrusted_mod_cannot_access_paths_or_launch_apps() {
+    let dir = tempdir().expect("tempdir");
+    let file = dir.path().join("secret.txt");
+    fs::write(&file, "top secret").unwrap();
+
+    let mut provider = Provider {
+        home: dir.path().to_path_buf(),
+        active: dir.path().to_path_buf(),
+        ..Provider::default()
+    };
+
+    for payload in [
+        json!({ "open_dir": dir.path().to_string_lossy() }),
+        json!({ "watch": [dir.path().to_string_lossy()] }),
+        json!({ "preview": file.to_string_lossy() }),
+        json!({ "open": file.to_string_lossy() }),
+        json!({ "mkdir": { "name": "Nope" } }),
+    ] {
+        let err = provider.apply_message("untrusted", &payload).unwrap_err();
+        assert!(
+            err.contains("not permitted"),
+            "expected refusal for {payload}"
+        );
+    }
+}
+
+#[test]
 fn provider_message_updates_state() {
     let dir = tempdir().expect("tempdir");
     let sub = dir.path().join("sub");
@@ -113,6 +149,7 @@ fn provider_message_updates_state() {
         active: dir.path().to_path_buf(),
         ..Provider::default()
     };
+    provider.writers.insert("browser".to_owned());
 
     assert!(
         provider
@@ -142,24 +179,15 @@ fn provider_message_updates_state() {
 }
 
 #[test]
-fn write_operations_require_writer_and_mutate_safely() {
+fn write_operations_and_trash_mutate_safely() {
     let dir = tempdir().expect("tempdir");
-    let trash = dir.path().join(".Trash");
     let mut provider = Provider {
         home: dir.path().to_path_buf(),
         active: dir.path().to_path_buf(),
         ..Provider::default()
     };
-
-    // Unlisted sender is refused.
-    let err = provider
-        .apply_message("untrusted", &json!({ "mkdir": { "name": "Nope" } }))
-        .unwrap_err();
-    assert!(err.contains("not permitted"));
-
     provider.writers.insert("browser".to_owned());
 
-    // mkdir creates unique folder names.
     provider
         .apply_message("browser", &json!({ "mkdir": { "name": "Docs" } }))
         .unwrap();
@@ -169,7 +197,6 @@ fn write_operations_require_writer_and_mutate_safely() {
     assert!(dir.path().join("Docs").is_dir());
     assert!(dir.path().join("Docs 2").is_dir());
 
-    // rename
     provider
         .apply_message(
             "browser",
@@ -183,7 +210,6 @@ fn write_operations_require_writer_and_mutate_safely() {
         .unwrap();
     assert!(dir.path().join("Notes").is_dir());
 
-    // duplicate + move + trash
     let file = dir.path().join("hello.txt");
     fs::write(&file, "hello").unwrap();
     provider
@@ -206,9 +232,81 @@ fn write_operations_require_writer_and_mutate_safely() {
     assert!(dir.path().join("Docs/hello copy.txt").is_file());
     assert!(!copy_file.exists());
 
-    provider
-        .apply_message("browser", &json!({ "trash": [file.to_string_lossy()] }))
-        .unwrap();
+    // Test trash_items against an isolated temp Trash folder so tests never
+    // depend on the host's OS or XDG_DATA_HOME.
+    let trash_root = dir.path().join("Trash");
+    let trash_files = trash_root.join("files");
+    trash_items(std::slice::from_ref(&file), &trash_files).unwrap();
     assert!(!file.exists());
-    assert!(trash.join("hello.txt").is_file());
+    assert!(trash_files.join("hello.txt").is_file());
+    #[cfg(target_os = "linux")]
+    assert!(trash_root.join("info/hello.txt.trashinfo").is_file());
+}
+
+#[cfg(unix)]
+#[test]
+fn copy_avoids_dangling_symlinks_and_preserves_source_symlinks() {
+    use std::os::unix::fs::symlink;
+
+    let dir = tempdir().expect("tempdir");
+    let src_dir = dir.path().join("src");
+    let dst_dir = dir.path().join("dst");
+    fs::create_dir(&src_dir).unwrap();
+    fs::create_dir(&dst_dir).unwrap();
+
+    // Plant a dangling symlink in destination; unique_path must NOT reuse its name.
+    let escaped = dir.path().join("escaped.txt");
+    let planted = dst_dir.join("report.txt");
+    symlink(&escaped, &planted).unwrap();
+    assert_eq!(
+        unique_path(&dst_dir, "report.txt"),
+        dst_dir.join("report 2.txt")
+    );
+
+    let src_file = src_dir.join("report.txt");
+    fs::write(&src_file, "safe").unwrap();
+    copy_into(std::slice::from_ref(&src_file), &dst_dir).unwrap();
+    assert!(
+        !escaped.exists(),
+        "copy must never write through a planted symlink"
+    );
+    assert!(dst_dir.join("report 2.txt").is_file());
+
+    // Copying a symlink must preserve it as a symlink rather than dereferencing.
+    let src_link = src_dir.join("alias.txt");
+    symlink(&src_file, &src_link).unwrap();
+    copy_into(std::slice::from_ref(&src_link), &dst_dir).unwrap();
+    let dst_link = dst_dir.join("alias.txt");
+    assert!(
+        fs::symlink_metadata(&dst_link)
+            .unwrap()
+            .file_type()
+            .is_symlink()
+    );
+    assert_eq!(fs::read_link(&dst_link).unwrap(), src_file);
+}
+
+#[test]
+fn large_folder_stays_within_publish_budget_and_reports_timing() {
+    let dir = tempdir().expect("tempdir");
+    for i in 0..800 {
+        fs::write(dir.path().join(format!("file-{i:04}.txt")), "x").unwrap();
+    }
+
+    let start = Instant::now();
+    let listing = read_directory(dir.path(), false, SortBy::Name, false);
+    let elapsed = start.elapsed();
+
+    let entries = listing["entries"].as_array().unwrap();
+    assert_eq!(entries.len(), MAX_ENTRIES);
+    assert_eq!(listing["truncated"], true);
+    let total_values = count_json_values(&listing);
+    assert!(
+        total_values < 6000,
+        "directory payload ({total_values} values) must stay well under host 10,000-value cap"
+    );
+    eprintln!(
+        "moonframe-fs large-folder benchmark (800 files -> {MAX_ENTRIES} entries, {total_values} JSON values): {:.2} ms",
+        elapsed.as_secs_f64() * 1000.0
+    );
 }

@@ -42,13 +42,16 @@ local function mac_folder_preview()
 end
 
 local function column_pane(entries: { any }, active_child: string?, is_leaf: boolean, width: number)
-	local rows = {}
+	local rows: { Child } = {}
 	for _, entry in entries do
 		local is_active = active_child == entry.path
 		local is_blue = is_active and is_leaf
 		local row_bg = if is_blue then "accent" elseif is_active then "secondary" else nil
-		local fg_style = is_blue and { color = "#ffffff" } or nil
-		local chev_style = is_blue and { color = "#ffffffcc" } or nil
+		local fg_style: Style? = if is_blue then { color = "#ffffff" } else nil
+		local chev_style: Style? = if is_blue then { color = "#ffffffcc" } else nil
+		local item_weight: Weight? = if is_active then "medium" else nil
+		local item_tone: Tone? = if not is_blue and entry.hidden then "muted" else nil
+		local chev_tone: Tone? = if is_blue then nil else "muted"
 
 		table.insert(rows, ui.row {
 			gap = "small",
@@ -64,8 +67,8 @@ local function column_pane(entries: { any }, active_child: string?, is_leaf: boo
 			ui.text {
 				entry.name,
 				size = "normal",
-				weight = is_active and "medium" or nil,
-				tone = (not is_blue and entry.hidden) and "muted" or nil,
+				weight = item_weight,
+				tone = item_tone,
 				truncate = true,
 				style = fg_style,
 			},
@@ -73,7 +76,7 @@ local function column_pane(entries: { any }, active_child: string?, is_leaf: boo
 			entry.dir and ui.icon {
 				"chevron-right",
 				size = "small",
-				tone = if is_blue then nil else "muted",
+				tone = chev_tone,
 				style = chev_style,
 			} or nil,
 		})
@@ -116,7 +119,7 @@ local function inline_preview(preview: any)
 			height = 210,
 			justify = "center",
 			align = "center",
-			ui.image { src = preview.path, fit = "contain", height = 200 },
+			ui.image { src = tostring(preview.path), fit = "contain", height = 200 },
 		}
 	elseif preview.preview_kind == "text" and preview.text then
 		stage = ui.column {
@@ -208,7 +211,7 @@ return component {
 	example = { chain = {} },
 	build = function(props: any)
 		local chain = props.chain or {}
-		local panes = {}
+		local panes: { Child } = {}
 		for i, col in chain do
 			table.insert(panes, column_pane(col.entries or {}, col.active_child, i == #chain, 224))
 		end

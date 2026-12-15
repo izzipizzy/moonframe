@@ -58,6 +58,7 @@ struct Provider {
     sort: SortBy,
     descending: bool,
     preview_path: Option<PathBuf>,
+    last_error: Option<String>,
     watcher: Option<DirWatcher>,
     last: Option<String>,
 }
@@ -105,6 +106,7 @@ impl Provider {
             "locations": locations(&self.home),
             "directories": Value::Object(dirs),
             "preview": preview,
+            "error": self.last_error,
         })
     }
 
@@ -121,7 +123,7 @@ impl Provider {
         if self.writers.contains(from) {
             Ok(())
         } else {
-            Err(format!("mod `{from}` is not permitted to modify files"))
+            Err(format!("mod `{from}` is not permitted to access files"))
         }
     }
 
@@ -132,6 +134,7 @@ impl Provider {
         let mut dirty = false;
 
         if let Some(path) = obj.get("open_dir").and_then(Value::as_str) {
+            self.can_write(from)?;
             let next = expand_path(path, &self.home);
             if next.is_dir() {
                 self.active = next;
@@ -143,11 +146,13 @@ impl Provider {
         }
 
         if let Some(paths) = obj.get("watch").and_then(Value::as_array) {
+            self.can_write(from)?;
             self.extra_paths = paths
                 .iter()
                 .filter_map(Value::as_str)
                 .map(|raw| expand_path(raw, &self.home))
                 .filter(|p| p.is_dir())
+                .take(4)
                 .collect();
             self.sync_watch();
             dirty = true;
@@ -178,6 +183,7 @@ impl Provider {
         if let Some(preview) = obj.get("preview") {
             match preview {
                 Value::String(raw) if !raw.is_empty() => {
+                    self.can_write(from)?;
                     self.preview_path = Some(expand_path(raw, &self.home));
                     dirty = true;
                 },
@@ -190,6 +196,7 @@ impl Provider {
         }
 
         if let Some(open_path) = obj.get("open").and_then(Value::as_str) {
+            self.can_write(from)?;
             let target = expand_path(open_path, &self.home);
             open_default(&target)?;
         }
@@ -321,9 +328,22 @@ impl Native for Provider {
     fn receive(&mut self, host: &Handle, from: &str, message: Data) {
         let json_msg = to_json(&message);
         match self.apply_message(from, &json_msg) {
-            Ok(true) => self.publish(host, false),
-            Ok(false) => {},
-            Err(problem) => host.fail(problem),
+            Ok(true) => {
+                self.last_error = None;
+                self.publish(host, false);
+            },
+            Ok(false) => {
+                if self.last_error.take().is_some() {
+                    self.publish(host, false);
+                }
+            },
+            Err(problem) => {
+                // Keep `app.fs` published instead of calling `host.fail`, so
+                // routine user errors (missing path, rename collision) do not
+                // blank out the browser.
+                self.last_error = Some(problem);
+                self.publish(host, false);
+            },
         }
     }
 }

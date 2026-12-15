@@ -30,10 +30,6 @@ type State = {
 	entries: { any },
 }
 
-local function loose(list: { any }): { any }
-	return list
-end
-
 local function parent_dir(path: string): string
 	if path == "" or path == "/" then
 		return "/"
@@ -368,7 +364,7 @@ return mod {
 				return state, { { to = "provider:fs", msg = { copy = { sources = msg.paths, dest_dir = state.current } } } }
 			elseif msg.mode then
 				state.mode = tostring(msg.mode)
-				local sends = { { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } } }
+				local sends: { Send } = { { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } } }
 				if state.mode == "gallery" and not state.selected and #state.entries > 0 then
 					for _, s in select_entry(state, state.entries[1]) do
 						table.insert(sends, s)
@@ -402,28 +398,6 @@ return mod {
 					state.descending = false
 				end
 				return state, { { to = "provider:fs", msg = { sort = state.sort, descending = state.descending } } }
-			elseif msg.table then
-				local ev = msg.table
-				if ev.sort then
-					local col = tostring(ev.sort)
-					if state.sort == col then
-						state.descending = not state.descending
-					else
-						state.sort = col
-						state.descending = false
-					end
-					return state, { { to = "provider:fs", msg = { sort = state.sort, descending = state.descending } } }
-				elseif ev.select then
-					local id = tostring(ev.select)
-					local _, entry = find_entry(state.entries, id)
-					if not entry then
-						return
-					end
-					if state.selected == id and entry.dir then
-						return state, navigate_to(state, entry.path, true)
-					end
-					return state, select_entry(state, entry)
-				end
 			end
 		end
 	end,
@@ -454,10 +428,12 @@ return mod {
 		local content
 
 		if state.mode == "icons" then
+			local win_w = (app.window and app.window.width) or 1200
 			content = finder_icons {
 				entries = visible,
 				selected = state.selected,
 				tile_size = state.tile_size,
+				pane_width = math.max(320, win_w - 236),
 				empty = empty_msg,
 			}
 		elseif state.mode == "columns" then
