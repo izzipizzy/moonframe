@@ -345,10 +345,17 @@ impl Slot {
         let Some(module) = &mut self.module else {
             return false;
         };
+        // A dirty message can mask a simultaneous style reload in the
+        // reported cause. Check the generation directly before reusing rows.
+        let previous = self
+            .drawn
+            .as_ref()
+            .filter(|drawn| drawn.style_generation == style)
+            .and(self.view.as_ref());
         match module.rules(sheet).and_then(|rules| {
             Ok((
                 rules,
-                module.render_view(app, sheet, &self.lists, self.strict)?,
+                module.render_view(app, sheet, &self.lists, self.strict, previous)?,
             ))
         }) {
             Ok((rules, (view, problems, reads))) => {

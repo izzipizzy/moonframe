@@ -630,3 +630,30 @@ fn promoted_messaging_components_draw_cleanly() {
     assert!(words.contains(&"Hi!".to_owned()));
     assert!(words.contains(&"Read".to_owned()));
 }
+
+#[test]
+fn conversation_reuse_recovers_after_churn_and_forgets_empty_lists() {
+    view(
+        r#"(function()
+        local list = use "conversation-list"
+        local function draw(id, key, preview)
+            local items = { { id = id, name = "A", preview = preview } }
+            return list { list_id = key, conversations = items, reuse_rows = true }.row(1)
+        end
+        for i = 1, 128 do draw(tostring(i), "mail", "new") end
+        local transient = draw("repeat", "mail", "new")
+        assert(not table.isfrozen(transient))
+        transient.msg.select = "tampered"
+        local promoted = draw("repeat", "mail", "new")
+        assert(table.isfrozen(promoted.msg) and promoted.msg.select == "repeat")
+        assert(draw("repeat", "mail", "new") == promoted)
+        local peer = draw("other", "work", "new")
+        list { list_id = "mail", conversations = {}, reuse_rows = true }
+        assert(draw("other", "work", "new") == peer)
+        assert(draw("repeat", "mail", "new") ~= promoted)
+        local large = string.rep("x", 4096)
+        assert(draw("large", "mail", large) ~= draw("large", "mail", large))
+        return promoted
+    end)()"#,
+    );
+}

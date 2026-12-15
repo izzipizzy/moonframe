@@ -4,6 +4,7 @@
 set -eu
 out=$(cd "$1" && pwd)
 base=c0ad46e7f1e9084c4d41bcc4e7bd5b0ad4c8c6b2
+after=3264c67c8f1c859157ab389b6848f93906ddaa5b
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/target}"
 core=crates/moonframe-core/src
 ex=crates/moonframe-docs/examples
@@ -19,7 +20,7 @@ for label in "$@"; do
         reader|readerCount|reuse|reuseCount)
             cp "$core/read.rs" "$src/$core/"
             cp "$core/read/"*.rs "$src/$core/read/"
-            cp app/components/conversation-list.luau "$src/app/components/"
+            git show "$after:app/components/conversation-list.luau" > "$src/app/components/conversation-list.luau"
             ;;
         *) echo "unknown label: $label" >&2; exit 1 ;;
     esac

@@ -3,9 +3,9 @@
 //! `type`/`typeof`, `getmetatable`/`setmetatable`, and `table.*`).
 
 use {
-    super::{
-        super::virtual_list::{VirtualList, VirtualRow},
-        DataProxy, READ_ONLY_ERROR, usize_to_lua,
+    crate::data::{
+        proxy::{DataProxy, READ_ONLY_ERROR, budget, usize_to_lua},
+        virtual_list::{VirtualList, VirtualRow},
     },
     mlua::{FromLua, Function, Lua, LuaString, MultiValue, Table, Value},
 };
@@ -53,10 +53,34 @@ fn wrap_type(lua: &Lua, raw: Function) -> mlua::Result<Function> {
 /// evaluating the prelude or sandboxing so they seamlessly accept
 /// [`DataProxy`] values while delegating plain tables to the built-ins.
 pub(crate) fn install(lua: &Lua, memory_limit: usize) -> mlua::Result<()> {
-    super::budget::install(lua, memory_limit);
+    budget::install(lua, memory_limit);
     let globals = lua.globals();
+    let raw_type = globals.get::<Function>("type")?;
+    let raw_freeze = globals.get::<Table>("table")?.get::<Function>("freeze")?;
     install_globals(lua, &globals)?;
     install_table(lua, &globals, memory_limit)?;
+    // Walking an ordinary element to seal it should not cross into Rust
+    // for every scalar. Only userdata needs the proxy test. Keep the raw
+    // built-ins private to these wrappers, including in a sealed VM.
+    let proxy = lua.create_function(|_, v: Value| Ok(is_proxy(Some(&v))))?;
+    let (kind, freeze): (Function, Function) = crate::vm::text(
+        lua,
+        r#"
+        local kind, freeze, proxy = ...
+        return function(...)
+            local tag = kind(...)
+            if tag == "userdata" and proxy(...) then return "table" end
+            return tag
+        end, function(...)
+            if kind((...)) == "userdata" and proxy(...) then return (...) end
+            return freeze(...)
+        end
+    "#,
+        "table helpers",
+    )
+    .call((raw_type, raw_freeze, proxy))?;
+    globals.raw_set("type", kind)?;
+    globals.get::<Table>("table")?.raw_set("freeze", freeze)?;
     Ok(())
 }
 
@@ -188,10 +212,6 @@ fn install_globals(lua: &Lua, globals: &Table) -> mlua::Result<()> {
         globals.raw_set("setmetatable", setmt)?;
     }
 
-    if let Some(raw_type) = globals.get::<Option<Function>>("type")? {
-        globals.raw_set("type", wrap_type(lua, raw_type)?)?;
-    }
-
     if let Some(raw_typeof) = globals.get::<Option<Function>>("typeof")? {
         globals.raw_set("typeof", wrap_type(lua, raw_typeof)?)?;
     }
@@ -306,16 +326,6 @@ fn install_table(lua: &Lua, globals: &Table, memory_limit: usize) -> mlua::Resul
             raw_isfrozen.call::<Value>(args)
         })?;
         table.raw_set("isfrozen", isfrozen)?;
-    }
-
-    if let Some(raw_freeze) = orig_table.get::<Option<Function>>("freeze")? {
-        let freeze = lua.create_function(move |_, args: MultiValue| {
-            if is_proxy(args.front()) {
-                return Ok(args.front().cloned().unwrap_or(Value::Nil));
-            }
-            raw_freeze.call::<Value>(args)
-        })?;
-        table.raw_set("freeze", freeze)?;
     }
 
     if let Some(raw_getn) = orig_table.get::<Option<Function>>("getn")? {

@@ -23,3 +23,23 @@ class Reader(TestCase):
                 for count in (0, -1, int(row[f"{side}_{key}"]) + 1):
                     with self.subTest(side=side, key=key, count=count), self.assertRaises(ValueError):
                         validate({**row, f"{side}_child_{key}": str(count)}, True)
+
+
+class Checked(TestCase):
+    def test_reproduce_checked_rows(self):
+        import checked
+        stream = StringIO()
+        with redirect_stdout(stream):
+            checked.report()
+        journal = checked.RAW.parents[3] / "plans" / "checked-measurements.md"
+        self.assertEqual(stream.getvalue(), journal.read_text())
+
+    def test_reject_changed_windows_and_outputs(self):
+        import checked
+        records = checked.rows("churn")
+        for key in ("rows", "ns", "left_reads", "right_reads", "fingerprint", "scenario", "sample"):
+            bad = [*records[:-1], {**records[-1], key: "0"}]
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                checked.churn(bad)
+        with self.assertRaises(ValueError):
+            checked.memory(checked.rows("after-memory")[:-1])

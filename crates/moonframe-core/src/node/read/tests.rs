@@ -29,6 +29,7 @@ fn sparse_nodes_match_explicit_defaults_and_keep_slots_and_lines() -> Result<(),
             &BTreeMap::new(),
             false,
             false,
+            None,
         )
     };
     let sparse = build(false)?;
@@ -72,7 +73,7 @@ fn strict_notes_stay_after_broken_children_and_with_their_row() -> Result<(), Er
     "#,
         )
         .eval()?;
-    let view = read_view(&tree, &sheet, &BTreeMap::new(), true, false)?;
+    let view = read_view(&tree, &sheet, &BTreeMap::new(), true, false, None)?;
     let list = &view.lists["list"];
     assert_eq!(view.base_problems.len(), 1);
     assert_eq!(view.base_problems[0].detail().unwrap().at, "list.class");
@@ -132,7 +133,7 @@ fn retained_rows_read_current_styles_and_charge_each_child() -> Result<(), Error
         .eval()?;
     let sheet = Stylesheet::default();
     let windows = BTreeMap::from([("list".into(), ListWindow { start: 0, len: 1 })]);
-    let view = read_view(&tree, &sheet, &windows, false, false)?;
+    let view = read_view(&tree, &sheet, &windows, false, false, None)?;
     let list = &view.lists["list"];
     assert_eq!(list.row_nodes, [(0, 2)]);
     let refill = |used: &mut usize| {

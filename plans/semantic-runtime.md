@@ -546,3 +546,8 @@ It counts Rust allocations, compares fresh and frozen Luau rows under a
 prepend and checks both native hosts against a separate display clock.
 The [physical display study](physical-display.md) records the limits of
 the timing evidence.
+
+[When a checked row can cross a redraw](checked-rows.md) follows the
+same Luau row through native validation and a second draw. It tests
+six update patterns, measures the memory left when an inbox empties
+and records when building fresh rows is cheaper.

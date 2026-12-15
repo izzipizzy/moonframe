@@ -123,11 +123,13 @@ end
 -- One pair of windows per component VM, shared by all its lists. Keep the
 -- last window while filling the next so a prepend doesn't evict every hit.
 local WINDOW = 64
+local MAX_ROW_BYTES = 4096
 type Dependencies = Conversation & RowProps
-type Entry = { deps: Dependencies, tree: Element }
+type Entry = { deps: Dependencies, tree: Element?, list: string? }
 local previous: { [string]: Entry } = {}
 local current: { [string]: Entry } = {}
 local calls = 0
+local misses = 0
 
 local function same(a: Dependencies, b: Dependencies): boolean
 	-- An optional field can disappear in either direction.
@@ -145,17 +147,28 @@ local function same(a: Dependencies, b: Dependencies): boolean
 end
 
 -- Never freeze caller-owned tables, even on malformed input.
-local function cacheable(deps: Dependencies): boolean
-	if type(deps.id) ~= "string" then
+local function cacheable(deps: Dependencies, list: string?): boolean
+	if type(deps.id) ~= "string" or type(list) ~= "string" then
 		return false
 	end
+	local bytes = #list
 	for _, value in deps do
 		local kind = type(value)
-		if kind ~= "string" and kind ~= "number" and kind ~= "boolean" then
+		if kind == "string" then
+			bytes += #(value :: string)
+		elseif kind ~= "number" and kind ~= "boolean" then
 			return false
 		end
 	end
-	return true
+	return bytes <= MAX_ROW_BYTES
+end
+
+local function release(window: { [string]: Entry }, list: string)
+	for id, entry in window do
+		if entry.list == list then
+			window[id] = nil
+		end
+	end
 end
 
 -- The row and its pure children make fresh tables from scalar props. Seal
@@ -171,6 +184,7 @@ end
 
 local function reused_row(props: Props, item: Conversation): Element
 	local id = item.id
+	local list = props.list_id
 	-- Read once, even for a lazy source. Only the selection of this row
 	-- matters. Never retain the input table or a provider proxy.
 	local deps: Dependencies = {
@@ -187,17 +201,28 @@ local function reused_row(props: Props, item: Conversation): Element
 	end
 	calls += 1
 	local entry = current[id] or previous[id]
-	if not entry or not same(entry.deps, deps) then
-		local tree = row(deps, deps, nil)
-		if not cacheable(deps) then
-			return tree
+	if entry and entry.list == list and same(entry.deps, deps) then
+		misses = 0
+		if entry.tree then
+			current[id] = entry
+			return entry.tree
 		end
-		table.freeze(deps)
-		seal(tree)
-		entry = { deps = deps, tree = tree }
+	else
+		misses = math.min(misses + 1, 2 * WINDOW + 1)
 	end
-	current[id] = entry
-	return entry.tree
+	local tree = row(deps, deps, nil)
+	if not cacheable(deps, list) then
+		return tree
+	end
+	-- After two windows with no repeat, remember only the private scalar
+	-- snapshot. A repeat promotes a freshly built row, never an exposed one.
+	if misses > 2 * WINDOW then
+		current[id] = { deps = deps, list = list }
+		return tree
+	end
+	seal(tree)
+	current[id] = { deps = deps, tree = tree, list = list }
+	return tree
 end
 
 return component {
@@ -255,6 +280,10 @@ ui.column { scroll = true, grow = true,
 	build = function(props: Props)
 		local conversations = props.conversations or {}
 		if #conversations == 0 then
+			if props.list_id then
+				release(previous, props.list_id)
+				release(current, props.list_id)
+			end
 			return ui.column {
 				class = "conversation-list",
 				ui.text { props.empty or "No conversations yet", class = "conversation-list-empty" },

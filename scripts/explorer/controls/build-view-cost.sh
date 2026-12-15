@@ -26,8 +26,9 @@ build() {
                 git show "$after:$core/read/fields.rs" > "$src/$core/read/fields.rs"
                 ;;
             nodes)
-                cp "$core/node/read.rs" "$src/$core/node/"
-                cp "$core/node/read/"*.rs "$src/$core/node/read/"
+                git archive "$after" "$core/node/read.rs" "$core/node/read" > "$out/nodes.tar"
+                tar -xf "$out/nodes.tar" -C "$src"
+                touch "$src/$core/node/read.rs"
                 ;;
             prelude)
                 cp "$core/prelude.luau" "$core/vm.rs" "$src/$core/"

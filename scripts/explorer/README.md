@@ -449,3 +449,44 @@ The extra clock files are three openings per host over 12 seconds,
 with two further GPUI checks over nine seconds each. These are separate
 validation runs. A failed clock join invalidates target counts for the
 whole batch. Keep every valid click-to-visible sample.
+
+## Checked rows
+
+Read [the experiment journal](../../plans/checked-rows.md). Run at the
+revision that recorded the [samples](raw/checked) with 3264c67c available
+locally. From the repository root on macOS with Python 3.10 or newer,
+use an empty output directory. All six old reader controls also need
+3264c67c for the original component digest.
+
+```sh
+set -eu
+out=$(mktemp -d)
+sh scripts/explorer/controls/build-checked.sh "$out" base baseCount after afterCount
+python3 -B scripts/explorer/checked.py "$out"
+python3 -B scripts/explorer/checked.py > "$out/tables.md"
+cmp "$out/tables.md" plans/checked-measurements.md
+python3 -B -m unittest discover -s scripts/explorer
+```
+
+The build script copies each release from an isolated source archive
+and runs the ignored heap measurement in both uninstrumented builds.
+Keep the archives in place through the whole run. The paired replay uses
+the same opt-in in both owners. The new churn example compares both
+modes. The two Count variants instrument only the scratch builds.
+Hashes identify the original binaries. Local paths can change hashes.
+
+The directory argument collects fresh CSVs into the output directory.
+With no arguments the analyzer checks the committed samples and prints
+their tables. To report a fresh run separately, copy scripts/explorer
+and replace the six CSVs under raw/checked in the copy. The early
+directory contains the separate experiment before adding the sustained
+miss policy. Exclude it from the final comparison.
+
+For the six churn scenarios the build order is base, after, after,
+base. Each batch runs all scenarios in both modes, alternating which
+mode starts. Each scenario records the first installation separately,
+one warmup update and 30 measured updates. The full and isolated replay
+modes rotate the executable order at every sample. The allocation
+experiment uses the first four samples per batch, including warmup.
+Heap runs retain all 35 observations per combination, including both
+empty endpoints.

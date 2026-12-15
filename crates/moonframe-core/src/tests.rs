@@ -76,6 +76,7 @@ mod pointer;
 mod qr_code;
 mod reach_end;
 mod revision_timeline;
+mod row_memory;
 mod scratch;
 mod scroll_end;
 mod scroll_sync;

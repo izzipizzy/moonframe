@@ -148,3 +148,6 @@ must preserve each of those semantics and the runtime budgets. Measure
 repeated prepends, complete replacements, retained bytes and first draw
 before extending this beyond the component. These results give no new
 reason to change GPUI or Rune upstream.
+
+[The follow-up](checked-rows.md) measures that reuse, the cost of a
+changing window and the memory left after clearing a large inbox.

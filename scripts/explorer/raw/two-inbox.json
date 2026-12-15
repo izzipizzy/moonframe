@@ -310,7 +310,7 @@
   "sources": {
     "components": {
       "avatar": "fnv1a64-75122f0242c6ef71",
-      "conversation-list": "fnv1a64-a791e07a945924fe",
+      "conversation-list": "fnv1a64-e804b8051929e8f7",
       "count-bubble": "fnv1a64-b1e669ce7e2620a8"
     },
     "loaded": {

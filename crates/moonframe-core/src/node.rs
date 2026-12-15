@@ -38,7 +38,9 @@ pub use {
     snapshot::*, tokens::*, video::*,
 };
 
-pub(crate) use read::{CapturedList, MAX_NODES, element_keys, read, read_list_row, read_view};
+pub(crate) use read::{
+    CapturedList, CheckedRows, MAX_NODES, element_keys, read, read_list_row, read_view,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Node {

@@ -17,6 +17,7 @@ def fixtures(folder):
     # Pin every observation. Changing the component and the opt-in owner
     # intentionally changes just these source digests.
     expected = json.loads((HERE / "raw" / "two-inbox.json").read_text())
+    expected["sources"]["components"]["conversation-list"] = "fnv1a64-a791e07a945924fe"
     for build in BUILDS:
         path = folder / f"{build}.json"
         record = json.loads(path.read_text())

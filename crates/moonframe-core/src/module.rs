@@ -242,6 +242,7 @@ pub(crate) struct Module {
     menus_changed: bool,
     /// Retained `ui.list` row closures and bounded row cache from the last view.
     lists: list_rows::ListRows,
+    checked: node::CheckedRows,
     /// Whether this module is a scratch mod or an instance owned by one.
     scratch: bool,
 }
@@ -380,6 +381,7 @@ impl Module {
             props,
             menus_changed: false,
             lists: list_rows::ListRows::default(),
+            checked: node::CheckedRows::default(),
             scratch,
         };
         module.mark_menus();
@@ -522,12 +524,16 @@ impl Module {
         sheet: &Stylesheet,
         windows: &BTreeMap<String, ListWindow>,
         strict: bool,
+        previous: Option<&Node>,
     ) -> Result<(Node, Vec<Error>, Reads), Error> {
         self.lists.clear();
+        let checked = std::mem::take(&mut self.checked);
+        let previous = previous.map(|view| (view, checked));
         let tree = self.run_view(app)?;
         // A list's rows are built as it is read, and may read `app` too.
-        let read = node::read_view(&tree, sheet, windows, strict, self.scratch)
+        let read = node::read_view(&tree, sheet, windows, strict, self.scratch, previous)
             .map_err(|error| error.context("view"))?;
+        self.checked = read.checked;
         self.read_peaks();
         let problems = self
             .lists
@@ -568,6 +574,9 @@ impl Module {
             },
             || peaks.read(lua.used_memory(), meter.used()),
         )?;
+        if matches!(result, Ok(ListRefresh::Updated { .. })) {
+            self.checked.scrolled(list);
+        }
         Some(result.map(|refresh| (refresh, lens.reads())))
     }
 
