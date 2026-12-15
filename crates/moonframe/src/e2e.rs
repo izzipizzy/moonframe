@@ -17,6 +17,7 @@ mod click_held_bench;
 mod composer_field;
 mod divider_keys;
 mod edit_menu;
+mod explorer;
 mod field_frames;
 mod focus_keys;
 mod host_views;

@@ -614,3 +614,9 @@ python3 -B "$p/compare.py" "$d/logs" "$d/results"
 cmp "$p/frames.csv" "$d/results/frames.csv"
 python3 -B -m unittest discover -s scripts/explorer
 ```
+
+## Live development
+
+Run `just live-edit` to exercise action discovery, explanation, preview,
+reload and undo without accessing personal files. See the [experiment
+record](../../plans/live-development.md) for native tests and limitations.

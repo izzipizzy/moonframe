@@ -4,6 +4,11 @@
 //! regions are read through, so the tree is what shows; each element has a
 //! `ref`, its place in that tree, to act on.
 
+pub(crate) mod actions;
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;
+
 use {
     crate::{Action, Data, KeyChord, Node, Workspace},
     std::{cell::Cell, collections::BTreeSet},
@@ -47,6 +52,8 @@ impl ViewList {
 /// One element as a person would describe it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewNode {
+    /// Whether clicking sends just a message to the drawing owner.
+    pub local_message: bool,
     pub list: Option<Box<ViewList>>,
     /// Named clicks stay addressable through reorder within the same owner.
     pub semantic: Option<crate::SemanticAction>,
@@ -266,6 +273,10 @@ impl Workspace {
                         _ => None,
                     };
                     tree.nodes.push(ViewNode {
+                        local_message: matches!(
+                            action(at.node),
+                            Some(Action::Send { to: None, .. })
+                        ) && copied(at.node).is_none(),
                         list,
                         semantic: at.node.semantic_action().cloned(),
                         reference: named.unwrap_or_else(|| reference(path)),

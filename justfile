@@ -492,3 +492,7 @@ release-product name:
 [positional-arguments]
 explorer *args:
     @cargo run --quiet --locked -p moonframe-docs --example explorer -- "$@"
+
+# Preview, apply and undo a Luau change inside disposable workspaces.
+live-edit:
+    @cargo run --quiet --locked -p moonframe-docs --example live_edit

@@ -85,7 +85,10 @@ pub use {
         Shade, Shadow, ShadowLayer, ShadowPreset, Sides, States, Style, Stylesheet, Token,
         Transition, TransitionKind,
     },
-    view_access::{Acting, MAX_VIEW_NODES, ViewAct, ViewList, ViewNode, ViewTree},
+    view_access::{
+        Acting, MAX_VIEW_NODES, ViewAct, ViewList, ViewNode, ViewTree,
+        actions::{ActionCatalog, ActionError, ActionPermission, ActionScope, ViewAction},
+    },
     vm::printable,
     window::{
         Chrome, Display, Material, ModWindowSize, Platform, ScreenCorner, Titlebar, WindowPlace,

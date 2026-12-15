@@ -1,6 +1,8 @@
 //! Inspect the real Explorer in a fresh workspace, or replay saved inputs.
 //! Live capture uses the same native provider as both desktop hosts.
 //! The editor can request a tab. No host effects are executed.
+#[path = "explorer/explain.rs"]
+mod explain;
 #[path = "explorer/race.rs"]
 mod race;
 #[path = "explorer/view_bench.rs"]
@@ -381,6 +383,8 @@ fn trace(record: &Value) -> Result<Value> {
 fn main() -> Result<()> {
     let args = env::args().skip(1).collect::<Vec<_>>();
     let answer = match args.as_slice() {
+        [mode] if mode == "explain" => explain::record()?,
+        [mode, file] if mode == "explain-replay" => explain::replay(Path::new(file))?,
         [mode] if mode == "race" => race::record()?,
         [mode] if mode == "race-bench" => return race::benchmark(),
         [mode] if mode == "view-bench" => return view_bench::benchmark(std::io::stdout().lock()),
@@ -390,6 +394,8 @@ fn main() -> Result<()> {
             capture(Path::new(folder), rest, mode)?
         },
         [] => json!({"version":VERSION,"commands":{
+            "explain":"Explain selection and open in a fixed synthetic sidebar, with source fingerprints",
+            "explain-replay":"RECORDING.json → verify a bounded explain recording offline",
             "race":"Record three competing filters on a disposable synthetic fixture, format v2",
             "race-bench":"CSV, one warmup and 30 filter races with checked replay",
             "view-bench":"CSV, one warmup and 30 alternating Explorer selections, dispatch and nested update and full view in ns",

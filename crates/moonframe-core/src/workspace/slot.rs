@@ -3,6 +3,12 @@
 use {super::*, std::fs};
 
 impl Slot {
+    pub(crate) fn action_revision(&self, owner: &str) -> String {
+        use std::hash::BuildHasher;
+        let stamp = self.action_key.hash_one((owner, self.loads, self.draws));
+        format!("{stamp:016x}")
+    }
+
     pub(crate) fn requested_rows(&self, id: &str) -> ListWindow {
         self.lists.get(id).copied().unwrap_or(ListWindow::FIRST)
     }

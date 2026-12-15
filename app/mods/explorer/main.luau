@@ -24,6 +24,7 @@ type State = {
 	selectedRoot: string?,
 	query: string,
 	cursor: number?,
+	paneWidth: number?,
 }
 
 -- The explorer's box: a panel in the sidebar; in a tab, which frames it
@@ -31,6 +32,17 @@ type State = {
 -- in it scrolls itself.
 local function frame(props: any, children: { any })
 	if props and props.framed then
+		-- Include padding, but stop measuring at the size threshold so a
+		-- wider pane can resize without rebuilding rows. Only the empty
+		-- strip needs scroll for measure, so the list keeps the wheel.
+		table.insert(children, ui.row {
+			float = { left = 0, right = 0, top = 0 },
+			height = 0,
+			max_width = 240,
+			scroll = true,
+			scrollbar = false,
+			measure = { pane = true },
+		})
 		return ui.column { grow = true, gap = "none", padding = "small", table.unpack(children) }
 	end
 	return ui.panel {
@@ -214,7 +226,7 @@ local function line(state: State, at: Line, root: string, cursor: boolean, frame
 	local canOpen = not entry.dir and editable(at.path)
 	local selectFile = not entry.dir and (framed or not canOpen)
 	local action = if entry.dir then (if at.open then "collapse" else "expand") elseif selectFile then "select" else "open"
-	local size = if framed and entry.size then sizeLabel(entry.size) else nil
+	local size = if framed and (state.paneWidth or 0) >= 240 and entry.size then sizeLabel(entry.size) else nil
 	return ui.row {
 		class = classes,
 		selected = selected,
@@ -278,6 +290,7 @@ return mod {
 			selectedRoot = previous and previous.selectedRoot,
 			query = previous and previous.query or "",
 			cursor = previous and previous.cursor,
+			paneWidth = previous and previous.paneWidth,
 		}
 		-- Folders open before a reload or a relaunch are listed again: a
 		-- new provider lists only the root.
@@ -289,7 +302,10 @@ return mod {
 		if type(msg) ~= "table" then
 			return
 		end
-		if msg.filter or msg.clear then
+		if msg.pane and type(msg.width) == "number" then
+			state.paneWidth = msg.width
+			return
+		elseif msg.filter or msg.clear then
 			state.query = if msg.clear then "" else msg.value or ""
 			state.cursor = if state.query ~= "" then 1 else nil
 			state.collapsed = false

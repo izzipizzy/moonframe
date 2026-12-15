@@ -13,6 +13,7 @@
 mod cause;
 mod context;
 mod diagnose;
+mod explain;
 mod history;
 mod load;
 mod messages;
@@ -309,6 +310,8 @@ pub struct Slot {
     loads: u64,
     /// Counts the views it drew.
     draws: u64,
+    /// Distinguishes a remounted owner even when its counters start over.
+    action_key: std::hash::RandomState,
     /// The keys of `app` its last view read.
     reads: Reads,
     /// The state saved from an earlier run, for its first load.

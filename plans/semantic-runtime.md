@@ -571,3 +571,11 @@ layout retries and intermediate animation colors on GPUI and Rune.
 [Motion and continuous scroll](motion-and-scroll.md) tests the same
 logical item across reorder and buffer changes, measures the GPUI draw
 budget and recovers missed edge clicks in Rune.
+
+### From benchmarking to live changes
+
+[Live development](live-development.md) connects the next three experiments.
+An operating client discovers one mounted control, a developer asks what
+the runtime observed, and a disposable workspace tries a real Luau change
+before reloading and undoing it. The record separates simulated layout
+inputs from measurements taken by GPUI and Rune.

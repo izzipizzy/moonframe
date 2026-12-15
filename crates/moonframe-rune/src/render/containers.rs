@@ -7,8 +7,8 @@ use {
         style::{framed, looked},
     },
     moonframe_core::{
-        Align, Border, Direction, Justify, List, ListWindow, Look, Panel, Part, Region, Resolved,
-        Scroll, Sides, Space, Split, Stack, States, Style, Token,
+        Action, Align, Border, Data, Direction, Justify, List, ListWindow, Look, Panel, Part,
+        Region, Resolved, Scroll, Sides, Space, Split, Stack, States, Style, Token, with_fields,
     },
     rune::{Cursor, Drag, El, Phase, ScrollSpec, Tx, col, el, row, text},
     std::{cell::Cell, collections::HashMap, rc::Rc},
@@ -199,6 +199,38 @@ impl<'w> Painter<'w> {
             &stack.frame,
             place,
         );
+        // An empty stack can measure its parent's allocation without
+        // wrapping a scrollable child. Populated stacks need child bounds
+        // and offsets too, so never send a partial reading for those.
+        let element = if stack.children.is_empty()
+            && let Some(Action::Send { to, msg }) = &stack.measure
+        {
+            let owner = place.owner.to_owned();
+            let (to, msg) = (to.clone(), msg.clone());
+            element.on_layout(move |ui: &mut Ui, [_, _, w, h]| {
+                let fields = [
+                    ("width", w),
+                    ("height", h),
+                    ("content_width", w),
+                    ("content_height", h),
+                    ("x", 0.),
+                    ("y", 0.),
+                    ("first", 0.),
+                    ("last", 0.),
+                    ("fit", 0.),
+                ]
+                .into_iter()
+                .map(|(key, value)| (key.to_owned(), Data::Number(f64::from(value.round()))))
+                .collect();
+                ui.send(
+                    &owner,
+                    to.as_deref().unwrap_or(&owner),
+                    with_fields(&msg, fields),
+                );
+            })
+        } else {
+            element
+        };
         let element = if stack.drag {
             element.window_drag()
         } else {
