@@ -241,6 +241,39 @@ fn write_operations_and_trash_mutate_safely() {
     assert!(trash_files.join("hello.txt").is_file());
     #[cfg(target_os = "linux")]
     assert!(trash_root.join("info/hello.txt.trashinfo").is_file());
+
+    // Trashing an ancestor folder of Trash must be refused instead of copying
+    // the folder into itself.
+    let err = trash_items(std::slice::from_ref(&trash_root), &trash_files).unwrap_err();
+    assert!(err.contains("contains Trash"));
+}
+
+#[cfg(unix)]
+#[test]
+fn copy_preserves_private_directory_and_file_permissions() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let dir = tempdir().expect("tempdir");
+    let src_dir = dir.path().join("private");
+    let dst_root = dir.path().join("dst");
+    fs::create_dir(&src_dir).unwrap();
+    fs::create_dir(&dst_root).unwrap();
+    let secret = src_dir.join("key.txt");
+    fs::write(&secret, "secret").unwrap();
+    fs::set_permissions(&secret, fs::Permissions::from_mode(0o600)).unwrap();
+    fs::set_permissions(&src_dir, fs::Permissions::from_mode(0o700)).unwrap();
+
+    copy_into(std::slice::from_ref(&src_dir), &dst_root).unwrap();
+    let copied_dir = dst_root.join("private");
+    let copied_file = copied_dir.join("key.txt");
+    assert_eq!(
+        fs::metadata(&copied_dir).unwrap().permissions().mode() & 0o777,
+        0o700
+    );
+    assert_eq!(
+        fs::metadata(&copied_file).unwrap().permissions().mode() & 0o777,
+        0o600
+    );
 }
 
 #[cfg(unix)]

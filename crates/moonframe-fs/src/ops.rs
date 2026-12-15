@@ -185,6 +185,15 @@ pub(crate) fn trash_items(paths: &[PathBuf], trash_dir: &Path) -> Result<Vec<Pat
     for src in paths {
         let src_meta =
             fs::symlink_metadata(src).map_err(|_| format!("not found: {}", src.display()))?;
+        if src.parent() == Some(trash_dir) {
+            continue;
+        }
+        if src_meta.is_dir() && is_descendant(trash_dir, src) {
+            return Err(format!(
+                "cannot trash {} because it contains Trash",
+                src.display()
+            ));
+        }
         let base_name = src
             .file_name()
             .and_then(|n| n.to_str())
@@ -318,11 +327,22 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         }
     }
     if ft.is_dir() {
-        fs::create_dir(dst)?;
+        // On Unix create with restrictive 0o700 while populating so private
+        // directories are never briefly world-readable, then restore the
+        // source directory's permissions after its contents are copied.
+        let perms = meta.permissions();
+        let mut builder = fs::DirBuilder::new();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt as _;
+            builder.mode(0o700);
+        }
+        builder.create(dst)?;
         for entry in fs::read_dir(src)? {
             let entry = entry?;
             copy_recursive(&entry.path(), &dst.join(entry.file_name()))?;
         }
+        fs::set_permissions(dst, perms)?;
         Ok(())
     } else if ft.is_file() {
         // Use O_EXCL (`create_new`) so a symlink planted at `dst` can never be
