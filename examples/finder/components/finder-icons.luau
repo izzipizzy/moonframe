@@ -1,5 +1,6 @@
--- Icon grid view for Finder: thumbnail tiles for images, file icons for
--- folders and documents, with an adjustable tile size.
+-- macOS Finder Icon view: large gradient-filled blue folders, framed image
+-- thumbnails, crisp paper document icons, macOS blue label pill on selection,
+-- and an Icon Size slider.
 
 local file_icon = use "file-icon"
 local slider = use "slider"
@@ -10,16 +11,59 @@ local function is_image(entry: any): boolean
 	return not entry.dir and entry.extension ~= nil and IMAGE_EXTS[entry.extension] == true
 end
 
+local function mac_folder_large(w: number, h: number)
+	local tab_w = math.floor(w * 0.40)
+	local tab_h = math.max(8, math.floor(h * 0.16))
+	local body_h = h - tab_h + 2
+	return ui.column {
+		width = w,
+		height = h,
+		gap = "none",
+		justify = "end",
+		ui.column {
+			width = tab_w,
+			height = tab_h,
+			style = { background = "#3b9eff", radius = 4 },
+		},
+		ui.column {
+			width = w,
+			height = body_h,
+			style = {
+				gradient = "180deg, #68c1ff, #2784ff",
+				radius = 7,
+				shadow = { color = "#000000/18", y = 3, blur = 8 },
+			},
+		},
+	}
+end
+
+local function doc_tile(entry: any, h: number)
+	local doc_w = math.floor(h * 0.78)
+	return ui.column {
+		width = doc_w,
+		height = h,
+		justify = "center",
+		align = "center",
+		surface = "muted",
+		border = "all",
+		style = {
+			radius = 5,
+			shadow = { color = "#000000/14", y = 2, blur = 6 },
+		},
+		file_icon { name = entry.name, dir = false },
+	}
+end
+
 return component {
 	title = "Finder Icon Grid",
 	category = "Data",
 	icon = "layout-grid",
-	description = "Grid of folders, documents, and image thumbnails with an icon-size slider.",
+	description = "macOS Finder-style icon grid with blue folders, image thumbnails, and an icon-size slider.",
 	when = "Finder's Icons view.",
 	props = {
 		entries = "list of directory entries",
 		selected = "selected entry path",
-		tile_size = "number (88..168) controlling tile width",
+		tile_size = "number (96..180) controlling tile width",
 		empty = "message when folder has no items",
 	},
 	example = { entries = {}, tile_size = 128 },
@@ -27,8 +71,9 @@ return component {
 		local entries = props.entries or {}
 		local selected = props.selected
 		local tile_w = math.max(96, math.min(180, props.tile_size or 128))
-		local thumb_h = math.floor(tile_w * 0.64)
-		local cols = math.max(3, math.floor(860 / (tile_w + 16)))
+		local icon_w = math.floor(tile_w * 0.62)
+		local icon_h = math.floor(icon_w * 0.78)
+		local cols = math.max(4, math.floor(960 / (tile_w + 16)))
 
 		if #entries == 0 then
 			return ui.column {
@@ -52,57 +97,67 @@ return component {
 					break
 				end
 				local is_sel = selected == entry.path
-				local thumb
-				if is_image(entry) then
-					thumb = ui.column {
-						width = tile_w - 16,
-						height = thumb_h,
-						justify = "center",
-						align = "center",
-						surface = "muted",
-						style = { radius = 6 },
-						ui.image { src = entry.path, fit = "cover", width = tile_w - 16, height = thumb_h },
+				local visual
+				if entry.dir then
+					visual = mac_folder_large(icon_w, icon_h)
+				elseif is_image(entry) then
+					visual = ui.column {
+						width = icon_w,
+						height = icon_h,
+						border = "all",
+						style = {
+							radius = 5,
+							shadow = { color = "#000000/18", y = 2, blur = 6 },
+						},
+						ui.image { src = entry.path, fit = "cover", width = icon_w, height = icon_h },
 					}
 				else
-					thumb = ui.column {
-						width = tile_w - 16,
-						height = thumb_h,
-						justify = "center",
-						align = "center",
-						surface = "muted",
-						style = { radius = 6 },
-						file_icon { name = entry.name, dir = entry.dir },
-					}
+					visual = doc_tile(entry, icon_h)
 				end
+
+				local icon_box = ui.column {
+					width = icon_w + 14,
+					height = icon_h + 12,
+					justify = "center",
+					align = "center",
+					style = {
+						radius = 8,
+						background = is_sel and "secondary" or nil,
+					},
+					visual,
+				}
+
+				local label_pill = ui.row {
+					justify = "center",
+					ui.row {
+						hug = true,
+						style = {
+							padding = { 2, 7 },
+							radius = 5,
+							background = is_sel and "accent" or nil,
+						},
+						ui.text {
+							entry.name,
+							size = "normal",
+							weight = is_sel and "medium" or nil,
+							tone = (not is_sel and entry.hidden) and "muted" or nil,
+							truncate = true,
+							style = is_sel and { color = "#ffffff" } or nil,
+						},
+					},
+				}
 
 				table.insert(row_items, ui.column {
 					width = tile_w,
 					padding = "small",
 					gap = "small",
 					align = "center",
-					border = is_sel and "all" or nil,
 					msg = { pick = entry.path },
 					carry = { move_path = entry.path },
 					carry_label = entry.name,
 					accept = entry.dir and { drop_into = entry.path } or nil,
-					style = {
-						radius = 8,
-						background = is_sel and "list-active" or nil,
-						border_color = is_sel and "accent/50" or nil,
-					},
-					thumb,
-					ui.text {
-						entry.name,
-						size = "small",
-						weight = is_sel and "semibold" or nil,
-						tone = is_sel and "accent" or (entry.hidden and "muted" or nil),
-						truncate = true,
-					},
-					ui.text {
-						if entry.dir then "Folder" else (entry.size_label or "—"),
-						size = "small",
-						tone = "muted",
-					},
+					icon_box,
+					label_pill,
 				})
 			end
 			table.insert(rows, ui.row { gap = "normal", align = "start", table.unpack(row_items) })
@@ -124,8 +179,7 @@ return component {
 				padding = "none",
 				align = "center",
 				justify = "end",
-				surface = "muted",
-				style = { padding = { 4, 12 } },
+				style = { padding = { 4, 14 } },
 				slider {
 					label = "Icon Size",
 					inline = true,

@@ -1,5 +1,6 @@
--- Miller Columns view for Finder: side-by-side directory panes with live
--- drill-down and an inline preview column when a file is selected.
+-- Miller Columns view for Finder: dense macOS columns with gradient blue
+-- folders, neutral ancestor highlights, blue active selection, and an inline
+-- preview column on the right.
 
 local file_icon = use "file-icon"
 local key_values = use "key-values"
@@ -8,10 +9,47 @@ local function loose(list: { any }): { any }
 	return list
 end
 
-local function column_pane(dir_path: string, entries: { any }, active_child: string?, width: number)
+local function mac_folder_small(selected: boolean)
+	local tab_bg = if selected then "#ffffffcc" else "#3b9eff"
+	local body_grad = if selected then "180deg, #ffffff, #e2e8f0" else "180deg, #64beff, #2c88ff"
+	return ui.column {
+		width = 16,
+		height = 14,
+		gap = "none",
+		justify = "end",
+		ui.column { width = 7, height = 3, style = { background = tab_bg, radius = 1 } },
+		ui.column { width = 16, height = 11, style = { gradient = body_grad, radius = 2 } },
+	}
+end
+
+local function mac_folder_preview()
+	return ui.column {
+		width = 96,
+		height = 76,
+		gap = "none",
+		justify = "end",
+		ui.column { width = 38, height = 12, style = { background = "#3b9eff", radius = 4 } },
+		ui.column {
+			width = 96,
+			height = 66,
+			style = {
+				gradient = "180deg, #68c1ff, #2784ff",
+				radius = 8,
+				shadow = { color = "#000000/18", y = 4, blur = 12 },
+			},
+		},
+	}
+end
+
+local function column_pane(entries: { any }, active_child: string?, is_leaf: boolean, width: number)
 	local rows = {}
 	for _, entry in entries do
 		local is_active = active_child == entry.path
+		local is_blue = is_active and is_leaf
+		local row_bg = if is_blue then "accent" elseif is_active then "secondary" else nil
+		local fg_style = is_blue and { color = "#ffffff" } or nil
+		local chev_style = is_blue and { color = "#ffffffcc" } or nil
+
 		table.insert(rows, ui.row {
 			gap = "small",
 			align = "center",
@@ -20,23 +58,32 @@ local function column_pane(dir_path: string, entries: { any }, active_child: str
 			style = {
 				padding = { 5, 8 },
 				radius = 6,
-				background = is_active and "list-active" or nil,
+				background = row_bg,
 			},
-			file_icon { name = entry.name, dir = entry.dir },
+			if entry.dir then mac_folder_small(is_blue) else file_icon { name = entry.name, dir = false },
 			ui.text {
 				entry.name,
-				size = "small",
-				weight = is_active and "semibold" or nil,
-				tone = is_active and "accent" or (entry.hidden and "muted" or nil),
+				size = "normal",
+				weight = is_active and "medium" or nil,
+				tone = (not is_blue and entry.hidden) and "muted" or nil,
 				truncate = true,
+				style = fg_style,
 			},
 			ui.spacer(),
-			entry.dir and ui.icon { "chevron-right", size = "small", tone = "muted" } or nil,
+			entry.dir and ui.icon {
+				"chevron-right",
+				size = "small",
+				tone = if is_blue then nil else "muted",
+				style = chev_style,
+			} or nil,
 		})
 	end
 
 	if #rows == 0 then
-		table.insert(rows, ui.text { "Empty folder", size = "small", tone = "muted" })
+		table.insert(rows, ui.row {
+			padding = "small",
+			ui.text { "Empty folder", size = "small", tone = "muted" },
+		})
 	end
 
 	return ui.column {
@@ -59,24 +106,21 @@ local function inline_preview(preview: any)
 			padding = "large",
 			gap = "small",
 			ui.icon { "columns-3", size = "large", tone = "muted" },
-			ui.text { "Select a file to preview", size = "small", tone = "muted" },
+			ui.text { "Select an item to preview", size = "normal", tone = "muted" },
 		}
 	end
 
 	local stage
 	if preview.preview_kind == "image" then
 		stage = ui.column {
-			height = 200,
+			height = 210,
 			justify = "center",
 			align = "center",
-			surface = "muted",
-			border = "all",
-			style = { radius = 8 },
-			ui.image { src = preview.path, fit = "contain", height = 190 },
+			ui.image { src = preview.path, fit = "contain", height = 200 },
 		}
 	elseif preview.preview_kind == "text" and preview.text then
 		stage = ui.column {
-			height = 200,
+			height = 210,
 			scroll = "y",
 			padding = "normal",
 			surface = "muted",
@@ -84,17 +128,42 @@ local function inline_preview(preview: any)
 			style = { radius = 8 },
 			ui.text { string.sub(preview.text, 1, 1400), size = "small", style = { font = "mono" } },
 		}
+	elseif preview.dir then
+		stage = ui.column {
+			height = 140,
+			justify = "center",
+			align = "center",
+			mac_folder_preview(),
+		}
 	else
 		stage = ui.column {
 			height = 140,
 			justify = "center",
 			align = "center",
-			surface = "muted",
-			border = "all",
-			style = { radius = 8 },
-			file_icon { name = preview.name or "", dir = preview.dir },
+			ui.column {
+				width = 84,
+				height = 104,
+				justify = "center",
+				align = "center",
+				surface = "muted",
+				border = "all",
+				style = { radius = 8 },
+				file_icon { name = preview.name or "", dir = false },
+			},
 		}
 	end
+
+	local rows = loose {
+		{ "Created", preview.created_label or "--" },
+		{ "Modified", preview.modified_label or "--" },
+		{ "Where", preview.parent or "--" },
+	}
+	if preview.item_count ~= nil then
+		local n = preview.item_count
+		table.insert(rows, 1, { "Contains", tostring(n) .. (if n == 1 then " item" else " items") })
+	end
+
+	local subtitle = if preview.dir then (preview.kind or "Folder") else ((preview.kind or "Item") .. " — " .. (preview.size_label or "--"))
 
 	return ui.column {
 		grow = true,
@@ -106,16 +175,10 @@ local function inline_preview(preview: any)
 			gap = "none",
 			style = { gap = 2 },
 			ui.text { preview.name or "", weight = "semibold", size = "large", truncate = true },
-			ui.text { (preview.kind or "Item") .. " — " .. (preview.size_label or "—"), size = "small", tone = "muted" },
+			ui.text { subtitle, size = "small", tone = "muted" },
 		},
-		key_values {
-			width = 88,
-			rows = loose {
-				{ "Created", preview.created_label or "—" },
-				{ "Modified", preview.modified_label or "—" },
-				{ "Where", preview.parent or "—" },
-			},
-		},
+		ui.divider(),
+		key_values { width = 80, rows = rows },
 		ui.row {
 			gap = "small",
 			ui.button {
@@ -136,7 +199,7 @@ return component {
 	title = "Finder Miller Columns",
 	category = "Data",
 	icon = "columns-3",
-	description = "Side-by-side Miller columns with live folder drill-down and an inline preview column.",
+	description = "Side-by-side macOS Miller columns with live folder drill-down and an inline preview column.",
 	when = "Finder's Columns view.",
 	props = {
 		chain = "ordered list of { path, active_child, entries }",
@@ -146,8 +209,8 @@ return component {
 	build = function(props: any)
 		local chain = props.chain or {}
 		local panes = {}
-		for _, col in chain do
-			table.insert(panes, column_pane(col.path, col.entries or {}, col.active_child, 210))
+		for i, col in chain do
+			table.insert(panes, column_pane(col.entries or {}, col.active_child, i == #chain, 224))
 		end
 		table.insert(panes, inline_preview(props.preview))
 

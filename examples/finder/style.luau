@@ -1,25 +1,25 @@
--- Finder's look: clean macOS light and dark surfaces, translucent sidebar tint,
--- crisp 1px hairlines, and a macOS blue accent.
+-- Finder's look: modelled closely on macOS Finder in light and dark modes.
 return style {
 	font_size = 13,
-	radius = 7,
+	radius = 8,
 
 	colors = {
-		background = { light = "#ffffff", dark = "#1e1e20" },
-		foreground = { light = "#1d1d1f", dark = "#f2f2f7" },
-		sidebar = { light = "#f3f4f6", dark = "#242427" },
-		muted = { light = "#f7f7f9", dark = "#262629" },
-		border = { light = "#e2e3e7", dark = "#343438" },
+		background = { light = "#ffffff", dark = "#1e1e1e" },
+		foreground = { light = "#1d1d1f", dark = "#ececed" },
+		sidebar = { light = "#ececef", dark = "#272729" },
+		muted = { light = "#f5f5f7", dark = "#262628" },
+		secondary = { light = "#e5e5ea", dark = "#333336" },
+		border = { light = "#e1e1e6", dark = "#323235" },
 		["muted-foreground"] = { light = "#6e6e73", dark = "#98989d" },
-		accent = { light = "#0a84ff", dark = "#3b9eff" },
+		accent = { light = "#007aff", dark = "#389bff" },
 		["list-hover"] = { light = "#00000008", dark = "#ffffff0a" },
-		["list-active"] = { light = "#0a84ff1f", dark = "#3b9eff2e" },
+		["list-active"] = { light = "#007aff", dark = "#0a84ff" },
 	},
 
 	rules = {
 		pane = { transition = "slide-fade fast ease-out" },
 		["input-caret"] = { background = "accent" },
-		["input-selection"] = { background = "accent/22" },
+		["input-selection"] = { background = "accent/24" },
 		["input-placeholder"] = { color = "muted-foreground" },
 	},
 }

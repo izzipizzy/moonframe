@@ -142,7 +142,7 @@ pub(crate) fn read_directory(
             extension,
             kind,
             size,
-            size_label: size.map(format_size).unwrap_or_else(|| "—".to_owned()),
+            size_label: size.map(format_size).unwrap_or_else(|| "--".to_owned()),
             modified,
             modified_label: modified_time
                 .map(format_time)

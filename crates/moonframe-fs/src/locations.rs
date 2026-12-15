@@ -32,10 +32,9 @@ pub(crate) fn locations(home: &Path) -> Value {
             PathBuf::from("/Applications"),
             "layout-grid",
         ),
+        ("Downloads", home.join("Downloads"), "circle-arrow-down"),
         ("Desktop", home.join("Desktop"), "monitor"),
         ("Documents", home.join("Documents"), "file-text"),
-        ("Downloads", home.join("Downloads"), "download"),
-        (user_name.as_str(), home.to_path_buf(), "house"),
     ];
 
     for (label, path, icon) in candidates {
@@ -48,14 +47,14 @@ pub(crate) fn locations(home: &Path) -> Value {
         }
     }
 
-    let volumes = mounted_volumes();
+    let volumes = mounted_volumes(home, &user_name);
     let tags = json!([
-        { "name": "Red", "color": "#ef4444" },
-        { "name": "Orange", "color": "#f97316" },
-        { "name": "Yellow", "color": "#eab308" },
-        { "name": "Green", "color": "#22c55e" },
-        { "name": "Blue", "color": "#3b82f6" },
-        { "name": "Purple", "color": "#a855f7" },
+        { "name": "Red", "color": "#ff453a" },
+        { "name": "Orange", "color": "#ff9f0a" },
+        { "name": "Yellow", "color": "#ffd60a" },
+        { "name": "Green", "color": "#30d158" },
+        { "name": "Blue", "color": "#0a84ff" },
+        { "name": "Purple", "color": "#bf5af2" },
     ]);
 
     json!({
@@ -65,8 +64,23 @@ pub(crate) fn locations(home: &Path) -> Value {
     })
 }
 
-fn mounted_volumes() -> Vec<Value> {
+fn is_system_volume(name: &str) -> bool {
+    name.starts_with('.')
+        || name.starts_with("Backups of ")
+        || name.starts_with("com.apple.")
+        || name.starts_with("Update")
+        || matches!(name, "Recovery" | "Preboot" | "VM" | "TimeMachine")
+}
+
+fn mounted_volumes(home: &Path, user_name: &str) -> Vec<Value> {
     let mut list = Vec::new();
+    list.push(json!({
+        "name": user_name,
+        "path": home.to_string_lossy(),
+        "icon": "house",
+        "free_label": "",
+    }));
+
     let root = Path::new("/");
     let root_name = if cfg!(target_os = "macos") {
         "Macintosh HD"
@@ -87,7 +101,7 @@ fn mounted_volumes() -> Vec<Value> {
             .filter_map(|entry| {
                 let path = entry.path();
                 let name = entry.file_name().to_string_lossy().into_owned();
-                if name.starts_with('.') {
+                if is_system_volume(&name) {
                     return None;
                 }
                 // Skip the symlink to `/` (Macintosh HD), already listed above.
@@ -110,6 +124,16 @@ fn mounted_volumes() -> Vec<Value> {
                 "free_label": available_space_label(&path),
             }));
         }
+    }
+
+    let trash = crate::ops::default_trash_dir(home);
+    if trash.is_dir() {
+        list.push(json!({
+            "name": "Trash",
+            "path": trash.to_string_lossy(),
+            "icon": "trash-2",
+            "free_label": "",
+        }));
     }
 
     list

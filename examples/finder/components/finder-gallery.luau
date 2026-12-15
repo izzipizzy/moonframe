@@ -1,5 +1,5 @@
--- Gallery view for Finder: large centered preview stage over a horizontal
--- filmstrip of items in the current folder.
+-- macOS Finder Gallery view: large centered preview stage (gradient blue
+-- folder, crisp image, or monospaced document) over a scrollable filmstrip.
 
 local file_icon = use "file-icon"
 
@@ -9,11 +9,33 @@ local function is_image(entry: any): boolean
 	return not entry.dir and entry.extension ~= nil and IMAGE_EXTS[entry.extension] == true
 end
 
+local function mac_folder(w: number, h: number)
+	local tab_w = math.floor(w * 0.40)
+	local tab_h = math.max(5, math.floor(h * 0.16))
+	local body_h = h - tab_h + 2
+	return ui.column {
+		width = w,
+		height = h,
+		gap = "none",
+		justify = "end",
+		ui.column { width = tab_w, height = tab_h, style = { background = "#3b9eff", radius = math.max(2, math.floor(w / 24)) } },
+		ui.column {
+			width = w,
+			height = body_h,
+			style = {
+				gradient = "180deg, #68c1ff, #2784ff",
+				radius = math.max(3, math.floor(w / 14)),
+				shadow = { color = "#000000/18", y = 3, blur = 10 },
+			},
+		},
+	}
+end
+
 return component {
 	title = "Finder Gallery View",
 	category = "Data",
 	icon = "gallery-horizontal",
-	description = "Large preview stage over a scrollable thumbnail filmstrip.",
+	description = "macOS Finder Gallery view with a large preview stage over a scrollable thumbnail filmstrip.",
 	when = "Finder's Gallery view.",
 	props = {
 		entries = "list of directory entries",
@@ -39,6 +61,14 @@ return component {
 			}
 		end
 
+		local active_entry = entries[1]
+		for _, e in entries do
+			if e.path == selected then
+				active_entry = e
+				break
+			end
+		end
+
 		local stage
 		if preview and preview.preview_kind == "image" then
 			stage = ui.column {
@@ -47,7 +77,7 @@ return component {
 				align = "center",
 				padding = "large",
 				gap = "small",
-				ui.image { src = preview.path, fit = "contain", height = 420 },
+				ui.image { src = preview.path, fit = "contain", height = 400 },
 				ui.text {
 					(preview.name or "") .. " · " .. (preview.size_label or ""),
 					size = "small",
@@ -74,14 +104,18 @@ return component {
 					tone = "muted",
 				},
 			}
+		elseif active_entry.dir then
+			stage = ui.column {
+				grow = true,
+				justify = "center",
+				align = "center",
+				padding = "large",
+				gap = "normal",
+				mac_folder(140, 110),
+				ui.text { active_entry.name, weight = "semibold", size = "large" },
+				ui.text { "Folder · " .. (active_entry.modified_label or "--"), size = "small", tone = "muted" },
+			}
 		else
-			local active_entry = entries[1]
-			for _, e in entries do
-				if e.path == selected then
-					active_entry = e
-					break
-				end
-			end
 			stage = ui.column {
 				grow = true,
 				justify = "center",
@@ -89,18 +123,18 @@ return component {
 				padding = "large",
 				gap = "normal",
 				ui.column {
-					width = 160,
-					height = 120,
+					width = 116,
+					height = 144,
 					justify = "center",
 					align = "center",
 					surface = "muted",
 					border = "all",
-					style = { radius = 12 },
-					file_icon { name = active_entry.name, dir = active_entry.dir },
+					style = { radius = 10, shadow = { color = "#000000/16", y = 4, blur = 12 } },
+					file_icon { name = active_entry.name, dir = false },
 				},
 				ui.text { active_entry.name, weight = "semibold", size = "large" },
 				ui.text {
-					(active_entry.kind or "Item") .. " — " .. (active_entry.size_label or "—"),
+					(active_entry.kind or "Item") .. " — " .. (active_entry.size_label or "--"),
 					size = "small",
 					tone = "muted",
 				},
@@ -113,28 +147,42 @@ return component {
 			local entry = entries[i]
 			local is_sel = selected == entry.path or (not selected and i == 1)
 			local thumb
-			if is_image(entry) then
+			if entry.dir then
 				thumb = ui.column {
-					width = 96,
-					height = 60,
-					surface = "background",
-					style = { radius = 5 },
-					ui.image { src = entry.path, fit = "cover", width = 96, height = 60 },
-				}
-			else
-				thumb = ui.column {
-					width = 96,
+					width = 88,
 					height = 60,
 					justify = "center",
 					align = "center",
-					surface = "background",
+					mac_folder(52, 42),
+				}
+			elseif is_image(entry) then
+				thumb = ui.column {
+					width = 88,
+					height = 60,
 					style = { radius = 5 },
-					file_icon { name = entry.name, dir = entry.dir },
+					ui.image { src = entry.path, fit = "cover", width = 88, height = 60 },
+				}
+			else
+				thumb = ui.column {
+					width = 88,
+					height = 60,
+					justify = "center",
+					align = "center",
+					ui.column {
+						width = 40,
+						height = 50,
+						justify = "center",
+						align = "center",
+						surface = "background",
+						border = "all",
+						style = { radius = 4 },
+						file_icon { name = entry.name, dir = false },
+					},
 				}
 			end
 
 			table.insert(strip, ui.column {
-				width = 108,
+				width = 100,
 				padding = "none",
 				gap = "none",
 				align = "center",
@@ -144,7 +192,7 @@ return component {
 					padding = 4,
 					gap = 4,
 					radius = 8,
-					background = is_sel and "list-active" or nil,
+					background = is_sel and "secondary" or nil,
 					border_color = is_sel and "accent" or nil,
 				},
 				thumb,
@@ -152,7 +200,8 @@ return component {
 					entry.name,
 					size = "small",
 					truncate = true,
-					tone = is_sel and "accent" or "muted",
+					tone = is_sel and "normal" or "muted",
+					weight = is_sel and "medium" or nil,
 				},
 			})
 		end

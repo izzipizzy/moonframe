@@ -1,8 +1,7 @@
 -- Main file browser: List, Icons, Miller Columns, and Gallery views,
 -- navigation history, live filename filter, keyboard nav, and Quick Look.
 
-local table_view = use "table"
-local file_icon = use "file-icon"
+local finder_list = use "finder-list"
 local finder_icons = use "finder-icons"
 local finder_columns = use "finder-columns"
 local finder_gallery = use "finder-gallery"
@@ -490,44 +489,12 @@ return mod {
 				empty = empty_msg,
 			}
 		else
-			local rows = {}
-			for _, entry in visible do
-				table.insert(rows, {
-					id = entry.path,
-					name = ui.row {
-						gap = "small",
-						align = "center",
-						carry = { move_path = entry.path },
-						carry_label = entry.name,
-						accept = entry.dir and { drop_into = entry.path } or nil,
-						file_icon { name = entry.name, dir = entry.dir },
-						ui.text {
-							entry.name,
-							truncate = true,
-							tone = entry.hidden and "muted" or nil,
-						},
-					},
-					modified = entry.modified_label or "—",
-					size = entry.size_label or "—",
-					kind = entry.kind or "Document",
-				})
-			end
-			content = table_view {
-				grow = true,
-				zebra = true,
-				sortable = true,
+			content = finder_list {
+				entries = visible,
+				selected = state.selected,
 				sort = state.sort,
 				descending = state.descending,
-				selected = state.selected,
-				event = "table",
 				empty = empty_msg,
-				columns = loose {
-					{ key = "name", title = "Name" },
-					{ key = "modified", title = "Date Modified", width = 160, muted = true },
-					{ key = "size", title = "Size", width = 92, align = "right", mono = true, muted = true },
-					{ key = "kind", title = "Kind", width = 156, muted = true },
-				},
-				rows = rows,
 			}
 		end
 

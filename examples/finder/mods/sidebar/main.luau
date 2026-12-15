@@ -1,12 +1,49 @@
--- Left sidebar: Favorites, Locations/Volumes, and Tags.
+-- Left sidebar: macOS Finder-style floating rounded sidebar card with
+-- traffic-light inset, crisp 14px typography, blue Favorites icons, clean
+-- Locations, and Tags.
 
-local sidebar = use "sidebar"
-
-local function loose(list: { any }): { any }
-	return list
+local function section_header(title: string)
+	return ui.row {
+		padding = "none",
+		style = { padding = { 14, 10, 4, 10 } },
+		ui.text { title, size = "small", weight = "semibold", tone = "muted" },
+	}
 end
 
-local function nav_row(label: string, icon: string?, active: boolean, path: string, detail: string?, tag_color: string?)
+local function normalize_icon(icon: string?): string?
+	if icon == "app-window" then
+		return "layout-grid"
+	end
+	return icon
+end
+
+local function nav_row(label: string, icon: string?, active: boolean, path: string, blue_icon: boolean, tag_color: string?)
+	local resolved = normalize_icon(icon)
+	local leading
+	if tag_color then
+		leading = ui.row {
+			width = 20,
+			justify = "center",
+			align = "center",
+			ui.column {
+				width = 10,
+				height = 10,
+				style = { background = tag_color, radius = 999 },
+			},
+		}
+	elseif resolved then
+		leading = ui.row {
+			width = 20,
+			justify = "center",
+			align = "center",
+			ui.icon {
+				resolved,
+				size = "normal",
+				tone = if blue_icon then "accent" else (if active then "normal" else "muted"),
+			},
+		}
+	end
+
 	return ui.row {
 		gap = "small",
 		align = "center",
@@ -15,24 +52,17 @@ local function nav_row(label: string, icon: string?, active: boolean, path: stri
 		accept = (not tag_color) and { drop_into = path } or nil,
 		to = "browser",
 		style = {
-			padding = { 5, 8 },
-			radius = 6,
-			background = active and "list-active" or nil,
+			padding = { 6, 10 },
+			radius = 8,
+			background = active and "secondary" or nil,
 		},
-		tag_color and ui.column {
-			width = 8,
-			height = 8,
-			style = { background = tag_color, radius = 999 },
-		} or (icon and ui.icon { icon, size = "small", tone = active and "accent" or "muted" } or nil),
+		leading,
 		ui.text {
 			label,
-			size = "small",
-			weight = active and "semibold" or nil,
-			tone = active and "accent" or nil,
+			size = "normal",
+			weight = active and "medium" or nil,
 			truncate = true,
 		},
-		ui.spacer(),
-		detail and detail ~= "" and ui.text { detail, size = "small", tone = "muted" } or nil,
 	}
 end
 
@@ -42,34 +72,49 @@ return mod {
 		local current = fs and fs.path or ""
 		local locs = fs and fs.locations
 
-		local fav_items: { any } = { title = "Favorites", id = "favorites" }
-		if locs and locs.favorites then
+		local items: { any } = {
+			-- Room for macOS traffic lights at top-left, draggable to move window.
+			ui.row { height = 34, drag = true },
+		}
+
+		if locs and locs.favorites and #locs.favorites > 0 then
+			table.insert(items, section_header("Favorites"))
 			for _, fav in locs.favorites do
-				table.insert(fav_items, nav_row(fav.name, fav.icon, current == fav.path, fav.path, nil, nil))
+				table.insert(items, nav_row(fav.name, fav.icon, current == fav.path, fav.path, true, nil))
 			end
 		end
 
-		local vol_items: { any } = { title = "Locations", id = "locations" }
-		if locs and locs.volumes then
+		if locs and locs.volumes and #locs.volumes > 0 then
+			table.insert(items, ui.column { height = 8 })
+			table.insert(items, section_header("Locations"))
 			for _, vol in locs.volumes do
-				local short_free = vol.free_label and string.gsub(vol.free_label, " available$", "") or ""
-				table.insert(vol_items, nav_row(vol.name, vol.icon, current == vol.path, vol.path, short_free, nil))
+				table.insert(items, nav_row(vol.name, vol.icon, current == vol.path, vol.path, false, nil))
 			end
 		end
 
-		local tag_items: { any } = { title = "Tags", id = "tags" }
-		if locs and locs.tags then
+		if locs and locs.tags and #locs.tags > 0 then
+			table.insert(items, ui.column { height = 8 })
+			table.insert(items, section_header("Tags"))
 			for _, tag in locs.tags do
-				table.insert(tag_items, nav_row(tag.name, nil, false, current, nil, tag.color))
+				table.insert(items, nav_row(tag.name, nil, false, current, false, tag.color))
 			end
 		end
 
-		return sidebar {
-			fill = true,
-			sections = loose {
-				fav_items,
-				vol_items,
-				tag_items,
+		return ui.column {
+			grow = true,
+			padding = "small",
+			surface = "background",
+			ui.column {
+				grow = true,
+				scroll = "y",
+				surface = "sidebar",
+				border = "all",
+				gap = "none",
+				style = {
+					radius = 12,
+					padding = { 4, 8, 12, 8 },
+				},
+				table.unpack(items),
 			},
 		}
 	end,

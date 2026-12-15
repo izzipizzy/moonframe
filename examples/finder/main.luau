@@ -1,10 +1,9 @@
--- Finder's shell: hidden title bar with traffic lights, view switcher
--- (Icons / List / Columns / Gallery), sidebar + main file browser +
--- toggleable preview inspector, and a bottom path + status bar.
+-- Finder's shell: full-height left sidebar (under traffic lights) beside the
+-- right workspace (macOS toolbar, file browser + optional preview inspector,
+-- and compact bottom path + status bar).
 
 local icon_button = use "icon-button"
 local segmented = use "segmented"
-local title_bar = use "title-bar"
 local search = use "search-field"
 
 local function loose(list: { any }): { any }
@@ -83,8 +82,8 @@ end
 return mod {
 	window = {
 		titlebar = "hidden",
-		traffic_lights = { x = 18, y = 14 },
-		size = { width = 1360, height = 840 },
+		traffic_lights = { x = 16, y = 16 },
+		size = { width = 1200, height = 780 },
 	},
 
 	about = {
@@ -100,7 +99,7 @@ return mod {
 		return {
 			mode = if previous and previous.mode then previous.mode else "list",
 			sidebar = if previous and previous.sidebar ~= nil then previous.sidebar else true,
-			inspector = if previous and previous.inspector ~= nil then previous.inspector else true,
+			inspector = if previous and previous.inspector ~= nil then previous.inspector else false,
 			query = "",
 		}
 	end,
@@ -131,59 +130,57 @@ return mod {
 		local fs = app.fs
 		local current = fs and fs.path or nil
 		local show_hidden = fs and fs.show_hidden == true
-		-- Miller Columns includes its own inline preview column.
 		local show_inspector = state.inspector and state.mode ~= "columns"
 
-		local bar = title_bar {
-			window = app.window,
-			title = folder_title(current),
-			leading = {
-				icon_button {
-					icon = if state.sidebar then "panel-left-close" else "panel-left-open",
-					tooltip = "Show or Hide Sidebar",
-					active = state.sidebar,
-					msg = "toggle-sidebar",
-				},
-				icon_button {
-					icon = "chevron-left",
-					tooltip = "Back (⌘[)",
-					msg = "back",
-					to = "browser",
-				},
-				icon_button {
-					icon = "chevron-right",
-					tooltip = "Forward (⌘])",
-					msg = "forward",
-					to = "browser",
-				},
-				icon_button {
-					icon = "arrow-up",
-					tooltip = "Enclosing Folder (⌘↑)",
-					msg = "up",
-					to = "browser",
+		local nav_capsule = ui.row {
+			gap = "none",
+			align = "center",
+			hug = true,
+			surface = "muted",
+			border = "all",
+			style = { radius = 999, padding = { 1, 2 } },
+			icon_button { icon = "chevron-left", tooltip = "Back (⌘[)", size = "small", msg = "back", to = "browser" },
+			icon_button { icon = "chevron-right", tooltip = "Forward (⌘])", size = "small", msg = "forward", to = "browser" },
+		}
+
+		local toolbar = ui.row {
+			height = 48,
+			gap = "normal",
+			align = "center",
+			drag = true,
+			style = {
+				padding = { 6, 14, 6, if state.sidebar then 14 else 82 },
+			},
+			not state.sidebar and icon_button {
+				icon = "panel-left-open",
+				tooltip = "Show Sidebar",
+				size = "small",
+				msg = "toggle-sidebar",
+			} or nil,
+			nav_capsule,
+			ui.text { folder_title(current), weight = "semibold", size = "large" },
+			ui.spacer(),
+			segmented {
+				selected = state.mode,
+				event = "mode",
+				options = loose {
+					{ id = "icons", icon = "layout-grid", tooltip = "as Icons (⌘1)" },
+					{ id = "list", icon = "list", tooltip = "as List (⌘2)" },
+					{ id = "columns", icon = "columns-3", tooltip = "as Columns (⌘3)" },
+					{ id = "gallery", icon = "gallery-horizontal", tooltip = "as Gallery (⌘4)" },
 				},
 			},
-			actions = {
-				segmented {
-					small = true,
-					selected = state.mode,
-					event = "mode",
-					options = loose {
-						{ id = "icons", label = "Icons", icon = "layout-grid" },
-						{ id = "list", label = "List", icon = "list" },
-						{ id = "columns", label = "Columns", icon = "columns-3" },
-						{ id = "gallery", label = "Gallery", icon = "gallery-horizontal" },
-					},
-				},
-				icon_button {
-					icon = "folder-plus",
-					tooltip = "New Folder (⇧⌘N)",
-					msg = "new-folder-open",
-					to = "browser",
-				},
+			ui.spacer(),
+			ui.row {
+				gap = "none",
+				align = "center",
+				hug = true,
+				style = { gap = 2 },
+				icon_button { icon = "folder-plus", tooltip = "New Folder (⇧⌘N)", size = "small", msg = "new-folder-open", to = "browser" },
 				icon_button {
 					icon = if show_hidden then "eye" else "eye-off",
 					tooltip = if show_hidden then "Hide Hidden Files (⇧⌘.)" else "Show Hidden Files (⇧⌘.)",
+					size = "small",
 					active = show_hidden,
 					msg = "toggle-hidden",
 					to = "browser",
@@ -191,58 +188,67 @@ return mod {
 				icon_button {
 					icon = "panel-right",
 					tooltip = "Show or Hide Preview (⇧⌘P)",
+					size = "small",
 					active = show_inspector,
 					msg = "toggle-inspector",
 				},
-				search {
-					id = "finder-filter",
-					value = state.query,
-					placeholder = "Filter folder",
-					icon = true,
-					width = 190,
-					change = { query = "" },
-					cancel = "clear-search",
-				},
+			},
+			search {
+				id = "finder-filter",
+				value = state.query,
+				placeholder = "Search",
+				icon = true,
+				width = 180,
+				change = { query = "" },
+				cancel = "clear-search",
 			},
 		}
 
-		local body = ui.hsplit {
-			id = "finder-split",
+		local workspace = ui.column {
+			grow = true,
+			gap = "none",
+			toolbar,
+			ui.hsplit {
+				id = "finder-content-split",
+				ui.pane {
+					min = 420,
+					ui.mount "browser",
+				},
+				ui.pane {
+					size = 280,
+					min = 220,
+					max = 420,
+					fixed = true,
+					visible = show_inspector,
+					surface = "sidebar",
+					ui.mount "inspector",
+				},
+			},
+			ui.mount "statusbar",
+		}
+
+		local shell = ui.hsplit {
+			id = "finder-shell-split",
+			divider = false,
 			ui.pane {
 				size = 216,
-				min = 170,
-				max = 320,
+				min = 176,
+				max = 280,
 				fixed = true,
 				visible = state.sidebar,
-				surface = "sidebar",
+				surface = "background",
 				ui.mount "sidebar",
 			},
 			ui.pane {
-				min = 420,
-				ui.mount "browser",
-			},
-			ui.pane {
-				size = 280,
-				min = 220,
-				max = 420,
-				fixed = true,
-				visible = show_inspector,
-				surface = "sidebar",
-				ui.mount "inspector",
+				min = 520,
+				workspace,
 			},
 		}
 
 		return ui.column {
 			grow = true,
 			gap = "none",
-			bar,
-			ui.divider(),
-			body,
-			ui.mount "statusbar",
-			ui.row {
-				float = { at = "bottom-right", inset = 20 },
-				ui.mount "feedback",
-			},
+			shell,
 		}
 	end,
 }

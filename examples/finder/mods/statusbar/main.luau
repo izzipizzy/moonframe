@@ -1,16 +1,10 @@
--- Bottom path bar (clickable breadcrumbs) and status bar (item count,
--- selection size, available disk space).
+-- Compact macOS Finder path bar (clickable breadcrumbs) and centered status bar.
 
 local breadcrumbs = use "breadcrumbs"
-local status_bar = use "status-bar"
 
 type State = {
 	selected: any,
 }
-
-local function loose(list: { any }): { any }
-	return list
-end
 
 local function build_crumbs(path: string): { any }
 	local crumbs: { any } = {
@@ -23,7 +17,7 @@ local function build_crumbs(path: string): { any }
 	for part in string.gmatch(path, "[^/]+") do
 		acc = acc .. "/" .. part
 		local target = acc
-		table.insert(crumbs, { label = part, msg = { go = target } })
+		table.insert(crumbs, { label = part, icon = "folder", msg = { go = target } })
 	end
 	return crumbs
 end
@@ -48,16 +42,16 @@ return mod {
 		local free_label = fs and fs.free_label or ""
 
 		local summary = tostring(total) .. (if total == 1 then " item" else " items")
-		if dir and dir.truncated then
-			summary = summary .. " (showing first 2,000)"
-		end
 		if state.selected then
 			local sel_size = state.selected.size_label
-			if sel_size and sel_size ~= "—" then
+			if sel_size and sel_size ~= "--" and sel_size ~= "—" then
 				summary = summary .. ", 1 selected (" .. sel_size .. ")"
 			else
 				summary = summary .. ", 1 selected"
 			end
+		end
+		if free_label ~= "" then
+			summary = summary .. ", " .. free_label
 		end
 
 		return ui.column {
@@ -66,19 +60,16 @@ return mod {
 			ui.row {
 				padding = "none",
 				align = "center",
-				surface = "muted",
-				style = { padding = { 4, 12 } },
+				style = { padding = { 4, 14 } },
 				breadcrumbs { crumbs = build_crumbs(current), to = "browser" },
 			},
 			ui.divider(),
-			status_bar {
-				separators = true,
-				left = loose {
-					{ text = summary, tone = "muted" },
-				},
-				right = loose {
-					{ text = free_label, tone = "muted", mono = true },
-				},
+			ui.row {
+				padding = "none",
+				align = "center",
+				justify = "center",
+				style = { padding = { 4, 14 } },
+				ui.text { summary, size = "small", tone = "muted" },
 			},
 		}
 	end,
