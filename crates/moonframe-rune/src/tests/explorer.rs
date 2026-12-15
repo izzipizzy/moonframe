@@ -162,7 +162,11 @@ fn a_click_reaches_a_running_provider_before_the_next_poll() {
     let dir = folder(
         r#"return mod {
         update=function(_,msg) return nil,{{to="provider:files",msg={open=msg}}} end,
-        view=function() return ui.button {"Open",msg="nested"} end
+        view=function(_,app)
+            local files = app.files
+            local opened = files and files.dirs and files.dirs.nested
+            return ui.button {if opened then "Close" else "Open",msg="nested"}
+        end
     }"#,
     );
     let data = tempfile::tempdir().unwrap();
@@ -171,11 +175,19 @@ fn a_click_reaches_a_running_provider_before_the_next_poll() {
     fs::create_dir_all(dir.path().join("providers/files")).unwrap();
     fs::write(
         dir.path().join("providers/files/provider.toml"),
-        "kind = 'native'",
+        "kind = 'native'\npublish = 'latest'",
     )
     .unwrap();
     let mut window = open(dir.path());
     let (sender, events) = mpsc::channel();
+    let (wake, ready) = mpsc::channel();
+    window.state.events = Some(events);
+    assert!(
+        window
+            .state
+            .workspace_mut()
+            .trace_view(moonframe_core::SHELL, true)
+    );
     let mut natives = Natives::new();
     natives.insert(
         "files".into(),
@@ -185,23 +197,57 @@ fn a_click_reaches_a_running_provider_before_the_next_poll() {
         dir.path().into(),
         dir.path().join("build"),
         Arc::new(move |event| {
+            let published = matches!(event, Event::Newest { .. });
             let _ = sender.send(event);
+            if published {
+                let _ = wake.send(());
+            }
         }),
         natives,
     ));
-    let next = || loop {
-        if let Event::Published { data, .. } = events.recv_timeout(Duration::from_secs(4)).unwrap()
-        {
-            break data;
-        }
+    // Wait without polling, then let the real Rune host install the result.
+    let next = |window: &mut rune::Runtime<crate::Ui>, label: &str| {
+        ready.recv_timeout(Duration::from_secs(4)).unwrap();
+        window.update(|ui, _| assert!(ui.take_events()));
+        window.frame(crate::tests::FRAME);
+        assert!(shows(window, label));
+        window
+            .state
+            .workspace()
+            .slot(moonframe_core::SHELL)
+            .unwrap()
+            .drawn_input("files")
+            .unwrap()
     };
-    assert!(next().get("dirs").unwrap().get("nested").is_none());
+    let startup = next(&mut window, "Open");
+    assert!(startup.worker.is_some());
+    assert_eq!(startup.dispatch, None);
     let [x, y, w, h] = rect_of(&window, |el| el.text.as_deref() == Some("Open"));
     window.pointer_down(x + w / 2., y + h / 2.);
     window.pointer_up(x + w / 2., y + h / 2.);
     window.frame(crate::tests::FRAME);
     assert!(!window.state.workspace().has_outgoing());
-    assert!(next().get("dirs").unwrap().get("nested").is_some());
+    let click = next(&mut window, "Close");
+    assert_eq!(click.worker, startup.worker);
+    assert!(click.dispatch.is_some());
+    assert_eq!(click.revision.request, startup.revision.request + 1);
+
+    window
+        .state
+        .providers
+        .as_mut()
+        .unwrap()
+        .send_for(
+            "files",
+            moonframe_core::SHELL,
+            7,
+            Data::map([("open", Data::from(""))]),
+        )
+        .unwrap();
+    let second = next(&mut window, "Open");
+    assert_eq!(second.worker, click.worker);
+    assert!(second.dispatch > click.dispatch);
+    assert_eq!(second.revision.request, click.revision.request + 1);
 }
 
 #[test]

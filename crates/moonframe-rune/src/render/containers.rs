@@ -464,6 +464,7 @@ impl<'w> Painter<'w> {
             drawn: true,
             asked: None,
             pending: None,
+            anchor: None,
             owner: place.owner.to_owned(),
             id: list.id.clone(),
             row_height: list.row_height.clone(),
@@ -478,11 +479,14 @@ impl<'w> Painter<'w> {
             watched.owner = place.owner.to_owned();
             watched.asked = None;
             watched.pending = None;
+            watched.anchor = None;
         }
         if watched.asked != list.scroll_to {
             watched.asked.clone_from(&list.scroll_to);
             watched.pending = list.scroll_to.as_ref().map(|request| request.to);
         }
+        let recycled = watched.window.start != window.start
+            || (watched.count != list.count && list.count > window.len);
         watched.count = list.count;
         watched.padding_top = list
             .frame
@@ -521,6 +525,13 @@ impl<'w> Painter<'w> {
                     report(position.offset, position.max);
                 }
             });
+        // Recycled rows must land with the new spacers. Interpolating
+        // their old positions can leave a distant viewport empty.
+        let element = if recycled {
+            element.instant_changes()
+        } else {
+            element
+        };
         // Rune starts with flex-shrink zero. A zero minimum alone lets an
         // auto-height viewport grow as tall as the offscreen spacers.
         let element = if list.frame.shrink

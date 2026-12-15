@@ -23,6 +23,12 @@ impl Newest {
     pub fn take_with_revision(
         &self,
     ) -> Option<(Data, Option<moonframe_core::perf::ProviderRevision>)> {
+        self.take_with_input()
+            .map(|(data, source)| (data, source.map(|input| input.revision)))
+    }
+
+    /// Drain once, preserving worker identity across delivery and restarts.
+    pub fn take_with_input(&self) -> Option<(Data, Option<moonframe_core::perf::ProviderInput>)> {
         let packet = self
             .0
             .lock()
@@ -35,7 +41,7 @@ impl Newest {
             }
             revision.accept();
         }
-        Some((packet.data, packet.revision.as_ref().map(Revision::stamp)))
+        Some((packet.data, packet.revision.as_ref().map(Revision::input)))
     }
 
     fn put(&self, packet: Packet) -> bool {
@@ -121,6 +127,46 @@ mod tests {
             time::Duration,
         },
     };
+
+    #[test]
+    fn restarted_worker_uses_a_new_identity_even_for_the_same_revision() {
+        let (send, events) = mpsc::channel();
+        let publisher = Publisher::new(
+            "filter".into(),
+            Arc::new(move |event| send.send(event).unwrap()),
+            Publish::Latest,
+        );
+        let start = || {
+            let publisher = publisher.clone();
+            Latest::start(
+                "filter",
+                (),
+                |(), _, _| Some(Data::from("same")),
+                move |data, rev| publisher.publish_revision(data, Some(rev)),
+            )
+            .unwrap()
+        };
+        let receive = || {
+            let Event::Newest { newest, .. } = events.recv_timeout(Duration::from_secs(3)).unwrap()
+            else {
+                panic!("expected latest")
+            };
+            newest.take_with_input().unwrap().1.unwrap()
+        };
+        let first = start();
+        let original = receive();
+        first.trigger().invalidate(|_| {});
+        let refreshed = receive();
+        assert_eq!(original.worker, refreshed.worker);
+        assert_eq!(original.revision.request, refreshed.revision.request);
+        assert_ne!(original.revision.generation, refreshed.revision.generation);
+        drop(first);
+        let _second = start();
+        let replacement = receive();
+        assert!(original.worker.is_some() && replacement.worker.is_some());
+        assert_ne!(original.worker, replacement.worker);
+        assert_eq!(original.revision, replacement.revision);
+    }
 
     #[test]
     fn rejects_an_answer_invalidated_after_wake_then_accepts_identical_data() {

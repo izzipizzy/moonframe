@@ -365,6 +365,9 @@ impl Slot {
                     stamp: versions.stamp(&reads),
                     window,
                 });
+                if let Some(history) = &mut self.history {
+                    history.built(&reads, versions);
+                }
             },
             Err(error) => {
                 if let Some((mut previous, previous_source)) = self.rollback.take() {
@@ -387,7 +390,9 @@ impl Slot {
                 ViewWork::Draw(cause.clone()),
                 self.view_error.is_none(),
                 match &cause {
-                    ViewCause::App { key, .. } => versions.sources.get(key).copied(),
+                    ViewCause::App { key, .. } => {
+                        versions.sources.get(key).map(|input| input.revision)
+                    },
                     _ => None,
                 },
             );

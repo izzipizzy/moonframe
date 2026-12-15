@@ -53,6 +53,39 @@ fn named_clicks_follow_the_target_and_reject_disabled_stale_and_ambiguous_contro
 }
 
 #[test]
+fn anchors_require_one_built_row_with_the_same_action_and_id() {
+    let dir = app(&[(
+        "page",
+        r#"return mod {view=function(_, app)
+        return ui.list {id="rows", count=100000, row_height=20, row=function(i)
+            return ui.row { key=if i==504 then "key" else nil, msg=i,
+                semantic={action=if i==502 then "edit" else "open",
+                    id=if i==501 or i==502 or (i==503 and app.duplicate) then "one" else tostring(i)} }
+        end}
+    end}"#,
+    )]);
+    let mut ws = Workspace::open(dir.path(), false);
+    ws.set_list_window("page", "rows", ListWindow { start: 500, len: 4 });
+    let list = ws.list("page", "rows").unwrap();
+    let first = list.row_anchor(500).unwrap();
+    let edit = list.row_anchor(501).unwrap();
+    let keyed = list.row_anchor(503).unwrap();
+    assert_eq!(keyed, crate::ListAnchor::Explicit("key".into()));
+    assert_eq!(list.row_anchor(499), None);
+    assert_eq!(list.row_anchor(504), None);
+    assert_eq!(list.anchor_index(&first), Some(500));
+    ws.set_host("duplicate", Data::Bool(true));
+    let list = ws.list("page", "rows").unwrap();
+    assert_eq!(list.anchor_index(&first), None);
+    assert_eq!(list.row_anchor(502), None);
+    assert_eq!(list.anchor_index(&edit), Some(501));
+    assert_eq!(list.anchor_index(&keyed), Some(503));
+    ws.set_list_window("page", "rows", ListWindow { start: 800, len: 4 });
+    assert_eq!(ws.list("page", "rows").unwrap().anchor_index(&edit), None);
+    assert!(ws.problems().is_empty());
+}
+
+#[test]
 fn invalid_metadata_is_diagnosed_at_the_control() {
     for invalid in [
         r#"msg="x", semantic={id="",action="pick"}"#,
@@ -444,6 +477,13 @@ fn provider_revision_explains_a_draw_without_busting_equal_data() {
     ws.set_host_revision("answer", Data::from("first"), revision(17));
     assert_eq!(ws.views_run(), draws);
     assert_eq!(ws.host_revision("answer"), revision(17));
+    assert_eq!(
+        ws.slot("page")
+            .unwrap()
+            .drawn_input("answer")
+            .map(|input| input.revision),
+        revision(15)
+    );
     let revisions = || {
         ws.slot("page")
             .unwrap()
@@ -457,6 +497,13 @@ fn provider_revision_explains_a_draw_without_busting_equal_data() {
     assert_eq!(
         ws.slot("page")
             .unwrap()
+            .drawn_input("answer")
+            .map(|input| input.revision),
+        None
+    );
+    assert_eq!(
+        ws.slot("page")
+            .unwrap()
             .view_history()
             .last()
             .unwrap()
@@ -466,5 +513,83 @@ fn provider_revision_explains_a_draw_without_busting_equal_data() {
     ws.set_host_revision("answer", Data::from("new worker"), revision(1));
     ws.clear_host("answer", None);
     assert_eq!(ws.host_revision("answer"), None);
+    assert_eq!(
+        ws.slot("page")
+            .unwrap()
+            .drawn_input("answer")
+            .map(|input| input.revision),
+        None
+    );
     assert!(ws.problems().is_empty());
+}
+
+#[test]
+fn traced_inputs_belong_to_the_built_view_across_window_refills_and_failures() {
+    let dir = app(&[
+        (
+            "inbox",
+            r#"return mod {
+            update=function(_, msg) return msg end,
+            view=function(state, app)
+                if state == "fail" then error("bad view") end
+                local label = if state == "switch" then app.right else app.left
+                local suffix = app.suffix or ""
+                return ui.list { id="rows", count=500, row_height=20,
+                    row=function(i) return ui.text((label or "") .. i .. suffix) end }
+            end
+        }"#,
+        ),
+        (
+            "other",
+            r#"return mod {view=function(_, app)
+            return ui.text(app.left or "loading")
+        end}"#,
+        ),
+    ]);
+    let mut ws = Workspace::open(dir.path(), false);
+    let revision = |request| {
+        Some(crate::perf::ProviderRevision {
+            request,
+            generation: request,
+        })
+    };
+    let drawn = |ws: &Workspace, key: &str| {
+        ws.slot("inbox")
+            .unwrap()
+            .drawn_input(key)
+            .map(|input| input.revision)
+    };
+    ws.set_host_revision("left", Data::from("a"), revision(1));
+    ws.set_host_revision("right", Data::from("b"), revision(2));
+    assert!(ws.trace_view("inbox", true));
+    assert_eq!(drawn(&ws, "left"), None, "no retroactive attribution");
+    ws.set_host_revision("suffix", Data::from("!"), revision(3));
+    assert_eq!(drawn(&ws, "left"), revision(1));
+    assert_eq!(drawn(&ws, "suffix"), revision(3));
+    assert_eq!(drawn(&ws, "right"), None);
+    assert_eq!(
+        ws.slot("other")
+            .unwrap()
+            .drawn_input("left")
+            .map(|input| input.revision),
+        None
+    );
+    ws.set_host_revision("left", Data::from("a"), revision(4));
+    let before = ws.views_run();
+    assert!(ws.set_list_window("inbox", "rows", ListWindow {
+        start: 200,
+        len: 10
+    }));
+    assert_eq!(ws.views_run(), before);
+    assert_eq!(drawn(&ws, "left"), revision(1));
+    ws.send("inbox", "inbox", Data::from("switch"));
+    assert_eq!(drawn(&ws, "left"), None);
+    assert_eq!(drawn(&ws, "right"), revision(2));
+    ws.send("inbox", "inbox", Data::from("fail"));
+    assert!(ws.slot("inbox").unwrap().error().is_some());
+    assert_eq!(drawn(&ws, "right"), None);
+    ws.send("inbox", "inbox", Data::from("recover"));
+    assert_eq!(drawn(&ws, "left"), revision(4));
+    assert!(ws.trace_view("inbox", false));
+    assert_eq!(drawn(&ws, "left"), None);
 }

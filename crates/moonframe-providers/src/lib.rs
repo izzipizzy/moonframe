@@ -150,9 +150,8 @@ use {
 pub(crate) struct Message {
     pub(crate) from: String,
     pub(crate) data: Data,
-    /// Which of the app's windows sent it (see [`Providers::send_for`]);
-    /// providers never see it, but a native's reply carries it back.
-    pub(crate) origin: Option<u64>,
+    /// Internal dispatch metadata. Never serialized into the provider message.
+    pub(crate) origin: Option<native::Dispatch>,
 }
 
 /// What a provider reports to the app.
@@ -325,6 +324,7 @@ pub fn project() -> Option<PathBuf> {
 }
 
 pub struct Providers {
+    last_dispatch: u64,
     roots: Roots,
     /// Where wasm providers are built.
     build_dir: PathBuf,
@@ -488,6 +488,7 @@ impl Providers {
     ) -> Self {
         let build_dir = build_dir.into();
         let mut providers = Self {
+            last_dispatch: 0,
             roots,
             build_dir: std::path::absolute(&build_dir).unwrap_or(build_dir),
             events,
@@ -851,11 +852,18 @@ impl Providers {
             .get(name)
             .ok_or_else(|| Error::new(format!("no provider named `{name}`")))?;
         moonframe_core::perf::mark("enqueue", name);
+        self.last_dispatch = self.last_dispatch.wrapping_add(1);
+        let dispatch = native::Dispatch {
+            window: origin,
+            sequence: std::num::NonZeroU64::new(self.last_dispatch),
+        };
+        tracing::trace!(target: "moonframe::interaction", stage="enqueue", provider=%name.escape_debug(),
+            owner=%from.escape_debug(), window=?origin, dispatch=?dispatch.sequence, "provider dispatch");
         running
             .send(Message {
                 from: from.to_owned(),
                 data: message,
-                origin,
+                origin: Some(dispatch),
             })
             .map_err(|_| Error::new(format!("provider `{name}` has stopped")))
     }

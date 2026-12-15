@@ -115,3 +115,7 @@ interaction ID from input through worker acceptance to window and frame,
 including worker lifetime across restarts. Record source origins across
 layers before generalizing isolation. No new live permissions, scheduling
 changes or language features were needed.
+
+The [native follow-up](native-inbox-attribution.md) exposed two real
+viewport failures, verified focus and painted content in both hosts,
+and separates what remains to measure on a display.

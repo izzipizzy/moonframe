@@ -168,7 +168,7 @@ pub struct Workspace {
 struct Versions {
     // Native worker revision last installed for a host key. Kept separate
     // from cache invalidation, which compares actual data.
-    sources: BTreeMap<String, crate::perf::ProviderRevision>,
+    sources: BTreeMap<String, crate::perf::ProviderInput>,
     keys: BTreeMap<String, u64>,
     any: u64,
 }
@@ -507,7 +507,7 @@ impl Workspace {
     /// The last worker revision installed under this key in this workspace.
     /// Numbers are local to the provider's current lifetime.
     pub fn host_revision(&self, key: &str) -> Option<crate::perf::ProviderRevision> {
-        self.versions.sources.get(key).copied()
+        self.versions.sources.get(key).map(|input| input.revision)
     }
 
     /// Install an accepted worker result. Its revision is metadata only:
@@ -518,10 +518,20 @@ impl Workspace {
         value: Data,
         revision: Option<crate::perf::ProviderRevision>,
     ) -> usize {
+        self.set_host_input(key, value, revision.map(Into::into))
+    }
+
+    /// Preserve the worker identity as well as the counters for live hosts.
+    pub fn set_host_input(
+        &mut self,
+        key: &str,
+        value: Data,
+        input: Option<crate::perf::ProviderInput>,
+    ) -> usize {
         let (started, before) = (Instant::now(), self.views_run);
         crate::perf::mark("apply", key);
-        if let Some(number) = revision {
-            self.versions.sources.insert(key.to_owned(), number);
+        if let Some(source) = input {
+            self.versions.sources.insert(key.to_owned(), source);
         } else {
             self.versions.sources.remove(key);
         }
@@ -534,8 +544,8 @@ impl Workspace {
         self.settle();
         crate::perf::mark("applied", key);
         let drawn = self.views_run - before;
-        if let Some(revision) = revision {
-            tracing::trace!(target: "moonframe::interaction", scope = %key.escape_debug(), request=revision.request, generation=revision.generation, drawn, "applied revision");
+        if let Some(source) = input {
+            tracing::trace!(target: "moonframe::interaction", scope = %key.escape_debug(), worker=?source.worker, dispatch=?source.dispatch, request=source.revision.request, generation=source.revision.generation, drawn, "applied revision");
         }
         let elapsed = started.elapsed();
         crate::perf!(

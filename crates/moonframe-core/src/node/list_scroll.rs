@@ -1,6 +1,61 @@
 //! Where a `ui.list` is asked to scroll.
 
-use crate::Data;
+use crate::{Data, List, Node, SemanticAction};
+
+/// Identity of a row within one mounted list. Hosts retain the top row's
+/// identity and pixel inset, never a copy of the row or its click payload.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ListAnchor {
+    Explicit(String),
+    Semantic(SemanticAction),
+}
+
+fn explicit(row: &Node) -> Option<&str> {
+    match row {
+        Node::Stack(stack) => stack.key.as_deref(),
+        _ => None,
+    }
+}
+
+impl List {
+    /// Capture a zero-based row in the built window. An explicit key takes
+    /// precedence. Only unambiguous semantic targets can stand in for keys.
+    pub fn row_anchor(&self, index: usize) -> Option<ListAnchor> {
+        let row = self.rows.get(index.checked_sub(self.start)?)?;
+        if let Some(key) = explicit(row) {
+            return Some(ListAnchor::Explicit(key.to_owned()));
+        }
+        let action = row.semantic_action()?;
+        self.semantic_index(action)?;
+        Some(ListAnchor::Semantic(action.clone()))
+    }
+
+    /// Resolve in already-built rows only. No provider or Luau calls.
+    pub fn anchor_index(&self, anchor: &ListAnchor) -> Option<usize> {
+        match anchor {
+            ListAnchor::Explicit(key) => {
+                let offset = self
+                    .rows
+                    .iter()
+                    .position(|row| explicit(row) == Some(key))?;
+                self.start.checked_add(offset)
+            },
+            ListAnchor::Semantic(action) => self.semantic_index(action),
+        }
+    }
+
+    fn semantic_index(&self, action: &SemanticAction) -> Option<usize> {
+        let mut found =
+            self.rows.iter().enumerate().filter(|(_, row)| {
+                row.semantic_action() == Some(action) && explicit(row).is_none()
+            });
+        let (offset, _) = found.next()?;
+        if found.next().is_some() {
+            return None;
+        }
+        self.start.checked_add(offset)
+    }
+}
 
 /// A list's `scroll_to`, acted on when it changes: a new `seq` asks again
 /// for the same place.

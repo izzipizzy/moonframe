@@ -5,7 +5,7 @@ use {
         Result,
         feed::{COUNT, accept},
     },
-    moonframe_core::{Acting, Data, ListWindow, SemanticAction, ViewAct, Workspace},
+    moonframe_core::{Acting, Data, ListAnchor, ListWindow, SemanticAction, ViewAct, Workspace},
     moonframe_providers::{Newest, to_json},
     serde_json::{Value, json},
     std::time::{Duration, Instant},
@@ -19,7 +19,8 @@ pub(crate) struct Pane {
     first: usize,
     inset: f32,
     scroll: f32,
-    anchor: String,
+    anchor: ListAnchor,
+    worker: std::thread::ThreadId,
     pub(crate) selected: String,
     pub(crate) focus: String,
 }
@@ -42,21 +43,18 @@ impl Pane {
     ) -> Result<Self> {
         ws.trace_view(owner, true);
         let (data, stamp) = accept(wake, 1)?;
-        ws.set_host_revision(owner, data, Some(stamp));
+        ws.set_host_input(owner, data, Some(stamp));
         ws.set_list_window(owner, LIST, ListWindow {
             start: first,
             ..ListWindow::FIRST
         });
         let list = ws.list(owner, LIST).ok_or("no inbox list")?;
         let anchor = list
-            .rows
-            .first()
-            .and_then(|row| row.semantic_action())
-            .ok_or("no anchor")?
-            .id
-            .clone();
+            .row_anchor(first)
+            .ok_or("missing or ambiguous conversation anchor")?;
         let pane = Self {
             owner,
+            worker: stamp.worker.ok_or("missing live worker")?,
             first,
             inset,
             scroll: list.row_height.top(first) + inset,
@@ -109,16 +107,13 @@ impl Pane {
     ) -> Result<Duration> {
         let (data, stamp) = accept(wake, request)?;
         let start = Instant::now();
-        ws.set_host_revision(self.owner, data, Some(stamp));
+        ws.set_host_input(self.owner, data, Some(stamp));
         // A small prepend leaves the old top row within the rebuilt window.
         // Never search the entire topic or silently substitute an index.
         let list = ws.list(self.owner, LIST).ok_or("missing replacement")?;
-        let offset = list
-            .rows
-            .iter()
-            .position(|row| row.semantic_action().is_some_and(|a| a.id == self.anchor))
-            .ok_or("anchor left the built window")?;
-        let first = list.start + offset;
+        let first = list
+            .anchor_index(&self.anchor)
+            .ok_or("missing or ambiguous conversation anchor")?;
         self.scroll = list.row_height.top(first) + self.inset;
         ws.set_list_window(self.owner, LIST, ListWindow {
             start: first,
@@ -184,6 +179,10 @@ impl Pane {
             return Err(format!("{owner} lost selection, cursor or visible identities").into());
         }
         let stamp = ws.host_revision(owner).ok_or("missing installed stamp")?;
+        let source = slot.drawn_input(owner).ok_or("missing built input")?;
+        if source.worker != Some(self.worker) || source.revision != stamp {
+            return Err(format!("{owner} built from the wrong worker or revision").into());
+        }
         let draws = slot
             .view_history()
             .filter_map(|s| s.source_revision.map(|r| r.request))
@@ -200,9 +199,12 @@ impl Pane {
         {
             return Err(format!("{owner} unexpected draws {draws:?}").into());
         }
+        let ListAnchor::Semantic(anchor) = &self.anchor else {
+            return Err("expected a semantic conversation anchor".into());
+        };
         Ok(json!({
             "list":to_json(&meta.data()), "shown":[shown.start,shown.end], "visible":visible,
-            "anchor":self.anchor,"inset":inset,"scroll":self.scroll,"height":HEIGHT,
+            "anchor":anchor.id,"inset":inset,"scroll":self.scroll,"height":HEIGHT,
             "selected":selected, "focus":state.get("focus").and_then(Data::as_str),
             "request":stamp.request,"generation":stamp.generation,"draws":draws,
             "work":slot.view_history().count()

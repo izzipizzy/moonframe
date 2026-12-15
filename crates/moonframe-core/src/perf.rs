@@ -51,13 +51,36 @@ pub struct ProviderRevision {
     pub generation: u64,
 }
 
+/// A live latest-only worker has a dedicated thread for its whole lifetime.
+/// Its opaque identity distinguishes restarts within this process. An offline
+/// recording carries only the reproducible counters.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProviderInput {
+    pub worker: Option<std::thread::ThreadId>,
+    /// Local to the provider manager. Absent for startup and direct updates.
+    pub dispatch: Option<std::num::NonZeroU64>,
+    pub revision: ProviderRevision,
+}
+
+impl From<ProviderRevision> for ProviderInput {
+    fn from(revision: ProviderRevision) -> Self {
+        Self {
+            worker: None,
+            dispatch: None,
+            revision,
+        }
+    }
+}
+
 /// A job-local input revision, independent of the workspace cache stamp.
 /// Kept separate from the original click probe's stage records.
 #[inline]
-pub fn revision(stage: &'static str, scope: &str, revision: ProviderRevision) {
+pub fn revision(stage: &'static str, scope: &str, input: impl Into<ProviderInput>) {
+    let input = input.into();
     tracing::trace!(
         target: "moonframe::interaction",
-        request=revision.request, generation=revision.generation, stage, scope = %scope.escape_debug(), "provider revision"
+        worker=?input.worker, dispatch=?input.dispatch, request=input.revision.request, generation=input.revision.generation,
+        stage, scope = %scope.escape_debug(), "provider revision"
     );
 }
 

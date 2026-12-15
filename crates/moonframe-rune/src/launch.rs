@@ -337,6 +337,12 @@ impl Moonframe {
             app = app.on_frame_encoded(|frame| {
                 if frame.outcome() == rune::FrameOutcome::Drawn {
                     moonframe_core::perf::mark("submitted", "rune");
+                    // Only the main app installs this hook. A submission has no
+                    // evidence of which provider rows it contains or of scanout.
+                    if frame.window() == Some("main") {
+                        tracing::trace!(target: "moonframe::interaction", renderer="rune",
+                            window="main", frame=frame.seq(), stage="submitted");
+                    }
                 }
             });
         }

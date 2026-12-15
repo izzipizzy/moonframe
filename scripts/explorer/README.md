@@ -211,3 +211,37 @@ Keep new runs separate. A changed Luau digest is a replay failure. Review
 the source and observation differences before replacing a fixture.
 [The journal](../../plans/two-inbox-replay.md) explains the 32 KiB limit,
 the logical viewport, the two timing intervals and remaining host work.
+
+## Native inboxes and shared attribution
+
+See the [follow-up](../../plans/native-inbox-attribution.md) and the
+[GPUI](../../plans/gpui-inbox-host.md) and [Rune](../../plans/rune-inbox-host.md)
+test commands. The paint log keeps the first matching scene per synthetic
+revision and owner. Window IDs, worker IDs and frame numbers are run-local.
+
+For the CPU control, build the inbox example as above at `350b4fab` and
+again with the shared anchors. Save each executable in the same temporary
+directory as `before` and `after`. Set `dir` to that directory. Run from
+the repository root with the same fixture for both builds.
+
+```sh
+set -e
+for build in before after; do
+    "$dir/$build" replay scripts/explorer/raw/two-inbox.json > "$dir/$build.json"
+done
+cmp "$dir/before.json" "$dir/after.json"
+for run in before-a after-a after-b before-b; do
+    "$dir/${run%-*}" bench scripts/explorer/raw/two-inbox.json > "$dir/$run.csv"
+done
+{
+    echo 'run,batch,mode,sample,apply_pair_us,replay_us'
+    for run in before-a after-a after-b before-b; do
+        tail -n +2 "$dir/$run.csv" | sed "s/^/$run,/"
+    done
+} > "$dir/host-attribution.csv"
+```
+
+The report reads the archived CSV under `raw/`. Each build runs twice.
+Each invocation includes four batches of 31 observations, one warmup per
+batch. The timing covers shared workspace work with the two real workers.
+Neither renderer runs inside the CPU benchmark.

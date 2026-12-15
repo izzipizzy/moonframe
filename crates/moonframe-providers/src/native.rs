@@ -25,10 +25,20 @@ use {
 
 mod access;
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Dispatch {
+    pub(crate) window: Option<u64>,
+    pub(crate) sequence: Option<std::num::NonZeroU64>,
+}
+
 thread_local! {
     /// The window whose message the provider on this thread is handling,
     /// which what it sends meanwhile answers.
-    static ANSWERING: Cell<Option<u64>> = const { Cell::new(None) };
+    static ANSWERING: Cell<Option<Dispatch>> = const { Cell::new(None) };
+}
+
+pub(crate) fn dispatch_sequence() -> Option<std::num::NonZeroU64> {
+    ANSWERING.get()?.sequence
 }
 
 /// Which of the app's windows a message came from, kept by a native
@@ -141,7 +151,7 @@ impl Handle {
             provider: self.name.clone(),
             to: to.to_owned(),
             msg,
-            origin: ANSWERING.get(),
+            origin: self.origin().0,
         });
     }
 
@@ -150,7 +160,7 @@ impl Handle {
     /// `receive` returns (each tick, say) still reaches only that window's
     /// mod. Outside `receive` it is every window.
     pub fn origin(&self) -> Origin {
-        Origin(ANSWERING.get())
+        Origin(ANSWERING.get().and_then(|dispatch| dispatch.window))
     }
 
     /// Sends `msg` to the mod `to` in the window `origin` names, as
@@ -245,6 +255,8 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
                 let result = guarded(&mut || {
                     if let Some(data) = data.take() {
                         moonframe_core::perf::mark("receive", host.name());
+                        tracing::trace!(target: "moonframe::interaction", stage="receive",
+                            provider=%host.name().escape_debug(), dispatch=?dispatch_sequence(), "provider dispatch");
                         provider.receive(&host, &message.from, data);
                     }
                     Ok(())
@@ -269,8 +281,15 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use {
-        super::*,
-        std::sync::{Arc, Mutex},
+        crate::{
+            Event,
+            native::{ANSWERING, Dispatch, Handle},
+        },
+        moonframe_core::Data,
+        std::{
+            path::Path,
+            sync::{Arc, Mutex, atomic::Ordering},
+        },
     };
 
     #[test]
@@ -285,7 +304,10 @@ mod tests {
             })
         };
         let host = Handle::new("p", Path::new("."), Data::Nil, events);
-        ANSWERING.set(Some(3));
+        ANSWERING.set(Some(Dispatch {
+            window: Some(3),
+            sequence: std::num::NonZeroU64::new(1),
+        }));
         let origin = host.origin();
         ANSWERING.set(None);
         // Later, on a tick: the plain send is for every window.

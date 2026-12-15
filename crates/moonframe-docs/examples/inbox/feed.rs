@@ -2,7 +2,7 @@
 //! has drained the stale wake. No sleeps or external provider process.
 use {
     crate::Result,
-    moonframe_core::{Data, ListSource, SharedList, perf::ProviderRevision},
+    moonframe_core::{Data, ListSource, SharedList, perf::ProviderInput},
     moonframe_providers::{Event, Handle, Newest, Publish, latest::Latest},
     std::{
         path::Path,
@@ -119,11 +119,11 @@ impl Feed {
     }
 }
 
-pub(crate) fn accept(wake: Newest, request: u64) -> Result<(Data, ProviderRevision)> {
-    let Some((data, Some(stamp))) = wake.take_with_revision() else {
+pub(crate) fn accept(wake: Newest, request: u64) -> Result<(Data, ProviderInput)> {
+    let Some((data, Some(stamp))) = wake.take_with_input() else {
         return Err("lost current result".into());
     };
-    if stamp.request != request || stamp.generation != request {
+    if stamp.revision.request != request || stamp.revision.generation != request {
         return Err(format!("unexpected revision {stamp:?}").into());
     }
     Ok((data, stamp))

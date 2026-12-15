@@ -65,18 +65,18 @@ pub(super) fn flush_on_quit(cx: &mut Context<MoonframeApp>) {
 impl MoonframeApp {
     /// Shares `data` as `app.<key>`, drawing again if a view read it.
     pub(crate) fn published(&mut self, key: &str, data: Data, cx: &mut Context<Self>) {
-        self.published_revision(key, data, None, cx);
+        self.published_input(key, data, None, cx);
     }
 
-    pub(super) fn published_revision(
+    pub(super) fn published_input(
         &mut self,
         key: &str,
         data: Data,
-        revision: Option<moonframe_core::perf::ProviderRevision>,
+        input: Option<moonframe_core::perf::ProviderInput>,
         cx: &mut Context<Self>,
     ) {
         // No view read it: the window looks the same.
-        let drawn = self.workspace.set_host_revision(key, data, revision);
+        let drawn = self.workspace.set_host_input(key, data, input);
         // Mods that heard it may have asked a provider.
         self.forward(key, cx);
         if drawn > 0 {

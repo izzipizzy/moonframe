@@ -20,6 +20,7 @@ mod explorer;
 mod fields;
 mod font_size;
 mod icon_lookup_cost;
+mod inbox;
 mod maps;
 mod markdown;
 mod reload;

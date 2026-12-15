@@ -21,6 +21,8 @@ mod field_frames;
 mod focus_keys;
 mod host_views;
 mod hover_reveal;
+#[cfg(feature = "messaging")]
+mod inbox;
 mod input_caret;
 mod input_marks;
 mod input_placeholders;
@@ -151,11 +153,28 @@ fn open_with_natives(
     views: Registry,
     natives: Natives,
 ) -> Window<'_> {
+    let workspace = Workspace::open(dir.path(), false);
+    let mut window = open_with_root(cx, workspace, dir, views, natives, Root::new);
+    window.settle();
+    window
+}
+
+fn open_with_root(
+    cx: &mut TestAppContext,
+    workspace: Workspace,
+    dir: TempDir,
+    views: Registry,
+    natives: Natives,
+    root: impl FnOnce(
+        Entity<crate::app::MainWindow>,
+        &mut gpui_kit::Window,
+        &mut gpui_kit::Context<Root>,
+    ) -> Root,
+) -> Window<'_> {
     cx.update(|cx| {
         gpui_kit::init(cx);
         crate::actions::bind_keys(cx);
     });
-    let workspace = Workspace::open(dir.path(), false);
     let chrome = workspace.chrome();
     let folders = Folders {
         builtin: dir.path().to_owned(),
@@ -189,16 +208,14 @@ fn open_with_natives(
             cx.new(|cx| MoonframeApp::new(workspace, chrome, folders, backends, views, window, cx));
         app = Some(view.clone());
         let view = cx.new(|cx| crate::app::MainWindow::new(view, None, window, cx));
-        Root::new(view, window, cx)
+        root(view, window, cx)
     });
-    let mut window = Window {
+    Window {
         cx,
         app: app.unwrap(),
         _shutdown: shutdown,
         _folder: dir,
-    };
-    window.settle();
-    window
+    }
 }
 
 #[gpui_kit::test]

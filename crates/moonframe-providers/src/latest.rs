@@ -2,8 +2,9 @@
 //! live queries and indexes where only the latest complete answer matters.
 
 use {
-    moonframe_core::perf::ProviderRevision,
+    moonframe_core::perf::{ProviderInput, ProviderRevision},
     std::{
+        num::NonZeroU64,
         sync::{
             Arc, Condvar, Mutex, PoisonError, Weak,
             atomic::{AtomicU64, Ordering},
@@ -20,20 +21,36 @@ struct Clock {
 }
 
 struct Queue<T> {
-    input: Mutex<Option<(T, u64)>>,
+    input: Mutex<Option<Pending<T>>>,
     ready: Condvar,
     clock: Arc<Clock>,
+}
+
+struct Pending<T> {
+    value: T,
+    request: u64,
+    dispatch: Option<NonZeroU64>,
 }
 
 /// Check between expensive operations, including before updating a local
 /// cache. Dropping the worker cancels the current revision too.
 #[derive(Clone, Debug)]
 pub struct Revision {
+    worker: thread::ThreadId,
+    dispatch: Option<NonZeroU64>,
     stamp: ProviderRevision,
     clock: Arc<Clock>,
 }
 
 impl Revision {
+    pub fn input(&self) -> ProviderInput {
+        ProviderInput {
+            worker: Some(self.worker),
+            dispatch: self.dispatch,
+            revision: self.stamp,
+        }
+    }
+
     /// The request this worker is answering and the generation it read.
     pub fn stamp(&self) -> ProviderRevision {
         self.stamp
@@ -53,7 +70,7 @@ impl Revision {
     }
 
     pub(crate) fn mark(&self, stage: &'static str) {
-        moonframe_core::perf::revision(stage, &self.clock.name, self.stamp);
+        moonframe_core::perf::revision(stage, &self.clock.name, self.input());
     }
 
     pub fn cancelled(&self) -> bool {
@@ -63,7 +80,7 @@ impl Revision {
 
 /// A callback (for example a file watcher) can invalidate the work without
 /// keeping a provider alive.
-pub struct Trigger<T>(Weak<Queue<T>>);
+pub struct Trigger<T>(Weak<Queue<T>>, thread::ThreadId);
 
 impl<T> Trigger<T> {
     /// A new request. Both numbers start at one for the initial input.
@@ -81,14 +98,16 @@ impl<T> Trigger<T> {
             return;
         };
         let mut input = queue.input.lock().unwrap_or_else(PoisonError::into_inner);
-        let Some((value, request)) = input.as_mut() else {
+        let Some(pending) = input.as_mut() else {
             return;
         };
-        change(value);
+        change(&mut pending.value);
         if new_request {
-            *request = request.wrapping_add(1);
+            pending.request = pending.request.wrapping_add(1);
+            pending.dispatch = crate::native::dispatch_sequence();
         }
-        let request = *request;
+        let request = pending.request;
+        let dispatch = pending.dispatch;
         let generation = queue
             .clock
             .current
@@ -103,9 +122,13 @@ impl<T> Trigger<T> {
                 "invalidated"
             },
             &queue.clock.name,
-            ProviderRevision {
-                request,
-                generation,
+            ProviderInput {
+                worker: Some(self.1),
+                dispatch,
+                revision: ProviderRevision {
+                    request,
+                    generation,
+                },
             },
         );
     }
@@ -114,7 +137,7 @@ impl<T> Trigger<T> {
 /// An opt-in companion to `publish = "latest"`. Merges requests *before*
 /// processing as well as discarding superseded answers. Callbacks run on
 /// one worker thread. They must return promptly on cancellation.
-pub struct Latest<T>(Arc<Queue<T>>);
+pub struct Latest<T>(Arc<Queue<T>>, thread::ThreadId);
 
 impl<T: Clone + Send + 'static> Latest<T> {
     /// Starts immediately with `initial`. Keep input cheap to clone. The
@@ -126,7 +149,11 @@ impl<T: Clone + Send + 'static> Latest<T> {
         mut deliver: impl FnMut(R, Revision) + Send + 'static,
     ) -> std::io::Result<Self> {
         let queue = Arc::new(Queue {
-            input: Mutex::new(Some((initial, 1))),
+            input: Mutex::new(Some(Pending {
+                value: initial,
+                request: 1,
+                dispatch: None,
+            })),
             ready: Condvar::new(),
             clock: Arc::new(Clock {
                 name: name.to_owned(),
@@ -135,10 +162,12 @@ impl<T: Clone + Send + 'static> Latest<T> {
             }),
         });
         let shared = queue.clone();
-        thread::Builder::new()
+        let worker = thread::Builder::new()
             .name(name.to_owned())
             .spawn(move || {
                 let mut revision = Revision {
+                    worker: thread::current().id(),
+                    dispatch: None,
                     stamp: ProviderRevision {
                         request: 0,
                         generation: 0,
@@ -152,17 +181,22 @@ impl<T: Clone + Send + 'static> Latest<T> {
                             .ready
                             .wait_while(input, |item| item.is_some() && !revision.cancelled())
                             .unwrap_or_else(PoisonError::into_inner);
-                        let Some((value, request)) = input.as_ref() else {
+                        let Some(pending) = input.as_ref() else {
                             return;
                         };
+                        revision.dispatch = pending.dispatch;
                         revision.stamp = ProviderRevision {
-                            request: *request,
+                            request: pending.request,
                             generation: shared.clock.current.load(Ordering::Acquire),
                         };
-                        value.clone()
+                        pending.value.clone()
                     };
                     revision.mark("started");
-                    let answer = build(request, &revision, Trigger(Arc::downgrade(&shared)));
+                    let answer = build(
+                        request,
+                        &revision,
+                        Trigger(Arc::downgrade(&shared), revision.worker),
+                    );
                     if revision.cancelled() {
                         revision.mark("cancelled");
                     } else if let Some(answer) = answer {
@@ -173,11 +207,11 @@ impl<T: Clone + Send + 'static> Latest<T> {
                     }
                 }
             })?;
-        Ok(Self(queue))
+        Ok(Self(queue, worker.thread().id()))
     }
 
     pub fn trigger(&self) -> Trigger<T> {
-        Trigger(Arc::downgrade(&self.0))
+        Trigger(Arc::downgrade(&self.0), self.1)
     }
 }
 

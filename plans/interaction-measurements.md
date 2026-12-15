@@ -176,3 +176,24 @@ Milliseconds, excluding sample zero from each series. Nearest-rank p95 is the ma
 | isolated batch 2 replay | 30 | 40.5190 | 42.665 | 39.201 | 43.146 |
 | isolated replay | 60 | 40.5045 | 41.997 | 38.234 | 43.146 |
 | isolated apply_pair | 60 | 6.2310 | 6.552 | 5.783 | 6.693 |
+
+## View attribution and shared anchors, offline release replay
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| full before-a apply pair | 60 | 6.4730 | 6.961 | 6.074 | 8.019 |
+| full before-b apply pair | 60 | 6.4425 | 6.711 | 6.097 | 6.895 |
+| full before apply_pair | 120 | 6.4495 | 6.893 | 6.074 | 8.019 |
+| full before replay | 120 | 179.1065 | 193.741 | 167.241 | 217.896 |
+| full after-a apply pair | 60 | 6.4335 | 6.727 | 6.120 | 7.085 |
+| full after-b apply pair | 60 | 6.4330 | 6.858 | 6.172 | 7.748 |
+| full after apply_pair | 120 | 6.4335 | 6.858 | 6.120 | 7.748 |
+| full after replay | 120 | 179.2285 | 188.879 | 170.233 | 217.850 |
+| isolated before-a apply pair | 60 | 6.8295 | 14.013 | 6.220 | 26.025 |
+| isolated before-b apply pair | 60 | 6.2495 | 6.563 | 5.966 | 6.810 |
+| isolated before apply_pair | 120 | 6.4815 | 10.452 | 5.966 | 26.025 |
+| isolated before replay | 120 | 42.0735 | 65.472 | 39.428 | 100.106 |
+| isolated after-a apply pair | 60 | 6.4335 | 6.865 | 5.977 | 7.026 |
+| isolated after-b apply pair | 60 | 6.4655 | 6.884 | 6.091 | 7.243 |
+| isolated after apply_pair | 120 | 6.4525 | 6.884 | 5.977 | 7.243 |
+| isolated after replay | 120 | 42.1095 | 45.047 | 39.157 | 48.759 |

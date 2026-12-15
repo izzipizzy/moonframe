@@ -1,9 +1,9 @@
 --- a/crates/moonframe-rune/src/render/containers.rs
 +++ b/crates/moonframe-rune/src/render/containers.rs
-@@ -514,16 +514,6 @@
-                     report(position.offset, position.max);
-                 }
-             });
+@@ -535,16 +535,6 @@
+         } else {
+             element
+         };
 -        // Rune starts with flex-shrink zero. A zero minimum alone lets an
 -        // auto-height viewport grow as tall as the offscreen spacers.
 -        let element = if list.frame.shrink

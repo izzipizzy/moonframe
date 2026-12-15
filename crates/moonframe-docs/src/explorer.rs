@@ -90,7 +90,7 @@ impl Native for Files {
                         .as_ref()
                         .is_some_and(|(old, prior)| prior.accepted() && old == &data)
                     {
-                        moonframe_core::perf::revision("unchanged", host.name(), revision.stamp());
+                        moonframe_core::perf::revision("unchanged", host.name(), revision.input());
                         return;
                     }
                     last = Some((data.clone(), revision.clone()));

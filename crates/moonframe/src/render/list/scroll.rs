@@ -3,13 +3,13 @@
 //! down, along with the row it showed first, so rows arriving above do not
 //! push what is being read away. At the top, arrivals join the top.
 //!
-//! The row followed is told by its `key` (the row's own `ui.row { key }`):
-//! found again among the rows the view built, or else, when rows were added
-//! and it moved past them, as far down as there are rows more.
+//! Prefer an explicit row key, which also supports estimating large prepends
+//! beyond the built window. Otherwise follow a unique semantic action and ID
+//! only while it can be located in the built rows of this mount.
 
 use {
     gpui_kit::*,
-    moonframe_core::{List, ListScroll, ListScrollTo, Node, RowHeights},
+    moonframe_core::{List, ListAnchor, ListScroll, ListScrollTo, RowHeights},
     std::{
         cell::RefCell,
         collections::HashMap,
@@ -57,49 +57,12 @@ struct SyncedAnchor {
 
 /// The row a list showed first, while scrolled down.
 #[derive(Clone, Debug, PartialEq)]
-pub(super) struct Anchor {
-    pub key: String,
+struct Anchor {
+    key: ListAnchor,
     /// Its place among `count` rows then, and its top in the content.
-    pub index: usize,
-    pub top: f32,
-    pub count: usize,
-}
-
-/// The list's rows as the view built them: from `start`, each one's key.
-pub(super) struct Built<'a> {
-    pub start: usize,
-    pub keys: Vec<Option<&'a str>>,
-}
-
-impl<'a> Built<'a> {
-    fn of(list: &'a List) -> Self {
-        let keys = list
-            .rows
-            .iter()
-            .map(|row| match row {
-                Node::Stack(stack) => stack.key.as_deref(),
-                _ => None,
-            })
-            .collect();
-        Self {
-            start: list.start,
-            keys,
-        }
-    }
-
-    fn key(&self, index: usize) -> Option<&'a str> {
-        self.keys
-            .get(index.checked_sub(self.start)?)
-            .copied()
-            .flatten()
-    }
-
-    fn find(&self, key: &str) -> Option<usize> {
-        self.keys
-            .iter()
-            .position(|found| *found == Some(key))
-            .map(|at| self.start + at)
-    }
+    index: usize,
+    top: f32,
+    count: usize,
 }
 
 /// The list's padding above and below its rows, in pixels.
@@ -133,15 +96,13 @@ fn resolve_anchor(
     entry: Option<&Kept>,
     synced: Option<SyncedAnchor>,
     was: f32,
-    built: &Built<'_>,
-    heights: &RowHeights,
-    count: usize,
+    list: &List,
 ) -> (f32, f32) {
     if was <= SLACK {
         return (was, 0.0);
     }
     let base = match synced {
-        Some(synced) if synced.count == count => {
+        Some(synced) if synced.count == list.count => {
             let scrolled = (was + synced.delta).max(0.0);
             return (scrolled, scrolled - was);
         },
@@ -150,7 +111,7 @@ fn resolve_anchor(
     };
     let scrolled = entry
         .and_then(|entry| entry.anchor.as_ref())
-        .and_then(|anchor| anchored(anchor, base, built, heights, count))
+        .and_then(|anchor| anchored(anchor, base, list))
         .unwrap_or(base);
     (scrolled, scrolled - was)
 }
@@ -166,19 +127,12 @@ pub(super) fn predict(
 ) -> Predicted {
     let key = format!("{window:?}/{path}");
     let heights = &list.row_height;
-    let built = Built::of(list);
     let height = crate::zoom::unscaled(handle.bounds().size.height);
     let was = crate::zoom::unscaled(-handle.offset().y).max(0.0);
     KEPT.with_borrow(|kept| {
         let entry = kept.get(&key).filter(|entry| entry.id == list.id);
-        let (mut scrolled, anchor_delta) = resolve_anchor(
-            entry,
-            entry.and_then(|entry| entry.synced),
-            was,
-            &built,
-            heights,
-            list.count,
-        );
+        let (mut scrolled, anchor_delta) =
+            resolve_anchor(entry, entry.and_then(|entry| entry.synced), was, list);
         let pending = match entry {
             Some(entry) if entry.asked == list.scroll_to => entry.pending,
             _ => list.scroll_to.as_ref().map(|asked| asked.to),
@@ -216,8 +170,6 @@ pub(super) fn after_sync(
 ) {
     let key = format!("{window:?}/{path}");
     let now = Instant::now();
-    let built = Built::of(list);
-    let heights = &list.row_height;
     KEPT.with_borrow_mut(|kept| {
         let entry = kept.entry(key).or_default();
         if entry.id != list.id {
@@ -231,7 +183,7 @@ pub(super) fn after_sync(
             delta: anchor_delta,
             count: list.count,
         });
-        entry.anchor = anchor(scrolled, pad, &built, heights, list.count);
+        entry.anchor = anchor(scrolled, pad, list);
     });
 }
 
@@ -249,7 +201,6 @@ pub(super) fn place(
     let key = format!("{window:?}/{path}");
     let now = Instant::now();
     let heights = &list.row_height;
-    let built = Built::of(list);
     let height = crate::zoom::unscaled(handle.bounds().size.height);
     let was = crate::zoom::unscaled(-handle.offset().y).max(0.0);
     let placed = KEPT.with_borrow_mut(|kept| {
@@ -267,8 +218,7 @@ pub(super) fn place(
         }
         entry.seen = Some(now);
         let synced = entry.synced.take();
-        let (mut scrolled, _) =
-            resolve_anchor(Some(entry), synced, was, &built, heights, list.count);
+        let (mut scrolled, _) = resolve_anchor(Some(entry), synced, was, list);
         if entry.asked != list.scroll_to {
             entry.pending = list.scroll_to.as_ref().map(|asked| asked.to);
             entry.asked = list.scroll_to.clone();
@@ -287,7 +237,7 @@ pub(super) fn place(
             let content = pad.top + heights.total(list.count) + pad.bottom;
             scrolled = scrolled.min((content - height).max(0.0));
         }
-        entry.anchor = anchor(scrolled, pad, &built, heights, list.count);
+        entry.anchor = anchor(scrolled, pad, list);
         let again = entry.pending.is_some() && !entry.redrawn;
         entry.redrawn |= again;
         Placed {
@@ -324,30 +274,34 @@ pub(super) fn target(
 
 /// Where `anchor`'s row is now, scrolled to keep it as far from the box's
 /// top as it was at `scrolled`; `None` when it stayed or is not found.
-pub(super) fn anchored(
-    anchor: &Anchor,
-    scrolled: f32,
-    built: &Built<'_>,
-    heights: &RowHeights,
-    count: usize,
-) -> Option<f32> {
-    let index = built.find(&anchor.key).or_else(|| {
+fn anchored(anchor: &Anchor, scrolled: f32, list: &List) -> Option<f32> {
+    let count = list.count;
+    let shifted = || {
         let more = count.checked_sub(anchor.count).filter(|more| *more > 0)?;
-        Some(anchor.index + more).filter(|index| *index < count)
-    })?;
-    let moved = heights.top(index) - anchor.top;
+        anchor
+            .index
+            .checked_add(more)
+            .filter(|index| *index < count)
+    };
+    let index = match &anchor.key {
+        ListAnchor::Explicit(_) => list.anchor_index(&anchor.key).or_else(shifted)?,
+        // A named click is not a request to follow a row through sorting
+        // or filtering. Require evidence of a prepend within the built rows.
+        ListAnchor::Semantic(_) => {
+            let expected = shifted()?;
+            list.anchor_index(&anchor.key)
+                .filter(|index| *index == expected)?
+        },
+    };
+    let moved = list.row_height.top(index) - anchor.top;
     (moved.abs() > SLACK).then(|| (scrolled + moved).max(0.0))
 }
 
 /// The row to follow from `scrolled`: the first that shows below `pad`, if
 /// it has a key; none at the top, where arrivals join it.
-pub(super) fn anchor(
-    scrolled: f32,
-    pad: Pad,
-    built: &Built<'_>,
-    heights: &RowHeights,
-    count: usize,
-) -> Option<Anchor> {
+fn anchor(scrolled: f32, pad: Pad, list: &List) -> Option<Anchor> {
+    let count = list.count;
+    let heights = &list.row_height;
     if scrolled <= SLACK || count == 0 {
         return None;
     }
@@ -355,7 +309,7 @@ pub(super) fn anchor(
         .at((scrolled - pad.top).max(0.0) + SLACK, count)
         .min(count - 1);
     Some(Anchor {
-        key: built.key(index)?.to_owned(),
+        key: list.row_anchor(index)?,
         index,
         top: heights.top(index),
         count,

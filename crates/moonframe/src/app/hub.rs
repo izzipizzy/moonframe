@@ -52,7 +52,7 @@ pub(crate) struct Launch {
     pub(crate) windows: Windows,
 }
 
-type Publication = (Data, Option<moonframe_core::perf::ProviderRevision>);
+type Publication = (Data, Option<moonframe_core::perf::ProviderInput>);
 
 pub(crate) struct Hub {
     /// The app's providers, which publish data as `app.<name>`.
@@ -107,7 +107,7 @@ pub(super) struct Joined {
 
 /// What a provider event does in one window.
 pub(super) enum Delivery {
-    Share(String, Data, Option<moonframe_core::perf::ProviderRevision>),
+    Share(String, Data, Option<moonframe_core::perf::ProviderInput>),
     Failed(String, Error),
     Send { from: String, to: String, msg: Data },
 }
@@ -435,6 +435,16 @@ impl Hub {
         self.providers.tell_project();
     }
 
+    /// Let a headless test choose when to drain a real provider wake.
+    #[cfg(all(test, unix, feature = "markdown", feature = "messaging"))]
+    pub(crate) fn drain_event(event: Event, cx: &mut App) {
+        let Some(hub) = hub_of(cx) else {
+            panic!("missing test hub")
+        };
+        let deliveries = hub.update(cx, |hub, _| hub.route(event));
+        deliver(deliveries, cx);
+    }
+
     /// What `event` does in each window it is for.
     fn route(&mut self, event: Event) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
         match event {
@@ -444,10 +454,10 @@ impl Hub {
             },
             // The newest there is by now, not what was first sent.
             Event::Newest { provider, newest } => newest
-                .take_with_revision()
-                .map(|(data, revision)| {
+                .take_with_input()
+                .map(|(data, input)| {
                     self.observe_tailor_published(&provider, &data);
-                    self.share_revision(provider, data, revision)
+                    self.share_input(provider, data, input)
                 })
                 .unwrap_or_default(),
             Event::Link { provider, link } => {
@@ -505,17 +515,17 @@ impl Hub {
     /// Shares `data` as `app.<key>` with every window, and with those that
     /// open later.
     fn share(&mut self, key: String, data: Data) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
-        self.share_revision(key, data, None)
+        self.share_input(key, data, None)
     }
 
-    fn share_revision(
+    fn share_input(
         &mut self,
         key: String,
         data: Data,
-        revision: Option<moonframe_core::perf::ProviderRevision>,
+        input: Option<moonframe_core::perf::ProviderInput>,
     ) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
-        self.latest.insert(key.clone(), (data.clone(), revision));
-        self.to_each(|| Delivery::Share(key.clone(), data.clone(), revision))
+        self.latest.insert(key.clone(), (data.clone(), input));
+        self.to_each(|| Delivery::Share(key.clone(), data.clone(), input))
     }
 
     fn to_each(
@@ -534,9 +544,7 @@ impl Hub {
 pub(super) fn deliver(deliveries: Vec<(WeakEntity<MoonframeApp>, Delivery)>, cx: &mut App) {
     for (app, delivery) in deliveries {
         let _ = app.update(cx, |app, cx| match delivery {
-            Delivery::Share(key, data, revision) => {
-                app.published_revision(&key, data, revision, cx)
-            },
+            Delivery::Share(key, data, input) => app.published_input(&key, data, input, cx),
             Delivery::Failed(provider, problem) => {
                 app.workspace.clear_host(&provider, Some(problem));
                 // The views drawn without it may have run mods: pass on

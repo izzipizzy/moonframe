@@ -30,6 +30,7 @@ mod icons;
 mod inspect;
 mod keys;
 mod launch;
+mod list_anchor;
 mod map;
 mod menus;
 mod natives;
@@ -144,6 +145,7 @@ pub(crate) struct Watched {
     pub(crate) drawn: bool,
     pub(crate) asked: Option<moonframe_core::ListScrollTo>,
     pub(crate) pending: Option<moonframe_core::ListScroll>,
+    anchor: Option<moonframe_core::ListAnchor>,
     pub(crate) owner: String,
     pub(crate) id: String,
     pub(crate) row_height: moonframe_core::RowHeights,
@@ -482,6 +484,7 @@ impl Ui {
             .map(|events| events.try_iter().collect())
             .unwrap_or_default();
         let mut changed = false;
+        let mut captured = false;
         for event in events {
             match event {
                 Event::Published { provider, data } => {
@@ -489,11 +492,17 @@ impl Ui {
                 },
                 // The newest there is by now, not what was first sent.
                 Event::Newest { provider, newest } => {
-                    let Some((data, revision)) = newest.take_with_revision() else {
+                    let Some((data, input)) = newest.take_with_input() else {
                         continue;
                     };
-                    self.workspace_mut()
-                        .set_host_revision(&provider, data, revision);
+                    if !captured && matches!(data, Data::VirtualList(_)) {
+                        let workspace = self.workspace();
+                        for list in self.lists.borrow_mut().values_mut() {
+                            list.anchor = list.top_anchor(&workspace);
+                        }
+                        captured = true;
+                    }
+                    self.workspace_mut().set_host_input(&provider, data, input);
                 },
                 Event::Link { provider, link } => {
                     self.links.insert(provider, link.data());
@@ -563,7 +572,7 @@ impl Ui {
     /// Asks mods for the rows of each list that have scrolled into view.
     fn refill_lists(&mut self, tx: &mut Tx) -> bool {
         let mut changed = false;
-        for (key, list) in self.lists.get_mut() {
+        for (key, list) in self.lists.borrow_mut().iter_mut() {
             let position = list.seen.get();
             let (offset, height) = (position.offset[1], position.viewport[1]);
             if height <= 0. {
@@ -572,6 +581,7 @@ impl Ui {
             // Act once, after layout provides a viewport. Refill the destination
             // in this poll so jumping beyond the built rows does not flash blank.
             let mut destination = offset;
+            let mut count = list.count;
             if let Some(request) = list.pending.take() {
                 destination = request
                     .offset(
@@ -582,21 +592,28 @@ impl Ui {
                         list.count,
                     )
                     .min(position.max[1]);
-                if (destination - offset).abs() > 0.5 {
-                    tx.scroll_to_instant(key.clone(), 0., destination);
-                    changed = true;
-                }
+            } else if let Some(anchor) = list.anchor.take()
+                && let Some((shift, new_count)) = list.prepend_shift(&self.workspace(), &anchor)
+            {
+                // The old maximum excludes the new rows. Rune clamps this
+                // offset against the replacement layout in this frame.
+                destination += shift;
+                count = new_count;
+            }
+            if (destination - offset).abs() > 0.5 {
+                tx.scroll_to_instant(key.clone(), 0., destination);
+                changed = true;
             }
             // Rune measures from the scroll container, row geometry from row zero.
             let shown = list
                 .row_height
-                .shown(destination - list.padding_top, height, list.count);
+                .shown(destination - list.padding_top, height, count);
             let built = list.window.start..list.window.start + list.window.len;
             moonframe_core::perf::list(
                 "rune",
                 &list.owner,
                 &list.id,
-                list.count,
+                count,
                 height,
                 &shown,
                 &built,
@@ -605,7 +622,7 @@ impl Ui {
                 let start = shown.start.saturating_sub(OVERSCAN);
                 let window = ListWindow {
                     start,
-                    len: (shown.len() + 2 * OVERSCAN).min(list.count - start),
+                    len: (shown.len() + 2 * OVERSCAN).min(count - start),
                 };
                 changed |=
                     self.shared

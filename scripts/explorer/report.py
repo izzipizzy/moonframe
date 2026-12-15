@@ -119,6 +119,25 @@ def two_inboxes():
             summary(f"{mode} {key[:-3]}", [int(r[key]) / 1000 for r in combined])
 
 
+def attribution():
+    header("View attribution and shared anchors, offline release replay")
+    groups = series(RAW / "host-attribution.csv", "run", "batch", "mode", warm=30)
+    runs = ("before-a", "after-a", "after-b", "before-b")
+    order = ("full", "isolated", "isolated", "full")
+    if list(groups) != [(run, str(i), mode) for run in runs for i, mode in enumerate(order)]:
+        raise ValueError("unexpected attribution run or batch order")
+    for mode in ("full", "isolated"):
+        for build in ("before", "after"):
+            combined = []
+            for run in (f"{build}-a", f"{build}-b"):
+                rows = [r for (name, _, label), batch in groups.items()
+                        if name == run and label == mode for r in batch]
+                summary(f"{mode} {run} apply pair", [int(r["apply_pair_us"]) / 1000 for r in rows])
+                combined.extend(rows)
+            for key in ("apply_pair_us", "replay_us"):
+                summary(f"{mode} {build} {key[:-3]}", [int(r[key]) / 1000 for r in combined])
+
+
 if __name__ == "__main__":
     print("# Interaction measurements\n")
     print("Milliseconds, excluding sample zero from each series. "
@@ -131,3 +150,4 @@ if __name__ == "__main__":
     for build in ("prior", "current"):
         inbox(f"Inbox control, {build} runtime", f"inbox-{build}-a.csv", f"inbox-{build}-b.csv")
     two_inboxes()
+    attribution()
