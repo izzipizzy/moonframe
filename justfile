@@ -27,7 +27,7 @@ check-builtin dir="app":
 # Load the example apps in examples/ headlessly, each as a profile in a
 # throwaway user folder, and type-check their Luau.
 check-examples:
-    cargo build --quiet --release -p moonframe-app -p moonframe-host-example -p moonframe-portable-example
+    cargo build --quiet --release -p moonframe-app -p moonframe-host-example -p moonframe-portable-example --features moonframe-app/moondata
     scripts/check-examples.sh target/release/moonframe target/release/host-example target/release/portable-example
     just types examples
 
@@ -40,7 +40,7 @@ demo user="~/.local/share/moonframe/demo":
     set -euo pipefail
     user="{{user}}"
     user="${user/#\~/$HOME}"
-    cargo build --quiet --release -p moonframe-app
+    cargo build --quiet --release -p moonframe-app --features moondata
     bin=target/release/moonframe
     if ! grep -qs "url = \"$PWD/examples/demo\"" "$user/profiles/demo/packages.toml"; then
         "$bin" --user "$user" app remove demo --force >/dev/null 2>&1 || true
@@ -72,7 +72,11 @@ app name="" *args:
         exit 1
     fi
     user="${MOONFRAME_USER:-$HOME/.local/share/moonframe/demo}"
-    cargo build --quiet --release -p moonframe-app
+    build=(--quiet --release -p moonframe-app)
+    if [ "$name" = studio ] || [ "$name" = demo ]; then
+        build+=(--features moondata)
+    fi
+    cargo build "${build[@]}"
     bin=target/release/moonframe
     if ! grep -qs "url = \"$PWD/examples/$name\"" "$user/profiles/$name/packages.toml"; then
         "$bin" --user "$user" app remove "$name" --force >/dev/null 2>&1 || true

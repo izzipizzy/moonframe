@@ -137,6 +137,9 @@ struct Definition {
     component: bool,
     /// Topics it hears: names, or prefixes ending in `*`.
     subscribe: Vec<String>,
+    /// Required string fields by exact topic, checked before cloning a delivery.
+    #[cfg(feature = "moondata")]
+    subscribe_where: BTreeMap<String, BTreeMap<String, String>>,
     /// Rules for what this mod draws, read when it renders so color names
     /// follow the current stylesheet.
     styles: Option<Value>,
@@ -172,6 +175,7 @@ impl Definition {
             "styles",
             "window",
             "subscribe",
+            "subscribe_where",
             "tab",
             "menus",
             "about",
@@ -179,12 +183,19 @@ impl Definition {
             "once",
             "paste",
         ]])?;
+        // Never turn a filtered subscription into an unrestricted one.
+        #[cfg(not(feature = "moondata"))]
+        if fields.raw("subscribe_where").is_some() {
+            return Err(cx.fail("subscribe_where requires the moondata Cargo feature"));
+        }
         Ok(Self {
             init: fields.get("init")?,
             update: fields.get("update")?,
             view: fields.need("view")?,
             component: false,
             subscribe: fields.get("subscribe")?.unwrap_or_default(),
+            #[cfg(feature = "moondata")]
+            subscribe_where: fields.get("subscribe_where")?.unwrap_or_default(),
             styles: fields.raw("styles").cloned(),
             window: if shell {
                 fields.get("window")?
@@ -307,6 +318,8 @@ impl Module {
             subscribe: table
                 .get::<Option<Vec<String>>>("subscribe")?
                 .unwrap_or_default(),
+            #[cfg(feature = "moondata")]
+            subscribe_where: BTreeMap::new(),
             styles: table.get::<Option<Value>>("styles")?,
             window: None,
             menus: None,
@@ -431,6 +444,25 @@ impl Module {
     /// in `*`.
     pub(crate) fn subscriptions(&self) -> &[String] {
         &self.definition.subscribe
+    }
+
+    #[cfg(not(feature = "moondata"))]
+    pub(crate) fn accepts_topic(&self, name: &str, _: &Data) -> bool {
+        self.subscribes(name)
+    }
+
+    /// A nonmatching publication does not run update or dirty the view.
+    #[cfg(feature = "moondata")]
+    pub(crate) fn accepts_topic(&self, name: &str, value: &Data) -> bool {
+        if !self.subscribes(name) {
+            return false;
+        }
+        let Some(fields) = self.definition.subscribe_where.get(name) else {
+            return true;
+        };
+        fields.iter().all(|(key, expected)| {
+            matches!(value.get(key), Some(Data::String(actual)) if actual == expected)
+        })
     }
 
     /// Whether it hears the topic `name`: listed by name, or under a prefix

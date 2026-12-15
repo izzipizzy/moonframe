@@ -299,7 +299,7 @@ jobs:
         run: cargo run --locked -p moonframe-app -- --check --no-user app
       - name: Load every example app headlessly
         run: |
-          cargo build --locked -p moonframe-app -p moonframe-host-example -p moonframe-portable-example
+          cargo build --locked -p moonframe-app -p moonframe-host-example -p moonframe-portable-example --features moonframe-app/moondata
           scripts/check-examples.sh "target/debug/moonframe$EXE" "target/debug/host-example$EXE" "target/debug/portable-example$EXE"
         env:
           EXE: ${{ runner.os == 'Windows' && '.exe' || '' }}
@@ -359,7 +359,7 @@ jobs:
         with:
           shared-key: checks
           save-if: false
-      - run: cargo build --locked -p moonframe-app
+      - run: cargo build --locked -p moonframe-app --features moondata
       - if: needs.changes.outputs.catalogue == 'true'
         run: |
           just types app component-types-check provider-types-check
