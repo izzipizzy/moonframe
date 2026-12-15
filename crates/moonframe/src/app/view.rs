@@ -8,6 +8,9 @@ use {
 
 impl Render for MoonframeApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        tracing::trace!(target: "moonframe::interaction",
+            at_us=%moonframe_core::perf::unix_micros(), renderer="gpui", stage="build_entry",
+            window=window.window_handle().window_id().as_u64());
         #[cfg(feature = "capture")]
         crate::capture::schedule(window, cx);
         #[cfg(feature = "profiler")]

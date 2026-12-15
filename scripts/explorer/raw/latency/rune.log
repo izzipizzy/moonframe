@@ -1,0 +1,932 @@
+provider revision at_us=1797316946737478 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1 stage="started" scope=files
+provider revision at_us=1797316946738560 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1 stage="ready" scope=files
+provider revision at_us=1797316946738577 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1 stage="published" scope=files
+at_us=1797316946738583 renderer="rune" stage="wake_request" provider=files
+at_us=1797316946783560 renderer="rune" stage="poll_entry"
+at_us=1797316946783894 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316946783900 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316946784552 scope=files worker=Some(ThreadId(8)) dispatch=None request=1 generation=1 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316946974007 built_us=1797316946785113 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+at_us=1797316946987859 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316946988097 built_us=1797316946785113 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+at_us=1797316947016460 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316947016770 built_us=1797316946785113 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+at_us=1797316947056340 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316947056798 built_us=1797316947056543 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+at_us=1797316947086198 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316947086506 built_us=1797316947086330 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+at_us=1797316949976910 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316949977159 built_us=1797316947086330 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+at_us=1797316964287986 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316964288223 built_us=1797316947086330 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+at_us=1797316964639451 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316964640030 built_us=1797316947086330 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+at_us=1797316965734889 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316965735576 provider=files owner=explorer window=None dispatch=Some(1)
+provider dispatch stage="receive" at_us=1797316965735660 provider=files dispatch=Some(1)
+provider revision at_us=1797316965735685 worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2 stage="requested" scope=files
+provider revision at_us=1797316965735711 worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2 stage="started" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316965736173 built_us=1797316965735761 rows=1 worker=Some(ThreadId(8)) dispatch=None request=1 generation=1
+provider revision at_us=1797316965742096 worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2 stage="ready" scope=files
+provider revision at_us=1797316965742111 worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2 stage="published" scope=files
+at_us=1797316965742130 renderer="rune" stage="wake_request" provider=files
+at_us=1797316965753873 renderer="rune" stage="poll_entry"
+at_us=1797316965753923 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316965753929 worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316965755774 scope=files worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316965758315 built_us=1797316965756194 rows=10001 worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2
+at_us=1797316965770126 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316965770422 built_us=1797316965756194 rows=10001 worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2
+at_us=1797316966551019 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316966551526 provider=files owner=explorer window=None dispatch=Some(2)
+provider dispatch stage="receive" at_us=1797316966551610 provider=files dispatch=Some(2)
+provider revision at_us=1797316966551630 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3 stage="requested" scope=files
+provider revision at_us=1797316966551651 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3 stage="started" scope=files
+provider revision at_us=1797316966552373 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3 stage="ready" scope=files
+provider revision at_us=1797316966552388 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3 stage="published" scope=files
+at_us=1797316966552393 renderer="rune" stage="wake_request" provider=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966553812 built_us=1797316966551696 rows=1 worker=Some(ThreadId(8)) dispatch=Some(1) request=2 generation=2
+at_us=1797316966569734 renderer="rune" stage="poll_entry"
+at_us=1797316966569778 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316966569783 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316966570016 scope=files worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966570899 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966619298 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966620111 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966637755 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966638598 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966653864 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966654322 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966670499 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966670924 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966687425 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966687819 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966703866 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966704262 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966720910 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966721204 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966737185 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966737558 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966753880 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966754317 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966770741 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966771049 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966787376 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966787647 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966804055 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966804312 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966820559 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966821006 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966837092 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966837284 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966853905 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966854102 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966870618 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966870833 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966887176 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966887388 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966903853 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966904043 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966920512 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966920719 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966936150 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966936328 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966954025 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966954217 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966970690 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966970870 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316966987288 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316966987509 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967002919 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967003085 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967020524 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967020726 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967038586 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967038747 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967052809 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967052993 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967070650 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967070825 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967087151 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967087365 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967104017 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967104195 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967120691 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967120856 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967137390 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967137614 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967154044 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967154251 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967170631 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967170827 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967187386 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967187573 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967203954 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967204177 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967220764 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967220957 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967237209 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967237435 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967254051 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967254233 built_us=1797316966570085 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+at_us=1797316967438796 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316967439116 provider=files owner=explorer window=None dispatch=Some(3)
+provider dispatch stage="receive" at_us=1797316967439164 provider=files dispatch=Some(3)
+provider revision at_us=1797316967439181 worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4 stage="requested" scope=files
+provider revision at_us=1797316967439197 worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4 stage="started" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967439380 built_us=1797316967439199 rows=1 worker=Some(ThreadId(8)) dispatch=Some(2) request=3 generation=3
+provider revision at_us=1797316967444797 worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4 stage="ready" scope=files
+provider revision at_us=1797316967444812 worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4 stage="published" scope=files
+at_us=1797316967444818 renderer="rune" stage="wake_request" provider=files
+at_us=1797316967454469 renderer="rune" stage="poll_entry"
+at_us=1797316967454531 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316967454550 worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316967456544 scope=files worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967457454 built_us=1797316967456861 rows=10001 worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4
+at_us=1797316967471126 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316967471435 built_us=1797316967456861 rows=10001 worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4
+at_us=1797316968262047 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316968262422 provider=files owner=explorer window=None dispatch=Some(4)
+provider dispatch stage="receive" at_us=1797316968262470 provider=files dispatch=Some(4)
+provider revision at_us=1797316968262491 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5 stage="requested" scope=files
+provider revision at_us=1797316968262501 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5 stage="started" scope=files
+provider revision at_us=1797316968263268 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5 stage="ready" scope=files
+provider revision at_us=1797316968263281 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5 stage="published" scope=files
+at_us=1797316968263286 renderer="rune" stage="wake_request" provider=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968263523 built_us=1797316968262537 rows=1 worker=Some(ThreadId(8)) dispatch=Some(3) request=4 generation=4
+at_us=1797316968287348 renderer="rune" stage="poll_entry"
+at_us=1797316968287400 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316968287406 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316968287643 scope=files worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968288401 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968302960 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968303451 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968321232 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968321689 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968337387 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968337805 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968353854 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968354299 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968370622 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968371029 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968387408 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968387814 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968404070 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968404355 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968421984 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968422356 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968437603 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968437891 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968455319 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968455652 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968472110 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968472356 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968487399 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968487652 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968504080 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968504363 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968520710 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968520947 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968537335 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968537650 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968553637 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968553844 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968569515 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968570097 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968588401 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968588585 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968603842 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968604048 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968620583 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968620810 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968637399 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968637607 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968654160 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968654364 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968670616 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968670821 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968687172 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968687333 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968704720 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968705975 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968721607 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968721775 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968737405 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968737604 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968754160 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968754363 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968769497 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968769695 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968787737 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968787946 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968804044 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968804255 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968820697 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968820982 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968837476 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968837682 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968854143 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968854327 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968870570 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968870763 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968887390 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968887595 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968904068 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968904245 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968920907 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968921102 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968937180 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968937402 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316968954081 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316968954252 built_us=1797316968287716 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+at_us=1797316969102023 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316969102378 provider=files owner=explorer window=None dispatch=Some(5)
+provider dispatch stage="receive" at_us=1797316969102425 provider=files dispatch=Some(5)
+provider revision at_us=1797316969102443 worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6 stage="requested" scope=files
+provider revision at_us=1797316969102460 worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6 stage="started" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316969102638 built_us=1797316969102460 rows=1 worker=Some(ThreadId(8)) dispatch=Some(4) request=5 generation=5
+provider revision at_us=1797316969107827 worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6 stage="ready" scope=files
+provider revision at_us=1797316969107842 worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6 stage="published" scope=files
+at_us=1797316969107848 renderer="rune" stage="wake_request" provider=files
+at_us=1797316969122776 renderer="rune" stage="poll_entry"
+at_us=1797316969122837 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316969122847 worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316969124655 scope=files worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316969125512 built_us=1797316969124961 rows=10001 worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6
+at_us=1797316969137654 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316969137955 built_us=1797316969124961 rows=10001 worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6
+at_us=1797316969946492 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316969946854 provider=files owner=explorer window=None dispatch=Some(6)
+provider dispatch stage="receive" at_us=1797316969946921 provider=files dispatch=Some(6)
+provider revision at_us=1797316969946941 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7 stage="requested" scope=files
+provider revision at_us=1797316969946957 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7 stage="started" scope=files
+provider revision at_us=1797316969947981 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7 stage="ready" scope=files
+provider revision at_us=1797316969947995 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7 stage="published" scope=files
+at_us=1797316969948000 renderer="rune" stage="wake_request" provider=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316969948028 built_us=1797316969946943 rows=1 worker=Some(ThreadId(8)) dispatch=Some(5) request=6 generation=6
+at_us=1797316969970650 renderer="rune" stage="poll_entry"
+at_us=1797316969970709 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316969970718 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316969970979 scope=files worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316969971856 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316969987168 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316969987678 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970002836 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970003288 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970021451 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970021904 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970038750 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970039249 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970053895 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970054315 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970070755 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970071196 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970087635 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970087910 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970103876 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970104289 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970120540 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970120862 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970137419 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970137835 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970154073 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970154336 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970170765 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970171042 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970187572 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970187825 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970203886 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970204148 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970220577 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970220952 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970237196 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970237417 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970254081 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970254277 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970271021 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970271230 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970287507 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970287747 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970304102 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970304333 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970320732 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970320955 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970337430 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970337666 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970353852 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970354100 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970370701 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970370935 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970387419 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970387662 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970404103 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970404314 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970420780 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970421024 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970437391 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970437619 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970453883 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970454113 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970470762 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970470998 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970487279 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970487500 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970504084 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970504290 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970520726 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970520950 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970537408 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970537637 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970553918 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970554124 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970570508 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970570736 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970587372 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970587589 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970603870 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970604100 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970620576 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970620775 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970637410 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970637639 built_us=1797316969971059 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+at_us=1797316970791842 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316970792201 provider=files owner=explorer window=None dispatch=Some(7)
+provider dispatch stage="receive" at_us=1797316970792249 provider=files dispatch=Some(7)
+provider revision at_us=1797316970792265 worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8 stage="requested" scope=files
+provider revision at_us=1797316970792280 worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8 stage="started" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970792454 built_us=1797316970792281 rows=1 worker=Some(ThreadId(8)) dispatch=Some(6) request=7 generation=7
+provider revision at_us=1797316970797902 worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8 stage="ready" scope=files
+provider revision at_us=1797316970797921 worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8 stage="published" scope=files
+at_us=1797316970797927 renderer="rune" stage="wake_request" provider=files
+at_us=1797316970804067 renderer="rune" stage="poll_entry"
+at_us=1797316970804130 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316970804141 worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316970806206 scope=files worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970807174 built_us=1797316970806536 rows=10001 worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8
+at_us=1797316970820994 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316970821359 built_us=1797316970806536 rows=10001 worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8
+at_us=1797316971630163 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316971630559 provider=files owner=explorer window=None dispatch=Some(8)
+provider dispatch stage="receive" at_us=1797316971630612 provider=files dispatch=Some(8)
+provider revision at_us=1797316971630640 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9 stage="started" scope=files
+provider revision at_us=1797316971630631 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9 stage="requested" scope=files
+provider revision at_us=1797316971631596 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9 stage="ready" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971631674 built_us=1797316971630650 rows=1 worker=Some(ThreadId(8)) dispatch=Some(7) request=8 generation=8
+provider revision at_us=1797316971631706 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9 stage="published" scope=files
+at_us=1797316971631722 renderer="rune" stage="wake_request" provider=files
+at_us=1797316971654462 renderer="rune" stage="poll_entry"
+at_us=1797316971654514 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316971654521 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316971654769 scope=files worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971655605 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971669549 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971670074 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971687645 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971688180 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971704206 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971704676 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971720568 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971721247 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971737349 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971737972 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971761913 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971762425 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971787341 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971787756 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971804080 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971804353 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971820602 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971820998 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971837514 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971837795 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971854481 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971854803 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971870999 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971871263 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971887557 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971887822 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971904403 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971904814 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971920607 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971920814 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971937847 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971938059 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971954414 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971954617 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971970887 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971971090 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316971987399 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316971987595 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972004079 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972004307 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972020717 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972020950 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972037436 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972037664 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972054075 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972054304 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972070662 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972070861 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972087451 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972087662 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972103968 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972104159 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972120639 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972120842 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972137334 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972137547 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972155507 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972155725 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972172480 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972172697 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972187703 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972187909 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972204062 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972204263 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972221152 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972221356 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972237339 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972237582 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972256251 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972256464 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972271369 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972271577 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972287247 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972287456 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972304132 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972304347 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316972320718 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316972320920 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316974121599 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316974121866 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316974141672 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316974142019 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316974152894 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316974153110 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316974170739 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316974170988 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316974187410 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316974187611 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316974204732 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316974205007 built_us=1797316971654848 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+at_us=1797316988303355 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316988304202 built_us=1797316988303925 rows=1 worker=Some(ThreadId(8)) dispatch=Some(8) request=9 generation=9
+provider revision at_us=1797316988310544 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1 stage="started" scope=files
+provider revision at_us=1797316988312082 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1 stage="ready" scope=files
+provider revision at_us=1797316988312097 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1 stage="published" scope=files
+at_us=1797316988312103 renderer="rune" stage="wake_request" provider=files
+at_us=1797316988320595 renderer="rune" stage="poll_entry"
+at_us=1797316988320714 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316988320718 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316988322610 scope=files worker=Some(ThreadId(24)) dispatch=None request=1 generation=1 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316988322984 built_us=1797316988322703 rows=1 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1
+at_us=1797316988398859 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316988399122 built_us=1797316988322703 rows=1 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1
+at_us=1797316989509814 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316989510596 built_us=1797316988322703 rows=1 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1
+at_us=1797316989537707 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316989537923 built_us=1797316988322703 rows=1 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1
+at_us=1797316990959261 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316990960209 provider=files owner=explorer window=None dispatch=Some(9)
+provider dispatch stage="receive" at_us=1797316990960323 provider=files dispatch=Some(9)
+provider revision at_us=1797316990960377 worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2 stage="requested" scope=files
+provider revision at_us=1797316990960391 worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2 stage="started" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316990960866 built_us=1797316990960478 rows=1 worker=Some(ThreadId(24)) dispatch=None request=1 generation=1
+provider revision at_us=1797316990966614 worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2 stage="ready" scope=files
+provider revision at_us=1797316990966633 worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2 stage="published" scope=files
+at_us=1797316990966639 renderer="rune" stage="wake_request" provider=files
+at_us=1797316990971479 renderer="rune" stage="poll_entry"
+at_us=1797316990971532 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316990971540 worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316990973779 scope=files worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316990974968 built_us=1797316990974125 rows=10001 worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2
+at_us=1797316990986416 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316990986786 built_us=1797316990974125 rows=10001 worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2
+at_us=1797316991774760 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316991775203 provider=files owner=explorer window=None dispatch=Some(10)
+provider dispatch stage="receive" at_us=1797316991775264 provider=files dispatch=Some(10)
+provider revision at_us=1797316991775286 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3 stage="requested" scope=files
+provider revision at_us=1797316991775300 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3 stage="started" scope=files
+provider revision at_us=1797316991776266 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3 stage="ready" scope=files
+provider revision at_us=1797316991776286 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3 stage="published" scope=files
+at_us=1797316991776291 renderer="rune" stage="wake_request" provider=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991776551 built_us=1797316991775305 rows=1 worker=Some(ThreadId(24)) dispatch=Some(9) request=2 generation=2
+at_us=1797316991787558 renderer="rune" stage="poll_entry"
+at_us=1797316991787620 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316991787629 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316991787846 scope=files worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991788900 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991810739 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991811634 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991837214 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991838080 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991852947 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991853494 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991870486 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991870945 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991887446 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991887888 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991903939 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991904346 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991919595 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991919914 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991937454 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991937888 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991954121 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991954396 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991970570 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991970978 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316991987488 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316991987747 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992003963 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992004216 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992020631 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992020893 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992037243 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992037713 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992054090 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992054290 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992070736 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992070926 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992087463 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992087676 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992103921 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992104126 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992120614 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992120832 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992136298 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992136520 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992153970 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992154167 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992170563 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992170773 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992187505 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992187704 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992203353 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992203547 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992220760 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992220949 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992237209 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992237399 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992254117 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992254307 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992270683 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992270887 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992287333 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992287546 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992304119 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992304320 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992320813 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992321033 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992337485 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992337716 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992353997 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992354233 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992370586 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992370861 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992387360 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992387578 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992403940 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992404174 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992420860 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992421069 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992437274 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992437473 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992452913 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992453107 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992470715 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992470929 built_us=1797316991787918 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+at_us=1797316992662347 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316992662695 provider=files owner=explorer window=None dispatch=Some(11)
+provider dispatch stage="receive" at_us=1797316992662753 provider=files dispatch=Some(11)
+provider revision at_us=1797316992662778 worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4 stage="started" scope=files
+provider revision at_us=1797316992662771 worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4 stage="requested" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992662973 built_us=1797316992662788 rows=1 worker=Some(ThreadId(24)) dispatch=Some(10) request=3 generation=3
+provider revision at_us=1797316992668418 worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4 stage="ready" scope=files
+provider revision at_us=1797316992668438 worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4 stage="published" scope=files
+at_us=1797316992668444 renderer="rune" stage="wake_request" provider=files
+at_us=1797316992687395 renderer="rune" stage="poll_entry"
+at_us=1797316992687464 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316992687473 worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316992689485 scope=files worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992690453 built_us=1797316992689843 rows=10001 worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4
+at_us=1797316992704137 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316992704485 built_us=1797316992689843 rows=10001 worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4
+at_us=1797316993514154 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316993514661 provider=files owner=explorer window=None dispatch=Some(12)
+provider dispatch stage="receive" at_us=1797316993514729 provider=files dispatch=Some(12)
+provider revision at_us=1797316993514745 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5 stage="requested" scope=files
+provider revision at_us=1797316993514758 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5 stage="started" scope=files
+provider revision at_us=1797316993515677 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5 stage="ready" scope=files
+provider revision at_us=1797316993515701 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5 stage="published" scope=files
+at_us=1797316993515708 renderer="rune" stage="wake_request" provider=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993516097 built_us=1797316993514901 rows=1 worker=Some(ThreadId(24)) dispatch=Some(11) request=4 generation=4
+at_us=1797316993537274 renderer="rune" stage="poll_entry"
+at_us=1797316993537354 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316993537370 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316993537648 scope=files worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993538493 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993553998 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993554606 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993570859 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993571547 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993587344 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993587821 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993604047 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993604714 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993620244 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993620685 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993636546 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993636925 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993654096 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993654335 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993670649 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993671013 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993687305 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993687569 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993704093 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993704467 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993720758 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993721020 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993737481 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993737735 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993755385 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993755659 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993770595 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993770853 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993787441 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993787800 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993804170 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993804379 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993820794 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993820988 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993837306 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993837518 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993854038 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993854235 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993870793 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993871006 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993887342 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993887556 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993904153 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993904375 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993921875 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993922082 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993936237 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993936421 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993954067 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993954276 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993970580 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993970787 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316993987303 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316993987603 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994004014 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994004206 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994020621 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994020802 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994037427 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994037648 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994054083 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994054307 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994070805 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994071034 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994087429 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994087625 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994103867 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994104032 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994120033 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994120280 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994137064 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994137229 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994154368 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994154539 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994170833 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994171036 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994187468 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994187647 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994203960 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994204179 built_us=1797316993537736 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+at_us=1797316994395402 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316994395776 provider=files owner=explorer window=None dispatch=Some(13)
+provider dispatch stage="receive" at_us=1797316994395829 provider=files dispatch=Some(13)
+provider revision at_us=1797316994395847 worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6 stage="requested" scope=files
+provider revision at_us=1797316994395863 worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6 stage="started" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994396055 built_us=1797316994395870 rows=1 worker=Some(ThreadId(24)) dispatch=Some(12) request=5 generation=5
+provider revision at_us=1797316994401253 worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6 stage="ready" scope=files
+provider revision at_us=1797316994401269 worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6 stage="published" scope=files
+at_us=1797316994401275 renderer="rune" stage="wake_request" provider=files
+at_us=1797316994420995 renderer="rune" stage="poll_entry"
+at_us=1797316994421040 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316994421048 worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316994422971 scope=files worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994423807 built_us=1797316994423270 rows=10001 worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6
+at_us=1797316994438895 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316994439226 built_us=1797316994423270 rows=10001 worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6
+at_us=1797316995201104 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316995201453 provider=files owner=explorer window=None dispatch=Some(14)
+provider dispatch stage="receive" at_us=1797316995201528 provider=files dispatch=Some(14)
+provider revision at_us=1797316995201581 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7 stage="requested" scope=files
+provider revision at_us=1797316995201596 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7 stage="started" scope=files
+provider revision at_us=1797316995202562 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7 stage="ready" scope=files
+provider revision at_us=1797316995202574 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7 stage="published" scope=files
+at_us=1797316995202579 renderer="rune" stage="wake_request" provider=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995202657 built_us=1797316995201546 rows=1 worker=Some(ThreadId(24)) dispatch=Some(13) request=6 generation=6
+at_us=1797316995220372 renderer="rune" stage="poll_entry"
+at_us=1797316995220426 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316995220433 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316995220678 scope=files worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995221525 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995236735 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995237207 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995254186 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995254663 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995270798 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995271286 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995287371 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995287751 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995304135 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995304523 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995320582 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995320953 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995336946 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995337336 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995353907 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995354216 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995370402 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995370634 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995387538 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995387801 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995403941 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995404271 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995422065 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995422340 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995437569 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995437839 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995455352 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995455641 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995470807 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995471190 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995488727 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995488966 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995504459 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995504672 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995522068 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995522295 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995538674 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995538912 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995553939 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995554166 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995570580 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995570824 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995587267 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995587491 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995603916 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995604145 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995619617 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995619852 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995638601 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995638844 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995654157 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995654381 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995670823 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995671047 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995687446 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995687675 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995703903 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995704130 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995720829 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995721053 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995737481 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995737710 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995754152 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995754375 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995770697 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995770895 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995787468 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995787681 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995804007 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995804203 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995820700 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995820904 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995837297 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995837529 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995853962 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995854187 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995869591 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995869815 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995887490 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995887720 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316995904146 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316995904380 built_us=1797316995220754 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+at_us=1797316996066020 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316996066320 provider=files owner=explorer window=None dispatch=Some(15)
+provider dispatch stage="receive" at_us=1797316996066380 provider=files dispatch=Some(15)
+provider revision at_us=1797316996066399 worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8 stage="requested" scope=files
+provider revision at_us=1797316996066414 worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8 stage="started" scope=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316996066572 built_us=1797316996066399 rows=1 worker=Some(ThreadId(24)) dispatch=Some(14) request=7 generation=7
+provider revision at_us=1797316996071736 worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8 stage="ready" scope=files
+provider revision at_us=1797316996071751 worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8 stage="published" scope=files
+at_us=1797316996071757 renderer="rune" stage="wake_request" provider=files
+at_us=1797316996091109 renderer="rune" stage="poll_entry"
+at_us=1797316996091174 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316996091184 worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316996093188 scope=files worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316996094037 built_us=1797316996093483 rows=10001 worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8
+at_us=1797316996104800 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316996105132 built_us=1797316996093483 rows=10001 worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8
+at_us=1797316996919292 renderer="rune" stage="poll_entry"
+provider dispatch stage="enqueue" at_us=1797316996919696 provider=files owner=explorer window=None dispatch=Some(16)
+provider dispatch stage="receive" at_us=1797316996919745 provider=files dispatch=Some(16)
+provider revision at_us=1797316996919761 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9 stage="requested" scope=files
+provider revision at_us=1797316996919779 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9 stage="started" scope=files
+provider revision at_us=1797316996920590 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9 stage="ready" scope=files
+provider revision at_us=1797316996920602 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9 stage="published" scope=files
+at_us=1797316996920608 renderer="rune" stage="wake_request" provider=files
+renderer="rune" window="main" stage="observed_draw" at_us=1797316996920802 built_us=1797316996919785 rows=1 worker=Some(ThreadId(24)) dispatch=Some(15) request=8 generation=8
+at_us=1797316996937450 renderer="rune" stage="poll_entry"
+at_us=1797316996937502 renderer="rune" stage="mailbox_drain" provider=files
+provider revision at_us=1797316996937511 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316996937731 scope=files worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9 drawn=1
+renderer="rune" window="main" stage="observed_draw" at_us=1797316996938646 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316996954527 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316996954989 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316996970806 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316996971264 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316996987457 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316996987867 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997003916 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997004362 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997020553 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997020997 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997037222 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997037763 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997053894 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997054462 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997071325 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997071846 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997087438 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997087717 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997103983 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997104272 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997120595 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997120982 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997137707 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997138010 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997154101 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997154389 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997170860 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997171084 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997187343 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997187691 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997205185 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997205396 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997220920 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997221118 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997238929 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997239133 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997254094 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997254268 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997270780 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997270982 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997287681 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997287885 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997304081 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997304293 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997321256 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997321445 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997337569 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997337895 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997355632 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997355849 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997371140 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997371346 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997388939 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997389174 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997405759 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997405976 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997422333 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997422576 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997438071 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997438363 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997454209 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997454442 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997471479 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997471709 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997487291 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997487499 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997504655 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997504887 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997520788 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997520969 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997537238 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997537461 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997554585 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997554812 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997572087 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997572308 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997587901 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997588119 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997604298 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997604536 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9
+at_us=1797316997621104 renderer="rune" stage="poll_entry"
+renderer="rune" window="main" stage="observed_draw" at_us=1797316997621323 built_us=1797316996937801 rows=1 worker=Some(ThreadId(24)) dispatch=Some(16) request=9 generation=9

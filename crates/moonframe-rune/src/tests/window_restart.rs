@@ -2,19 +2,17 @@
 use {
     crate::{
         Ui, poll,
-        tests::{FRAME, click_at, folder, rect_of},
+        tests::{FRAME, click_at, folder, interactions, rect_of},
         view,
     },
     moonframe_core::{SHELL, perf::ProviderInput},
     moonframe_providers::{Event, Natives, Providers},
     rune::{Env, Runtime},
     std::{
-        collections::BTreeMap,
         fs,
         sync::{Arc, mpsc},
         time::Duration,
     },
-    tracing_subscriber::{Layer, layer::SubscriberExt},
 };
 
 fn source(dir: &str, closed: &str) -> String {
@@ -30,31 +28,6 @@ fn source(dir: &str, closed: &str) -> String {
     }"#
     .replace("DIR", dir)
     .replace("CLOSED", closed)
-}
-
-// The old packet must stay intact until the host drains it. Observe its
-// identity at rejection and match both dispatches to their Luau senders.
-type Fields = BTreeMap<&'static str, String>;
-struct Interactions(mpsc::Sender<Fields>);
-
-impl<S: tracing::Subscriber> Layer<S> for Interactions {
-    fn on_event(&self, event: &tracing::Event<'_>, _: tracing_subscriber::layer::Context<'_, S>) {
-        if event.metadata().target() != "moonframe::interaction" {
-            return;
-        }
-        let mut fields = Fields::new();
-        event.record(
-            &mut |field: &tracing::field::Field, value: &dyn std::fmt::Debug| {
-                fields.insert(field.name(), format!("{value:?}"));
-            },
-        );
-        if matches!(
-            fields.get("stage").map(String::as_str),
-            Some("\"enqueue\"" | "\"stale\"")
-        ) {
-            self.0.send(fields).unwrap();
-        }
-    }
 }
 
 fn repaint(window: &mut Runtime<Ui>) {
@@ -151,9 +124,8 @@ fn a_late_main_result_cannot_replace_the_mods_post_restart_click() {
         window
     };
     let (mut main, mut side) = (runtime(ui, (800., 600.)), runtime(side, (300., 200.)));
-    let (record, records) = mpsc::channel();
-    let _trace =
-        tracing::subscriber::set_default(tracing_subscriber::registry().with(Interactions(record)));
+    let (trace, records) = interactions::capture(&["enqueue", "stale"]);
+    let _trace = tracing::dispatcher::set_default(&trace.dispatch());
 
     send.send(next()).unwrap();
     repaint(&mut main);
@@ -237,7 +209,7 @@ fn a_late_main_result_cannot_replace_the_mods_post_restart_click() {
     idle(&mut side);
     assert_eq!(main.state.workspace().views_run(), before);
     let stale = records.try_recv().unwrap();
-    assert_eq!(stale["stage"], "\"stale\"");
+    assert_eq!(stale["stage"], "stale");
     assert_eq!(stale["worker"], format!("{:?}", original.worker));
     assert_eq!(stale["dispatch"], first["dispatch"]);
     assert_eq!(stale["request"], winner.revision.request.to_string());

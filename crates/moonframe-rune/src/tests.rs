@@ -21,6 +21,7 @@ mod fields;
 mod font_size;
 mod icon_lookup_cost;
 mod inbox;
+mod interactions;
 mod maps;
 mod markdown;
 mod reload;
@@ -28,6 +29,7 @@ mod scroll_sync;
 mod splits;
 mod stack_ends;
 mod terminals;
+mod wake;
 mod window_restart;
 mod windows;
 // keep-sorted end

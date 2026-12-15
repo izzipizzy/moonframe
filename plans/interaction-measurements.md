@@ -225,3 +225,76 @@ Milliseconds, excluding sample zero from each series. Nearest-rank p95 is the ma
 | rune build to draw callback | 6 | 0.6805 | 1.261 | 0.525 | 1.261 |
 | rune draw callback to visible | 6 | 20.1360 | 33.313 | 18.816 | 33.313 |
 | rune post to visible | 6 | 55.6315 | 81.482 | 43.645 | 81.482 |
+
+## Shared workspace, two inboxes in release mode
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| first full view | 60 | 6.4722 | 16.403 | 6.057 | 28.002 |
+| first full rows | 60 | 0.1787 | 0.215 | 0.153 | 0.528 |
+| first full other | 60 | 0.1251 | 0.286 | 0.077 | 0.531 |
+| first full apply pair | 60 | 6.7635 | 16.885 | 6.287 | 28.497 |
+| first isolated view | 60 | 6.3168 | 6.721 | 6.015 | 8.022 |
+| first isolated rows | 60 | 0.1700 | 0.189 | 0.151 | 0.203 |
+| first isolated other | 60 | 0.0665 | 0.096 | 0.039 | 0.113 |
+| first isolated apply pair | 60 | 6.5585 | 7.010 | 6.216 | 8.299 |
+| repeat full view | 60 | 6.3321 | 6.635 | 5.914 | 7.396 |
+| repeat full rows | 60 | 0.1727 | 0.196 | 0.154 | 0.213 |
+| repeat full other | 60 | 0.1017 | 0.143 | 0.057 | 0.160 |
+| repeat full apply pair | 60 | 6.6007 | 6.955 | 6.127 | 7.737 |
+| repeat isolated view | 60 | 6.3478 | 6.679 | 6.086 | 6.773 |
+| repeat isolated rows | 60 | 0.1745 | 0.190 | 0.154 | 0.232 |
+| repeat isolated other | 60 | 0.0698 | 0.101 | 0.046 | 0.108 |
+| repeat isolated apply pair | 60 | 6.6015 | 6.975 | 6.297 | 7.062 |
+
+## Two inboxes on the Mac, headless winner steps
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| gpui Base right | 10 | 4.9270 | 5.536 | 4.553 | 5.536 |
+| gpui Base left | 10 | 4.8650 | 5.596 | 4.552 | 5.596 |
+| gpui Current right | 10 | 4.8050 | 5.469 | 4.562 | 5.469 |
+| gpui Current left | 10 | 4.8475 | 5.161 | 4.707 | 5.161 |
+| rune Base right | 10 | 3.6945 | 4.479 | 3.423 | 4.479 |
+| rune Base left | 10 | 3.5460 | 4.008 | 3.293 | 4.008 |
+| rune Current right | 10 | 3.8195 | 4.159 | 3.592 | 4.159 |
+| rune Current left | 10 | 3.6635 | 4.129 | 3.423 | 4.129 |
+
+## Native trace controls in the VM, post to visible with tracing disabled
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| gpui before | 10 | 110.3780 | 151.804 | 58.593 | 151.804 |
+| gpui after | 10 | 78.0690 | 114.391 | 59.227 | 114.391 |
+| rune before | 10 | 47.5265 | 64.580 | 40.607 | 64.580 |
+| rune after | 10 | 58.1510 | 69.899 | 36.555 | 69.899 |
+
+## Native host intervals in the VM, tracing enabled
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| gpui accept to apply | 6 | 1.9075 | 2.506 | 1.784 | 2.506 |
+| gpui apply to delivery | 6 | 0.0155 | 0.026 | 0.013 | 0.026 |
+| gpui delivery to build | 6 | 2.9680 | 12.216 | 0.103 | 12.216 |
+| gpui build to built | 6 | 0.4610 | 0.598 | 0.395 | 0.598 |
+| gpui accepted to built | 6 | 5.8765 | 14.601 | 2.421 | 14.601 |
+| gpui draw callback to visible | 6 | 63.3915 | 96.737 | 30.051 | 96.737 |
+| gpui post to visible | 6 | 81.3045 | 115.476 | 45.041 | 115.476 |
+| rune publish to wake | 6 | 0.0060 | 0.006 | 0.006 | 0.006 |
+| rune wake to poll | 6 | 16.9395 | 19.720 | 6.140 | 19.720 |
+| rune poll to drain | 6 | 0.0625 | 0.069 | 0.045 | 0.069 |
+| rune drain to accept | 6 | 0.0100 | 0.019 | 0.008 | 0.019 |
+| rune published to accepted | 6 | 17.0200 | 19.779 | 6.220 | 19.779 |
+| rune draw callback to visible | 6 | 21.0390 | 34.192 | 19.317 | 34.192 |
+| rune post to visible | 6 | 47.4450 | 63.624 | 37.819 | 63.624 |
+
+## Rune frame starts, separate VM run with optional upstream patch
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| wake to last event | 10 | 0.0565 | 0.171 | 0.038 | 0.171 |
+| last event to draw | 10 | 14.7475 | 19.345 | 8.702 | 19.345 |
+| draw to acquire | 10 | 0.0150 | 0.021 | 0.011 | 0.021 |
+| acquire | 10 | 0.0605 | 0.070 | 0.050 | 0.070 |
+| acquired to poll | 10 | 0.0060 | 0.007 | 0.004 | 0.007 |
+| wake to poll | 10 | 14.8755 | 19.471 | 8.840 | 19.471 |

@@ -2,6 +2,7 @@
 // keep-sorted start
 mod feed;
 mod restart;
+mod trace;
 // keep-sorted end
 
 use {
@@ -247,6 +248,15 @@ fn independent_inbox_frames(cx: &mut TestAppContext) {
             .with_test_writer()
             .finish(),
     );
+    exercise(cx, None);
+}
+
+#[gpui_kit::test]
+fn traced_delivery_to_build(cx: &mut TestAppContext) {
+    exercise(cx, Some(trace::Trace::default()));
+}
+
+fn exercise(cx: &mut TestAppContext, trace: Option<trace::Trace>) {
     let dir = folder(SHELL);
     for owner in OWNER {
         let path = dir.path().join("mods").join(owner);
@@ -303,6 +313,9 @@ fn independent_inbox_frames(cx: &mut TestAppContext) {
             })
         })
     };
+    let id = window
+        .cx
+        .update(|window, _| window.window_handle().window_id().as_u64());
     let initial_workers = workers(&window);
     assert_ne!(initial_workers[0], initial_workers[1]);
     let handles = [0, 1].map(|side| {
@@ -347,6 +360,7 @@ fn independent_inbox_frames(cx: &mut TestAppContext) {
     );
     let frame = scenes.borrow().frame;
     let reads_left = left.reads();
+    let _capture = trace.as_ref().map(trace::Trace::install);
     drain(&mut window, stale);
     assert_eq!(scenes.borrow().frame, frame);
     check(&mut window, &scenes.borrow(), [1, 1], [0, 0]);
@@ -363,6 +377,9 @@ fn independent_inbox_frames(cx: &mut TestAppContext) {
     let built = window.cx.read_entity(&window.app, |app, _| {
         OWNER.map(|owner| app.workspace.list(owner, "threads").unwrap().rows.len())
     });
+    if let Some(trace) = &trace {
+        trace.check(id, initial_workers);
+    }
     assert_eq!(winner_reads, built);
     assert!(
         built
@@ -402,9 +419,6 @@ fn independent_inbox_frames(cx: &mut TestAppContext) {
             );
         }
     });
-    let id = window
-        .cx
-        .update(|window, _| window.window_handle().window_id().as_u64());
     assert_eq!(
         window
             .cx
@@ -432,11 +446,17 @@ fn independent_inbox_frames(cx: &mut TestAppContext) {
             )
         })
     };
+    if let Some(trace) = &trace {
+        trace.take();
+    }
     let idle = work(&window);
     window.cx.executor().advance_clock(Duration::from_secs(1));
     window.cx.run_until_parked();
     assert_eq!(scenes.borrow().frame, frames);
     assert_eq!(work(&window), idle);
+    if let Some(trace) = &trace {
+        assert!(trace.take().is_empty());
+    }
     assert_eq!(
         window
             .cx

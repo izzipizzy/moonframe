@@ -78,3 +78,46 @@ build, then log them at the host callback. Rune can draw the same built
 view repeatedly. GPUI can run queued observers at the next platform draw.
 The join checks matching expanded draws against an independent screen
 sample. This is a diagnostic fixture for one primary window per host.
+
+## Rune proposal for observing time before poll
+
+The [next experiment](../../../plans/host-latency.md#looking-inside-rune)
+found most of the publication delay before main poll entry. Rune's
+existing frame hooks tell us what was submitted. For this narrower
+question [rune-frame-start.patch](rune-frame-start.patch) adds timing
+to the existing desktop `FrameEncoded` report. The hook sees the latest
+app event, the number of app wakes and pacing deferrals since the last
+report, and the final draw attempt's entry and first drawable acquisition.
+Counts reset on every outcome. It reads clocks only with the encoded hook
+installed. It schedules no work. A window's app event may be unrelated to
+the provider under study. This diagnostic proposal has not been submitted.
+
+Apply to a disposable copy of Rune at the pinned a8ca769b revision.
+In a disposable Moonframe copy, first apply window-attribution.patch
+as above, then [rune-start-probe.patch](rune-start-probe.patch). Use the
+second patch only for this additional run. Neither is in the default
+build. From the Moonframe root with RUNE pointing to the Rune copy:
+
+```sh
+set -e
+patch -d "$RUNE" -p1 < scripts/explorer/upstream/rune-frame-start.patch
+(cd "$RUNE" && cargo +1.100.1 test --locked -p rune --lib --no-default-features -- frame::encoded::tests)
+patch -p1 < scripts/explorer/upstream/rune-start-probe.patch
+printf 'paths = ["%s/crates/rune"]\n' "$RUNE" > "$RUNE/probe.toml"
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo \
+  --config scripts/explorer/perf.toml --config "$RUNE/probe.toml" \
+  build --locked -p moonframe-app --no-default-features --features rune
+```
+
+The temporary Cargo paths override produced a warning about procwatch's
+path identity. We used the same pinned source, no manifest changes and
+a locked build. Keep this as a local experiment. Run the two-window
+fixture, changing only Rune, logging with `moonframe::interaction=trace`.
+Collect six Rune cycles as rune-early-a.txt, restart the worker and
+collect six as rune-early-b.txt. Save structured events with at_us in
+rune-early.log. Our archive keeps just the opening intervals. The parser
+also accepts the complete log. Check the exit status of both probes.
+
+```sh
+python3 -B scripts/explorer/latency.py scripts/explorer/raw/latency --frame-starts
+```

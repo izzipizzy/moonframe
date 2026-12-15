@@ -121,3 +121,6 @@ Next, split publish-to-accept into wake request, UI-thread wake and mailbox
 drain on both hosts. Check for redundant work between acceptance and view
 build in GPUI. Repeat on hardware and with the inbox workload before
 proposing scheduler changes upstream. Keep Luau as the authoring surface.
+
+The [host timing follow-up](host-latency.md) separates those intervals
+and repeats the inbox measurements on the Mac.

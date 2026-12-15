@@ -300,3 +300,66 @@ display time, presentation timestamp (all in microseconds), then target
 and peer fractions. The join reads gpui.log and rune.log with first and
 second batches. Its stage columns are microseconds since posting. Sample
 zero in the CSV is the warmup for that batch.
+
+## Separating wake, delivery and build
+
+The [host timing journal](../../plans/host-latency.md) uses three different
+experiments. Keep the comparators, units and warmups separate.
+
+* Run the [release example](../../plans/inbox-stages.md) for the shared
+  workspace. The new `stages` command reports nanoseconds per stage.
+* For the physical Mac test, time the existing headless inbox races. Use
+  a copy of e71c10ef as the common fixture. Apply
+  [inbox-timing.patch](controls/inbox-timing.patch) to that copy. For
+  Current, replace only the three runtime files listed below, leaving
+  the benchmark driver identical. Both runs use the repository's locked
+  GPUI and Rune versions. No optional draw patch for this test.
+* Repeat the VM experiment above with Base e71c10ef, Current with the
+  three runtime files updated, then Probe with window-attribution.patch
+  over Current. Use the GPUI paths override for all three builds.
+  Keep executables in a separate bin directory for every batch here.
+  Name all sample files as in the two-visible-window experiment. See
+  [the raw dataset](raw/latency). Log the three new Rune events and two
+  GPUI events with the same interaction trace target.
+
+To build both physical inbox controls from the checkout with the changes,
+run the following from its root on macOS. Set aside separate paths for
+the application and test binaries on case-insensitive volumes.
+
+```sh
+set -eu
+source_root=$PWD
+tmp=$(mktemp -d)
+mkdir "$tmp/src" "$tmp/tests"
+git archive e71c10ef | tar -xf - -C "$tmp/src"
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+(
+  cd "$tmp/src"
+  patch -p1 < "$source_root/scripts/explorer/controls/inbox-timing.patch"
+  for build in Base Current; do
+    if [ "$build" = Current ]; then
+      for file in crates/moonframe/src/app/listeners.rs crates/moonframe/src/app/view.rs crates/moonframe-rune/src/lib.rs; do
+        cp "$source_root/$file" "$file"
+      done
+    fi
+    for host in gpui rune; do
+      case "$host" in
+        gpui) set -- -p moonframe --no-default-features --features markdown,alacritty,docs,messaging ;;
+        rune) set -- -p moonframe-rune ;;
+      esac
+      cargo --config scripts/explorer/perf.toml test --locked "$@" --lib \
+        --no-run --message-format=json > "$tmp/artifacts"
+      exe=$(jq -r 'select(.profile.test and .executable != null) | .executable' "$tmp/artifacts" | tail -1)
+      cp "$exe" "$tmp/tests/$host$build"
+    done
+  done
+)
+sh scripts/explorer/controls/inbox-timing.sh "$tmp/tests" > "$tmp/inbox-hosts.csv"
+python3 -B scripts/explorer/latency.py scripts/explorer/raw/latency > "$tmp/intervals.csv"
+python3 -B -m unittest discover -s scripts/explorer
+```
+
+The join outputs microseconds. A negative `wake_to_poll` means a poll
+had started before the wake marker. Inspect those overlaps individually.
+The report excludes them from the wake-to-next-poll distribution. A
+missing or ambiguous delivery, build entry or provider wake fails the join.

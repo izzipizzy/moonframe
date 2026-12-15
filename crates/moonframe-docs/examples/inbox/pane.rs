@@ -4,6 +4,7 @@ use {
     crate::{
         Result,
         feed::{COUNT, accept},
+        stages::Stages,
     },
     moonframe_core::{Acting, Data, ListAnchor, ListWindow, SemanticAction, ViewAct, Workspace},
     moonframe_providers::{Newest, to_json},
@@ -104,10 +105,23 @@ impl Pane {
         ws: &mut Workspace,
         wake: Newest,
         request: u64,
+        stages: &mut Stages,
     ) -> Result<Duration> {
+        let before = if stages.enabled() {
+            let count = ws
+                .slot(self.owner)
+                .ok_or("missing inbox")?
+                .view_history()
+                .count();
+            stages.at(self.owner, "pre_drain_ns", Instant::now())?;
+            count
+        } else {
+            0
+        };
         let (data, stamp) = accept(wake, request)?;
         let start = Instant::now();
-        ws.set_host_input(self.owner, data, Some(stamp));
+        let drawn = ws.set_host_input(self.owner, data, Some(stamp));
+        let installed = stages.enabled().then(Instant::now);
         // A small prepend leaves the old top row within the rebuilt window.
         // Never search the entire topic or silently substitute an index.
         let list = ws.list(self.owner, LIST).ok_or("missing replacement")?;
@@ -119,7 +133,15 @@ impl Pane {
             start: first,
             ..ListWindow::FIRST
         });
-        Ok(start.elapsed())
+        let end = Instant::now();
+        let apply = end.duration_since(start);
+        if let Some(installed) = installed {
+            stages.at(self.owner, "drain_ns", start)?;
+            stages.at(self.owner, "install_ns", installed)?;
+            stages.at(self.owner, "restore_ns", end)?;
+            stages.winner(ws, self.owner, stamp, before, drawn, apply)?;
+        }
+        Ok(apply)
     }
 
     pub(crate) fn observe(&self, ws: &Workspace, inserted: usize, request: u64) -> Result<Value> {

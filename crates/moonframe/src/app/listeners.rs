@@ -84,6 +84,13 @@ impl MoonframeApp {
             report(&self.workspace);
             cx.notify();
         }
+        if let Some(input) = input {
+            tracing::trace!(target: "moonframe::interaction",
+                at_us=%moonframe_core::perf::unix_micros(), renderer="gpui", stage="delivery_done",
+                window=self.main_window.as_u64(), scope=%key.escape_debug(), drawn,
+                worker=?input.worker, dispatch=?input.dispatch,
+                request=input.revision.request, generation=input.revision.generation);
+        }
     }
 
     /// Shares the screens as `app.displays`, now and as they change.

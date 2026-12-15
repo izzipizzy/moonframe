@@ -68,7 +68,7 @@ use {
         Workspace,
     },
     moonframe_packages::{identity, packages, paths},
-    moonframe_providers::{Event, Natives, Providers},
+    moonframe_providers::{Event, Events, Natives, Providers},
     rune::{AppHandle, Cx, El, FileDialogOptions, ImageCache, TextEdit, Tx, Waker},
     std::{
         cell::{Cell, RefCell},
@@ -492,6 +492,9 @@ impl Ui {
                 },
                 // The newest there is by now, not what was first sent.
                 Event::Newest { provider, newest } => {
+                    tracing::trace!(target: "moonframe::interaction",
+                        at_us=%moonframe_core::perf::unix_micros(), renderer="rune",
+                        stage="mailbox_drain", provider=%provider.escape_debug());
                     let Some((data, input)) = newest.take_with_input() else {
                         continue;
                     };
@@ -744,6 +747,29 @@ impl Ui {
     }
 }
 
+fn provider_events(provider_wake: Waker) -> (Events, Receiver<Event>) {
+    let (sender, events) = channel();
+    let notify = move |event: Event| {
+        // The send moves the name. Keep a copy only for traced notifications.
+        let name = match &event {
+            Event::Newest { provider, .. } => {
+                tracing::event_enabled!(target: "moonframe::interaction", tracing::Level::TRACE)
+                    .then(|| provider.clone())
+            },
+            _ => None,
+        };
+        if sender.send(event).is_ok() {
+            if let Some(provider) = name {
+                tracing::trace!(target: "moonframe::interaction",
+                    at_us=%moonframe_core::perf::unix_micros(), renderer="rune",
+                    stage="wake_request", provider=%provider.escape_debug());
+            }
+            provider_wake();
+        }
+    };
+    (Arc::new(notify), events)
+}
+
 /// Starts the providers: their events wake the window from their threads.
 fn setup(ui: &mut Ui, waker: Waker) {
     ui.images = Some(ImageCache::new(Arc::clone(&waker)));
@@ -754,19 +780,13 @@ fn setup(ui: &mut Ui, waker: Waker) {
         ui.shared.opening_step(name, "set up");
         return;
     }
-    let provider_wake = Arc::clone(&waker);
-    let (sender, events) = channel();
+    let (notify, events) = provider_events(Arc::clone(&waker));
     let roots = ui.workspace().roots().clone();
     let wanted = ui.workspace().wanted_providers();
     let providers = Providers::start_wanting(
         roots,
         paths::builds(),
-        Arc::new(move |event| {
-            // Only fails once the window, and the receiver with it, has gone.
-            if sender.send(event).is_ok() {
-                provider_wake();
-            }
-        }),
+        notify,
         std::mem::take(&mut ui.natives),
         wanted,
     );
@@ -809,6 +829,10 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
 /// and were sent, lists to refill, and what mods asked of a host this backend
 /// does not have yet.
 fn poll(ui: &mut Ui, _: f64, tx: &mut Tx) -> bool {
+    if ui.is_main() {
+        tracing::trace!(target: "moonframe::interaction",
+            at_us=%moonframe_core::perf::unix_micros(), renderer="rune", stage="poll_entry");
+    }
     ui.polling.set(true);
     let changed = polled(ui, tx);
     ui.polling.set(false);

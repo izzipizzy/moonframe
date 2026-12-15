@@ -6,6 +6,7 @@ from math import ceil
 from pathlib import Path
 from statistics import median
 
+from latency import frame_starts, split
 from stages import STAGES
 from windows import HOSTS, collect
 
@@ -139,15 +140,18 @@ def attribution():
                 summary(f"{mode} {build} {key[:-3]}", [int(r[key]) / 1000 for r in combined])
 
 
-def windows():
-    header("Two visible windows, tracing disabled")
-    controls = list(collect(RAW / "windows", trace=False))
+def controls(folder):
+    samples = list(collect(folder, trace=False))
     for host in HOSTS:
         for build in ("before", "after"):
-            rows = [r for r in controls if r["host"] == host and r["sample"]
+            rows = [r for r in samples if r["host"] == host and r["sample"]
                     and r["batch"].startswith(build)]
             summary(f"{host} {build}", [r["visible_us"] / 1000 for r in rows])
 
+
+def windows():
+    header("Two visible windows, tracing disabled")
+    controls(RAW / "windows")
     header("Two visible windows, traced across a restart")
     traces = list(collect(RAW / "windows", trace=True))
     for host in HOSTS:
@@ -164,6 +168,59 @@ def windows():
             summary(f"{host} {label}", [(r[end] - (r[start] if start else 0)) / 1000 for r in rows])
 
 
+def shared_stages():
+    header("Shared workspace, two inboxes in release mode")
+    for suffix, label in (("-contended", "first"), ("", "repeat")):
+        runs = series(RAW / f"inbox-stages{suffix}.csv", "batch", "mode", warm=30)
+        if list(runs) != list(zip("0123", ("full", "isolated", "isolated", "full"))):
+            raise ValueError("unexpected inbox stages order")
+        for mode in ("full", "isolated"):
+            rows = [r for (_, m), batch in runs.items() if m == mode for r in batch]
+            for stage in ("view", "rows", "other"):
+                values = [sum(int(r[f"{side}_{stage}_ns"]) for side in ("left", "right"))
+                          for r in rows]
+                summary(f"{label} {mode} {stage}", [v / 1e6 for v in values])
+            summary(f"{label} {mode} apply pair", [int(r["apply_pair_ns"]) / 1e6 for r in rows])
+
+
+def host_stages():
+    header("Two inboxes on the Mac, headless winner steps")
+    runs = series(RAW / "inbox-hosts.csv", "renderer", "build", "batch", warm=5)
+    for host in HOSTS:
+        for build in ("Base", "Current"):
+            rows = runs[host, build, "a"] + runs[host, build, "b"]
+            for side in ("right", "left"):
+                summary(f"{host} {build} {side}", [int(r[f"{side}_us"]) / 1000 for r in rows])
+
+    header("Native trace controls in the VM, post to visible with tracing disabled")
+    folder = RAW / "latency"
+    controls(folder)
+    header("Native host intervals in the VM, tracing enabled")
+    joined = list(split(folder))
+    for host, keys in (
+        ("gpui", ("accept_to_apply", "apply_to_delivery", "delivery_to_build", "build_to_built")),
+        ("rune", ("publish_to_wake", "wake_to_poll", "poll_to_drain", "drain_to_accept")),
+    ):
+        rows = [r for r in joined if r["host"] == host and r["sample"]]
+        for key in keys:
+            values = [r[key] / 1000 for r in rows if key != "wake_to_poll" or r[key] >= 0]
+            if values:
+                summary(f"{host} {key.replace('_', ' ')}", values)
+        total = ("accepted", "built") if host == "gpui" else ("published", "accepted")
+        summary(f"{host} {total[0]} to {total[1]}", [(r[total[1]] - r[total[0]]) / 1000 for r in rows])
+        summary(f"{host} draw callback to visible",
+                [(r["visible_us"] - r["observed_draw"]) / 1000 for r in rows])
+        summary(f"{host} post to visible", [r["visible_us"] / 1000 for r in rows])
+
+
+def rune_frames():
+    header("Rune frame starts, separate VM run with optional upstream patch")
+    rows = [r for r in frame_starts(RAW / "latency") if r["sample"]]
+    for key in ("wake_to_last_event", "last_event_to_draw", "draw_to_acquire", "acquire",
+                "acquired_to_poll", "wake_to_poll"):
+        summary(key.replace("_", " "), [r[key] / 1000 for r in rows])
+
+
 if __name__ == "__main__":
     print("# Interaction measurements\n")
     print("Milliseconds, excluding sample zero from each series. "
@@ -178,3 +235,6 @@ if __name__ == "__main__":
     two_inboxes()
     attribution()
     windows()
+    shared_stages()
+    host_stages()
+    rune_frames()
