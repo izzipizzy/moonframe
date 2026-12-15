@@ -299,6 +299,49 @@ fn real_layout_picker_actions_publish_the_choice_and_trace_only_the_owner() {
 }
 
 #[test]
+fn loaded_components_follow_each_vm_including_dynamic_and_nested_uses() {
+    let dir = app(&[
+        (
+            "page",
+            r#"return mod { view = function(_, app)
+            if app.which then return use(app.which)({}) end
+            return ui.text "empty"
+        end }"#,
+        ),
+        (
+            "other",
+            r#"local leaf = use "leaf"
+            return mod { view = function() return leaf({}) end }"#,
+        ),
+    ]);
+    write(
+        dir.path(),
+        "components/leaf.luau",
+        r#"return component { build = function() return ui.text "leaf" end }"#,
+    );
+    write(
+        dir.path(),
+        "components/parent.luau",
+        r#"local leaf = use "leaf"
+            return component { build = function() return leaf({}) end }"#,
+    );
+    let mut ws = Workspace::open(dir.path(), false);
+    let loaded = |ws: &Workspace, owner: &str| ws.slot(owner).unwrap().loaded_components().unwrap();
+    assert!(loaded(&ws, "page").is_empty());
+    ws.trace_view("page", true);
+    ws.set_host("which", Data::from("parent"));
+    assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+    let work = ws.slot("page").unwrap().view_history().count();
+    assert_eq!(loaded(&ws, "page"), ["leaf", "parent"]);
+    assert_eq!(loaded(&ws, "other"), ["leaf"]);
+    assert_eq!(ws.slot("page").unwrap().view_history().count(), work);
+    ws.clear_host("which", None);
+    assert_eq!(loaded(&ws, "page"), ["leaf", "parent"]);
+    ws.reload();
+    assert!(loaded(&ws, "page").is_empty());
+}
+
+#[test]
 fn conversation_selection_survives_reorder_and_refuses_an_offscreen_target() {
     use {
         crate::{AppLayer, Roots, SemanticAction},

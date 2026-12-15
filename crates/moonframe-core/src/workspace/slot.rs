@@ -62,6 +62,15 @@ impl Slot {
         self.source.as_deref()
     }
 
+    /// Component names loaded in this Luau state since its creation, including
+    /// nested uses. Child instances have separate states. No views are run.
+    pub fn loaded_components(&self) -> Result<Vec<String>, Error> {
+        self.module
+            .as_ref()
+            .ok_or_else(|| Error::new("module has not loaded"))?
+            .loaded_components()
+    }
+
     /// Its state as data, for the Developer tools; none before it loads,
     /// and an error when the state holds what data cannot (a function).
     pub fn state(&self) -> Option<Result<Data, Error>> {

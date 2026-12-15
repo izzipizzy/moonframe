@@ -40,6 +40,18 @@ pub(crate) struct Source {
 /// to catch a component that uses itself.
 const LOADED: &str = "moonframe.components";
 
+/// Read the existing per-state cache on demand, including transitive uses.
+pub(crate) fn loaded_names(lua: &Lua) -> Result<Vec<String>, Error> {
+    let mut names = Vec::new();
+    if let Some(loaded) = lua.named_registry_value::<Option<Table>>(LOADED)? {
+        for entry in loaded.pairs::<String, Table>() {
+            names.push(entry?.0);
+        }
+        names.sort_unstable();
+    }
+    Ok(names)
+}
+
 impl Library {
     pub(crate) fn read(files: BTreeMap<String, PathBuf>) -> Self {
         Self {

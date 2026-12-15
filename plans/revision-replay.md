@@ -157,3 +157,6 @@ missing sources. Add causal links before the provider receives a request
 and after a host accepts it, including the frame and window identifiers.
 Use an opt-in inspector before extending live agent permissions.
 No upstream scheduling change or new authoring language is indicated.
+
+[The two-inbox experiment](two-inbox-replay.md) follows this decision
+through shared core, including the remaining native host work.

@@ -163,3 +163,16 @@ Milliseconds, excluding sample zero from each series. Nearest-rank p95 is the ma
 | list 10000 tail (64 rows) | 60 | 2.8060 | 2.985 | 2.680 | 3.078 |
 | list 100000 publish (64 rows) | 60 | 2.7495 | 2.898 | 2.690 | 3.380 |
 | list 100000 tail (64 rows) | 60 | 2.7000 | 2.884 | 2.654 | 3.282 |
+
+## Two inboxes, offline release replay
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| full batch 0 replay | 30 | 172.9030 | 186.215 | 167.076 | 187.016 |
+| full batch 3 replay | 30 | 173.1245 | 197.449 | 167.871 | 199.167 |
+| full replay | 60 | 172.9030 | 187.326 | 167.076 | 199.167 |
+| full apply_pair | 60 | 6.1420 | 6.615 | 5.785 | 6.682 |
+| isolated batch 1 replay | 30 | 40.4850 | 41.876 | 38.234 | 41.997 |
+| isolated batch 2 replay | 30 | 40.5190 | 42.665 | 39.201 | 43.146 |
+| isolated replay | 60 | 40.5045 | 41.997 | 38.234 | 43.146 |
+| isolated apply_pair | 60 | 6.2310 | 6.552 | 5.783 | 6.693 |

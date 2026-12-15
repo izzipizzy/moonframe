@@ -103,6 +103,22 @@ def races():
             summary(f"{build} {key[:-3]}", [int(r[key]) / 1000 for r in combined])
 
 
+def two_inboxes():
+    header("Two inboxes, offline release replay")
+    groups = series(RAW / "two-inbox.csv", "batch", "mode", warm=30)
+    order = ("full", "isolated", "isolated", "full")
+    if list(groups) != [(str(i), mode) for i, mode in enumerate(order)]:
+        raise ValueError("unexpected inbox replay batch order")
+    for mode in ("full", "isolated"):
+        combined = []
+        for (batch, label), rows in groups.items():
+            if label == mode:
+                combined.extend(rows)
+                summary(f"{mode} batch {batch} replay", [int(r["replay_us"]) / 1000 for r in rows])
+        for key in ("replay_us", "apply_pair_us"):
+            summary(f"{mode} {key[:-3]}", [int(r[key]) / 1000 for r in combined])
+
+
 if __name__ == "__main__":
     print("# Interaction measurements\n")
     print("Milliseconds, excluding sample zero from each series. "
@@ -114,3 +130,4 @@ if __name__ == "__main__":
     races()
     for build in ("prior", "current"):
         inbox(f"Inbox control, {build} runtime", f"inbox-{build}-a.csv", f"inbox-{build}-b.csv")
+    two_inboxes()

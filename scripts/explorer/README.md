@@ -185,3 +185,29 @@ or filesystem listener is started by enabling either target.
 
 See [the race journal](../../plans/revision-replay.md) for limitations,
 the meaning of the two counters and how to interpret the measurements.
+
+## Two-inbox replay
+
+From the repository root, run the offline proof against the checked-in
+fixture. Capture uses the full component catalogue. Replay restores only
+the components observed in the two Luau states. Both run real native
+workers against synthetic data and intercept outgoing open requests.
+
+```sh
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+cargo build --locked --release -p moonframe-docs --example inbox
+bin=target/release/examples/inbox
+"$bin" replay scripts/explorer/raw/two-inbox.json
+"$bin" capture > /tmp/two-inbox.json
+"$bin" replay /tmp/two-inbox.json
+"$bin" bench scripts/explorer/raw/two-inbox.json > /tmp/two-inbox.csv
+cargo test --locked -p moonframe-docs --example inbox
+cargo test --locked -p moonframe-core loaded_components_follow_each_vm
+```
+
+The benchmark runs full, isolated, isolated, full and retains sample zero
+of each batch. The report command above summarizes the checked-in CSV.
+Keep new runs separate. A changed Luau digest is a replay failure. Review
+the source and observation differences before replacing a fixture.
+[The journal](../../plans/two-inbox-replay.md) explains the 32 KiB limit,
+the logical viewport, the two timing intervals and remaining host work.

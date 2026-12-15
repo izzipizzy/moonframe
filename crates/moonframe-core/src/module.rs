@@ -247,6 +247,10 @@ pub(crate) struct Module {
 }
 
 impl Module {
+    pub(crate) fn loaded_components(&self) -> Result<Vec<String>, Error> {
+        crate::component::loaded_names(&self.lua)
+    }
+
     /// Runs `source` and its `init`. `previous` is the state the module had
     /// before a reload, so an edit does not lose what the user was doing,
     /// or, when `restored`, what an earlier run saved.
