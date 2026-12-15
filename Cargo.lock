@@ -8068,6 +8068,7 @@ dependencies = [
  "moonframe-edits",
  "moonframe-forge",
  "moonframe-frames",
+ "moonframe-fs",
  "moonframe-git",
  "moonframe-history",
  "moonframe-media",
@@ -8302,6 +8303,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonframe-fs"
+version = "1.10.0"
+dependencies = [
+ "chrono",
+ "moonframe-core",
+ "moonframe-providers",
+ "notify",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "moonframe-git"
 version = "1.10.0"
 dependencies = [
@@ -8521,6 +8534,7 @@ dependencies = [
  "moonframe-documents",
  "moonframe-forge",
  "moonframe-frames",
+ "moonframe-fs",
  "moonframe-git",
  "moonframe-mux",
  "moonframe-packages",

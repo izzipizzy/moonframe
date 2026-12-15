@@ -115,7 +115,10 @@ docs = ["dep:moonframe-docs"]
 documents = ["dep:moonframe-documents"]
 # The `github` and `gitlab` native providers: pull requests, checks and
 # sign-in over the forges' own APIs.
-forge   = ["dep:moonframe-forge"]
+forge = ["dep:moonframe-forge"]
+# The `fs` native provider (`app.fs`): live local directory browsing,
+# locations/volumes, bounded previews, and opening files with the OS default.
+fs      = ["dep:moonframe-fs"]
 ghostty = ["moonframe-terminal/ghostty", "terminal"]
 # The `git` native provider (`app.git`, commit and push), on herdr-vcs.
 git = ["dep:moonframe-git", "moonframe-history/herdr"]
@@ -328,6 +331,7 @@ moonframe-documents           = { optional = true, workspace = true }
 moonframe-edit                = { optional = true, workspace = true }
 moonframe-edits               = { optional = true, workspace = true }
 moonframe-forge               = { optional = true, workspace = true }
+moonframe-fs                  = { optional = true, workspace = true }
 moonframe-git                 = { optional = true, workspace = true }
 moonframe-history.workspace   = true
 moonframe-media               = { optional = true, workspace = true }

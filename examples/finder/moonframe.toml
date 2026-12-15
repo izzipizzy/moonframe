@@ -1,0 +1,8 @@
+[app]
+# A macOS Finder-style local file explorer: sidebar locations and volumes,
+# sortable list view, live preview pane, breadcrumbs, and FSEvents watching
+# (plans/finder.md). `moonframe --profile finder` opens it.
+keep     = ["feedback"]
+name     = "finder"
+requires = []
+title    = "Finder"

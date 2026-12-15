@@ -46,6 +46,7 @@ moonframe-core.workspace        = true
 moonframe-docs.workspace        = true
 moonframe-documents.workspace   = true
 moonframe-forge.workspace       = true
+moonframe-fs.workspace          = true
 moonframe-git.workspace         = true
 moonframe-mux                   = { features = ["herdr-core", "terminal"], workspace = true }
 moonframe-packages              = { default-features = false, path = "../moonframe-packages" }

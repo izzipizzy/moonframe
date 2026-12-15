@@ -41,6 +41,7 @@ default = [
   "exec",
   "files",
   "forge",
+  "fs",
   "ghostty",
   "git",
   "gpui",
@@ -109,6 +110,7 @@ documents          = ["moonframe/documents"]
 exec               = ["moonframe/exec"]
 files              = ["moonframe/files"]
 forge              = ["moonframe/forge"]
+fs                 = ["moonframe/fs"]
 ghostty            = ["moonframe/ghostty"]
 git                = ["moonframe/git"]
 # What draws the window: the same Luau on either, and a build names one. `gpui`
