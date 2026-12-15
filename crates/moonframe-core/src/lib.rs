@@ -46,6 +46,7 @@ mod roots;
 mod schema;
 mod scroll_follow;
 mod style;
+#[cfg(feature = "moondata")]
 pub mod transform;
 mod view_access;
 mod vm;

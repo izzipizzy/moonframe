@@ -5095,7 +5095,7 @@ export type Mod<State> = {
 	-- Topics it hears in `update`: names, or prefixes ending in `*`.
 	-- `provider/<name>` carries a provider's data as it changes.
 	subscribe: { string }?,
-	-- Required string fields in the value, keyed by exact topic name.
+	-- Requires the moondata Cargo feature. String fields matched by exact topic name.
 	-- Nonmatches skip delivery, including on first load. This filters updates
 	-- only. A view reading app.<provider> still observes every publication.
 	subscribe_where: { [string]: { [string]: string } }?,

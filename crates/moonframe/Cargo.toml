@@ -179,6 +179,8 @@ math = ["dep:latex-rust", "markdown"]
 # program of its own that links FFmpeg. Off by default; the starter turns it
 # on.
 media = ["dep:moonframe-media", "moonframe-media/native"]
+# Moondata's filtered subscriptions and sandboxed Luau transforms.
+moondata = ["moonframe-providers/moondata"]
 # The `notes` native provider (`app.notes`): a Commonplace vault of markdown
 # notes, indexed and watched. Off by default; the starter turns it on.
 notes = ["dep:moonframe-notes", "moonframe-notes/provider"]

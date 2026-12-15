@@ -33,6 +33,17 @@ def dependencies(package, feature):
     return {line.split()[0] for line in output.splitlines() if line.strip()}
 
 
+def check_moondata():
+    # Check resolved features so an indirect dependency cannot opt the starter in.
+    for enabled in (False, True):
+        flags = ["--no-default-features", "--features", "moondata"] if enabled else []
+        tree = cargo("tree", "--locked", "-p", "moonframe-app", *flags, "--edges", "normal",
+                     "--prefix", "none", "--format", "{p}|{f}|", capture=True)
+        features = {line.split()[0]: line.split("|")[1].split(",") for line in tree.splitlines()}
+        for package in ("moonframe-app", "moonframe", "moonframe-providers", "moonframe-core"):
+            assert ("moondata" in features[package]) == enabled, (package, features[package])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lint", action="store_true")
@@ -59,6 +70,7 @@ def main():
     opt_in = {"audio", "awake", "chat-ui", "crash", "diagram", "displays", "dock", "documents", "exec", "files", "ghostty", "guard", "hotkey", "http", "map", "math", "media", "messaging", "notes", "pi", "planner", "procs", "projects", "restart",
               "secrets", "share", "socket", "speech", "status-item", "storage", "tcp", "terminals", "torrent", "tracks", "transcripts", "video", "words"}
     assert set(starter["default"]) == set(library["default"]) | opt_in | {"gpui"}
+    check_moondata()
 
     optional = {
         # keep-sorted start

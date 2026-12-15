@@ -129,7 +129,7 @@ include this property in its definition.
 Build the helper from the repository root and launch Studio in that shell.
 
 ```sh
-cargo build --locked -p moonframe-providers --bin moonframe-transform
+cargo build --locked -p moonframe-providers --features moondata --bin moonframe-transform
 export MOONFRAME_TRANSFORM="$PWD/target/debug/moonframe-transform"
 ```
 

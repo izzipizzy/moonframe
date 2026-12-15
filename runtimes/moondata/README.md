@@ -5,6 +5,11 @@ Moonframe process provider. Put `runtimes` on the provider's Python import path
 or ship this directory beside the entry point. [Studio](../../examples/studio)
 is a working client.
 
+Enable the `moondata` Cargo feature on `moonframe-app` or the embedding
+`moonframe` library for filtered subscriptions. Both leave it off by default.
+A build without it rejects `subscribe_where` at load time. The Python
+snapshot API works independently of Cargo.
+
 ## Serve an app
 
 Put `sources.json`, your input files and the following `data.py` next to
@@ -75,7 +80,8 @@ It does not authenticate a publisher or encrypt the data.
 
 ## Luau transforms
 
-Rust apps can run `moonframe_core::transform::run(source, &input)` with a
+With `moonframe-core/moondata` enabled, Rust apps can run
+`moonframe_core::transform::run(source, &input)` with a
 Moonframe `Data` value. Python's `moondata.transform(source, value)` invokes
 the same runner over stdin with a three-second deadline. See the
 [build instructions and example](../../examples/studio/CONNECTORS.md#transform-json-with-luau).

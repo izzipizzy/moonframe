@@ -1,5 +1,27 @@
 use crate::tests::*;
 
+#[cfg(not(feature = "moondata"))]
+#[test]
+fn topic_filters_require_moondata_instead_of_broadcasting() {
+    let dir = app(&[(
+        "board",
+        r#"return mod {
+            subscribe = { "provider/feed" },
+            subscribe_where = { ["provider/feed"] = { window = "a" } },
+            view = function() return ui.text "board" end,
+        }"#,
+    )]);
+    let mut workspace = Workspace::open_with(dir.path(), false, None);
+    assert!(workspace.problems().iter().any(|(name, error)| {
+        *name == "board"
+            && error
+                .to_string()
+                .contains("requires the moondata Cargo feature")
+    }));
+    assert_eq!(workspace.set_host("feed", Data::Bool(true)), 0);
+}
+
+#[cfg(feature = "moondata")]
 #[test]
 fn topic_filters_skip_other_windows_before_update_and_on_reload() {
     let dir = app(&[(
@@ -38,6 +60,7 @@ fn topic_filters_skip_other_windows_before_update_and_on_reload() {
 }
 
 /// Compare filtering inside update with filtering before delivery.
+#[cfg(feature = "moondata")]
 #[test]
 #[ignore = "timing benchmark, run with --ignored --nocapture"]
 fn topic_filters_benchmark() {

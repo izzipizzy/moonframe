@@ -6,17 +6,21 @@ sources. [The original conversation](../../plans/studio.md) describes the longer
 ## Run it
 
 Use a current Moonframe checkout and Python 3.9 or newer with SQLite support.
-From the repository root, with a standard Moonframe build on PATH, run
+Studio requires the opt-in `moondata` Cargo feature. It enables filtered
+subscriptions and the Luau transform API. The separate `studio` feature
+controls Developer Mode. From the repository root, run `just app studio`
+or build the starter explicitly.
 
 ```sh
-moonframe app link examples/studio --yes
-moonframe --profile studio
+cargo build --locked -p moonframe-app --features moondata --bin moonframe
+target/debug/moonframe app link examples/studio --yes
+target/debug/moonframe --profile studio
 ```
 
 For a smaller development build with the needed features, use
-`cargo build --locked -p moonframe-app --no-default-features --features gpui,studio,git,acp --bin moonframe`
-and substitute `target/debug/moonframe` for `moonframe` above. Run from a Git
-checkout to see its worktrees, changed files and latest 100 commits across branches.
+`cargo build --locked -p moonframe-app --no-default-features --features gpui,studio,moondata,git,acp --bin moonframe`.
+Run from a Git checkout to see its worktrees, changed files and latest 100
+commits across branches.
 
 1. Open **Agent usage** for a sample CSV. Choose a model under the chart.
    The daily totals and table follow the selection. Clear it in the header.
@@ -254,7 +258,7 @@ python3 examples/studio/providers/data/data.py trace comparison 1
 python3 examples/studio/providers/data/data.py query status
 uv run --no-project python -B -m unittest discover -s examples/studio/providers/data -v
 just types examples/studio
-moonframe --profile studio --check
+target/debug/moonframe --profile studio --check
 ```
 
 The status query contacts GitHub. The automated tests run offline and use
