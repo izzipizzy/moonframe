@@ -41,9 +41,9 @@ local function mac_folder_preview()
 	}
 end
 
-local function column_pane(entries: { any }, active_child: string?, is_leaf: boolean, width: number)
-	local rows: { Child } = {}
-	for _, entry in entries do
+local function column_pane(entries: { any }, active_child: string?, is_leaf: boolean, width: number, id: string, reveal: number?)
+	local function row(i: number)
+		local entry = entries[i]
 		local is_active = active_child == entry.path
 		local is_blue = is_active and is_leaf
 		local row_bg = if is_blue then "accent" elseif is_active then "secondary" else nil
@@ -53,11 +53,11 @@ local function column_pane(entries: { any }, active_child: string?, is_leaf: boo
 		local item_tone: Tone? = if not is_blue and entry.hidden then "muted" else nil
 		local chev_tone: Tone? = if is_blue then nil else "muted"
 
-		table.insert(rows, ui.row {
+		return ui.row {
 			gap = "small",
 			align = "center",
 			padding = "none",
-			msg = if entry.dir then { go = entry.path } else { pick = entry.path },
+			msg = if entry.dir then { go = entry.path } else { pick = entry.path, index = i },
 			style = {
 				padding = { 5, 8 },
 				radius = 6,
@@ -79,24 +79,22 @@ local function column_pane(entries: { any }, active_child: string?, is_leaf: boo
 				tone = chev_tone,
 				style = chev_style,
 			} or nil,
-		})
-	end
-
-	if #rows == 0 then
-		table.insert(rows, ui.row {
-			padding = "small",
-			ui.text { "Empty folder", size = "small", tone = "muted" },
-		})
+		}
 	end
 
 	return ui.column {
 		width = width,
 		border = "right",
-		scroll = "y",
 		padding = "small",
-		gap = "none",
-		style = { gap = 2 },
-		table.unpack(rows),
+		if #entries == 0 then ui.text { "Empty folder", size = "small", tone = "muted" }
+		else ui.list {
+			id = "column-" .. id,
+			grow = true,
+			row_height = 30,
+			count = #entries,
+			row = row,
+			scroll_to = if is_leaf then reveal else nil,
+		},
 	}
 end
 
@@ -213,7 +211,7 @@ return component {
 		local chain = props.chain or {}
 		local panes: { Child } = {}
 		for i, col in chain do
-			table.insert(panes, column_pane(col.entries or {}, col.active_child, i == #chain, 224))
+			table.insert(panes, column_pane(col.entries or {}, col.active_child, i == #chain, 224, tostring(i), props.reveal))
 		end
 		table.insert(panes, inline_preview(props.preview))
 

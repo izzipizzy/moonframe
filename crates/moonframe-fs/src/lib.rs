@@ -1,51 +1,43 @@
-//! The `fs` native provider (`app.fs`): live local directory browsing,
-//! sidebar locations/volumes, bounded file previews, and opening files with
-//! the OS default application.
-//!
-//! All filesystem reads and OS directory watching (`notify` / FSEvents) run
-//! off the UI thread. Idle ticks publish nothing when no watched directory
-//! has changed.
-//!
-//! Messages accepted (any combination of keys):
-//! - `open_dir = "<path>"` — switch the active directory (supports `~`)
-//! - `watch = { "<path>", ... }` — additional directories to keep fresh
-//! - `show_hidden = true | false` — show or hide dotfiles
-//! - `sort = "name" | "modified" | "size" | "kind"`, `descending = true | false`
-//! - `preview = "<path>" | false` — load or clear metadata/text/image preview
-//! - `open = "<path>"` — open a file or folder with the OS default app
-//! - `refresh = true` — force a re-read of watched directories
-//! - Write operations (require sender in `[settings] writers`):
-//!   - `mkdir = { parent = "<path>", name? = "<name>" }`
-//!   - `rename = { path = "<path>", name = "<name>" }`
-//!   - `duplicate = "<path>"`
-//!   - `copy = { sources = { ... }, dest_dir = "<path>" }`
-//!   - `move = { sources = { ... }, dest_dir = "<path>" }`
-//!   - `trash = { "<path>", ... }` — moves items to the OS Trash
+//! Live file browser. `open_dir` and `watch` select folders; `sort`,
+//! `descending`, `show_hidden` and `filter` change only the in-memory index.
+//! `preview` is independent of directory reads. `writers` grants filesystem
+//! access, including `open`, `mkdir`, `rename`, `duplicate`, `copy`, `move`
+//! and `trash`. All publication happens on one coordinator, never a UI thread.
 
 // keep-sorted start
 mod dir;
+mod listing;
 mod locations;
 mod ops;
 mod preview;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod ui_tests;
 mod watch;
+mod workers;
 // keep-sorted end
 
 use {
-    dir::{SortBy, expand_path, read_directory},
-    locations::{available_space_label, home_dir, locations},
+    dir::{SortBy, expand_path},
+    listing::{Cache, Options},
+    locations::{home_dir, locations},
     moonframe_core::Data,
-    moonframe_providers::{Handle, Native, to_json},
-    ops::{copy_into, default_trash_dir, duplicate, mkdir, move_into, rename, trash_items},
-    preview::{open_default, read_preview},
-    serde_json::{Map, Value, json},
-    std::{collections::BTreeSet, path::PathBuf},
+    moonframe_providers::{Handle, Native, from_json},
+    ops::{default_trash_dir, mkdir, rename},
+    preview::open_default,
+    serde_json::Value,
+    std::{
+        collections::BTreeSet,
+        path::{Path, PathBuf},
+        sync::mpsc::Sender,
+    },
     watch::DirWatcher,
+    workers::{Event, Runtime, Transfer, Workers},
 };
 
 pub fn native() -> Box<dyn Native> {
-    Box::new(Provider::default())
+    Box::new(Runtime::default())
 }
 
 #[derive(Default)]
@@ -57,251 +49,24 @@ struct Provider {
     show_hidden: bool,
     sort: SortBy,
     descending: bool,
+    query: String,
+    cache: Cache,
+    locations: Option<Data>,
+    free: String,
     preview_path: Option<PathBuf>,
+    preview_id: u64,
+    preview: Option<Data>,
     last_error: Option<String>,
     watcher: Option<DirWatcher>,
-    last: Option<String>,
+    workers: Option<Workers>,
+    scanning: Option<u64>,
+    rescan: bool,
+    transfers: usize,
+    last: Option<Data>,
 }
 
 impl Provider {
-    fn watched_paths(&self) -> Vec<PathBuf> {
-        let mut paths = Vec::with_capacity(1 + self.extra_paths.len());
-        paths.push(self.active.clone());
-        for p in &self.extra_paths {
-            if !paths.contains(p) {
-                paths.push(p.clone());
-            }
-        }
-        paths
-    }
-
-    fn sync_watch(&mut self) {
-        let paths = self.watched_paths();
-        if let Some(watcher) = &mut self.watcher {
-            watcher.set_paths(&paths);
-        }
-    }
-
-    fn snapshot(&self) -> Value {
-        let mut dirs = Map::new();
-        for path in self.watched_paths() {
-            let key = path.to_string_lossy().into_owned();
-            let listing = read_directory(&path, self.show_hidden, self.sort, self.descending);
-            dirs.insert(key, listing);
-        }
-
-        let preview = self
-            .preview_path
-            .as_deref()
-            .map(read_preview)
-            .unwrap_or(Value::Null);
-
-        json!({
-            "home": self.home.to_string_lossy(),
-            "path": self.active.to_string_lossy(),
-            "show_hidden": self.show_hidden,
-            "sort": self.sort.as_str(),
-            "descending": self.descending,
-            "free_label": available_space_label(&self.active),
-            "locations": locations(&self.home),
-            "directories": Value::Object(dirs),
-            "preview": preview,
-            "error": self.last_error,
-        })
-    }
-
-    fn publish(&mut self, host: &Handle, force: bool) {
-        let value = self.snapshot();
-        let line = value.to_string();
-        if force || self.last.as_ref() != Some(&line) {
-            host.publish_json(&value);
-            self.last = Some(line);
-        }
-    }
-
-    fn can_write(&self, from: &str) -> Result<(), String> {
-        if self.writers.contains(from) {
-            Ok(())
-        } else {
-            Err(format!("mod `{from}` is not permitted to access files"))
-        }
-    }
-
-    fn apply_message(&mut self, from: &str, msg: &Value) -> Result<bool, String> {
-        let Some(obj) = msg.as_object() else {
-            return Ok(false);
-        };
-        let mut dirty = false;
-
-        if let Some(path) = obj.get("open_dir").and_then(Value::as_str) {
-            self.can_write(from)?;
-            let next = expand_path(path, &self.home);
-            if next.is_dir() {
-                self.active = next;
-                self.sync_watch();
-                dirty = true;
-            } else {
-                return Err(format!("not a folder: {}", next.display()));
-            }
-        }
-
-        if let Some(paths) = obj.get("watch").and_then(Value::as_array) {
-            self.can_write(from)?;
-            self.extra_paths = paths
-                .iter()
-                .filter_map(Value::as_str)
-                .map(|raw| expand_path(raw, &self.home))
-                .filter(|p| p.is_dir())
-                .take(4)
-                .collect();
-            self.sync_watch();
-            dirty = true;
-        }
-
-        if let Some(hidden) = obj.get("show_hidden").and_then(Value::as_bool)
-            && self.show_hidden != hidden
-        {
-            self.show_hidden = hidden;
-            dirty = true;
-        }
-
-        if let Some(sort_raw) = obj.get("sort").and_then(Value::as_str) {
-            let next = SortBy::parse(Some(sort_raw));
-            if self.sort != next {
-                self.sort = next;
-                dirty = true;
-            }
-        }
-
-        if let Some(desc) = obj.get("descending").and_then(Value::as_bool)
-            && self.descending != desc
-        {
-            self.descending = desc;
-            dirty = true;
-        }
-
-        if let Some(preview) = obj.get("preview") {
-            match preview {
-                Value::String(raw) if !raw.is_empty() => {
-                    self.can_write(from)?;
-                    self.preview_path = Some(expand_path(raw, &self.home));
-                    dirty = true;
-                },
-                Value::Bool(false) | Value::Null if self.preview_path.is_some() => {
-                    self.preview_path = None;
-                    dirty = true;
-                },
-                _ => {},
-            }
-        }
-
-        if let Some(open_path) = obj.get("open").and_then(Value::as_str) {
-            self.can_write(from)?;
-            let target = expand_path(open_path, &self.home);
-            open_default(&target)?;
-        }
-
-        if obj.get("refresh").and_then(Value::as_bool) == Some(true) {
-            dirty = true;
-        }
-
-        if obj.get("clear_error").and_then(Value::as_bool) == Some(true)
-            && self.last_error.take().is_some()
-        {
-            dirty = true;
-        }
-
-        if let Some(mk) = obj.get("mkdir").and_then(Value::as_object) {
-            self.can_write(from)?;
-            let parent = mk
-                .get("parent")
-                .and_then(Value::as_str)
-                .map(|raw| expand_path(raw, &self.home))
-                .unwrap_or_else(|| self.active.clone());
-            let name = mk.get("name").and_then(Value::as_str);
-            let created = mkdir(&parent, name)?;
-            self.preview_path = Some(created);
-            dirty = true;
-        }
-
-        if let Some(rn) = obj.get("rename").and_then(Value::as_object) {
-            self.can_write(from)?;
-            let path = rn
-                .get("path")
-                .and_then(Value::as_str)
-                .ok_or_else(|| "rename requires path".to_owned())?;
-            let name = rn
-                .get("name")
-                .and_then(Value::as_str)
-                .ok_or_else(|| "rename requires name".to_owned())?;
-            let updated = rename(&expand_path(path, &self.home), name)?;
-            self.preview_path = Some(updated);
-            dirty = true;
-        }
-
-        if let Some(dup_path) = obj.get("duplicate").and_then(Value::as_str) {
-            self.can_write(from)?;
-            let created = duplicate(&expand_path(dup_path, &self.home))?;
-            self.preview_path = Some(created);
-            dirty = true;
-        }
-
-        if let Some(cp) = obj.get("copy").and_then(Value::as_object) {
-            self.can_write(from)?;
-            let sources = path_list(cp.get("sources"), &self.home);
-            let dest = cp
-                .get("dest_dir")
-                .and_then(Value::as_str)
-                .map(|raw| expand_path(raw, &self.home))
-                .unwrap_or_else(|| self.active.clone());
-            if !sources.is_empty() {
-                copy_into(&sources, &dest)?;
-                dirty = true;
-            }
-        }
-
-        if let Some(mv) = obj.get("move").and_then(Value::as_object) {
-            self.can_write(from)?;
-            let sources = path_list(mv.get("sources"), &self.home);
-            let dest = mv
-                .get("dest_dir")
-                .and_then(Value::as_str)
-                .map(|raw| expand_path(raw, &self.home))
-                .unwrap_or_else(|| self.active.clone());
-            if !sources.is_empty() {
-                move_into(&sources, &dest)?;
-                self.preview_path = None;
-                dirty = true;
-            }
-        }
-
-        if let Some(trash_val) = obj.get("trash") {
-            self.can_write(from)?;
-            let paths = path_list(Some(trash_val), &self.home);
-            if !paths.is_empty() {
-                let trash_dir = default_trash_dir(&self.home);
-                trash_items(&paths, &trash_dir)?;
-                self.preview_path = None;
-                dirty = true;
-            }
-        }
-
-        Ok(dirty)
-    }
-}
-
-fn path_list(value: Option<&Value>, home: &std::path::Path) -> Vec<PathBuf> {
-    let Some(list) = value.and_then(Value::as_array) else {
-        return Vec::new();
-    };
-    list.iter()
-        .filter_map(Value::as_str)
-        .map(|raw| expand_path(raw, home))
-        .collect()
-}
-
-impl Native for Provider {
-    fn start(&mut self, host: &Handle) -> Result<(), String> {
+    fn start(&mut self, host: &Handle, tx: &Sender<Event>) {
         self.home = home_dir();
         if let Some(Data::List(list)) = host.settings().get("writers") {
             self.writers = list
@@ -310,46 +75,283 @@ impl Native for Provider {
                 .map(str::to_owned)
                 .collect();
         }
-        let initial = host
+        self.active = host
             .settings()
             .get("start")
-            .and_then(|v| v.as_str())
+            .and_then(Data::as_str)
             .map(|raw| expand_path(raw, &self.home))
             .filter(|p| p.is_dir())
             .unwrap_or_else(|| self.home.clone());
-        self.active = initial;
-        self.watcher = DirWatcher::new().ok();
-        self.sync_watch();
-        self.publish(host, true);
+        self.workers = Some(Workers::new(tx));
+        self.watcher = DirWatcher::new(tx.clone()).ok();
+        self.navigate();
+        self.locations = from_json(&locations(&self.home)).ok();
+        self.publish(host);
+    }
+
+    fn watched_paths(&self) -> Vec<PathBuf> {
+        let mut paths = vec![self.active.clone()];
+        for p in &self.extra_paths {
+            if !paths.contains(p) {
+                paths.push(p.clone());
+            }
+        }
+        paths
+    }
+
+    fn navigate(&mut self) {
+        let paths = self.watched_paths();
+        self.cache.retain(&paths);
+        if let Some(watcher) = &mut self.watcher {
+            watcher.set_paths(&paths);
+        }
+        self.rescan = false;
+        self.scanning = self.workers.as_ref().map(|w| w.scan(paths));
+    }
+
+    // A watcher burst during a scan needs at most one follow-up. Do not
+    // cancel in-flight work on every event in a busy destination folder.
+    fn refresh(&mut self) {
+        if self.scanning.is_some() {
+            self.rescan = true;
+        } else {
+            self.navigate();
+        }
+    }
+
+    fn request_preview(&mut self, path: Option<PathBuf>) {
+        self.preview_id += 1;
+        self.preview = None;
+        self.preview_path = path;
+        if let Some(w) = &self.workers {
+            w.preview(self.preview_id, self.preview_path.clone());
+        }
+    }
+
+    fn snapshot(&mut self) -> Data {
+        let mut dirs = Vec::new();
+        let mut options = Options {
+            sort: self.sort,
+            descending: self.descending,
+            show_hidden: self.show_hidden,
+            query: self.query.clone(),
+        };
+        for path in self.watched_paths() {
+            let key = path.to_string_lossy().into_owned();
+            let data = self.cache.view(&path, &options).unwrap_or_else(|| {
+                Data::map([("loading", true.into()), ("path", key.clone().into())])
+            });
+            dirs.push((key, data));
+            options.query.clear(); // Ancestor columns must still show the route here.
+        }
+        Data::map([
+            ("home", self.home.to_string_lossy().into_owned().into()),
+            ("path", self.active.to_string_lossy().into_owned().into()),
+            ("show_hidden", self.show_hidden.into()),
+            ("sort", self.sort.as_str().into()),
+            ("descending", self.descending.into()),
+            ("filter", self.query.clone().into()),
+            ("free_label", self.free.clone().into()),
+            ("locations", self.locations.clone().unwrap_or(Data::Nil)),
+            ("directories", Data::map(dirs)),
+            ("preview", self.preview.clone().unwrap_or(Data::Nil)),
+            ("transfers", (self.transfers as i64).into()),
+            (
+                "error",
+                self.last_error.clone().map_or(Data::Nil, Data::String),
+            ),
+        ])
+    }
+
+    fn publish(&mut self, host: &Handle) {
+        let data = self.snapshot();
+        if self.last.as_ref() != Some(&data) {
+            self.last = Some(data.clone());
+            host.publish(data);
+        }
+    }
+
+    fn handle(&mut self, host: &Handle, event: Event) {
+        match event {
+            Event::Message(from, msg) => match self.apply_message(&from, &msg) {
+                Ok(false) => return,
+                Ok(true) => {},
+                Err(e) => self.last_error = Some(e),
+            },
+            Event::Changed => {
+                if let Some(w) = &self.watcher {
+                    w.acknowledge();
+                }
+                self.refresh();
+                return;
+            },
+            Event::Listing(id, path, rows, free) if self.scanning == Some(id) => {
+                if path == self.active {
+                    self.free = free;
+                }
+                let active = path == self.active;
+                if self.cache.store(path, rows) && active && self.preview_path.is_some() {
+                    self.request_preview(self.preview_path.clone());
+                }
+            },
+            Event::Scanned(id) if self.scanning == Some(id) => {
+                self.scanning = None;
+                if self.rescan {
+                    self.navigate();
+                }
+                return;
+            },
+            Event::Preview(id, value) if id == self.preview_id => {
+                self.preview = from_json(&value).ok()
+            },
+            Event::Transferred(result) => {
+                self.transfers -= 1;
+                if let Err(e) = result {
+                    self.last_error = Some(e);
+                }
+                self.refresh();
+            },
+            _ => return, // superseded scan/preview
+        }
+        self.publish(host);
+    }
+
+    fn enqueue(&mut self, job: Transfer) -> Result<(), String> {
+        self.workers
+            .as_ref()
+            .ok_or("filesystem not started")?
+            .enqueue(job)?;
+        self.transfers += 1;
         Ok(())
     }
 
-    fn tick(&mut self, host: &Handle) {
-        let changed = self.watcher.as_ref().is_some_and(DirWatcher::drain_changed);
-        if changed {
-            self.publish(host, false);
+    fn apply_message(&mut self, from: &str, msg: &Value) -> Result<bool, String> {
+        let Some(obj) = msg.as_object() else {
+            return Ok(false);
+        };
+        if !self.writers.contains(from)
+            && obj.keys().any(|k| {
+                !matches!(
+                    k.as_str(),
+                    "sort" | "descending" | "show_hidden" | "filter" | "clear_error" | "refresh"
+                )
+            })
+        {
+            return Err(format!("mod `{from}` is not permitted to access files"));
         }
-    }
-
-    fn receive(&mut self, host: &Handle, from: &str, message: Data) {
-        let json_msg = to_json(&message);
-        match self.apply_message(from, &json_msg) {
-            Ok(true) => {
-                self.last_error = None;
-                self.publish(host, false);
-            },
-            Ok(false) => {
-                if self.last_error.take().is_some() {
-                    self.publish(host, false);
+        if obj.get("clear_error").and_then(Value::as_bool) == Some(true) {
+            self.last_error = None;
+        }
+        let mut navigate = false;
+        if let Some(path) = msg["open_dir"].as_str() {
+            let next = expand_path(path, &self.home);
+            if !next.is_dir() {
+                return Err(format!("not a folder: {}", next.display()));
+            }
+            self.active = next;
+            self.free.clear();
+            self.request_preview(None);
+            navigate = true;
+        }
+        if let Some(paths) = msg["watch"].as_array() {
+            let paths: Vec<_> = paths
+                .iter()
+                .filter_map(Value::as_str)
+                .take(4)
+                .map(|s| expand_path(s, &self.home))
+                .filter(|p| p.is_dir())
+                .collect();
+            if paths != self.extra_paths {
+                self.extra_paths = paths;
+                navigate = true;
+            }
+        }
+        if navigate {
+            self.navigate();
+        }
+        if let Some(hidden) = msg["show_hidden"].as_bool() {
+            self.show_hidden = hidden;
+        }
+        if let Some(sort) = msg["sort"].as_str() {
+            self.sort = SortBy::parse(Some(sort));
+        }
+        if let Some(desc) = msg["descending"].as_bool() {
+            self.descending = desc;
+        }
+        if let Some(query) = msg["filter"].as_str() {
+            self.query = query.to_owned();
+        }
+        if let Some(preview) = obj.get("preview") {
+            let next = preview
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .map(|s| expand_path(s, &self.home));
+            if next != self.preview_path {
+                self.request_preview(next);
+            }
+        }
+        if let Some(raw) = msg["open"].as_str() {
+            open_default(&expand_path(raw, &self.home))?;
+        }
+        if msg["refresh"].as_bool() == Some(true) {
+            self.locations = from_json(&locations(&self.home)).ok();
+            self.refresh();
+        }
+        if let Some(mk) = msg["mkdir"].as_object() {
+            let parent = mk
+                .get("parent")
+                .and_then(Value::as_str)
+                .map(|s| expand_path(s, &self.home))
+                .unwrap_or_else(|| self.active.clone());
+            mkdir(&parent, mk.get("name").and_then(Value::as_str))?;
+            self.refresh();
+        }
+        if let Some(rn) = msg["rename"].as_object() {
+            let path = rn
+                .get("path")
+                .and_then(Value::as_str)
+                .ok_or("rename requires path")?;
+            let name = rn
+                .get("name")
+                .and_then(Value::as_str)
+                .ok_or("rename requires name")?;
+            rename(&expand_path(path, &self.home), name)?;
+            self.refresh();
+        }
+        if let Some(raw) = msg["duplicate"].as_str() {
+            self.enqueue(Transfer::Duplicate(expand_path(raw, &self.home)))?;
+        }
+        for key in ["copy", "move"] {
+            if let Some(op) = msg[key].as_object() {
+                let sources = path_list(op.get("sources"), &self.home);
+                let dest = op
+                    .get("dest_dir")
+                    .and_then(Value::as_str)
+                    .map(|s| expand_path(s, &self.home))
+                    .unwrap_or_else(|| self.active.clone());
+                if !sources.is_empty() {
+                    self.enqueue(if key == "copy" {
+                        Transfer::Copy(sources, dest)
+                    } else {
+                        Transfer::Move(sources, dest)
+                    })?;
                 }
-            },
-            Err(problem) => {
-                // Keep `app.fs` published instead of calling `host.fail`, so
-                // routine user errors (missing path, rename collision) do not
-                // blank out the browser.
-                self.last_error = Some(problem);
-                self.publish(host, false);
-            },
+            }
         }
+        let trash = path_list(obj.get("trash"), &self.home);
+        if !trash.is_empty() {
+            self.enqueue(Transfer::Trash(trash, default_trash_dir(&self.home)))?;
+        }
+        Ok(true)
     }
+}
+
+fn path_list(value: Option<&Value>, home: &Path) -> Vec<PathBuf> {
+    value
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(|s| expand_path(s, home))
+        .collect()
 }

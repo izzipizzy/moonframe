@@ -8,11 +8,20 @@ local function loose(list: { any }): { any }
 end
 
 return mod {
-	view = function(_state, app)
+	init = function()
+		return { expected = "" }
+	end,
+	update = function(state: { expected: string }, msg: any)
+		if type(msg) == "table" and msg.expected ~= nil then
+			state.expected = msg.expected or ""
+			return state
+		end
+	end,
+	view = function(state: { expected: string }, app)
 		local fs = app.fs
 		local preview = fs and fs.preview
 
-		if not preview then
+		if not preview or preview.path ~= state.expected then
 			return ui.column {
 				grow = true,
 				justify = "center",

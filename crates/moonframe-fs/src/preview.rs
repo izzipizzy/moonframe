@@ -89,7 +89,13 @@ pub(crate) fn read_preview(path: &Path) -> Value {
     };
 
     let item_count = if dir {
-        fs::read_dir(path).ok().map(|rd| rd.count())
+        // Never hold the preview worker behind a full enumeration of a huge
+        // folder. Omit the optional count rather than report a partial total.
+        const COUNT_LIMIT: usize = 512;
+        fs::read_dir(path).ok().and_then(|rd| {
+            let n = rd.take(COUNT_LIMIT + 1).count();
+            (n <= COUNT_LIMIT).then_some(n)
+        })
     } else {
         None
     };

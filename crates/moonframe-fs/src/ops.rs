@@ -152,7 +152,10 @@ pub(crate) fn move_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
             .and_then(|n| n.to_str())
             .ok_or_else(|| "invalid source name".to_owned())?;
         let target = unique_path(dest_dir, name);
-        if fs::rename(src, &target).is_err() {
+        if let Err(problem) = fs::rename(src, &target) {
+            if problem.kind() != io::ErrorKind::CrossesDevices {
+                return Err(format!("move {}: {problem}", src.display()));
+            }
             // Cross-device move fallback: copy (preserving symlinks) then remove source.
             copy_recursive(src, &target).map_err(|e| format!("move {}: {e}", src.display()))?;
             if meta.is_dir() {
@@ -203,7 +206,10 @@ pub(crate) fn trash_items(paths: &[PathBuf], trash_dir: &Path) -> Result<Vec<Pat
         #[cfg(not(target_os = "linux"))]
         let dest = unique_path(trash_dir, base_name);
 
-        if fs::rename(src, &dest).is_err() {
+        if let Err(problem) = fs::rename(src, &dest) {
+            if problem.kind() != io::ErrorKind::CrossesDevices {
+                return Err(format!("trash {}: {problem}", src.display()));
+            }
             copy_recursive(src, &dest).map_err(|e| format!("trash {}: {e}", src.display()))?;
             if src_meta.is_dir() {
                 fs::remove_dir_all(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;

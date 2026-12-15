@@ -27,7 +27,15 @@ type State = {
 	sort: string,
 	descending: boolean,
 	show_hidden: boolean,
-	entries: { any },
+	entries: any,
+	listing: {},
+	revision: number?,
+	index: number?,
+	reveal: number?,
+	inspector: boolean,
+	strip: number,
+	requested: string?,
+	pending: boolean,
 }
 
 local function parent_dir(path: string): string
@@ -63,30 +71,30 @@ local function ancestor_paths(current: string, home: string): { string }
 	return chain
 end
 
-local function filtered_entries(entries: { any }, query: string): { any }
-	if query == "" then
-		return entries
+-- Selection is local. Only a visible preview consumer needs filesystem work.
+local function preview_sends(state: State): { any }
+	local visible = state.inspector or state.quicklook or state.mode == "columns" or state.mode == "gallery"
+	local path = if visible then state.selected else nil
+	if path == state.requested then
+		return {}
 	end
-	local needle = string.lower(query)
-	local out = {}
-	for _, entry in entries do
-		if string.find(string.lower(entry.name), needle, 1, true) then
-			table.insert(out, entry)
-		end
+	state.requested = path
+	local sends: { any } = { { to = "provider:fs", msg = { preview = path or false } } }
+	if state.inspector then
+		table.insert(sends, { to = "inspector", msg = { expected = path or false } })
 	end
-	return out
+	return sends
 end
 
-local function find_entry(entries: { any }, path: string?): (number?, any)
-	if not path then
-		return nil, nil
-	end
-	for i, entry in entries do
-		if entry.path == path then
-			return i, entry
-		end
-	end
-	return nil, nil
+local function clear_selection(state: State): { any }
+	state.selected = nil
+	state.selected_entry = nil
+	state.index = nil
+	state.reveal = nil
+	state.quicklook = false
+	local sends = preview_sends(state)
+	table.insert(sends, { to = "statusbar", msg = { selected = false } })
+	return sends
 end
 
 local function watch_payload(state: State, path: string): { string }
@@ -100,6 +108,10 @@ local function navigate_to(state: State, path: string, push_history: boolean)
 	if path == "" then
 		return {}
 	end
+	-- Reopening the current folder can legitimately publish no change.
+	if path == state.current then
+		return { { to = "provider:fs", msg = { refresh = true } } }
+	end
 	if push_history and path ~= state.current then
 		while #state.history > state.history_idx do
 			table.remove(state.history)
@@ -108,22 +120,26 @@ local function navigate_to(state: State, path: string, push_history: boolean)
 		state.history_idx = #state.history
 	end
 	state.current = path
-	state.selected = nil
-	state.selected_entry = nil
-	state.quicklook = false
-	return {
-		{ to = "provider:fs", msg = { open_dir = path, watch = watch_payload(state, path), preview = false } },
-		{ to = "statusbar", msg = { selected = false } },
-	}
+	state.entries = {}
+	state.strip = 0
+	state.pending = true
+	local sends = clear_selection(state)
+	table.insert(sends, { to = "provider:fs", msg = { open_dir = path, watch = watch_payload(state, path), preview = false } })
+	return sends
 end
 
-local function select_entry(state: State, entry: any): { any }
+local function select_entry(state: State, index: number, reveal: boolean): { any }
+	local entry = state.entries[index]
+	if not entry or state.pending then
+		return {}
+	end
+	state.index = index
+	state.reveal = if reveal then index else nil
 	state.selected = entry.path
 	state.selected_entry = entry
-	return {
-		{ to = "provider:fs", msg = { preview = entry.path } },
-		{ to = "statusbar", msg = { selected = entry } },
-	}
+	local sends = preview_sends(state)
+	table.insert(sends, { to = "statusbar", msg = { selected = { size_label = entry.size_label } } })
+	return sends
 end
 
 return mod {
@@ -136,7 +152,7 @@ return mod {
 		["right"] = "step-next",
 		["secondary-y"] = "quicklook-toggle",
 		["escape"] = "quicklook-close",
-		["enter"] = "open-selected",
+		["enter"] = "rename-open",
 		["secondary-down"] = "open-selected",
 		["secondary-up"] = "up",
 		["secondary-["] = "back",
@@ -172,6 +188,10 @@ return mod {
 			descending = false,
 			show_hidden = false,
 			entries = {},
+			listing = {},
+			inspector = previous ~= nil and previous.inspector == true,
+			strip = 0,
+			pending = false,
 		}
 	end,
 
@@ -195,14 +215,23 @@ return mod {
 			state.descending = fs.descending == true
 			state.show_hidden = fs.show_hidden == true
 			local dir = fs.directories and fs.directories[state.current]
-			state.entries = (dir and dir.entries) or {}
-			if state.selected then
-				local _, found = find_entry(state.entries, state.selected)
-				state.selected_entry = found
-				if not found then
-					state.selected = nil
-					state.quicklook = false
+			state.pending = not dir or dir.loading == true or (fs.filter or "") ~= state.filter
+			state.entries = if not state.pending and dir then dir.entries or {} else {}
+			-- Tiny identity token: memoized rows must not pin entire old listings.
+			local revision = dir and dir.revision
+			if revision ~= state.revision then
+				state.listing = {}
+				state.revision = revision
+			end
+			-- Never apply an old index to a different file after a refresh.
+			if state.selected and state.index then
+				local found = state.entries[state.index]
+				if not found or found.path ~= state.selected then
+					return state, clear_selection(state)
 				end
+				state.selected_entry = found
+			elseif state.mode == "gallery" and #state.entries > 0 then
+				return state, select_entry(state, 1, true)
 			end
 			return state
 		end
@@ -237,7 +266,7 @@ return mod {
 			end
 			if state.quicklook then
 				state.quicklook = false
-				return state
+				return state, preview_sends(state)
 			end
 			return
 		elseif msg == "modal-close" then
@@ -286,13 +315,9 @@ return mod {
 		elseif msg == "trash-selected" then
 			if state.selected then
 				local path = state.selected
-				state.selected = nil
-				state.selected_entry = nil
-				state.quicklook = false
-				return state, {
-					{ to = "provider:fs", msg = { trash = { path } } },
-					{ to = "statusbar", msg = { selected = false } },
-				}
+				local sends = clear_selection(state)
+				table.insert(sends, { to = "provider:fs", msg = { trash = { path } } })
+				return state, sends
 			end
 			return
 		elseif msg == "copy-selected" then
@@ -316,27 +341,25 @@ return mod {
 		elseif msg == "quicklook-toggle" then
 			if state.quicklook then
 				state.quicklook = false
-				return state
+				return state, preview_sends(state)
 			end
-			local visible = filtered_entries(state.entries, state.filter)
-			if #visible == 0 then
+			if #state.entries == 0 then
 				return
 			end
-			local entry = state.selected_entry or visible[1]
 			state.quicklook = true
-			return state, select_entry(state, entry)
+			return state, select_entry(state, state.index or 1, true)
 		elseif msg == "move-up" or msg == "move-down" or msg == "step-prev" or msg == "step-next" then
 			if (msg == "step-prev" or msg == "step-next") and not state.quicklook and state.mode ~= "gallery" and state.mode ~= "icons" then
 				return
 			end
-			local visible = filtered_entries(state.entries, state.filter)
+			local visible = state.entries
 			if #visible == 0 then
 				return
 			end
-			local idx = find_entry(visible, state.selected)
+			local idx = state.index
 			local forward = (msg == "move-down" or msg == "step-next")
 			local next_idx = if not idx then 1 elseif forward then math.min(#visible, idx + 1) else math.max(1, idx - 1)
-			return state, select_entry(state, visible[next_idx])
+			return state, select_entry(state, next_idx, true)
 		elseif msg == "open-selected" then
 			local entry = state.selected_entry
 			if not entry then
@@ -348,7 +371,7 @@ return mod {
 			return state, { { to = "provider:fs", msg = { open = entry.path } } }
 		elseif type(msg) == "table" then
 			if msg.modal_value ~= nil then
-				state.modal_value = tostring(msg.modal_value)
+				state.modal_value = tostring(msg.value or msg.modal_value)
 				return state
 			elseif msg.modal_quick then
 				state.modal = nil
@@ -362,33 +385,55 @@ return mod {
 				return
 			elseif msg.external_drop and type(msg.paths) == "table" and #msg.paths > 0 and state.current ~= "" then
 				return state, { { to = "provider:fs", msg = { copy = { sources = msg.paths, dest_dir = state.current } } } }
+			elseif msg.strip then
+				local offset = math.max(0, math.floor((tonumber(msg.x) or 0) / 108))
+				if offset ~= state.strip then
+					state.strip = offset
+					return state
+				end
+				return
+			elseif msg.inspector ~= nil then
+				state.inspector = msg.inspector == true
+				local sends = preview_sends(state)
+				if state.inspector and #sends == 0 then
+					table.insert(sends, { to = "inspector", msg = { expected = state.selected or false } })
+				end
+				return state, sends
 			elseif msg.mode then
+				local was_columns = state.mode == "columns"
 				state.mode = tostring(msg.mode)
-				local sends: { any } = { { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } } }
-				if state.mode == "gallery" and not state.selected and #state.entries > 0 then
-					for _, s in select_entry(state, state.entries[1]) do
-						table.insert(sends, s)
-					end
+				state.reveal = state.index
+				local sends = if state.mode == "gallery" and not state.selected and #state.entries > 0 then select_entry(state, 1, true) else preview_sends(state)
+				if was_columns ~= (state.mode == "columns") then
+					table.insert(sends, { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } })
 				end
 				return state, sends
 			elseif msg.tile_size ~= nil then
-				state.tile_size = tonumber(msg.tile_size) or state.tile_size
+				state.tile_size = tonumber(msg.value) or state.tile_size
 				return state
 			elseif msg.go then
 				return state, navigate_to(state, tostring(msg.go), true)
 			elseif msg.filter ~= nil then
-				state.filter = tostring(msg.filter)
-				return state
+				local query = tostring(msg.filter)
+				if query == state.filter then return end
+				state.filter = query
+				state.strip = 0
+				state.pending = true
+				state.entries = {}
+				local sends = clear_selection(state)
+				table.insert(sends, { to = "provider:fs", msg = { filter = query } })
+				return state, sends
 			elseif msg.pick then
 				local id = tostring(msg.pick)
-				local _, entry = find_entry(state.entries, id)
-				if not entry then
+				local index = tonumber(msg.index) or 0
+				local entry = state.entries[index]
+				if not entry or entry.path ~= id then
 					return
 				end
 				if state.selected == id and entry.dir then
 					return state, navigate_to(state, entry.path, true)
 				end
-				return state, select_entry(state, entry)
+				return state, select_entry(state, index, false)
 			elseif msg.sort then
 				local col = tostring(msg.sort)
 				if state.sort == col then
@@ -407,7 +452,8 @@ return mod {
 		local current = fs and fs.path or state.current
 		local dirs = fs and fs.directories or {}
 		local dir = dirs[current]
-		local entries = (dir and dir.entries) or state.entries
+		local preview = fs and fs.preview
+		if preview and preview.path ~= state.selected then preview = nil end
 
 		if dir and dir.error then
 			return ui.column {
@@ -423,8 +469,8 @@ return mod {
 			}
 		end
 
-		local visible = filtered_entries(entries, state.filter)
-		local empty_msg = if state.filter ~= "" then "No matching items" else "Empty folder"
+		local visible = state.entries
+		local empty_msg = if state.pending then "Loading…" elseif state.filter ~= "" then "No matching items" else "Empty folder"
 		local content
 
 		if state.mode == "icons" then
@@ -432,6 +478,7 @@ return mod {
 			content = finder_icons {
 				entries = visible,
 				selected = state.selected,
+				reveal = state.reveal,
 				tile_size = state.tile_size,
 				pane_width = math.max(320, win_w - 236),
 				empty = empty_msg,
@@ -455,19 +502,27 @@ return mod {
 			})
 			content = finder_columns {
 				chain = chain,
-				preview = fs and fs.preview,
+				reveal = state.reveal,
+				preview = preview,
 			}
 		elseif state.mode == "gallery" then
 			content = finder_gallery {
 				entries = visible,
 				selected = state.selected,
-				preview = fs and fs.preview,
+				preview = preview,
+				index = state.index,
+				reveal = state.reveal,
+				offset = state.strip,
+				width = app.window and app.window.width,
 				empty = empty_msg,
 			}
 		else
 			content = finder_list {
 				entries = visible,
+				listing = state.listing,
+				index = state.index,
 				selected = state.selected,
+				reveal = state.reveal,
 				sort = state.sort,
 				descending = state.descending,
 				empty = empty_msg,
@@ -475,10 +530,10 @@ return mod {
 		end
 
 		local overlays: { any } = {}
-		if state.quicklook and fs and fs.preview then
-			local idx = find_entry(visible, state.selected) or 1
+		if state.quicklook and preview then
+			local idx = state.index or 1
 			table.insert(overlays, finder_quicklook {
-				preview = fs.preview,
+				preview = preview,
 				position = tostring(idx) .. " of " .. tostring(#visible),
 			})
 		end

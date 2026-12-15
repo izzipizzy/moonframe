@@ -5,21 +5,44 @@ use crate::ops::{copy_into, unique_path};
 use {
     crate::{
         Provider,
-        dir::{MAX_ENTRIES, SortBy, expand_path, format_size, kind_label, read_directory},
+        dir::{SortBy, expand_path, format_size, kind_label, scan},
+        listing::{Cache, Options},
         ops::trash_items,
         preview::read_preview,
+        workers::{Event, Workers},
     },
+    moonframe_core::{Data, SharedList},
+    moonframe_providers::{Handle, to_json},
     serde_json::{Value, json},
     std::{fs, path::Path, time::Instant},
     tempfile::tempdir,
 };
 
-fn count_json_values(v: &Value) -> usize {
-    match v {
-        Value::Array(items) => 1 + items.iter().map(count_json_values).sum::<usize>(),
-        Value::Object(map) => 1 + map.values().map(count_json_values).sum::<usize>(),
-        _ => 1,
-    }
+fn read_directory(path: &Path, show_hidden: bool, sort: SortBy, descending: bool) -> Value {
+    let mut cache = Cache::default();
+    cache.store(path.into(), Ok(scan(path, || false).unwrap()));
+    to_json(
+        &cache
+            .view(path, &Options {
+                show_hidden,
+                sort,
+                descending,
+                ..Options::default()
+            })
+            .unwrap(),
+    )
+}
+
+fn rows(snapshot: &Data, path: &Path) -> SharedList {
+    let dir = snapshot
+        .get("directories")
+        .unwrap()
+        .get(path.to_str().unwrap())
+        .unwrap();
+    let Some(Data::VirtualList(list)) = dir.get("entries") else {
+        panic!("not virtual")
+    };
+    list.clone()
 }
 
 #[test]
@@ -212,11 +235,22 @@ fn write_operations_and_trash_mutate_safely() {
         .unwrap();
     assert!(dir.path().join("Notes").is_dir());
 
+    let (tx, rx) = std::sync::mpsc::channel();
+    provider.workers = Some(Workers::new(&tx));
+    let wait = || {
+        let Event::Transferred(result) =
+            rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap()
+        else {
+            panic!("unexpected worker event")
+        };
+        result.unwrap();
+    };
     let file = dir.path().join("hello.txt");
     fs::write(&file, "hello").unwrap();
     provider
         .apply_message("browser", &json!({ "duplicate": file.to_string_lossy() }))
         .unwrap();
+    wait();
     let copy_file = dir.path().join("hello copy.txt");
     assert!(copy_file.is_file());
 
@@ -231,6 +265,7 @@ fn write_operations_and_trash_mutate_safely() {
             }),
         )
         .unwrap();
+    wait();
     assert!(dir.path().join("Docs/hello copy.txt").is_file());
     assert!(!copy_file.exists());
 
@@ -322,26 +357,145 @@ fn copy_avoids_dangling_symlinks_and_preserves_source_symlinks() {
 }
 
 #[test]
-fn large_folder_stays_within_publish_budget_and_reports_timing() {
-    let dir = tempdir().expect("tempdir");
-    for i in 0..800 {
-        fs::write(dir.path().join(format!("file-{i:04}.txt")), "x").unwrap();
+fn three_full_columns_are_virtual_and_filter_does_not_rescan() {
+    let dir = tempdir().unwrap();
+    let mut p = Provider {
+        active: dir.path().into(),
+        writers: ["browser".into()].into(),
+        ..Provider::default()
+    };
+    for n in 0..2 {
+        p.extra_paths.push(dir.path().join(format!(".child{n}")));
     }
-
-    let start = Instant::now();
-    let listing = read_directory(dir.path(), false, SortBy::Name, false);
-    let elapsed = start.elapsed();
-
-    let entries = listing["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), MAX_ENTRIES);
-    assert_eq!(listing["truncated"], true);
-    let total_values = count_json_values(&listing);
-    assert!(
-        total_values < 6000,
-        "directory payload ({total_values} values) must stay well under host 10,000-value cap"
+    for path in p.watched_paths() {
+        fs::create_dir_all(&path).unwrap();
+        for i in 0..450 {
+            fs::write(path.join(format!("file-{i}")), "x").unwrap();
+        }
+        p.cache
+            .store(path.clone(), Ok(scan(&path, || false).unwrap()));
+    }
+    let before = p.snapshot();
+    for path in p.watched_paths() {
+        assert_eq!(rows(&before, &path).len(), 450);
+    }
+    let old = rows(&before, dir.path());
+    assert_eq!(
+        old.get(2).unwrap().get("name").unwrap().as_str(),
+        Some("file-2")
     );
-    eprintln!(
-        "moonframe-fs large-folder benchmark (800 files -> {MAX_ENTRIES} entries, {total_values} JSON values): {:.2} ms",
-        elapsed.as_secs_f64() * 1000.0
+    fs::remove_file(dir.path().join("file-449")).unwrap();
+    p.apply_message("browser", &json!({"filter":"FILE-449"}))
+        .unwrap();
+    let filtered = p.snapshot();
+    assert_eq!(rows(&filtered, dir.path()).len(), 1);
+    assert_eq!(
+        rows(&before, &p.extra_paths[0]),
+        rows(&filtered, &p.extra_paths[0])
     );
+    assert_eq!(old.len(), 450);
+}
+
+#[test]
+fn cache_reuses_unchanged_rows_and_evicts_inactive_folders() {
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+    fs::write(path.join("note"), "a").unwrap();
+    let mut cache = Cache::default();
+    let options = Options::default();
+    assert!(cache.store(path.into(), Ok(scan(path, || false).unwrap())));
+    let original = cache.view(path, &options).unwrap();
+    assert!(!cache.store(path.into(), Ok(scan(path, || false).unwrap())));
+    for i in 0..32 {
+        cache.store(path.join(i.to_string()), Ok(vec![]));
+    }
+    cache.retain(&[path.into()]);
+    assert!(cache.view(&path.join("0"), &options).is_none());
+    assert_eq!(cache.view(path, &options).unwrap(), original);
+    fs::write(path.join("note"), "longer").unwrap();
+    assert!(cache.store(path.into(), Ok(scan(path, || false).unwrap())));
+    assert_ne!(cache.view(path, &options).unwrap(), original);
+    assert_eq!(
+        scan(path, || true).unwrap_err().kind(),
+        std::io::ErrorKind::Interrupted
+    );
+}
+
+#[test]
+fn stale_results_cannot_replace_navigation_or_preview() {
+    let host = Handle::new("fs", Path::new("."), Data::Nil, std::sync::Arc::new(|_| {}));
+    let mut p = Provider {
+        scanning: Some(2),
+        preview_id: 2,
+        ..Provider::default()
+    };
+    p.handle(
+        &host,
+        Event::Listing(1, "old".into(), Ok(vec![]), "old".into()),
+    );
+    p.handle(&host, Event::Preview(1, json!({"path":"old"})));
+    p.handle(&host, Event::Scanned(1));
+    assert!(p.last.is_none());
+    assert_eq!(p.scanning, Some(2));
+    assert!(p.preview.is_none());
+}
+
+#[test]
+#[ignore = "release benchmark: creates up to 100k local files"]
+fn finderbench() {
+    let dir = tempdir().unwrap();
+    let path = dir.path();
+    let (tx, rx) = std::sync::mpsc::channel();
+    let host = Handle::new("fs", path, Data::Nil, std::sync::Arc::new(|_| {}));
+    let mut p = Provider {
+        active: path.into(),
+        home: path.into(),
+        workers: Some(Workers::new(&tx)),
+        writers: ["browser".into()].into(),
+        ..Provider::default()
+    };
+    let mut previous = 0;
+    for count in [100, 1000, 10_000, 100_000] {
+        for i in previous..count {
+            fs::write(path.join(format!("item-{i}.txt")), "hello").unwrap();
+        }
+        previous = count;
+        let start = Instant::now();
+        p.cache
+            .store(path.into(), Ok(scan(path, || false).unwrap()));
+        let list = rows(&p.snapshot(), path);
+        let cold = start.elapsed();
+        assert_eq!(list.len(), count);
+        let (p50, p95) = crate::ui_tests::selection_times(p.snapshot());
+        eprintln!("{count} files: Luau selection + view p50 {p50:?} p95 {p95:?}");
+        let start = Instant::now();
+        for _ in 0..100 {
+            std::hint::black_box(p.snapshot());
+        }
+        let cached = start.elapsed() / 100;
+        let mut samples = vec![];
+        for i in 0..32 {
+            let msg = json!({"preview":path.join(format!("item-{i}.txt"))});
+            let start = Instant::now();
+            p.handle(&host, Event::Message("browser".into(), msg));
+            p.handle(
+                &host,
+                rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap(),
+            );
+            if i >= 2 {
+                samples.push(start.elapsed());
+            }
+            assert_eq!(list, rows(&p.snapshot(), path));
+        }
+        samples.sort();
+        let start = Instant::now();
+        p.query = format!("item-{}.txt", count - 1);
+        assert_eq!(rows(&p.snapshot(), path).len(), 1);
+        let filter = start.elapsed();
+        p.query.clear();
+        eprintln!(
+            "{count} files: scan + sort {cold:?}, cached snapshot {cached:?}, filter {filter:?}, preview p50 {:?} p95 {:?}",
+            samples[15], samples[28]
+        );
+    }
 }

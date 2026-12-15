@@ -1,4 +1,4 @@
--- Dense macOS Finder List view: title-case sortable header, 26px rounded-pill
+-- Dense macOS Finder List view: title-case sortable header, 24px rounded-pill
 -- zebra rows, filled macOS blue folder icons with disclosure chevrons, and
 -- crisp 13px typography.
 
@@ -101,101 +101,72 @@ return component {
 			}
 		end
 
+		-- Fixed-width containers keep the metadata aligned with the sort header.
+		local function cell(text: string, width: number, right: boolean, active: boolean)
+			local tone: Tone? = if active then nil else "muted"
+			return ui.row {
+				width = width,
+				align = "center",
+				justify = if right then "end" else "start",
+				style = { padding = { 0, 8 } },
+				ui.text {
+					text, size = "normal", tone = tone, truncate = true,
+					style = if active then { color = "#ffffffcc" } else nil,
+				},
+			}
+		end
+
+		local function build_row(i: number)
+			local entry = entries[i]
+			local active = selected == entry.path
+			local tone: Tone? = if active then nil else "muted"
+			local color = if active then "#ffffffcc" else nil
+			local accept: Data = if entry.dir then { drop_into = entry.path } else nil
+			return ui.row {
+				height = 22,
+				gap = "none",
+				align = "center",
+				msg = { pick = entry.path, index = i },
+				carry = { move_path = entry.path },
+				carry_label = entry.name,
+				accept = accept,
+				style = {
+					margin = { 1, 10 },
+					padding = { 0, 8 },
+					radius = 6,
+					background = if active then "accent" elseif i % 2 == 0 then "muted/70" else nil,
+				},
+				ui.row {
+					grow = true,
+					gap = "small",
+					align = "center",
+					style = if entry.dir then nil else { padding = { 0, 0, 0, 16 } },
+					entry.dir and ui.icon { "chevron-right", size = "small", tone = tone, style = { color = color } } or nil,
+					if entry.dir then mac_folder_icon(active) else file_icon { name = entry.name, dir = false },
+					ui.text {
+						entry.name,
+						size = "normal",
+						truncate = true,
+						tone = if entry.hidden then tone else nil,
+						style = if active then { color = "#ffffff" } else nil,
+					},
+				},
+				cell(entry.modified_label or "--", 176, false, active),
+				cell(entry.size_label or "--", 84, true, active),
+				cell(entry.kind or "Document", 144, false, active),
+			}
+		end
+
 		local list = ui.list {
 			grow = true,
+			id = "finder-list",
 			count = #entries,
+			scroll_to = props.reveal,
 			row_height = 24,
 			row = function(i: number)
-				local entry = entries[i]
-				if not entry then
-					return ui.row { height = 24 }
-				end
-				local is_sel = selected == entry.path
-				local zebra = (i % 2 == 0) and not is_sel
-				local row_bg = if is_sel then "accent" elseif zebra then "muted/70" else nil
-				local fg_style: Style? = if is_sel then { color = "#ffffff" } else nil
-				local muted_style: Style? = if is_sel then { color = "#ffffffcc" } else nil
-				local name_tone: Tone? = if not is_sel and entry.hidden then "muted" else nil
-				local meta_tone: Tone? = if is_sel then nil else "muted"
-				local accept_drop: Data = if entry.dir then { drop_into = entry.path } else nil
-
-				local icon_el = if entry.dir then mac_folder_icon(is_sel) else file_icon { name = entry.name, dir = false }
-
-				return ui.row {
-					height = 24,
-					align = "center",
-					style = { padding = { 1, 10 } },
-					ui.row {
-						grow = true,
-						height = 22,
-						gap = "none",
-						align = "center",
-						msg = { pick = entry.path },
-						carry = { move_path = entry.path },
-						carry_label = entry.name,
-						accept = accept_drop,
-						style = {
-							padding = { 0, 8 },
-							radius = 6,
-							background = row_bg,
-						},
-						ui.row {
-							grow = true,
-							gap = "small",
-							align = "center",
-							entry.dir and ui.icon {
-								"chevron-right",
-								size = "small",
-								tone = meta_tone,
-								style = muted_style,
-							} or ui.column { width = 12, height = 12 },
-							icon_el,
-							ui.text {
-								entry.name,
-								size = "normal",
-								truncate = true,
-								tone = name_tone,
-								style = fg_style,
-							},
-						},
-						ui.row {
-							width = 176,
-							align = "center",
-							style = { padding = { 0, 8 } },
-							ui.text {
-								entry.modified_label or "--",
-								size = "normal",
-								tone = meta_tone,
-								truncate = true,
-								style = muted_style,
-							},
-						},
-						ui.row {
-							width = 84,
-							align = "center",
-							justify = "end",
-							style = { padding = { 0, 8 } },
-							ui.text {
-								entry.size_label or "--",
-								size = "normal",
-								tone = meta_tone,
-								style = muted_style,
-							},
-						},
-						ui.row {
-							width = 144,
-							align = "center",
-							style = { padding = { 0, 8 } },
-							ui.text {
-								entry.kind or "Document",
-								size = "normal",
-								tone = meta_tone,
-								truncate = true,
-								style = muted_style,
-							},
-						},
-					},
-				}
+				return ui.memo(`finder-row-{i % 128}`, { props.listing or entries, i, props.index == i }, function()
+					return build_row(i)
+				end)
 			end,
 		}
 

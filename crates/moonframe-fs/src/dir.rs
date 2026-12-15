@@ -2,7 +2,7 @@
 
 use {
     chrono::{DateTime, Local},
-    serde_json::{Value, json},
+    moonframe_core::Data,
     std::{
         cmp::Ordering,
         fs,
@@ -10,15 +10,6 @@ use {
         time::SystemTime,
     },
 };
-
-/// Maximum entries returned for a single directory so payloads stay well under
-/// the host's 10,000-value / 1 MiB provider publish limit (even with multiple
-/// Miller columns watched concurrently).
-pub(crate) const MAX_ENTRIES: usize = 400;
-
-/// Maximum directory entries scanned before stopping so huge directories
-/// cannot exhaust memory or stall the provider worker.
-pub(crate) const MAX_SCAN: usize = 4000;
 
 /// Sort field requested by the UI.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -50,9 +41,10 @@ impl SortBy {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Entry {
     pub(crate) name: String,
+    pub(crate) folded: String,
     pub(crate) path: String,
     pub(crate) dir: bool,
     pub(crate) symlink: bool,
@@ -60,25 +52,42 @@ pub(crate) struct Entry {
     pub(crate) extension: Option<String>,
     pub(crate) kind: String,
     pub(crate) size: Option<u64>,
-    pub(crate) size_label: String,
-    pub(crate) modified: i64,
-    pub(crate) modified_label: String,
+    pub(crate) modified: Option<SystemTime>,
 }
 
 impl Entry {
-    pub(crate) fn to_json(&self) -> Value {
-        json!({
-            "name": self.name,
-            "path": self.path,
-            "dir": self.dir,
-            "symlink": self.symlink,
-            "hidden": self.hidden,
-            "extension": self.extension,
-            "kind": self.kind,
-            "size_label": self.size_label,
-            "modified": self.modified,
-            "modified_label": self.modified_label,
-        })
+    // Format human-readable labels for visible rows only.
+    pub(super) fn row(&self) -> Data {
+        Data::map([
+            ("name", self.name.clone().into()),
+            ("path", self.path.clone().into()),
+            ("dir", self.dir.into()),
+            ("symlink", self.symlink.into()),
+            ("hidden", self.hidden.into()),
+            (
+                "extension",
+                self.extension.clone().map_or(Data::Nil, Data::String),
+            ),
+            ("kind", self.kind.clone().into()),
+            (
+                "size_label",
+                self.size
+                    .map(format_size)
+                    .unwrap_or_else(|| "--".into())
+                    .into(),
+            ),
+            (
+                "modified",
+                self.modified.map(epoch_seconds).unwrap_or(0).into(),
+            ),
+            (
+                "modified_label",
+                self.modified
+                    .map(format_time)
+                    .unwrap_or_else(|| "—".into())
+                    .into(),
+            ),
+        ])
     }
 }
 
@@ -94,45 +103,19 @@ fn has_hidden_flag(_meta: Option<&fs::Metadata>) -> bool {
     false
 }
 
-/// Read, filter, and sort one directory.
-pub(crate) fn read_directory(
-    path: &Path,
-    show_hidden: bool,
-    sort: SortBy,
-    descending: bool,
-) -> Value {
-    let canonical = path.to_string_lossy().into_owned();
-    let read = match fs::read_dir(path) {
-        Ok(read) => read,
-        Err(problem) => {
-            return json!({
-                "path": canonical,
-                "error": problem.to_string(),
-                "total": 0,
-                "truncated": false,
-                "entries": [],
-            });
-        },
-    };
-
+/// Scan once, retaining hidden entries for instant changes of display options.
+pub(super) fn scan(path: &Path, cancelled: impl Fn() -> bool) -> std::io::Result<Vec<Entry>> {
     let mut entries = Vec::new();
-    let mut scan_truncated = false;
-    for item in read.flatten() {
+    for item in fs::read_dir(path)? {
+        if cancelled() {
+            return Err(std::io::ErrorKind::Interrupted.into());
+        }
+        let item = item?;
         let name = item.file_name().to_string_lossy().into_owned();
         let dot_hidden = name.starts_with('.');
-        if dot_hidden && !show_hidden {
-            continue;
-        }
         let item_path = item.path();
         let sym_meta = fs::symlink_metadata(&item_path).ok();
         let hidden = dot_hidden || has_hidden_flag(sym_meta.as_ref());
-        if hidden && !show_hidden {
-            continue;
-        }
-        if entries.len() >= MAX_SCAN {
-            scan_truncated = true;
-            break;
-        }
         let symlink = sym_meta
             .as_ref()
             .is_some_and(|meta| meta.file_type().is_symlink());
@@ -156,9 +139,9 @@ pub(crate) fn read_directory(
                 .map(str::to_ascii_lowercase)
         };
         let modified_time = meta.as_ref().and_then(|m| m.modified().ok());
-        let modified = modified_time.map(epoch_seconds).unwrap_or(0);
         let kind = kind_label(dir, symlink, extension.as_deref());
         entries.push(Entry {
+            folded: name.to_lowercase(),
             name,
             path: item_path.to_string_lossy().into_owned(),
             dir,
@@ -167,58 +150,46 @@ pub(crate) fn read_directory(
             extension,
             kind,
             size,
-            size_label: size.map(format_size).unwrap_or_else(|| "--".to_owned()),
-            modified,
-            modified_label: modified_time
-                .map(format_time)
-                .unwrap_or_else(|| "—".to_owned()),
+            modified: modified_time,
         });
     }
+    Ok(entries)
+}
 
-    sort_entries(&mut entries, sort, descending);
-    let total = entries.len();
-    let truncated = scan_truncated || total > MAX_ENTRIES;
-    if total > MAX_ENTRIES {
-        entries.truncate(MAX_ENTRIES);
+pub(super) fn compare(a: &Entry, b: &Entry, sort: SortBy) -> Ordering {
+    match sort {
+        SortBy::Name => b.dir.cmp(&a.dir),
+        SortBy::Modified => a.modified.cmp(&b.modified),
+        SortBy::Size => a.size.cmp(&b.size),
+        SortBy::Kind => a.kind.cmp(&b.kind),
     }
-
-    json!({
-        "path": canonical,
-        "error": Value::Null,
-        "total": total,
-        "truncated": truncated,
-        "entries": entries.iter().map(Entry::to_json).collect::<Vec<_>>(),
-    })
+    .then_with(|| natural(a.folded.as_bytes(), b.folded.as_bytes()))
+    .then_with(|| a.name.cmp(&b.name))
 }
 
-pub(crate) fn sort_entries(entries: &mut [Entry], sort: SortBy, descending: bool) {
-    entries.sort_by(|a, b| {
-        // Keep folders grouped ahead of files when sorting by name, matching
-        // Finder's "Keep folders on top" feel, while still respecting direction
-        // on the primary key.
-        let primary = match sort {
-            SortBy::Name => b.dir.cmp(&a.dir).then_with(|| cmp_ci(&a.name, &b.name)),
-            SortBy::Modified => a
-                .modified
-                .cmp(&b.modified)
-                .then_with(|| cmp_ci(&a.name, &b.name)),
-            SortBy::Size => a
-                .size
-                .unwrap_or(0)
-                .cmp(&b.size.unwrap_or(0))
-                .then_with(|| cmp_ci(&a.name, &b.name)),
-            SortBy::Kind => cmp_ci(&a.kind, &b.kind).then_with(|| cmp_ci(&a.name, &b.name)),
-        };
-        if descending {
-            primary.reverse()
+// Compare digit runs by magnitude without integer overflow or per-comparison allocations.
+fn natural(mut a: &[u8], mut b: &[u8]) -> Ordering {
+    while let (Some(x), Some(y)) = (a.first(), b.first()) {
+        if x.is_ascii_digit() && y.is_ascii_digit() {
+            let digits = |s: &[u8]| s.iter().take_while(|c| c.is_ascii_digit()).count();
+            let (left, right) = (digits(a), digits(b));
+            let significant = |s: &[u8]| s.iter().take_while(|&&c| c == b'0').count();
+            let l = &a[significant(&a[..left])..left];
+            let r = &b[significant(&b[..right])..right];
+            let order = l.len().cmp(&r.len()).then_with(|| l.cmp(r));
+            if !order.is_eq() {
+                return order;
+            }
+            a = &a[left..];
+            b = &b[right..];
+        } else if x == y {
+            a = &a[1..];
+            b = &b[1..];
         } else {
-            primary
+            return x.cmp(y);
         }
-    });
-}
-
-fn cmp_ci(a: &str, b: &str) -> Ordering {
-    a.to_ascii_lowercase().cmp(&b.to_ascii_lowercase())
+    }
+    a.len().cmp(&b.len())
 }
 
 pub(crate) fn expand_path(raw: &str, home: &Path) -> PathBuf {

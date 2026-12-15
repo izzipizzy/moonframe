@@ -61,13 +61,7 @@ return component {
 			}
 		end
 
-		local active_entry = entries[1]
-		for _, e in entries do
-			if e.path == selected then
-				active_entry = e
-				break
-			end
-		end
+		local active_entry = entries[props.index or 1] or entries[1]
 
 		local stage
 		if preview and preview.preview_kind == "image" then
@@ -142,7 +136,20 @@ return component {
 		end
 
 		local strip: { Child } = {}
-		for i, entry in entries do
+		-- Keep the scroll extent, but instantiate only the viewport plus overscan.
+		local function pad(tiles: number)
+			-- One Moonframe box can be at most 100,000 points wide.
+			while tiles > 0 do
+				local chunk = math.min(900, tiles)
+				table.insert(strip, ui.column { width = chunk * 108 - 8 })
+				tiles -= chunk
+			end
+		end
+		local first = math.max(1, math.min(#entries, props.offset or 0) - 4)
+		local last = math.min(#entries, first + math.ceil((props.width or 1200) / 108) + 9)
+		pad(first - 1)
+		for i = first, last do
+			local entry = entries[i]
 			local is_sel = selected == entry.path or (not selected and i == 1)
 			local thumb: Child
 			if entry.dir then
@@ -189,7 +196,7 @@ return component {
 				gap = "none",
 				align = "center",
 				border = tile_border,
-				msg = { pick = entry.path },
+				msg = { pick = entry.path, index = i },
 				style = {
 					padding = 4,
 					gap = 4,
@@ -208,6 +215,8 @@ return component {
 			})
 		end
 
+		pad(#entries - last)
+
 		return ui.column {
 			grow = true,
 			gap = "none",
@@ -215,7 +224,10 @@ return component {
 			ui.divider(),
 			ui.row {
 				scroll = "x",
-				gap = "small",
+				measure = { strip = true },
+				scroll_to = if props.reveal then { x = math.max(0, (props.reveal - 3) * 108), seq = props.reveal } else nil,
+				gap = "none",
+				style = { gap = 8 },
 				padding = "small",
 				align = "center",
 				surface = "muted",

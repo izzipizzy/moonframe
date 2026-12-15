@@ -112,7 +112,7 @@ return mod {
 			return state
 		elseif msg == "toggle-inspector" then
 			state.inspector = not state.inspector
-			return state
+			return state, { { to = "browser", msg = { inspector = state.inspector } } }
 		elseif type(msg) == "table" and msg.mode then
 			local next_mode = tostring(msg.mode)
 			if next_mode == "icons" or next_mode == "list" or next_mode == "columns" or next_mode == "gallery" then
@@ -120,7 +120,7 @@ return mod {
 				return state, { { to = "browser", msg = { mode = next_mode } } }
 			end
 		elseif type(msg) == "table" and msg.query ~= nil then
-			state.query = tostring(msg.query)
+			state.query = tostring(msg.value or msg.query)
 			return state, { { to = "browser", msg = { filter = state.query } } }
 		elseif msg == "clear-search" then
 			state.query = ""

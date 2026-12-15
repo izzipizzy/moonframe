@@ -1,67 +1,70 @@
-//! Non-recursive FSEvents / OS directory watcher for `moonframe-fs`.
-
+//! Non-recursive OS notifications. Coalesce bursts before waking the coordinator.
 use {
-    notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher as _},
+    crate::workers::Event,
+    notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher as _},
     std::{
         collections::BTreeSet,
-        path::{Path, PathBuf},
-        sync::mpsc::{self, Receiver},
+        path::PathBuf,
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+            mpsc::Sender,
+        },
     },
 };
 
-pub(crate) struct DirWatcher {
+pub(super) struct DirWatcher {
     watcher: RecommendedWatcher,
-    events: Receiver<notify::Result<Event>>,
+    pending: Arc<AtomicBool>,
     watched: BTreeSet<PathBuf>,
 }
 
 impl DirWatcher {
-    pub(crate) fn new() -> notify::Result<Self> {
-        let (tx, rx) = mpsc::channel();
-        let watcher = notify::recommended_watcher(move |event| {
-            let _ = tx.send(event);
+    pub fn new(events: Sender<Event>) -> notify::Result<Self> {
+        let pending = Arc::new(AtomicBool::new(false));
+        let flag = pending.clone();
+        let watcher = notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
+            if event.is_ok_and(|e| {
+                matches!(
+                    e.kind,
+                    EventKind::Create(_)
+                        | EventKind::Modify(_)
+                        | EventKind::Remove(_)
+                        | EventKind::Any
+                )
+            }) && !flag.swap(true, Ordering::Relaxed)
+            {
+                let _ = events.send(Event::Changed);
+            }
         })?;
         Ok(Self {
             watcher,
-            events: rx,
+            pending,
             watched: BTreeSet::new(),
         })
     }
 
-    /// Synchronize the set of watched directories with `paths`.
-    pub(crate) fn set_paths(&mut self, paths: &[PathBuf]) {
-        let desired: BTreeSet<PathBuf> = paths.iter().cloned().collect();
-        let to_remove: Vec<PathBuf> = self.watched.difference(&desired).cloned().collect();
-        for old in to_remove {
-            let _ = self.watcher.unwatch(&old);
-            self.watched.remove(&old);
-        }
-        for path in desired {
-            if !self.watched.contains(&path) && self.watch_one(&path) {
-                self.watched.insert(path);
-            }
-        }
+    pub fn acknowledge(&self) {
+        self.pending.store(false, Ordering::Relaxed);
     }
 
-    fn watch_one(&mut self, path: &Path) -> bool {
-        self.watcher
-            .watch(path, RecursiveMode::NonRecursive)
-            .is_ok()
-    }
-
-    /// Drain pending OS events and report whether any filesystem mutation occurred.
-    pub(crate) fn drain_changed(&self) -> bool {
-        let mut changed = false;
-        while let Ok(event) = self.events.try_recv() {
-            if let Ok(ev) = event {
-                match ev.kind {
-                    EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_) => {
-                        changed = true;
-                    },
-                    _ => {},
-                }
+    pub fn set_paths(&mut self, paths: &[PathBuf]) {
+        self.watched.retain(|old| {
+            if paths.contains(old) {
+                return true;
+            }
+            let _ = self.watcher.unwatch(old);
+            false
+        });
+        for path in paths {
+            if !self.watched.contains(path)
+                && self
+                    .watcher
+                    .watch(path, RecursiveMode::NonRecursive)
+                    .is_ok()
+            {
+                self.watched.insert(path.clone());
             }
         }
-        changed
     }
 }

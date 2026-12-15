@@ -89,9 +89,8 @@ return component {
 			}
 		end
 
-		local rows: { Child } = {}
-		local i = 1
-		while i <= #entries do
+		local function grid_row(row: number)
+			local i = (row - 1) * cols + 1
 			local row_items: { Child } = {}
 			for c = 0, cols - 1 do
 				local entry = entries[i + c]
@@ -159,7 +158,7 @@ return component {
 					padding = "small",
 					gap = "small",
 					align = "center",
-					msg = { pick = entry.path },
+					msg = { pick = entry.path, index = i + c },
 					carry = { move_path = entry.path },
 					carry_label = entry.name,
 					accept = accept_drop,
@@ -167,8 +166,7 @@ return component {
 					label_pill,
 				})
 			end
-			table.insert(rows, ui.row { gap = "normal", align = "start", table.unpack(row_items) })
-			i += cols
+			return ui.row { gap = "normal", align = "start", table.unpack(row_items) }
 		end
 
 		return ui.column {
@@ -176,10 +174,15 @@ return component {
 			gap = "none",
 			ui.column {
 				grow = true,
-				scroll = "y",
 				padding = "large",
-				gap = "normal",
-				table.unpack(rows),
+				ui.list {
+					id = "finder-icons",
+					grow = true,
+					count = math.ceil(#entries / cols),
+					row_height = icon_h + 76,
+					row = grid_row,
+					scroll_to = if props.reveal then math.ceil(props.reveal / cols) else nil,
+				},
 			},
 			ui.divider(),
 			ui.row {
