@@ -1,8 +1,7 @@
-# Finder: a macOS-style file explorer on Moonframe
+# Cabinet: a local file browser inspired by macOS Finder
 
-A local file explorer modelled on macOS Finder, built as an example app in
-`examples/finder` on top of a reusable native filesystem provider
-(`crates/moonframe-fs`) and Moonframe's existing UI component library.
+Cabinet lives in `examples/cabinet`. It uses a reusable native filesystem
+provider (`crates/moonframe-fs`) and Moonframe's UI component library.
 
 ## Goals
 
@@ -126,16 +125,16 @@ re-reading unchanged folders.
   - `{ set_tags = { path = path, tags = { ... } } }` — macOS Finder tags via
     xattrs.
 
-### 2. Example app: `examples/finder/`
+### 2. Example app: `examples/cabinet/`
 
 Organized by responsibility so every file stays well under the 1,000-line
 limit:
 
 ```text
-examples/finder/
+examples/cabinet/
 ├── moonframe.toml          # App manifest, keep = ["feedback"]
 ├── main.luau               # Window frame, macOS menus, top-level split layout
-├── style.luau              # Light/dark Finder palette & density tokens
+├── style.luau              # Light/dark Cabinet palette & density tokens
 ├── icon.png                # App icon
 ├── README.md               # Overview and keyboard shortcuts
 ├── providers/
@@ -157,7 +156,7 @@ examples/finder/
 
 ## UI & Feature Map
 
-| Finder Area | Moonframe Primitives / Components |
+| Cabinet Area | Moonframe Primitives / Components |
 | --- | --- |
 | **Window & Chrome** | `titlebar = "hidden"` + traffic lights, `material = "sidebar"`, `drag = true` toolbar, native `menus` (`File`, `Edit`, `View`, `Go`, `Window`) |
 | **Left Sidebar** | `sidebar`, `sidebar-section` — Favorites, Locations/Volumes, Tags; `carry`/`drop` to pin folders or move files into favorites |
@@ -197,7 +196,7 @@ examples/finder/
 - Add `crates/moonframe-fs` (read-only listing, locations/volumes, sorting,
   hidden-files toggle, FSEvents watching via `notify`, `open` with default app)
   wired behind an `fs` Cargo feature (enabled in default starter builds).
-- Build `examples/finder` shell (`moonframe.toml`, `main.luau`, `style.luau`,
+- Build `examples/cabinet` shell (`moonframe.toml`, `main.luau`, `style.luau`,
   `menus`), sidebar, toolbar (back/forward, sort, filter), virtualized List
   view, breadcrumb path bar, and status bar.
 - Full keyboard navigation (`Up`/`Down`, `Cmd+Up`, `Cmd+Down`, `Cmd+[`/`]`,
@@ -232,10 +231,8 @@ examples/finder/
 
 ## Open Decisions
 
-1. **App name:** Keep `examples/finder` or adopt a Moonframe-style name (e.g.
-   `cabinet`, `drawer`, `atlas`)?
-2. **Search backend on macOS:** Use `mdfind` (Spotlight index, instant across
+1. **Search backend on macOS:** Use `mdfind` (Spotlight index, instant across
    the whole Mac) for global search and a background directory walk for
    current-folder search, or walkdir-only for cross-platform parity?
-3. **Trash crate:** Use the `trash` crate (cross-platform, uses
+2. **Trash crate:** Use the `trash` crate (cross-platform, uses
    `NSFileManager.trashItemAtURL` on macOS) vs. a small macOS-only wrapper.

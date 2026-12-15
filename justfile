@@ -105,7 +105,7 @@ test-media:
     cargo test --locked --release --manifest-path crates/moonframe-media/engine/Cargo.toml
     cargo test --locked -p moonframe-media --features native -- --include-ignored
 
-# Measure native listings, previews and real Finder Luau selections (100 to 100k files).
+# Measure native listings, previews and real Cabinet Luau selections (100 to 100k files).
 finderbench:
     cargo test --locked --release -p moonframe-fs finderbench -- --ignored --nocapture
 

@@ -1,4 +1,4 @@
-//! Exercise the actual Finder modules with native rows and inspect provider messages.
+//! Exercise the actual Cabinet modules with native rows and inspect provider messages.
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use {
@@ -7,10 +7,10 @@ use {
     std::{fs, path::Path},
 };
 
-fn finder() -> Workspace {
+fn cabinet() -> Workspace {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let roots = Roots::bundled(root.join("app"), vec![], AppLayer {
-        path: root.join("examples/finder"),
+        path: root.join("examples/cabinet"),
         keep: vec![],
     });
     Workspace::open_with(roots, false, None)
@@ -18,7 +18,7 @@ fn finder() -> Workspace {
 
 /// Real Luau update + view work, excluding GPU presentation and input delivery.
 pub(super) fn selection_times(snapshot: Data) -> (std::time::Duration, std::time::Duration) {
-    let mut app = finder();
+    let mut app = cabinet();
     app.set_host("fs", snapshot);
     messages(&mut app);
     let mut samples = Vec::new();
@@ -58,7 +58,7 @@ fn selection_stays_local_until_preview_and_filter_clears_destructive_target() {
     provider
         .cache
         .store(path.into(), Ok(scan(path, || false).unwrap()));
-    let mut app = finder();
+    let mut app = cabinet();
     app.set_host("fs", provider.snapshot());
     messages(&mut app);
     app.send("browser", "browser", "move-down".into());
@@ -103,7 +103,7 @@ fn all_modes_render_large_virtual_directories() {
         entries.push(entry);
     }
     provider.cache.store(path.into(), Ok(entries));
-    let mut app = finder();
+    let mut app = cabinet();
     app.set_host("fs", provider.snapshot());
     for mode in ["list", "icons", "columns", "gallery"] {
         app.send("shell", "shell", Data::map([("mode", mode.into())]));

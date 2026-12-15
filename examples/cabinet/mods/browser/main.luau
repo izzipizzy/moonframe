@@ -1,12 +1,12 @@
 -- Main file browser: List, Icons, Miller Columns, and Gallery views,
 -- navigation history, live filename filter, keyboard nav, and Quick Look.
 
-local finder_list = use "finder-list"
-local finder_icons = use "finder-icons"
-local finder_columns = use "finder-columns"
-local finder_gallery = use "finder-gallery"
-local finder_quicklook = use "finder-quicklook"
-local finder_modal = use "finder-modal"
+local cabinet_list = use "cabinet-list"
+local cabinet_icons = use "cabinet-icons"
+local cabinet_columns = use "cabinet-columns"
+local cabinet_gallery = use "cabinet-gallery"
+local cabinet_quicklook = use "cabinet-quicklook"
+local cabinet_modal = use "cabinet-modal"
 
 type State = {
 	mode: string,
@@ -475,7 +475,7 @@ return mod {
 
 		if state.mode == "icons" then
 			local win_w = (app.window and app.window.width) or 1200
-			content = finder_icons {
+			content = cabinet_icons {
 				entries = visible,
 				selected = state.selected,
 				reveal = state.reveal,
@@ -500,13 +500,13 @@ return mod {
 				active_child = state.selected,
 				entries = visible,
 			})
-			content = finder_columns {
+			content = cabinet_columns {
 				chain = chain,
 				reveal = state.reveal,
 				preview = preview,
 			}
 		elseif state.mode == "gallery" then
-			content = finder_gallery {
+			content = cabinet_gallery {
 				entries = visible,
 				selected = state.selected,
 				preview = preview,
@@ -517,7 +517,7 @@ return mod {
 				empty = empty_msg,
 			}
 		else
-			content = finder_list {
+			content = cabinet_list {
 				entries = visible,
 				listing = state.listing,
 				index = state.index,
@@ -532,13 +532,13 @@ return mod {
 		local overlays: { any } = {}
 		if state.quicklook and preview then
 			local idx = state.index or 1
-			table.insert(overlays, finder_quicklook {
+			table.insert(overlays, cabinet_quicklook {
 				preview = preview,
 				position = tostring(idx) .. " of " .. tostring(#visible),
 			})
 		end
 		if state.modal then
-			table.insert(overlays, finder_modal {
+			table.insert(overlays, cabinet_modal {
 				kind = state.modal,
 				value = state.modal_value,
 				target_name = state.modal_target_name,

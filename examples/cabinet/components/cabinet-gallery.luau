@@ -1,4 +1,4 @@
--- macOS Finder Gallery view: large centered preview stage (gradient blue
+-- Cabinet Gallery view: large centered preview stage (gradient blue
 -- folder, crisp image, or monospaced document) over a scrollable filmstrip.
 
 local file_icon = use "file-icon"
@@ -32,11 +32,11 @@ local function mac_folder(w: number, h: number)
 end
 
 return component {
-	title = "Finder Gallery View",
+	title = "Cabinet Gallery View",
 	category = "Data",
 	icon = "gallery-horizontal",
-	description = "macOS Finder Gallery view with a large preview stage over a scrollable thumbnail filmstrip.",
-	when = "Finder's Gallery view.",
+	description = "Cabinet Gallery view with a large preview stage over a scrollable thumbnail filmstrip.",
+	when = "Cabinet's Gallery view.",
 	props = {
 		entries = "list of directory entries",
 		selected = "selected entry path",

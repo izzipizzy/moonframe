@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>10,000 files: Moonframe and macOS Finder · Moonframe</title>
-  <meta name="description" content="A click-to-highlight comparison with macOS Finder, plus the Rust and Luau implementation behind a 100,000-file directory browser. Includes samples and a reproducible timing probe.">
+  <title>10,000 files: Cabinet and macOS Finder · Moonframe</title>
+  <meta name="description" content="A click-to-highlight comparison of Cabinet and macOS Finder, plus the Rust and Luau implementation behind a 100,000-file directory browser. Includes samples and a reproducible timing probe.">
   <link rel="icon" href="../../img/icon.png">
   <link rel="stylesheet" href="../../home.css">
   <link rel="stylesheet" href="finder.css">
@@ -20,12 +20,12 @@
     <div class="intro">
       <p class="kicker">File browser · Rust + Luau · GPUI</p>
       <h1>10,000 files. <i>One click.</i></h1>
-      <p class="deck">How long does it take for a row to turn blue? We put Moonframe’s file browser and Apple’s Finder in the same macOS virtual machine and timed the first frame that showed the selection.</p>
+      <p class="deck">Cabinet is a Moonframe file browser inspired by macOS Finder. We ran both apps in the same virtual machine and measured how long it took for a row to turn blue after a click.</p>
     </div>
     <div class="comparison">
       <figure>
-        <img src="list.webp" width="1406" height="759" alt="The Moonframe example in List view, with item-9.txt highlighted and 10,000 items in the status bar.">
-        <figcaption class="cap">Moonframe’s Finder example, showing the full directory.</figcaption>
+        <img src="list.webp" width="1406" height="759" alt="Cabinet in List view, with item-9.txt highlighted and 10,000 items in the status bar.">
+        <figcaption class="cap">Cabinet in List view, showing the full directory.</figcaption>
       </figure>
       <div class="results">
         <p class="kicker">Click to highlight · milliseconds</p>
@@ -34,7 +34,7 @@
           <thead><tr><th scope="col">List view</th><th scope="col">Median</th><th scope="col">p95</th></tr></thead>
           <tbody>
             <tr><th scope="row">macOS Finder</th><td>39.69</td><td>51.95</td></tr>
-            <tr><th scope="row">Moonframe</th><td>48.72</td><td>59.60</td></tr>
+            <tr><th scope="row">Cabinet</th><td>48.72</td><td>59.60</td></tr>
           </tbody>
         </table>
         <p>Finder showed the highlight <strong>9.03 ms sooner</strong> at the median in this run. The p95 column shows the time within which 95% of highlights appeared.</p>
@@ -81,7 +81,7 @@ return ui.list {
       <aside><strong>Did the highlight appear sooner?</strong> In a separate before/after test, median click latency was 46.42 ms before and 46.63 ms after (p95: 61.45 and 65.11 ms). The old build showed only 400 files. The rewrite made the whole folder accessible and removed background work, but we didn’t measure a faster highlight. <a href="before-after.csv">Before/after samples ↓</a></aside>
     </section>
     <section>
-      <p class="kicker">03 · Moonframe only</p>
+      <p class="kicker">03 · Cabinet only</p>
       <h2>From 100 to <i>100,000 files.</i></h2>
       <p>Opening an uncached directory still requires a full scan and sort. Going back can display a cached listing while a worker checks for changes. The cache holds the visible folders and up to 12 inactive folders, with a combined limit of 100,000 inactive entries.</p>
       <table class="scale">
@@ -102,13 +102,13 @@ return ui.list {
       <div class="split">
         <div>
           <h3>On screen · two apps</h3>
-          <p>macOS 27.2 guest, four virtual CPUs, 8 GiB, 2560 × 1440 at 2×. Both apps used List view with previews closed. The first pair ran Finder then Moonframe, with 30 measured clicks per block. Each click alternated with an untimed click on another row.</p>
+          <p>macOS 27.2 guest, four virtual CPUs, 8 GiB, 2560 × 1440 at 2×. Both apps used List view with previews closed. The first pair ran Finder then Cabinet, with 30 measured clicks per block. The raw data labels Cabinet “Moonframe” because we named the app after the test. Each click alternated with an untimed click on another row.</p>
           <p>The reverse pair timed out in Finder, with one sample over 41 seconds. Two retries also stalled. We report only the complete first pair, so run order could affect the comparison. We can’t tell whether the stalls came from the app, the VM or capture. <a href="interrupted.csv">Unpaired samples and retries ↓</a></p>
           <p>The clock starts immediately before posting a mouse event and stops at the presentation timestamp of the first complete ScreenCaptureKit frame showing the highlight. This includes input delivery and the VM’s display pipeline. It doesn’t measure physical panel latency, frame rate, scrolling, or folder opening in Apple Finder.</p>
           <p><a href="https://github.com/moonframehq/moonframe/tree/main/scripts/finderbench">Timing probe and reproduction steps →</a></p>
         </div>
         <div>
-          <h3>On the host · Moonframe only</h3>
+          <h3>On the host · Cabinet only</h3>
           <p>From the <a href="https://github.com/moonframehq/moonframe/tree/6ce0929f">measured revision</a>, run the release benchmark. It creates and removes up to 100,000 temporary files. No desktop is required.</p>
           <pre><code>just finderbench</code></pre>
           <p>Inspect the <a href="https://github.com/moonframehq/moonframe/blob/6ce0929f/crates/moonframe-fs/src/tests.rs">provider benchmark</a>, the <a href="https://github.com/moonframehq/moonframe/blob/6ce0929f/crates/moonframe-fs/src/ui_tests.rs">Luau selection test</a> and <a href="https://github.com/moonframehq/moonframe/pull/442">the pull request</a>. These results describe this workload and build, not every Moonframe app.</p>

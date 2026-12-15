@@ -1,4 +1,4 @@
--- macOS Finder Icon view: large gradient-filled blue folders, framed image
+-- Cabinet Icon view: large gradient-filled blue folders, framed image
 -- thumbnails, crisp paper document icons, macOS blue label pill on selection,
 -- and an Icon Size slider.
 
@@ -55,11 +55,11 @@ local function doc_tile(entry: any, h: number)
 end
 
 return component {
-	title = "Finder Icon Grid",
+	title = "Cabinet Icon Grid",
 	category = "Data",
 	icon = "layout-grid",
 	description = "macOS Finder-style icon grid with blue folders, image thumbnails, and an icon-size slider.",
-	when = "Finder's Icons view.",
+	when = "Cabinet's Icons view.",
 	props = {
 		entries = "list of directory entries",
 		selected = "selected entry path",
@@ -176,7 +176,7 @@ return component {
 				grow = true,
 				padding = "large",
 				ui.list {
-					id = "finder-icons",
+					id = "cabinet-icons",
 					grow = true,
 					count = math.ceil(#entries / cols),
 					row_height = icon_h + 76,

@@ -1,11 +1,12 @@
-# Finder measurements · PR #442
+# Cabinet vs macOS Finder · PR #442
 
 [Case study](https://moonframe.dev/benchmarks/finder/) · [Data directory](../../website/site/benchmarks/finder/)
 
 ## What each file measures
 
-- `selection.csv`: macOS Finder 27.2 vs the Moonframe Finder example at
-  `6ce0929f` (release, GPUI). The first complete pair, Apple then Moonframe,
+- `selection.csv`: macOS Finder 27.2 vs Cabinet at `6ce0929f` (release,
+  GPUI). The measurements predate the rename: the CSVs label Cabinet
+  `Moonframe`, and the measured revision used `examples/finder`. The first complete pair, Apple then Moonframe,
   30 measured clicks per app. Run order is a confounder.
 - `before-after.csv`: a **separate** experiment, `7d94d312`, `6ce0929f`,
   `6ce0929f`, `7d94d312`. 30 clicks per block. Same size fixture. The earlier build scanned up to
@@ -40,19 +41,19 @@ view with the preview pane closed. The windows and row heights differed.
 
 1. Build `cargo build --locked --release -p moonframe-app --bin moonframe`.
    In the VM, create a scratch directory, copy in `target/release/moonframe`
-   and `selection.swift`, and copy `examples/finder` as `finder` with the
-   contents of `app/components/` merged into `finder/components/`.
+   and `selection.swift`, and copy `examples/cabinet` as `cabinet` with the
+   contents of `app/components/` merged into `cabinet/components/`.
 2. In that scratch directory, run the following once in the guest:
 
    ```sh
    swiftc -parse-as-library selection.swift -o selection
    mkdir data
    for i in {0..9999}; do echo hello > "data/item-$i.txt"; done
-   printf '\nstart = "%s/data"\n' "$PWD" >> finder/providers/fs/provider.toml
+   printf '\nstart = "%s/data"\n' "$PWD" >> cabinet/providers/fs/provider.toml
    open data
    ```
 
-3. Use Finder's List view. Start the example with `./moonframe --no-user finder`
+3. Use Finder's List view. Start the example with `./moonframe --no-user cabinet`
    when it's that app's turn. Put the tested window in front, with the list at
    the top and the target row unselected. Give the app at least three seconds
    to settle. Check the click and reset points land on two ordinary file rows,

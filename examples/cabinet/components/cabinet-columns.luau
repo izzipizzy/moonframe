@@ -1,4 +1,4 @@
--- Miller Columns view for Finder: dense macOS columns with gradient blue
+-- Miller Columns view for Cabinet: dense macOS columns with gradient blue
 -- folders, neutral ancestor highlights, blue active selection, and an inline
 -- preview column on the right.
 
@@ -197,11 +197,11 @@ local function inline_preview(preview: any)
 end
 
 return component {
-	title = "Finder Miller Columns",
+	title = "Cabinet Miller Columns",
 	category = "Data",
 	icon = "columns-3",
 	description = "Side-by-side macOS Miller columns with live folder drill-down and an inline preview column.",
-	when = "Finder's Columns view.",
+	when = "Cabinet's Columns view.",
 	props = {
 		chain = "ordered list of { path, active_child, entries }",
 		preview = "selected file preview table",

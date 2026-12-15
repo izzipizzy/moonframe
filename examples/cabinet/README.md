@@ -1,14 +1,14 @@
-# Finder
+# Cabinet
 
-A macOS Finder-style local file explorer built on [Moonframe](../..) and the
-native `moonframe-fs` provider ([plans/finder.md](../../plans/finder.md)).
+Cabinet is a local file browser inspired by macOS Finder. It runs on
+[Moonframe](../..) and the native `moonframe-fs` provider ([design plan](../../plans/cabinet.md)).
 
 ## Running
 
 ```bash
-just app finder
+just app cabinet
 # or after linking:
-moonframe --profile finder
+moonframe --profile cabinet
 ```
 
 ## Features
@@ -46,12 +46,12 @@ operations. The filter searches filenames in the current folder, not subfolders.
 
 ## Performance checks
 
-[Moonframe vs macOS Finder](https://moonframe.dev/benchmarks/finder/) compares
+[Cabinet vs macOS Finder](https://moonframe.dev/benchmarks/finder/) compares
 click-to-highlight latency in a macOS VM. See the [timing probe and method](../../scripts/finderbench/)
 and [recorded measurements](../../website/site/benchmarks/finder/) for the raw samples.
 
 Run `just finderbench` for a release benchmark using a temporary folder of
 100, 1,000, 10,000 and 100,000 files. It reports scan + sort, cached snapshot,
 filter, preview and Luau selection/update times. The latter includes the real
-Finder modules but not GPU composition, mouse dispatch or display latency.
+Cabinet modules but not GPU composition, mouse dispatch or display latency.
 Use `cargo test -p moonframe-fs` for the regular provider and UI regressions.

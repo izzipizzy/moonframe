@@ -1,5 +1,5 @@
--- Mockups for: Finder, a macOS-style local file explorer on Moonframe
--- (plans/finder.md). Five screens drawn with Moonframe's own components and
+-- Mockups for Cabinet, a local file browser inspired by macOS Finder
+-- (plans/cabinet.md). Five screens drawn with Moonframe's own components and
 -- realistic sample data (no provider yet).
 
 local table_view = use "table"
@@ -37,7 +37,7 @@ local FILES = loose {
 	{ id = "1", name = "Architecture", dir = true, open = true, modified = "Today, 14:22", size = "—", kind = "Folder", tags = { "Blue" } },
 	{ id = "2", name = "Design", dir = true, modified = "Yesterday, 19:05", size = "—", kind = "Folder", tags = { "Purple" } },
 	{ id = "3", name = "Releases", dir = true, modified = "Dec 12, 2026", size = "—", kind = "Folder", tags = {} },
-	{ id = "4", name = "finder-plan.md", dir = false, modified = "Today, 16:48", size = "12 KB", kind = "Markdown Document", tags = { "Blue", "Green" } },
+	{ id = "4", name = "cabinet-plan.md", dir = false, modified = "Today, 16:48", size = "12 KB", kind = "Markdown Document", tags = { "Blue", "Green" } },
 	{ id = "5", name = "hero-light.png", dir = false, modified = "Today, 11:30", size = "2.4 MB", kind = "PNG Image", tags = { "Orange" }, thumb = "150deg, #1d4ed8, #93c5fd" },
 	{ id = "6", name = "hero-dark.png", dir = false, modified = "Today, 11:31", size = "2.1 MB", kind = "PNG Image", tags = { "Orange" }, thumb = "150deg, #0f172a, #334155" },
 	{ id = "7", name = "main.luau", dir = false, modified = "Yesterday, 22:14", size = "4.8 KB", kind = "Luau Script", tags = {} },
@@ -96,7 +96,7 @@ local function side_row(icon: string?, label: string, opts: any?)
 	}
 end
 
-local function finder_sidebar(selected: string?)
+local function cabinet_sidebar(selected: string?)
 	local active = selected or "Documents"
 	return sidebar {
 		width = 216,
@@ -125,7 +125,7 @@ local function finder_sidebar(selected: string?)
 	}
 end
 
-local function finder_toolbar(title: string, mode: string, inspector_on: boolean?)
+local function cabinet_toolbar(title: string, mode: string, inspector_on: boolean?)
 	return ui.row {
 		gap = "small", align = "center", padding = "small",
 		style = { padding = { 8, 12 } },
@@ -155,11 +155,11 @@ local function finder_toolbar(title: string, mode: string, inspector_on: boolean
 			variant = inspector_on and "solid" or nil,
 			msg = "inspector",
 		},
-		search { id = "finder-search", placeholder = "Search", icon = true, shortcut = "cmd-f", width = 200 },
+		search { id = "cabinet-search", placeholder = "Search", icon = true, shortcut = "cmd-f", width = 200 },
 	}
 end
 
-local function finder_tabs(active: string)
+local function cabinet_tabs(active: string)
 	return ui.row {
 		border = "bottom", surface = "muted", padding = "none",
 		style = { padding = { 0, 8 } },
@@ -308,12 +308,12 @@ local function list_view()
 
 	return ui.column {
 		grow = true, gap = "none",
-		finder_toolbar("moonframe", "list", true),
+		cabinet_toolbar("moonframe", "list", true),
 		ui.divider(),
-		finder_tabs("moonframe"),
+		cabinet_tabs("moonframe"),
 		ui.row {
 			grow = true, gap = "none",
-			ui.column { width = 216, surface = "sidebar", border = "right", finder_sidebar("Documents") },
+			ui.column { width = 216, surface = "sidebar", border = "right", cabinet_sidebar("Documents") },
 			ui.column { grow = true, gap = "none", main },
 			inspector_pane(FILES[5]),
 		},
@@ -374,7 +374,7 @@ local function column_view()
 		{ name = "Architecture", dir = true },
 		{ name = "Design", dir = true },
 		{ name = "Releases", dir = true },
-		{ name = "finder-plan.md", dir = false, selected = true },
+		{ name = "cabinet-plan.md", dir = false, selected = true },
 		{ name = "hero-light.png", dir = false },
 		{ name = "hero-dark.png", dir = false },
 		{ name = "main.luau", dir = false },
@@ -388,15 +388,15 @@ local function column_view()
 		ui.column {
 			padding = "normal", gap = "small", surface = "muted", border = "all",
 			style = { radius = 8 },
-			ui.text { "# Finder: a macOS-style file explorer", weight = "semibold", size = "normal" },
-			ui.text { "A local file explorer modelled on macOS Finder, built as an example app in examples/finder on top of a reusable native filesystem provider (crates/moonframe-fs).", size = "small", tone = "muted" },
+			ui.text { "# Cabinet: a local file browser", weight = "semibold", size = "normal" },
+			ui.text { "A local file browser inspired by macOS Finder, built as an example app in examples/cabinet on top of a reusable native filesystem provider (crates/moonframe-fs).", size = "small", tone = "muted" },
 			ui.text { "- Native macOS feel (hidden titlebar, translucent sidebar, Quick Look)", size = "small", tone = "muted" },
 			ui.text { "- 120 Hz performance (FSEvents push updates, virtualized ui.list)", size = "small", tone = "muted" },
 			ui.text { "- Safe by default (system Trash, explicit writers)", size = "small", tone = "muted" },
 		},
 		ui.column {
 			gap = "none", style = { gap = 2 },
-			ui.text { "finder-plan.md", weight = "semibold", size = "large" },
+			ui.text { "cabinet-plan.md", weight = "semibold", size = "large" },
 			ui.text { "Markdown Document — 12 KB", size = "small", tone = "muted" },
 		},
 		key_values {
@@ -418,11 +418,11 @@ local function column_view()
 
 	return ui.column {
 		grow = true, gap = "none",
-		finder_toolbar("moonframe", "columns", false),
+		cabinet_toolbar("moonframe", "columns", false),
 		ui.divider(),
 		ui.row {
 			grow = true, gap = "none",
-			ui.column { width = 216, surface = "sidebar", border = "right", finder_sidebar("Documents") },
+			ui.column { width = 216, surface = "sidebar", border = "right", cabinet_sidebar("Documents") },
 			col1,
 			col2,
 			col3,
@@ -433,7 +433,7 @@ local function column_view()
 			{ label = "penso" },
 			{ label = "Documents" },
 			{ label = "moonframe" },
-			{ label = "finder-plan.md" },
+			{ label = "cabinet-plan.md" },
 		}, "12 items, 1 selected (12 KB)"),
 	}
 end
@@ -482,11 +482,11 @@ local function icon_view()
 
 	return ui.column {
 		grow = true, gap = "none",
-		finder_toolbar("moonframe", "icons", false),
+		cabinet_toolbar("moonframe", "icons", false),
 		ui.divider(),
 		ui.row {
 			grow = true, gap = "none",
-			ui.column { width = 216, surface = "sidebar", border = "right", finder_sidebar("Documents") },
+			ui.column { width = 216, surface = "sidebar", border = "right", cabinet_sidebar("Documents") },
 			ui.column {
 				grow = true, padding = "large", gap = "large",
 				row1,
@@ -533,11 +533,11 @@ local function gallery_view()
 
 	return ui.column {
 		grow = true, gap = "none",
-		finder_toolbar("Screenshots", "gallery", true),
+		cabinet_toolbar("Screenshots", "gallery", true),
 		ui.divider(),
 		ui.row {
 			grow = true, gap = "none",
-			ui.column { width = 216, surface = "sidebar", border = "right", finder_sidebar("Desktop") },
+			ui.column { width = 216, surface = "sidebar", border = "right", cabinet_sidebar("Desktop") },
 			ui.column {
 				grow = true, gap = "none",
 				ui.column {
@@ -606,7 +606,7 @@ local function quicklook_view()
 
 	return ui.column {
 		grow = true, gap = "none",
-		finder_toolbar("moonframe", "list", false),
+		cabinet_toolbar("moonframe", "list", false),
 		ui.divider(),
 		ui.column {
 			grow = true, justify = "center", align = "center", surface = "muted", padding = "large",
@@ -617,7 +617,7 @@ local function quicklook_view()
 end
 
 return {
-	ask = "Finder: a macOS-style local file explorer on Moonframe (plans/finder.md)",
+	ask = "Cabinet: a local file browser inspired by macOS Finder (plans/cabinet.md)",
 	width = 1360,
 	variants = {
 		{ name = "List + Inspector", note = "Classic Finder list view with tabs, sidebar, sortable columns, tag dots, right preview pane, and path bar.", width = 1360, height = 820, body = list_view },

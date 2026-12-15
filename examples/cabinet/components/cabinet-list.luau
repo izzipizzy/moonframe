@@ -1,4 +1,4 @@
--- Dense macOS Finder List view: title-case sortable header, 24px rounded-pill
+-- Dense Cabinet List view: title-case sortable header, 24px rounded-pill
 -- zebra rows, filled macOS blue folder icons with disclosure chevrons, and
 -- crisp 13px typography.
 
@@ -54,11 +54,11 @@ local function sort_header(label: string, col: string, active_sort: string, desc
 end
 
 return component {
-	title = "Finder List View",
+	title = "Cabinet List View",
 	category = "Data",
 	icon = "list",
 	description = "Dense macOS Finder-style file list with rounded zebra rows, blue folders, and sortable columns.",
-	when = "Finder's List view.",
+	when = "Cabinet's List view.",
 	props = {
 		entries = "list of directory entries",
 		selected = "selected entry path",
@@ -159,12 +159,12 @@ return component {
 
 		local list = ui.list {
 			grow = true,
-			id = "finder-list",
+			id = "cabinet-list",
 			count = #entries,
 			scroll_to = props.reveal,
 			row_height = 24,
 			row = function(i: number)
-				return ui.memo(`finder-row-{i % 128}`, { props.listing or entries, i, props.index == i }, function()
+				return ui.memo(`cabinet-row-{i % 128}`, { props.listing or entries, i, props.index == i }, function()
 					return build_row(i)
 				end)
 			end,

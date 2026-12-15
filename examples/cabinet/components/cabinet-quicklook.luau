@@ -1,15 +1,15 @@
--- Quick Look modal overlay (Space key) for Finder: centered preview card with
+-- Quick Look modal overlay (⌘Y) for Cabinet: centered preview card with
 -- prev/next stepping, metadata, Copy Path, and Open in default app.
 
 local file_icon = use "file-icon"
 local icon_button = use "icon-button"
 
 return component {
-	title = "Finder Quick Look",
+	title = "Cabinet Quick Look",
 	category = "Overlay",
 	icon = "eye",
 	description = "Space-key Quick Look preview overlay with prev/next stepping and Open action.",
-	when = "Quick Look modal over the Finder browser.",
+	when = "Quick Look modal over the Cabinet browser.",
 	props = {
 		preview = "active preview object from app.fs.preview",
 		position = "string such as '5 of 12'",

@@ -1,4 +1,4 @@
--- Finder's shell: full-height left sidebar (under traffic lights) beside the
+-- Cabinet's shell: full-height left sidebar (under traffic lights) beside the
 -- right workspace (macOS toolbar, file browser + optional preview inspector,
 -- and compact bottom path + status bar).
 
@@ -73,7 +73,7 @@ type State = {
 
 local function folder_title(path: string?): string
 	if not path or path == "" then
-		return "Finder"
+		return "Cabinet"
 	end
 	if path == "/" then
 		return "Macintosh HD"
@@ -90,7 +90,7 @@ return mod {
 
 	about = {
 		version = "0.2",
-		description = "A macOS Finder-style local file explorer on Moonframe.",
+		description = "Cabinet is a local file browser inspired by macOS Finder.",
 		website = "https://github.com/moonframehq/moonframe",
 		copyright = "MIT licensed",
 	},
@@ -224,7 +224,7 @@ return mod {
 			view_capsule,
 			actions_capsule,
 			search {
-				id = "finder-filter",
+				id = "cabinet-filter",
 				value = state.query,
 				placeholder = "Search",
 				icon = true,
@@ -239,7 +239,7 @@ return mod {
 			gap = "none",
 			toolbar,
 			ui.hsplit {
-				id = "finder-content-split",
+				id = "cabinet-content-split",
 				ui.pane {
 					min = 420,
 					ui.mount "browser",
@@ -258,7 +258,7 @@ return mod {
 		}
 
 		local shell = ui.hsplit {
-			id = "finder-shell-split",
+			id = "cabinet-shell-split",
 			divider = false,
 			ui.pane {
 				size = 220,

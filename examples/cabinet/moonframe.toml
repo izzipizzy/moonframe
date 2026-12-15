@@ -1,0 +1,8 @@
+[app]
+# Cabinet is inspired by macOS Finder: sidebar locations and volumes,
+# sortable list view, live preview pane, breadcrumbs, and FSEvents watching
+# (plans/cabinet.md). `moonframe --profile cabinet` opens it.
+keep     = ["feedback"]
+name     = "cabinet"
+requires = []
+title    = "Cabinet"

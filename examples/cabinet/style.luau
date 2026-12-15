@@ -1,4 +1,4 @@
--- Finder's look: modelled closely on macOS Finder in light and dark modes.
+-- Cabinet's light and dark themes, inspired by macOS Finder.
 return style {
 	font_size = 13,
 	radius = 8,

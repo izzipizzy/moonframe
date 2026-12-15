@@ -1,14 +1,14 @@
--- Modal prompt card for Finder: Go to Folder (⌘⇧G), New Folder (⌘⇧N),
+-- Modal prompt card for Cabinet: Go to Folder (⌘⇧G), New Folder (⌘⇧N),
 -- and Rename.
 
 local icon_button = use "icon-button"
 
 return component {
-	title = "Finder Modal Prompt",
+	title = "Cabinet Modal Prompt",
 	category = "Overlay",
 	icon = "folder-plus",
 	description = "Centered prompt modal for Go to Folder, New Folder, and Rename.",
-	when = "Interactive modal sheet inside Finder's browser.",
+	when = "Interactive modal sheet inside Cabinet's browser.",
 	props = {
 		kind = "'goto' | 'mkdir' | 'rename'",
 		value = "current input text",
@@ -63,7 +63,7 @@ return component {
 					tone = "muted",
 				} or nil,
 				ui.input {
-					id = "finder-modal-input",
+					id = "cabinet-modal-input",
 					value = props.value or "",
 					placeholder = placeholder,
 					focus = true,
