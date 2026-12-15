@@ -1,10 +1,12 @@
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+#[cfg(unix)]
+use crate::ops::{copy_into, unique_path};
 use {
     crate::{
         Provider,
         dir::{MAX_ENTRIES, SortBy, expand_path, format_size, kind_label, read_directory},
-        ops::{copy_into, trash_items, unique_path},
+        ops::trash_items,
         preview::read_preview,
     },
     serde_json::{Value, json},

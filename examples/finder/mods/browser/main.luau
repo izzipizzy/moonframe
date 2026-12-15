@@ -117,7 +117,7 @@ local function navigate_to(state: State, path: string, push_history: boolean)
 	}
 end
 
-local function select_entry(state: State, entry: any)
+local function select_entry(state: State, entry: any): { any }
 	state.selected = entry.path
 	state.selected_entry = entry
 	return {
@@ -364,7 +364,7 @@ return mod {
 				return state, { { to = "provider:fs", msg = { copy = { sources = msg.paths, dest_dir = state.current } } } }
 			elseif msg.mode then
 				state.mode = tostring(msg.mode)
-				local sends: { Send } = { { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } } }
+				local sends: { any } = { { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } } }
 				if state.mode == "gallery" and not state.selected and #state.entries > 0 then
 					for _, s in select_entry(state, state.entries[1]) do
 						table.insert(sends, s)
