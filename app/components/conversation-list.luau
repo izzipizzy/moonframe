@@ -24,6 +24,7 @@ type Conversation = {
 type Props = {
 	-- A bounded list owns scrolling. Without a list id, keep the inline column.
 	list_id: string?,
+	reuse_rows: boolean?,
 	-- Explicitly opt into exposing stable conversation ids in the view tree.
 	action: string?,
 	conversations: { Conversation },
@@ -55,7 +56,9 @@ local function key_for(prefix: string, id: string, seen: { [string]: boolean }):
 	return key
 end
 
-local function row(props: Props, item: Conversation, key: string?): Element
+type RowProps = { selected: string?, action: string?, event: string?, to: string? }
+
+local function row(props: RowProps, item: Conversation, key: string?): Element
 	local unread = (item.unread or 0) > 0
 	local selected = props.selected == item.id
 	local preview = item.preview
@@ -117,6 +120,86 @@ local function row(props: Props, item: Conversation, key: string?): Element
 	}
 end
 
+-- One pair of windows per component VM, shared by all its lists. Keep the
+-- last window while filling the next so a prepend doesn't evict every hit.
+local WINDOW = 64
+type Dependencies = Conversation & RowProps
+type Entry = { deps: Dependencies, tree: Element }
+local previous: { [string]: Entry } = {}
+local current: { [string]: Entry } = {}
+local calls = 0
+
+local function same(a: Dependencies, b: Dependencies): boolean
+	-- An optional field can disappear in either direction.
+	for key, value in a do
+		if b[key] ~= value then
+			return false
+		end
+	end
+	for key in b do
+		if a[key] == nil then
+			return false
+		end
+	end
+	return true
+end
+
+-- Never freeze caller-owned tables, even on malformed input.
+local function cacheable(deps: Dependencies): boolean
+	if type(deps.id) ~= "string" then
+		return false
+	end
+	for _, value in deps do
+		local kind = type(value)
+		if kind ~= "string" and kind ~= "number" and kind ~= "boolean" then
+			return false
+		end
+	end
+	return true
+end
+
+-- The row and its pure children make fresh tables from scalar props. Seal
+-- even nested styles and messages before exposing the first result.
+local function seal(tree: unknown)
+	if type(tree) == "table" then
+		for _, value in tree do
+			seal(value)
+		end
+		table.freeze(tree)
+	end
+end
+
+local function reused_row(props: Props, item: Conversation): Element
+	local id = item.id
+	-- Read once, even for a lazy source. Only the selection of this row
+	-- matters. Never retain the input table or a provider proxy.
+	local deps: Dependencies = {
+		id = id, name = item.name, preview = item.preview, time = item.time,
+		unread = item.unread, online = item.online, avatar = item.avatar,
+		color = item.color, mine = item.mine, draft = item.draft, verified = item.verified,
+		selected = if props.selected == id then id else nil,
+		action = props.action, event = props.event, to = props.to,
+	}
+	if calls == WINDOW then
+		previous, current = current, previous
+		table.clear(current)
+		calls = 0
+	end
+	calls += 1
+	local entry = current[id] or previous[id]
+	if not entry or not same(entry.deps, deps) then
+		local tree = row(deps, deps, nil)
+		if not cacheable(deps) then
+			return tree
+		end
+		table.freeze(deps)
+		seal(tree)
+		entry = { deps = deps, tree = tree }
+	end
+	current[id] = entry
+	return entry.tree
+end
+
 return component {
 	title = "Conversation List",
 	category = "Messaging",
@@ -126,6 +209,7 @@ return component {
 	props = {
 		["conversations"] = "the rows: { id, name, preview?, time? (already formatted, \"9:41\", \"Tue\"), unread? (a count), online?, avatar? (an image file), color?, mine? (the last message is yours: \"You: \" before it), draft? (the preview is an unsent draft), verified? (a shield after the name) }",
 		["list_id"] = "for large inboxes in a bounded parent, a unique ui.list id. The list owns scrolling and builds only the requested rows",
+		["reuse_rows"] = "with list_id, reuse frozen rows when all scalar inputs match. Requires pure avatar and count-bubble components",
 		["action"] = "optional public action name for selection. Exposes each conversation id to view readers. Use unique, opaque ids",
 		["selected"] = "the id of the open conversation",
 		["event"] = "key of the message a click sends, default \"select\": { select = id }",
@@ -177,6 +261,7 @@ ui.column { scroll = true, grow = true,
 			}
 		end
 		if props.list_id then
+			local build_row: (Props, Conversation, string?) -> Element = if props.reuse_rows then reused_row else row
 			return ui.list {
 				id = props.list_id,
 				grow = true,
@@ -185,7 +270,7 @@ ui.column { scroll = true, grow = true,
 				row = function(index)
 					-- Rows can arrive out of order or be rebuilt after eviction.
 					-- Selection and named clicks follow the conversation id.
-					return row(props, conversations[index], nil)
+					return build_row(props, conversations[index], nil)
 				end,
 			}
 		end

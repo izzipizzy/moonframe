@@ -5964,6 +5964,7 @@ type UseContributionGraphProps = {
 type UseConversationListConversation = any
 type UseConversationListProps = {
 	read list_id: string?,
+	read reuse_rows: boolean?,
 	read action: string?,
 	read conversations: { UseConversationListConversation },
 	read selected: string?,
@@ -5971,6 +5972,9 @@ type UseConversationListProps = {
 	read empty: string?,
 	read to: string?,
 }
+type UseConversationListRowProps = any
+type UseConversationListDependencies = any
+type UseConversationListEntry = any
 type UseCopyFieldProps = {
 	read text: string,
 	read label: string?,

@@ -4,7 +4,7 @@ from pathlib import Path
 from subprocess import check_output
 import sys
 
-FIXTURE = Path(__file__).resolve().parent / "raw" / "two-inbox.json"
+FIXTURE = Path("src/scripts/explorer/raw/two-inbox.json")
 CONTROLS = ("before", "after")
 PROBES = ("beforeProbe", "fieldsProbe", "treeProbe", "afterProbe")
 MODES = ("full", "isolated", "isolated", "full")
@@ -33,7 +33,7 @@ def collect(folder, experiment):
         return
     builds = {"inbox": CONTROLS, "probe": PROBES}[experiment]
     for build, batch, mode, sample in schedule(builds):
-        row, = run(folder / f"inbox-{build}", "sample", FIXTURE, mode)
+        row, = run(folder / f"inbox-{build}", "sample", folder / FIXTURE, mode)
         yield dict(build=build, batch=batch, mode=mode, sample=sample, **row)
 
 

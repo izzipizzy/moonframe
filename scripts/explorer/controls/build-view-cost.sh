@@ -6,6 +6,7 @@ out=$(cd "$1" && pwd)
 src="$out/src"
 mkdir "$src"
 base=590f0222677b06de14e4b72fe3de575c8586c4ec
+after=c0ad46e7f1e9084c4d41bcc4e7bd5b0ad4c8c6b2
 core=crates/moonframe-core/src
 ex=crates/moonframe-docs/examples
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$out/target}"
@@ -21,8 +22,8 @@ build() {
     for part in "$@"; do
         case "$part" in
             fields)
-                cp "$core/read.rs" "$src/$core/"
-                cp "$core/read/fields.rs" "$src/$core/read/"
+                git show "$after:$core/read.rs" > "$src/$core/read.rs"
+                git show "$after:$core/read/fields.rs" > "$src/$core/read/fields.rs"
                 ;;
             nodes)
                 cp "$core/node/read.rs" "$src/$core/node/"

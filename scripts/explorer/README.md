@@ -367,7 +367,7 @@ missing or ambiguous delivery, build entry or provider wake fails the join.
 ## Shared view conversion
 
 Read [the experiment log](../../plans/view-cost.md) first. The build
-script needs the base commit 590f0222 locally. Run from the repository root
+script needs the commits 590f0222 and c0ad46e7 locally. Run from the repository root
 at the revision that recorded these samples with an absolute target
 directory. Keep the temporary archive through the last run. Both examples
 load their app sources from it. The four probes add clocks only to the
@@ -379,7 +379,7 @@ out=$(mktemp -d)
 CARGO_TARGET_DIR="$PWD/target" sh scripts/explorer/controls/build-view-cost.sh "$out"
 for label in before after beforeProbe fieldsProbe treeProbe afterProbe; do
     "$out/inbox-$label" capture > "$out/$label.json"
-    cmp scripts/explorer/raw/two-inbox.json "$out/$label.json"
+    cmp "$out/src/scripts/explorer/raw/two-inbox.json" "$out/$label.json"
 done
 for test in explorer inbox probe; do
     python3 -B scripts/explorer/view_cost.py "$out" "$test" > "$out/$test.csv"
@@ -396,3 +396,56 @@ scripts/explorer directory to a temporary location, replace its three
 raw/view-cost CSVs with the new ones and run that copy of report.py.
 Use Python 3.10 or newer. Binary hashes identify the original measurements.
 Build paths are embedded, so compiling in another directory can change them.
+
+## Reader allocations and row reuse
+
+Read [the results](../../plans/reader-cost.md) and run these commands at
+the revision that recorded them, with c0ad46e7 available locally. Each
+variant reads its own captured sources from its temporary archive. Keep
+that archive in place until every replay is complete. A separate target
+directory avoids replacing your ordinary examples with the controls.
+
+```sh
+set -eu
+out=$(mktemp -d)
+sh scripts/explorer/controls/build-reader.sh "$out" base baseCount reader readerCount reuse reuseCount
+python3 -B scripts/explorer/reader.py "$out"
+python3 -B scripts/explorer/reader.py > "$out/report.md"
+cmp "$out/report.md" plans/reader-measurements.md
+python3 -B -m unittest discover -s scripts/explorer
+python3 -B -m unittest discover -s scripts/explorer/physical
+```
+
+The run writes explorer.csv, count.csv and time.csv in the temporary
+directory. The no-argument form validates and summarizes the archived
+[data](raw/reader). To summarize new observations, copy scripts/explorer
+and replace the three CSVs under raw/reader in the copy. Keep the guest
+results separate. The count builds add [counters](controls/allocations.rs)
+via a [scratch patch](controls/allocations.patch). The time builds have
+no allocator instrumentation. For reuse the script inserts one property
+in both mounted copies of the measured inbox. Captures must match apart
+from the explicitly pinned source changes.
+
+For the VM comparison, use the Build and Two visible windows instructions
+above with the reader baseline c0ad46e7 and again with just the two
+reader files replaced. Keep the two binaries under bin/ and the two
+independent apps in their own working directories, with RUST_LOG=warn.
+Run GPUI then Rune before-a, Rune then GPUI after-a, GPUI then Rune
+after-b and Rune then GPUI before-b. Keep the same two running processes
+across the two consecutive after batches. Compile the
+[display probe](../../plans/physical-display.md) and start it inside
+the guest 0.3 seconds before each paired visible probe. The original
+12-second recording was too short for some six-cycle batches. Allow
+30 seconds and wait for both probes to exit. Compress the raw display
+CSV with gzip -n. The matching pair text stays uncompressed.
+
+```sh
+raw=scripts/explorer/raw/reader/vm
+python3 -B scripts/explorer/physical/analyze.py "$raw/rune-after-a.csv.gz" --pairs "$raw/rune-after-a.txt"
+python3 -B scripts/explorer/physical/analyze.py "$raw/gpui-check1.csv.gz" --pairs "$raw/gpui-check1.txt"
+```
+
+The extra clock files are three openings per host over 12 seconds,
+with two further GPUI checks over nine seconds each. These are separate
+validation runs. A failed clock join invalidates target counts for the
+whole batch. Keep every valid click-to-visible sample.

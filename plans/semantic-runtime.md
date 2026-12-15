@@ -540,3 +540,9 @@ a fresh workspace for the same recorded actions.
 a paired inbox update and a real Explorer selection. It separates row
 callbacks from validation, documents the improvements in both hosts'
 shared runtime and proposes a correctness test for bounded reuse.
+
+[What a reused row still costs](reader-cost.md) tests that proposal.
+It counts Rust allocations, compares fresh and frozen Luau rows under a
+prepend and checks both native hosts against a separate display clock.
+The [physical display study](physical-display.md) records the limits of
+the timing evidence.

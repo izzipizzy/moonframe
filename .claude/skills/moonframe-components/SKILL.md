@@ -6854,6 +6854,7 @@ A whole mod using it, with state: `app/components/demos/contact-inspector.luau`.
 | `empty` | text shown when there are no conversations (default "No conversations yet") |
 | `event` | key of the message a click sends, default "select": { select = id } |
 | `list_id` | for large inboxes in a bounded parent, a unique ui.list id. The list owns scrolling and builds only the requested rows |
+| `reuse_rows` | with list_id, reuse frozen rows when all scalar inputs match. Requires pure avatar and count-bubble components |
 | `selected` | the id of the open conversation |
 | `to` | mod to send clicks to, if not the drawing one |
 

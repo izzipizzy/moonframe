@@ -41,6 +41,7 @@ struct Step {
 #[derive(Debug)]
 enum Segment {
     Element(&'static str),
+    IndexedElement(usize, &'static str),
     Field(&'static str),
     Key(Box<str>),
     Index(usize),
@@ -58,7 +59,7 @@ impl Path {
     fn element(&self) -> Option<(&Self, &'static str)> {
         let mut at = self;
         while let Some(step) = &at.0 {
-            if let Segment::Element(kind) = step.segment {
+            if let Segment::Element(kind) | Segment::IndexedElement(_, kind) = step.segment {
                 return Some((at, kind));
             }
             at = &step.parent;
@@ -77,6 +78,10 @@ impl Path {
         for segment in steps.into_iter().rev() {
             let key = match segment {
                 Segment::Element(key) | Segment::Field(key) => *key,
+                Segment::IndexedElement(index, kind) => {
+                    out.push_str(&format!("[{index}]"));
+                    *kind
+                },
                 Segment::Key(key) => key.as_ref(),
                 Segment::Index(index) => {
                     out.push_str(&format!("[{index}]"));
@@ -104,8 +109,16 @@ pub(crate) struct Cx<'p> {
     names: &'p Names,
     /// List levels below the root, to bound how deep a tree goes.
     depth: usize,
-    /// A schema field stays inline until a child, saved path or error needs it.
-    field: Option<&'static str>,
+    tail: Tail,
+}
+
+/// Keep the last field or index inline. Most indexes either end a successful
+/// read or become part of the following element's shared path step.
+#[derive(Clone, Copy, Debug)]
+enum Tail {
+    Empty,
+    Field(&'static str),
+    Index(usize),
 }
 
 /// The path and depth of a [`Cx`] kept without its stylesheet names, so a
@@ -122,7 +135,7 @@ impl SavedCx {
             at: self.at.clone(),
             names,
             depth: self.depth,
-            field: None,
+            tail: Tail::Empty,
         }
     }
 }
@@ -133,7 +146,7 @@ impl<'p> Cx<'p> {
             at: Path::default(),
             names,
             depth: 0,
-            field: None,
+            tail: Tail::Empty,
         }
     }
 
@@ -145,16 +158,17 @@ impl<'p> Cx<'p> {
     }
 
     fn path(&self) -> Path {
-        match self.field {
-            Some(key) => self.at.clone().push(Segment::Field(key)),
-            None => self.at.clone(),
+        match self.tail {
+            Tail::Field(key) => self.at.clone().push(Segment::Field(key)),
+            Tail::Index(index) => self.at.clone().push(Segment::Index(index)),
+            Tail::Empty => self.at.clone(),
         }
     }
 
     fn field(&self, key: &'static str) -> Self {
         Self {
             at: self.path(),
-            field: Some(key),
+            tail: Tail::Field(key),
             ..*self
         }
     }
@@ -162,14 +176,21 @@ impl<'p> Cx<'p> {
     fn child(&self, segment: Segment) -> Self {
         Self {
             at: self.path().push(segment),
-            field: None,
+            tail: Tail::Empty,
             ..*self
         }
     }
 
     /// The element `kind` under this path: `column[2].button`.
     pub(crate) fn element(&self, kind: &'static str) -> Self {
-        self.child(Segment::Element(kind))
+        match self.tail {
+            Tail::Index(index) => Self {
+                at: self.at.clone().push(Segment::IndexedElement(index, kind)),
+                tail: Tail::Empty,
+                ..*self
+            },
+            _ => self.child(Segment::Element(kind)),
+        }
     }
 
     pub(crate) fn names(&self) -> &'p Names {
@@ -204,7 +225,9 @@ impl<'p> Cx<'p> {
     pub(crate) fn index(&self, index: usize) -> Self {
         Self {
             depth: self.depth + 1,
-            ..self.child(Segment::Index(index))
+            at: self.path(),
+            tail: Tail::Index(index),
+            ..*self
         }
     }
 
@@ -431,26 +454,36 @@ pub(crate) fn position(index: i64) -> usize {
 /// The list part of a table up to `last`, its highest position, skipping
 /// `nil` and `false`.
 pub(crate) fn list_to(table: &Table, last: usize) -> Result<Vec<Value>, Error> {
-    Ok(slotted_to(table, last)?.0)
+    collect_list(table, last, |_| {})
 }
 
 /// [`list_to`], with the position (one-based) each item kept holds: a
 /// `cond and ui.icon "x"` skipped leaves its siblings where they stand.
 pub(crate) fn slotted_to(table: &Table, last: usize) -> Result<(Vec<Value>, Vec<usize>), Error> {
+    let mut slots = Vec::new();
+    let items = collect_list(table, last, |index| slots.push(index))?;
+    Ok((items, slots))
+}
+
+fn collect_list(
+    table: &Table,
+    last: usize,
+    mut keep: impl FnMut(usize),
+) -> Result<Vec<Value>, Error> {
     if last > MAX_ITEMS {
         return Err(Error::new(format!("more than {MAX_ITEMS} list positions")));
     }
-    let (mut items, mut slots) = (Vec::new(), Vec::new());
+    let mut items = Vec::new();
     for index in 1..=last {
         match table.raw_get::<Value>(index)? {
             Value::Nil | Value::Boolean(false) => {},
             value => {
                 items.push(value);
-                slots.push(index);
+                keep(index);
             },
         }
     }
-    Ok((items, slots))
+    Ok(items)
 }
 
 /// Whether `value` is a Lua table or a lazy [`DataProxy`] over a collection.

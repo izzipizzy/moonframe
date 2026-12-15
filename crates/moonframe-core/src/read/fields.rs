@@ -5,7 +5,7 @@ use {
         read::{Cx, MAX_ITEMS, Read, position, slotted_to, within},
     },
     mlua::{AnyUserData, ObjectLike, Table, Value},
-    std::ops::RangeInclusive,
+    std::{borrow::Cow, ops::RangeInclusive},
 };
 
 /// A table's named keys, checked against the keys its reader takes, and its
@@ -18,13 +18,24 @@ pub(crate) struct Fields<'p> {
     initials: u64,
     items: Vec<Value>,
     /// Where each of `items` stands in the table, one-based.
-    slots: Vec<usize>,
+    slots: Cow<'static, [usize]>,
     line: Option<u32>,
 }
 
 /// The key `ui` functions stamp on each element: the line that called them.
 /// Every table may have it, whatever keys its reader takes.
 pub(crate) const SOURCE_LINE: &str = "__line";
+
+/// Short, consecutive children can share their one-based positions.
+static POSITIONS: [usize; 32] = {
+    let mut slots = [0; 32];
+    let mut i = 0;
+    while i < slots.len() {
+        slots[i] = i + 1;
+        i += 1;
+    }
+    slots
+};
 
 impl<'p> Fields<'p> {
     /// Reads `value` as a table whose names all appear in `keys`, which come
@@ -121,7 +132,7 @@ impl<'p> Fields<'p> {
                     named,
                     initials,
                     items: Vec::new(),
-                    slots: Vec::new(),
+                    slots: Cow::Borrowed(&[]),
                     line,
                 })
             },
@@ -135,7 +146,7 @@ impl<'p> Fields<'p> {
                     named: Vec::new(),
                     initials: 0,
                     items,
-                    slots,
+                    slots: Cow::Owned(slots),
                     line: None,
                 })
             },
@@ -144,6 +155,7 @@ impl<'p> Fields<'p> {
 
     fn table(table: &Table, cx: &Cx<'p>, keys: &[&[&'static str]]) -> Result<Self, Error> {
         let mut named = Vec::new();
+        let mut items = Vec::new();
         let (mut line, mut last) = (None, 0);
         let mut initials = 0;
         for pair in table.pairs::<Value, Value>() {
@@ -171,12 +183,29 @@ impl<'p> Fields<'p> {
                     };
                     return Err(unknown(cx, keys, key, &value, stamped));
                 },
-                (Value::Integer(index), _) => last = last.max(position(index)),
+                (Value::Integer(index), value) => {
+                    let slot = position(index);
+                    last = last.max(slot);
+                    // pairs need not be ordered. Keep only a consecutive prefix,
+                    // bounded even if a later position exceeds MAX_ITEMS.
+                    if slot == items.len() + 1
+                        && slot <= POSITIONS.len()
+                        && !matches!(value, Value::Nil | Value::Boolean(false))
+                    {
+                        items.push(value);
+                    }
+                },
                 _ => return Err(cx.fail("keys are names or list positions")),
             }
         }
         named.sort_unstable_by_key(|(key, _)| *key);
-        let (items, slots) = slotted_to(table, last)?;
+        let slots = if items.len() == last {
+            Cow::Borrowed(&POSITIONS[..last])
+        } else {
+            let (values, slots) = slotted_to(table, last)?;
+            items = values;
+            Cow::Owned(slots)
+        };
         Ok(Self {
             cx: cx.clone(),
             named,
@@ -306,9 +335,13 @@ mod tests {
         crate::{
             Data, Error,
             data::{SharedData, proxy::DataProxy},
-            read::{Cx, Document, Fields, MAX_DOCUMENT, MAX_ITEMS, MAX_TEXT, NO_NAMES, Read},
+            read::{
+                Cx, Document, Fields, MAX_DOCUMENT, MAX_ITEMS, MAX_TEXT, NO_NAMES, Read,
+                fields::POSITIONS, list_to,
+            },
         },
         mlua::{Lua, Value},
+        std::borrow::Cow,
     };
 
     fn table_and_proxy(lua: &Lua, source: &str) -> Result<[Value; 2], Error> {
@@ -408,6 +441,123 @@ mod tests {
             panic!("matched a lossy key")
         };
         assert_eq!(error.detail().unwrap().key.as_deref(), Some("�"));
+        Ok(())
+    }
+
+    #[test]
+    fn ordered_children_share_slots_up_to_the_prefix_boundary() -> Result<(), Error> {
+        let lua = Lua::new();
+        let cx = Cx::root(&NO_NAMES).element("row");
+        for len in [0, 1, POSITIONS.len(), POSITIONS.len() + 1] {
+            let table = lua.create_sequence_from(1..=len)?;
+            table.raw_set("gap", 7)?;
+            table.raw_set(0, "ignored")?;
+            table.raw_set(-1, "ignored")?;
+            let fields = Fields::read(&Value::Table(table), &cx, &[&["gap"]])?;
+            assert_eq!(fields.need::<i64>("gap")?, 7);
+            assert_eq!(
+                matches!(fields.slots, Cow::Borrowed(_)),
+                len <= POSITIONS.len()
+            );
+            assert!(fields.slots().iter().copied().eq(1..=len));
+            let expected: Vec<_> = (1..=len as i64).map(Value::Integer).collect();
+            assert_eq!(fields.items(), expected);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rereading_children_observes_replaced_closures_and_skipped_slots() -> Result<(), Error> {
+        let lua = Lua::new();
+        let cx = Cx::root(&NO_NAMES).element("row");
+        let (value, replace): (Value, mlua::Function) = lua
+            .load(
+                r#"
+            local function child(n)
+                return {label = function() return n end}
+            end
+            local row = {child(1), child(2), child(3)}
+            return row, function()
+                row[1], row[2] = child(4), false
+            end
+        "#,
+            )
+            .eval()?;
+        let original = Fields::read(&value, &cx, &[])?;
+        replace.call::<()>(())?;
+        let updated = Fields::read(&value, &cx, &[])?;
+        let labels = |fields: &Fields| {
+            fields
+                .items()
+                .iter()
+                .map(|child| {
+                    let label: mlua::Function = child.as_table().unwrap().raw_get("label")?;
+                    label.call::<i64>(())
+                })
+                .collect::<mlua::Result<Vec<_>>>()
+        };
+        assert_eq!(original.slots(), [1, 2, 3]);
+        assert_eq!(labels(&original)?, [1, 2, 3]);
+        assert_eq!(updated.slots(), [1, 3]);
+        assert_eq!(labels(&updated)?, [4, 3]);
+        Ok(())
+    }
+
+    #[test]
+    fn gaps_after_a_dense_prefix_keep_original_slots_and_enforce_the_limit() -> Result<(), Error> {
+        let lua = Lua::new();
+        let cx = Cx::root(&NO_NAMES).element("column");
+        let table = lua.create_table()?;
+        table.raw_set(MAX_ITEMS, 4)?;
+        table.raw_set(5, 3)?;
+        table.raw_set(3, false)?;
+        table.raw_set(2, 2)?;
+        table.raw_set(1, 1)?;
+        let value = Value::Table(table.clone());
+        let fields = Fields::read(&value, &cx, &[])?;
+        assert_eq!(fields.slots(), [1, 2, 5, MAX_ITEMS]);
+        assert_eq!(fields.items(), [1, 2, 3, 4].map(Value::Integer));
+        assert_eq!(list_to(&table, MAX_ITEMS)?, fields.items());
+        table.raw_set(MAX_ITEMS + 1, false)?;
+        let Err(error) = Fields::read(&value, &cx, &[]) else {
+            panic!("oversized list accepted")
+        };
+        assert_eq!(
+            error.to_string(),
+            list_to(&table, MAX_ITEMS + 1).unwrap_err().to_string()
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn saving_an_index_preserves_depth_and_nearest_element_on_error() -> Result<(), Error> {
+        let lua = Lua::new();
+        let cx = Cx::root(&NO_NAMES)
+            .element("column")
+            .index(2)
+            .element("row")
+            .index(4);
+        let saved = cx.save();
+        let restored = saved.with_names(&NO_NAMES);
+        let bad = lua.load("return {true, [false]=2}").eval()?;
+        for at in [&cx, &restored] {
+            assert_eq!(at.depth(), 2);
+            let Err(error) = Fields::read(&bad, at, &[]) else {
+                panic!("boolean key accepted")
+            };
+            let detail = error.detail().unwrap();
+            assert_eq!(detail.at, "column[2].row[4]");
+            assert_eq!(detail.element, Some(("column[2].row".into(), "row")));
+            let child = at.element("text").field("points").index(1).index(2);
+            assert_eq!(child.depth(), 4);
+            let error = f32::read(&Value::Boolean(true), &child).unwrap_err();
+            let detail = error.detail().unwrap();
+            assert_eq!(detail.at, "column[2].row[4].text.points[1][2]");
+            assert_eq!(
+                detail.element,
+                Some(("column[2].row[4].text".into(), "text"))
+            );
+        }
         Ok(())
     }
 
