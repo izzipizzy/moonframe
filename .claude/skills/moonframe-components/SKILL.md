@@ -6849,9 +6849,11 @@ A whole mod using it, with state: `app/components/demos/contact-inspector.luau`.
 
 | Prop | Meaning |
 | --- | --- |
+| `action` | optional public action name for selection. Exposes each conversation id to view readers. Use unique, opaque ids |
 | `conversations` | the rows: { id, name, preview?, time? (already formatted, "9:41", "Tue"), unread? (a count), online?, avatar? (an image file), color?, mine? (the last message is yours: "You: " before it), draft? (the preview is an unsent draft), verified? (a shield after the name) } |
 | `empty` | text shown when there are no conversations (default "No conversations yet") |
 | `event` | key of the message a click sends, default "select": { select = id } |
+| `list_id` | for large inboxes in a bounded parent, a unique ui.list id. The list owns scrolling and builds only the requested rows |
 | `selected` | the id of the open conversation |
 | `to` | mod to send clicks to, if not the drawing one |
 

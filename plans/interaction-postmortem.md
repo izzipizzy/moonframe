@@ -123,3 +123,26 @@ At the same 200 entries the windowed version saves about 70% of publish time by 
 three-filter experiment, the stale delivery fix, list inspection on both
 hosts, and the comparison of full and isolated replay. The generated
 [tables](interaction-measurements.md) include the additional runs.
+
+[The two-inbox replay](two-inbox-replay.md) then put two independent
+workers in the same workspace. Both published request 2. Only the left
+worker superseded it. The test keeps the right result visible while the
+left worker waits and checks both scroll anchors after the final prepend.
+
+## What review caught
+
+- A Rune row jump used the height of the rows as the whole scroll extent.
+  With 44 points of style padding, the last 30-point row began at 214 in
+  a 200-point viewport. Passing the resolved top padding and clamping to
+  Rune's measured maximum put it at 170. The regression checks the rendered
+  rectangle, an explicit padding override and the next idle refill.
+- The two-window click test first polled the main window after the click.
+  That poll also published system appearance, legitimately waking the other
+  window. Both windows now consume startup state before counting click wakes.
+- A non-recursive project watch misses Git's per-repository and global
+  exclude files. The provider resolves their locations at startup and when
+  the root changes. Its existing tick compares file lengths and modification
+  times, so unchanged rules require no new Git command or UI work. The
+  regression creates and removes both files outside the watched listing.
+  Redirecting the global path in Git config still requires a provider restart,
+  and edits preserving both metadata fields can escape detection.

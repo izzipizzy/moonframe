@@ -469,7 +469,8 @@ impl<'w> Painter<'w> {
             row_height: list.row_height.clone(),
             count: list.count,
             window,
-            seen: Rc::new(Cell::new((0., 0.))),
+            padding_top: 0.,
+            seen: Rc::new(Cell::default()),
         });
         watched.drawn = true;
         if watched.id != list.id || watched.owner != place.owner {
@@ -483,6 +484,12 @@ impl<'w> Painter<'w> {
             watched.pending = list.scroll_to.as_ref().map(|request| request.to);
         }
         watched.count = list.count;
+        watched.padding_top = list
+            .frame
+            .padding
+            .map(Space::pixels)
+            .or(look.base.padding.top)
+            .unwrap_or_default();
         watched.row_height = list.row_height.clone();
         watched.window = window;
         let seen = Rc::clone(&watched.seen);
@@ -509,7 +516,7 @@ impl<'w> Painter<'w> {
                 stick_bottom: list.frame.follow,
             })
             .on_scroll_offset(move |position| {
-                seen.set((position.offset[1], position.viewport[1]));
+                seen.set(position);
                 if let Some(report) = &report_end {
                     report(position.offset, position.max);
                 }

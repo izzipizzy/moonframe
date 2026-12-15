@@ -1,6 +1,9 @@
 //! Native, read-only `app.files`. The provider thread receives requests,
 //! a cancellable worker handles I/O, and the UI reads immutable snapshots.
+// keep-sorted start
+mod excludes;
 mod rows;
+// keep-sorted end
 
 use {
     crate::explorer::rows::Folder,
@@ -39,6 +42,7 @@ struct Request {
 #[derive(Default)]
 struct Files {
     job: Option<Latest<Request>>,
+    excludes: excludes::Rules,
     fallback: Arc<AtomicBool>,
     fixed: Option<PathBuf>,
 }
@@ -71,6 +75,7 @@ impl Native for Files {
             root: self.root(host),
             ..Request::default()
         };
+        self.excludes = excludes::Rules::for_root(initial.root.as_deref());
         let mut index = Index::default();
         let host = host.clone();
         let mut last: Option<(Data, Revision)> = None;
@@ -98,7 +103,7 @@ impl Native for Files {
     }
 
     fn tick(&mut self, host: &Handle) {
-        if self.fallback.load(Ordering::Acquire) {
+        if self.fallback.load(Ordering::Acquire) || self.excludes.changed() {
             self.receive(host, "", Data::Nil);
         }
     }
@@ -109,6 +114,9 @@ impl Native for Files {
         };
         if from.is_empty() {
             let root = self.root(host);
+            if self.excludes.root != root {
+                self.excludes = excludes::Rules::for_root(root.as_deref());
+            }
             job.trigger().invalidate(|request| {
                 request.root = root;
                 request.changes += 1;

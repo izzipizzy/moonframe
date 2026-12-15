@@ -149,8 +149,8 @@ pub(crate) struct Watched {
     pub(crate) row_height: moonframe_core::RowHeights,
     pub(crate) count: usize,
     pub(crate) window: ListWindow,
-    /// Scrolled offset and viewport height, in points.
-    pub(crate) seen: Rc<Cell<(f32, f32)>>,
+    pub(crate) padding_top: f32,
+    pub(crate) seen: Rc<Cell<rune::ScrollPos>>,
 }
 
 /// Everything the window keeps. Rune hands views `&Ui`, so what a view has to
@@ -564,7 +564,8 @@ impl Ui {
     fn refill_lists(&mut self, tx: &mut Tx) -> bool {
         let mut changed = false;
         for (key, list) in self.lists.get_mut() {
-            let (offset, height) = list.seen.get();
+            let position = list.seen.get();
+            let (offset, height) = (position.offset[1], position.viewport[1]);
             if height <= 0. {
                 continue;
             }
@@ -573,14 +574,23 @@ impl Ui {
             let mut destination = offset;
             if let Some(request) = list.pending.take() {
                 destination = request
-                    .offset(offset, height, 0., &list.row_height, list.count)
-                    .min((list.row_height.total(list.count) - height).max(0.));
+                    .offset(
+                        offset,
+                        height,
+                        list.padding_top,
+                        &list.row_height,
+                        list.count,
+                    )
+                    .min(position.max[1]);
                 if (destination - offset).abs() > 0.5 {
                     tx.scroll_to_instant(key.clone(), 0., destination);
                     changed = true;
                 }
             }
-            let shown = list.row_height.shown(destination, height, list.count);
+            // Rune measures from the scroll container, row geometry from row zero.
+            let shown = list
+                .row_height
+                .shown(destination - list.padding_top, height, list.count);
             let built = list.window.start..list.window.start + list.window.len;
             moonframe_core::perf::list(
                 "rune",

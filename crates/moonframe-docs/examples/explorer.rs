@@ -508,6 +508,35 @@ mod tests {
     }
 
     #[test]
+    fn refreshes_ignore_rules_outside_watched_directories() -> crate::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path().join("checkout");
+        let git = root.join(".git");
+        for folder in ["info", "objects", "refs/heads"] {
+            fs::create_dir_all(git.join(folder))?;
+        }
+        fs::write(git.join("HEAD"), "ref: refs/heads/main\n")?;
+        let global = dir.path().join("global-ignore");
+        fs::write(
+            git.join("config"),
+            format!("[core]\nexcludesFile = \"{}\"\n", global.display()),
+        )?;
+        fs::write(root.join("rule-target.txt"), "")?;
+        let mut live = Live::start(&root)?;
+        let ignored = |data: &Data| to_json(data)["dirs"][""][0]["ignored"].clone();
+        assert_eq!(ignored(&live.next()?), false);
+        for rules in [global, git.join("info/exclude")] {
+            fs::write(&rules, "rule-target.txt\n")?;
+            live.provider.tick(&live.handle);
+            assert_eq!(ignored(&live.next()?), true);
+            fs::remove_file(rules)?;
+            live.provider.tick(&live.handle);
+            assert_eq!(ignored(&live.next()?), false);
+        }
+        Ok(())
+    }
+
+    #[test]
     fn searches_each_owners_visible_rows_and_tracks_real_renames() -> crate::Result<()> {
         let dir = tempfile::tempdir()?;
         let root = dir.path();

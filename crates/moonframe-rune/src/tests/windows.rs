@@ -44,8 +44,11 @@ fn windows(dir: &Path) -> (Runtime<Ui>, Runtime<Ui>) {
     let side = Ui::for_window(&main, "counter");
     let mut main = Runtime::new(main, view, (800., 600.), Env::new(true, 2.));
     let mut side = Runtime::new(side, view, (300., 200.), Env::new(true, 2.));
+    // The first main poll publishes the system appearance. Let both windows
+    // consume that generation before measuring the wakes caused by a click.
     settle(&mut main);
-    settle(&mut side);
+    polled(&mut main);
+    polled(&mut side);
     (main, side)
 }
 

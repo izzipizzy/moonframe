@@ -136,7 +136,7 @@ fn an_expanding_list_has_a_viewport_inside_its_panel() {
         }
         let lists = window.state.lists.borrow();
         let list = lists.values().find(|list| list.id == "rows").unwrap();
-        let (_, height) = list.seen.get();
+        let height = list.seen.get().viewport[1];
         assert!(
             height > 0. && height <= 600.,
             "viewport {height}, built {:?}",

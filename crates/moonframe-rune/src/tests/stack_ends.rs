@@ -164,6 +164,32 @@ fn a_list_says_where_its_end_is_and_goes_there_when_asked() {
 }
 
 #[test]
+fn a_padded_list_reveals_the_last_row_inside_its_viewport() {
+    for padding in ["", r#"padding = "large","#] {
+        let dir = folder(
+            &r#"
+            return mod {
+                styles = { [".inset"] = { padding = 44 } },
+                view = function()
+                    return ui.column {grow=true, ui.list {
+                        class="inset", PROP
+                        height=200, count=500, row_height=30, scroll_to=500,
+                        row=function(i) return ui.text(`line {i}`) end,
+                    }}
+                end,
+            }
+        "#
+            .replace("PROP", padding),
+        );
+        let mut window = open(dir.path());
+        run(&mut window);
+        let rect = rect_of(&window, |el| el.text.as_deref() == Some("line 500"));
+        assert!((rect[1] - 170.).abs() < 1., "{padding} {rect:?}");
+        window.update(|ui, tx| assert!(!ui.refill_lists(tx)));
+    }
+}
+
+#[test]
 fn list_scroll_to_reveals_a_distant_row_and_returns_to_the_top() {
     let dir = folder(
         r#"
