@@ -1,7 +1,7 @@
 //! Containers and placement: stacks, panels, splits and their panes,
 //! regions, popovers, overlays, lists, mounts and instances.
 
-use super::*;
+use crate::node::read::*;
 
 impl Build for Stack {
     const CHILDREN: bool = true;
@@ -63,27 +63,60 @@ impl Build for Stack {
             selected: fields.get("selected")?.unwrap_or(false),
             scroll_to: fields.get("scroll_to")?,
             measure,
-            outside: fields
-                .get::<Data>("outside")?
-                .map(|msg| -> Result<_, Error> {
-                    Ok(Action::Send {
-                        to: fields.get("to")?,
-                        msg,
-                    })
-                })
-                .transpose()?,
-            action: Action::from_fields(fields)?,
-            extras: Extras::from_fields(fields)?,
-            drag: fields.get("drag")?.unwrap_or(false),
-            key: fields.get::<PlainId>("key")?.map(|key| key.0),
-            keys: crate::keys::Keys::from_fields(fields, false)?,
-            pointer: Some(Pointer::from_fields(fields)?)
-                .filter(|pointer| !pointer.is_empty())
-                .map(Box::new),
-            children: tree.children(fields)?,
+            outside: None,
+            action: None,
+            extras: Extras::default(),
+            drag: false,
+            key: None,
+            keys: crate::keys::Keys::default(),
+            pointer: None,
+            children: Vec::new(),
             slots: fields.slots().to_vec(),
-            ends: Ends::from_fields(fields)?,
+            ends: None,
         };
+        // Fields has already validated every key. Plain layout stacks can
+        // skip the action, keyboard, pointer and scroll-end readers together.
+        let layout_only = fields.keys().all(|key| {
+            matches!(
+                key,
+                "type"
+                    | "class"
+                    | "style"
+                    | "state"
+                    | "align"
+                    | "justify"
+                    | "gap"
+                    | "padding"
+                    | "grow"
+                    | "shrink"
+                    | "width"
+                    | "height"
+                    | "hug"
+                    | "wrap"
+            )
+        });
+        if !layout_only {
+            stack.outside = match fields.get::<Data>("outside")? {
+                Some(msg) => Some(Action::Send {
+                    to: fields.get("to")?,
+                    msg,
+                }),
+                None => None,
+            };
+            stack.action = Action::from_fields(fields)?;
+            stack.extras = Extras::from_fields(fields)?;
+            stack.drag = fields.get("drag")?.unwrap_or(false);
+            stack.key = fields.get::<PlainId>("key")?.map(|key| key.0);
+            stack.keys = crate::keys::Keys::from_fields(fields, false)?;
+            let pointer = Pointer::from_fields(fields)?;
+            if !pointer.is_empty() {
+                stack.pointer = Some(Box::new(pointer));
+            }
+        }
+        stack.children = tree.children(fields)?;
+        if !layout_only {
+            stack.ends = Ends::from_fields(fields)?;
+        }
         scrolled::hold_along(
             &stack.frame,
             stack.direction,

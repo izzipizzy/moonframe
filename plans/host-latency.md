@@ -147,3 +147,7 @@ and Explorer. Preserve stale rejection, the independent anchor and the
 zero-work idle tests. In parallel, collect actual display-link targets
 and input-to-frame distributions on physical 60 Hz and 120 Hz displays.
 The measurements give no reason to change the authoring language.
+
+The [shared reader follow-up](view-cost.md) splits the timer and measures
+the effect of reducing per-node work on both inboxes and Explorer. It
+records why transparent reuse across arbitrary closures is still unsafe.

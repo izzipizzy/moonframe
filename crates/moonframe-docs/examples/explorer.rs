@@ -3,6 +3,8 @@
 //! The editor can request a tab. No host effects are executed.
 #[path = "explorer/race.rs"]
 mod race;
+#[path = "explorer/view_bench.rs"]
+mod view_bench;
 
 use {
     moonframe_core::{
@@ -381,6 +383,7 @@ fn main() -> Result<()> {
     let answer = match args.as_slice() {
         [mode] if mode == "race" => race::record()?,
         [mode] if mode == "race-bench" => return race::benchmark(),
+        [mode] if mode == "view-bench" => return view_bench::benchmark(std::io::stdout().lock()),
         [mode, file] if mode == "trace" => trace(&serde_json::from_slice(&fs::read(file)?)?)?,
         [mode, file] if mode == "replay" => replay(&serde_json::from_slice(&fs::read(file)?)?)?,
         [mode, folder, rest @ ..] if matches!(mode.as_str(), "inspect" | "isolate" | "profile") => {
@@ -389,6 +392,7 @@ fn main() -> Result<()> {
         [] => json!({"version":VERSION,"commands":{
             "race":"Record three competing filters on a disposable synthetic fixture, format v2",
             "race-bench":"CSV, one warmup and 30 filter races with checked replay",
+            "view-bench":"CSV, one warmup and 30 alternating Explorer selections, dispatch and nested update and full view in ns",
             "inspect":"DIRECTORY [ACTION RELATIVE_PATH]... → drawn controls, selection and cause",
             "profile":"same arguments → last 128 update and draw attempts in microseconds, excludes I/O and display",
             "isolate":"same arguments → recording with file names and absolute paths, keep private",

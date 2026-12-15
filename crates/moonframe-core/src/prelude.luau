@@ -2,19 +2,24 @@
 -- sealed, so a module can call them but not change them. Each `ui` function
 -- tags a table with its element type; the host checks the rest.
 
--- The line of the module that is calling, which the host puts here.
-local caller_line = __caller_line
+local caller_line, raw_type, raw_isfrozen = ...
 
 local function element(kind: string, primary: string?)
 	return function(props: any)
-		if props == nil then
+		local tag = raw_type(props)
+		if tag == "table" then
+			if raw_isfrozen(props) then
+				props = table.clone(props)
+			end
+		elseif props == nil then
 			props = {}
-		elseif type(props) == "string" and primary then
+		elseif tag == "string" and primary then
 			props = { [primary] = props }
-		elseif type(props) ~= "table" then
-			error(`ui.{kind} takes a table`, 2)
-		elseif table.isfrozen(props) then
+		elseif type(props) == "table" then
+			-- Read-only app proxies also present as tables to mods.
 			props = table.clone(props)
+		else
+			error(`ui.{kind} takes a table`, 2)
 		end
 		-- `ui.text { "hi", tone = "muted" }` reads as `text = "hi"`.
 		if primary and props[1] ~= nil and props[primary] == nil then

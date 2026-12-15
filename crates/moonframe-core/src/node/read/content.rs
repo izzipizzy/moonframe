@@ -1,7 +1,7 @@
 //! Leaf elements that show something: text, buttons, items, badges,
 //! icons, lines, hatches and images.
 
-use super::*;
+use crate::node::read::*;
 
 impl Build for Text {
     const KEYS: &'static [&'static [&'static str]] = &[TYPE, LOOK, ATTACHED, &[
@@ -10,6 +10,19 @@ impl Build for Text {
 
     fn build(_: Element, fields: &Fields, _: &mut Tree<'_>) -> Result<Self, Error> {
         let text: String = fields.need("text")?;
+        if fields.keys().all(|key| {
+            matches!(
+                key,
+                "type" | "text" | "class" | "style" | "state" | "size" | "truncate"
+            )
+        }) {
+            return Ok(Self {
+                look: Look::from_fields(fields)?,
+                size: fields.get("size")?,
+                truncate: fields.get("truncate")?.unwrap_or(false),
+                ..Self::plain(text)
+            });
+        }
         let marks = match fields.get::<Vec<Vec<i64>>>("marks")? {
             Some(pairs) => text_marks::byte_ranges(&text, &pairs)
                 .map_err(|problem| fields.cx().key("marks").fail(problem))?,

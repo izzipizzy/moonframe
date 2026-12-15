@@ -298,3 +298,118 @@ Milliseconds, excluding sample zero from each series. Nearest-rank p95 is the ma
 | acquire | 10 | 0.0605 | 0.070 | 0.050 | 0.070 |
 | acquired to poll | 10 | 0.0060 | 0.007 | 0.004 | 0.007 |
 | wake to poll | 10 | 14.8755 | 19.471 | 8.840 | 19.471 |
+
+## Release controls, paired inbox updates (ms unless marked %)
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| full before pair | 60 | 6.4777 | 6.955 | 5.939 | 7.137 |
+| full before view | 60 | 6.2324 | 6.683 | 5.723 | 6.816 |
+| full before view % of pair | 60 | 96.1837 | 96.582 | 94.974 | 96.657 |
+| full before rows | 60 | 0.1663 | 0.182 | 0.144 | 0.203 |
+| full before rows % of pair | 60 | 2.5461 | 2.762 | 2.372 | 2.977 |
+| full after pair | 60 | 4.1896 | 4.586 | 3.913 | 4.688 |
+| full after view | 60 | 4.0068 | 4.346 | 3.771 | 4.448 |
+| full after view % of pair | 60 | 95.8223 | 96.338 | 94.208 | 96.470 |
+| full after rows | 60 | 0.1074 | 0.120 | 0.097 | 0.132 |
+| full after rows % of pair | 60 | 2.5557 | 2.749 | 2.409 | 2.876 |
+| isolated before pair | 60 | 6.4841 | 6.930 | 6.117 | 7.212 |
+| isolated before view | 60 | 6.2675 | 6.692 | 5.934 | 6.949 |
+| isolated before view % of pair | 60 | 96.6841 | 96.972 | 95.428 | 97.190 |
+| isolated before rows | 60 | 0.1694 | 0.189 | 0.146 | 0.243 |
+| isolated before rows % of pair | 60 | 2.5828 | 2.770 | 2.372 | 3.527 |
+| isolated after pair | 60 | 4.2410 | 4.674 | 3.954 | 4.846 |
+| isolated after view | 60 | 4.0900 | 4.484 | 3.830 | 4.660 |
+| isolated after view % of pair | 60 | 96.4565 | 96.861 | 95.095 | 97.048 |
+| isolated after rows | 60 | 0.1087 | 0.124 | 0.096 | 0.161 |
+| isolated after rows % of pair | 60 | 2.5707 | 2.801 | 2.390 | 3.417 |
+| full paired savings | 60 | 2.2804 | 2.746 | 1.724 | 2.824 |
+| isolated paired savings | 60 | 2.2380 | 2.578 | 1.725 | 2.866 |
+
+## Row probes, paired inbox updates (ms unless marked %)
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| full beforeProbe pair | 60 | 6.3687 | 6.964 | 5.928 | 9.401 |
+| full beforeProbe view | 60 | 6.1338 | 6.667 | 5.732 | 8.967 |
+| full beforeProbe view % of pair | 60 | 96.3777 | 96.620 | 93.624 | 96.772 |
+| full beforeProbe root | 60 | 0.0214 | 0.038 | 0.012 | 0.105 |
+| full beforeProbe root % of pair | 60 | 0.3343 | 0.565 | 0.187 | 1.120 |
+| full beforeProbe calls | 60 | 1.8706 | 2.029 | 1.751 | 2.879 |
+| full beforeProbe calls % of pair | 60 | 29.4065 | 29.665 | 27.923 | 30.626 |
+| full beforeProbe children | 60 | 4.1295 | 4.416 | 3.877 | 5.689 |
+| full beforeProbe children % of pair | 60 | 64.7548 | 65.641 | 60.519 | 65.891 |
+| full fieldsProbe pair | 60 | 5.0736 | 5.373 | 4.755 | 5.554 |
+| full fieldsProbe view | 60 | 4.8708 | 5.156 | 4.575 | 5.290 |
+| full fieldsProbe view % of pair | 60 | 96.0545 | 96.398 | 94.932 | 96.647 |
+| full fieldsProbe root | 60 | 0.0207 | 0.027 | 0.009 | 0.039 |
+| full fieldsProbe root % of pair | 60 | 0.3974 | 0.520 | 0.190 | 0.776 |
+| full fieldsProbe calls | 60 | 1.8474 | 1.943 | 1.748 | 2.005 |
+| full fieldsProbe calls % of pair | 60 | 36.5017 | 37.136 | 35.047 | 37.498 |
+| full fieldsProbe children | 60 | 2.8850 | 3.024 | 2.734 | 3.093 |
+| full fieldsProbe children % of pair | 60 | 56.8157 | 57.857 | 54.748 | 58.336 |
+| full treeProbe pair | 60 | 4.7289 | 5.123 | 4.371 | 5.236 |
+| full treeProbe view | 60 | 4.5393 | 4.868 | 4.197 | 5.029 |
+| full treeProbe view % of pair | 60 | 96.0308 | 96.405 | 94.889 | 96.502 |
+| full treeProbe root | 60 | 0.0180 | 0.032 | 0.010 | 0.040 |
+| full treeProbe root % of pair | 60 | 0.3852 | 0.630 | 0.217 | 0.767 |
+| full treeProbe calls | 60 | 1.8484 | 1.981 | 1.736 | 2.069 |
+| full treeProbe calls % of pair | 60 | 39.3294 | 39.744 | 37.757 | 39.986 |
+| full treeProbe children | 60 | 2.5557 | 2.709 | 2.367 | 2.802 |
+| full treeProbe children % of pair | 60 | 54.1414 | 54.937 | 52.420 | 55.331 |
+| full afterProbe pair | 60 | 4.1493 | 4.486 | 3.848 | 4.536 |
+| full afterProbe view | 60 | 3.9793 | 4.275 | 3.690 | 4.312 |
+| full afterProbe view % of pair | 60 | 95.8407 | 96.095 | 94.396 | 96.166 |
+| full afterProbe root | 60 | 0.0164 | 0.027 | 0.009 | 0.030 |
+| full afterProbe root % of pair | 60 | 0.3943 | 0.612 | 0.234 | 0.657 |
+| full afterProbe calls | 60 | 1.3224 | 1.406 | 1.209 | 1.467 |
+| full afterProbe calls % of pair | 60 | 31.8947 | 32.384 | 31.034 | 32.778 |
+| full afterProbe children | 60 | 2.5368 | 2.664 | 2.377 | 2.697 |
+| full afterProbe children % of pair | 60 | 61.0239 | 62.046 | 58.404 | 62.345 |
+| isolated beforeProbe pair | 60 | 6.4045 | 7.026 | 6.025 | 7.150 |
+| isolated beforeProbe view | 60 | 6.2012 | 6.739 | 5.850 | 6.868 |
+| isolated beforeProbe view % of pair | 60 | 96.7391 | 97.025 | 95.217 | 97.095 |
+| isolated beforeProbe root | 60 | 0.0215 | 0.039 | 0.013 | 0.043 |
+| isolated beforeProbe root % of pair | 60 | 0.3354 | 0.555 | 0.209 | 0.642 |
+| isolated beforeProbe calls | 60 | 1.8909 | 2.040 | 1.759 | 2.075 |
+| isolated beforeProbe calls % of pair | 60 | 29.1651 | 29.658 | 28.274 | 29.712 |
+| isolated beforeProbe children | 60 | 4.1901 | 4.475 | 3.969 | 4.566 |
+| isolated beforeProbe children % of pair | 60 | 65.2878 | 66.185 | 63.560 | 66.368 |
+| isolated fieldsProbe pair | 60 | 5.1122 | 5.581 | 4.751 | 5.709 |
+| isolated fieldsProbe view | 60 | 4.9341 | 5.344 | 4.588 | 5.418 |
+| isolated fieldsProbe view % of pair | 60 | 96.5335 | 96.823 | 94.898 | 97.039 |
+| isolated fieldsProbe root | 60 | 0.0206 | 0.033 | 0.012 | 0.035 |
+| isolated fieldsProbe root % of pair | 60 | 0.4058 | 0.587 | 0.247 | 0.619 |
+| isolated fieldsProbe calls | 60 | 1.8520 | 1.978 | 1.726 | 2.042 |
+| isolated fieldsProbe calls % of pair | 60 | 36.0543 | 36.576 | 34.753 | 36.706 |
+| isolated fieldsProbe children | 60 | 2.9548 | 3.141 | 2.760 | 3.181 |
+| isolated fieldsProbe children % of pair | 60 | 57.8857 | 58.616 | 55.710 | 58.852 |
+| isolated treeProbe pair | 60 | 4.7948 | 5.200 | 4.424 | 5.305 |
+| isolated treeProbe view | 60 | 4.6288 | 4.959 | 4.285 | 5.081 |
+| isolated treeProbe view % of pair | 60 | 96.5384 | 96.855 | 95.363 | 96.934 |
+| isolated treeProbe root | 60 | 0.0216 | 0.034 | 0.012 | 0.047 |
+| isolated treeProbe root % of pair | 60 | 0.4487 | 0.663 | 0.260 | 0.956 |
+| isolated treeProbe calls | 60 | 1.8585 | 1.985 | 1.739 | 2.035 |
+| isolated treeProbe calls % of pair | 60 | 38.8094 | 39.440 | 37.410 | 39.652 |
+| isolated treeProbe children | 60 | 2.6408 | 2.783 | 2.443 | 2.874 |
+| isolated treeProbe children % of pair | 60 | 54.8668 | 55.714 | 53.438 | 55.919 |
+| isolated afterProbe pair | 60 | 4.2278 | 4.629 | 3.957 | 4.930 |
+| isolated afterProbe view | 60 | 4.0818 | 4.433 | 3.815 | 4.724 |
+| isolated afterProbe view % of pair | 60 | 96.5347 | 96.791 | 95.679 | 96.991 |
+| isolated afterProbe root | 60 | 0.0180 | 0.030 | 0.008 | 0.038 |
+| isolated afterProbe root % of pair | 60 | 0.4282 | 0.623 | 0.192 | 0.781 |
+| isolated afterProbe calls | 60 | 1.3405 | 1.458 | 1.248 | 1.555 |
+| isolated afterProbe calls % of pair | 60 | 31.5377 | 32.111 | 30.567 | 32.467 |
+| isolated afterProbe children | 60 | 2.6373 | 2.802 | 2.442 | 2.963 |
+| isolated afterProbe children % of pair | 60 | 61.9108 | 62.866 | 59.672 | 63.509 |
+| full paired savings | 60 | 2.2869 | 2.863 | 1.704 | 5.094 |
+| isolated paired savings | 60 | 2.2067 | 2.629 | 1.657 | 2.687 |
+
+## Explorer, alternating visible selections
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| before dispatch | 60 | 1.3127 | 1.386 | 1.288 | 1.548 |
+| before view | 60 | 1.1656 | 1.189 | 1.145 | 1.249 |
+| after dispatch | 60 | 0.8879 | 0.905 | 0.875 | 0.919 |
+| after view | 60 | 0.7534 | 0.764 | 0.743 | 0.773 |

@@ -90,16 +90,16 @@ pub(crate) fn open(
         Ok(VmState::Continue)
     });
 
-    // Install proxy-aware stdlib wrappers before evaluating `PRELUDE` so
-    // `prelude.luau` helpers (`ui.memo`, `ui.diagram`, `element`) see them.
+    // Give element constructors the native checks for ordinary tables.
+    // Only the trusted prelude gets them. Mods see the proxy-aware library.
+    let raw_type = globals.get::<mlua::Function>("type")?;
+    let raw_isfrozen = globals
+        .get::<mlua::Table>("table")?
+        .get::<mlua::Function>("isfrozen")?;
     crate::data::proxy::install(&lua, memory)?;
 
-    // The prelude keeps this for itself and the global goes: `ui` stamps
-    // each element with the line that built it, for the inspector.
-    globals.raw_set(CALLER_LINE, caller_line(&lua, name)?)?;
     let (ui, define, style, component, send): (Value, Value, Value, Value, Value) =
-        text(&lua, PRELUDE, "prelude").eval()?;
-    globals.raw_set(CALLER_LINE, Value::Nil)?;
+        text(&lua, PRELUDE, "prelude").call((caller_line(&lua, name)?, raw_type, raw_isfrozen))?;
     globals.raw_set("ui", ui)?;
     globals.raw_set("mod", define)?;
     globals.raw_set("style", style)?;
@@ -136,7 +136,6 @@ pub(crate) fn open(
     Ok(lua)
 }
 
-const CALLER_LINE: &str = "__caller_line";
 /// Frames looked through for the module's own code.
 const MAX_FRAMES: usize = 64;
 
@@ -237,4 +236,41 @@ pub(crate) fn text<'a>(lua: &Lua, source: &'a str, name: &str) -> Chunk<'a> {
         None => lua.load(source).set_mode(ChunkMode::Text),
     };
     chunk.set_name(format!("={name}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        Data,
+        component::Library,
+        data::{SharedData, proxy::DataProxy},
+        vm::{self, Meter},
+    };
+
+    #[test]
+    fn constructors_preserve_identity_and_source_lines_without_mutating_readonly_props()
+    -> mlua::Result<()> {
+        let lua = vm::open("props", &Meter::default(), &Library::default(), vm::MEMORY)?;
+        let props = DataProxy::new(
+            &lua,
+            SharedData::new(Data::map([("text", Data::from("proxy"))])),
+        )?;
+        let source = r#"local proxy = ...
+local plain = { "plain" }
+local first = ui.text(plain)
+local frozen = table.freeze({ "frozen" })
+local second = ui.text(frozen)
+local third = ui.text(proxy)
+assert(first == plain and first.text == "plain" and first.__line == 3)
+assert(second ~= frozen and second.text == "frozen" and second.__line == 5)
+assert(frozen[1] == "frozen" and frozen.type == nil and frozen.__line == nil)
+assert(third ~= proxy and third.text == "proxy" and third.__line == 6)
+assert(type(proxy) == "table" and table.isfrozen(proxy))
+assert(proxy.type == nil and proxy.__line == nil)
+assert(ui.spacer().type == "spacer" and ui.text("label").text == "label")
+assert(not pcall(ui.row, "no primary") and not pcall(ui.text, 42))
+assert(__caller_line == nil and raw_type == nil and raw_isfrozen == nil)
+"#;
+        vm::text(&lua, source, "props").call(props)
+    }
 }

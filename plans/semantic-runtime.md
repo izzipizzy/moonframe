@@ -535,3 +535,8 @@ are generated from the [individual samples](../scripts/explorer/raw/).
 through the accepted provider revision and the resulting list window.
 It captures a repeatable freshness failure and compares two ways to open
 a fresh workspace for the same recorded actions.
+
+[Shared view conversion](view-cost.md) follows the same controls through
+a paired inbox update and a real Explorer selection. It separates row
+callbacks from validation, documents the improvements in both hosts'
+shared runtime and proposes a correctness test for bounded reuse.

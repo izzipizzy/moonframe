@@ -11,7 +11,7 @@ pub(crate) use fields::Fields;
 use {
     crate::{Data, Error, data::proxy::DataProxy, style::Names},
     mlua::{Function, ObjectLike, Table, Value},
-    std::{fmt::Display, ops::RangeInclusive},
+    std::{fmt::Display, ops::RangeInclusive, rc::Rc},
 };
 
 /// The most positions a list may have.
@@ -30,7 +30,7 @@ pub(crate) static NO_NAMES: Names = Names::NONE;
 /// A path such as `panel[2].item.style`, kept as links to its parent so a
 /// read that succeeds never formats it: only a problem spells it out.
 #[derive(Clone, Debug, Default)]
-struct Path(Option<std::rc::Rc<Step>>);
+struct Path(Option<Rc<Step>>);
 
 #[derive(Debug)]
 struct Step {
@@ -40,17 +40,30 @@ struct Step {
 
 #[derive(Debug)]
 enum Segment {
+    Element(&'static str),
+    Field(&'static str),
     Key(Box<str>),
     Index(usize),
     Quoted(Box<str>),
 }
 
 impl Path {
-    fn push(&self, segment: Segment) -> Self {
-        Self(Some(std::rc::Rc::new(Step {
-            parent: self.clone(),
+    fn push(self, segment: Segment) -> Self {
+        Self(Some(Rc::new(Step {
+            parent: self,
             segment,
         })))
+    }
+
+    fn element(&self) -> Option<(&Self, &'static str)> {
+        let mut at = self;
+        while let Some(step) = &at.0 {
+            if let Segment::Element(kind) = step.segment {
+                return Some((at, kind));
+            }
+            at = &step.parent;
+        }
+        None
     }
 
     fn render(&self) -> String {
@@ -62,15 +75,22 @@ impl Path {
         }
         let mut out = String::new();
         for segment in steps.into_iter().rev() {
-            match segment {
-                Segment::Key(key) if out.is_empty() => out.push_str(key),
-                Segment::Key(key) => {
-                    out.push('.');
-                    out.push_str(key);
+            let key = match segment {
+                Segment::Element(key) | Segment::Field(key) => *key,
+                Segment::Key(key) => key.as_ref(),
+                Segment::Index(index) => {
+                    out.push_str(&format!("[{index}]"));
+                    continue;
                 },
-                Segment::Index(index) => out.push_str(&format!("[{index}]")),
-                Segment::Quoted(key) => out.push_str(&format!("[\"{key}\"]")),
+                Segment::Quoted(key) => {
+                    out.push_str(&format!("[\"{key}\"]"));
+                    continue;
+                },
+            };
+            if !out.is_empty() {
+                out.push('.');
             }
+            out.push_str(key);
         }
         out
     }
@@ -84,8 +104,8 @@ pub(crate) struct Cx<'p> {
     names: &'p Names,
     /// List levels below the root, to bound how deep a tree goes.
     depth: usize,
-    /// The element being read, its path and kind, for problems to name.
-    element: Option<std::rc::Rc<(Path, &'static str)>>,
+    /// A schema field stays inline until a child, saved path or error needs it.
+    field: Option<&'static str>,
 }
 
 /// The path and depth of a [`Cx`] kept without its stylesheet names, so a
@@ -94,7 +114,6 @@ pub(crate) struct Cx<'p> {
 pub(crate) struct SavedCx {
     at: Path,
     depth: usize,
-    element: Option<std::rc::Rc<(Path, &'static str)>>,
 }
 
 impl SavedCx {
@@ -103,7 +122,7 @@ impl SavedCx {
             at: self.at.clone(),
             names,
             depth: self.depth,
-            element: self.element.clone(),
+            field: None,
         }
     }
 }
@@ -114,25 +133,43 @@ impl<'p> Cx<'p> {
             at: Path::default(),
             names,
             depth: 0,
-            element: None,
+            field: None,
         }
     }
 
     pub(crate) fn save(&self) -> SavedCx {
         SavedCx {
-            at: self.at.clone(),
+            at: self.path(),
             depth: self.depth,
-            element: self.element.clone(),
+        }
+    }
+
+    fn path(&self) -> Path {
+        match self.field {
+            Some(key) => self.at.clone().push(Segment::Field(key)),
+            None => self.at.clone(),
+        }
+    }
+
+    fn field(&self, key: &'static str) -> Self {
+        Self {
+            at: self.path(),
+            field: Some(key),
+            ..*self
+        }
+    }
+
+    fn child(&self, segment: Segment) -> Self {
+        Self {
+            at: self.path().push(segment),
+            field: None,
+            ..*self
         }
     }
 
     /// The element `kind` under this path: `column[2].button`.
     pub(crate) fn element(&self, kind: &'static str) -> Self {
-        let cx = self.key(kind);
-        Self {
-            element: Some(std::rc::Rc::new((cx.at.clone(), kind))),
-            ..cx
-        }
+        self.child(Segment::Element(kind))
     }
 
     pub(crate) fn names(&self) -> &'p Names {
@@ -141,7 +178,7 @@ impl<'p> Cx<'p> {
 
     /// The kind of the element being read, if any.
     pub(crate) fn kind(&self) -> Option<&'static str> {
-        self.element.as_deref().map(|(_, kind)| *kind)
+        self.at.element().map(|(_, kind)| kind)
     }
 
     pub(crate) fn depth(&self) -> usize {
@@ -150,10 +187,7 @@ impl<'p> Cx<'p> {
 
     /// A named key: `style.background`.
     pub(crate) fn key(&self, key: &str) -> Self {
-        Self {
-            at: self.at.push(Segment::Key(key.into())),
-            ..self.clone()
-        }
+        self.child(Segment::Key(key.into()))
     }
 
     /// A named key that holds an element, one level down: a popover's
@@ -169,26 +203,19 @@ impl<'p> Cx<'p> {
     /// A list position, counted from 1 as Lua does: `column[2]`.
     pub(crate) fn index(&self, index: usize) -> Self {
         Self {
-            at: self.at.push(Segment::Index(index)),
             depth: self.depth + 1,
-            ..self.clone()
+            ..self.child(Segment::Index(index))
         }
     }
 
     /// A key that is not a name, such as a selector: `rules[".card"]`.
     pub(crate) fn quoted(&self, key: &str) -> Self {
-        Self {
-            at: self.at.push(Segment::Quoted(key.into())),
-            ..self.clone()
-        }
+        self.child(Segment::Quoted(key.into()))
     }
 
     pub(crate) fn fail(&self, problem: impl Display) -> Error {
-        let element = self
-            .element
-            .as_deref()
-            .map(|(path, kind)| (path.render(), *kind));
-        Error::at(&self.at.render(), problem).with(|detail| detail.element = element)
+        let element = self.at.element().map(|(path, kind)| (path.render(), kind));
+        Error::at(&self.path().render(), problem).with(|detail| detail.element = element)
     }
 }
 
@@ -279,10 +306,13 @@ impl Read for String {
     fn read(value: &Value, cx: &Cx) -> Result<Self, Error> {
         let text = match value {
             // Measured before it is copied out of Luau.
-            Value::String(text) if text.as_bytes().len() > MAX_TEXT => {
-                return Err(cx.fail(format!("longer than {MAX_TEXT} bytes")));
+            Value::String(text) => {
+                let bytes = text.as_bytes();
+                if bytes.len() > MAX_TEXT {
+                    return Err(cx.fail(format!("longer than {MAX_TEXT} bytes")));
+                }
+                String::from_utf8_lossy(&bytes).into_owned()
             },
-            Value::String(text) => text.to_string_lossy(),
             // A number where a label goes is its text.
             Value::Integer(number) => number.to_string(),
             Value::Number(number) => number.to_string(),
@@ -304,10 +334,11 @@ impl Read for Document {
         let Value::String(text) = value else {
             return Err(cx.fail("expected a string"));
         };
-        if text.as_bytes().len() > MAX_DOCUMENT {
+        let bytes = text.as_bytes();
+        if bytes.len() > MAX_DOCUMENT {
             return Err(cx.fail(format!("longer than {MAX_DOCUMENT} bytes")));
         }
-        Ok(Self(text.to_string_lossy()))
+        Ok(Self(String::from_utf8_lossy(&bytes).into_owned()))
     }
 }
 

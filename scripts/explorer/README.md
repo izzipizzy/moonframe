@@ -363,3 +363,36 @@ The join outputs microseconds. A negative `wake_to_poll` means a poll
 had started before the wake marker. Inspect those overlaps individually.
 The report excludes them from the wake-to-next-poll distribution. A
 missing or ambiguous delivery, build entry or provider wake fails the join.
+
+## Shared view conversion
+
+Read [the experiment log](../../plans/view-cost.md) first. The build
+script needs the base commit 590f0222 locally. Run from the repository root
+at the revision that recorded these samples with an absolute target
+directory. Keep the temporary archive through the last run. Both examples
+load their app sources from it. The four probes add clocks only to the
+archived sources. The two release controls use the ordinary history timers.
+
+```sh
+set -eu
+out=$(mktemp -d)
+CARGO_TARGET_DIR="$PWD/target" sh scripts/explorer/controls/build-view-cost.sh "$out"
+for label in before after beforeProbe fieldsProbe treeProbe afterProbe; do
+    "$out/inbox-$label" capture > "$out/$label.json"
+    cmp scripts/explorer/raw/two-inbox.json "$out/$label.json"
+done
+for test in explorer inbox probe; do
+    python3 -B scripts/explorer/view_cost.py "$out" "$test" > "$out/$test.csv"
+done
+python3 -B -m unittest discover -s scripts/explorer
+python3 -B scripts/explorer/report.py > "$out/report.md"
+cmp "$out/report.md" plans/interaction-measurements.md
+```
+
+The three new CSVs stay in the temporary directory. The last commands
+verify the checked-in [raw samples](raw/view-cost), including the probe
+bounds and replay order. To summarize a fresh comparison, copy this
+scripts/explorer directory to a temporary location, replace its three
+raw/view-cost CSVs with the new ones and run that copy of report.py.
+Use Python 3.10 or newer. Binary hashes identify the original measurements.
+Build paths are embedded, so compiling in another directory can change them.

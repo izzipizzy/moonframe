@@ -226,6 +226,13 @@ fn main() -> Result<()> {
             replay(&record, false)?;
             println!("{}", serde_json::to_string_pretty(&record["after"])?);
         },
+        // One checked observation so controls can alternate binaries per pair.
+        [cmd, file, mode] if cmd == "sample" && matches!(mode.as_str(), "full" | "isolated") => {
+            let record = read(File::open(file)?)?;
+            let stages = Stages::sample(&record, mode == "full")?;
+            println!("{}", stages.header());
+            println!("{}", stages.values());
+        },
         [cmd, file] if cmd == "bench" || cmd == "stages" => {
             let record = read(File::open(file)?)?;
             if cmd == "bench" {
@@ -256,7 +263,7 @@ fn main() -> Result<()> {
                 }
             }
         },
-        _ => return Err("usage: inbox capture | replay FILE | bench FILE | stages FILE".into()),
+        _ => return Err("usage: inbox capture | replay FILE | bench FILE | stages FILE | sample FILE full|isolated".into()),
     }
     Ok(())
 }

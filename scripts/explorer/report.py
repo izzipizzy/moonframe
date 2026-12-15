@@ -8,6 +8,7 @@ from statistics import median
 
 from latency import frame_starts, split
 from stages import STAGES
+from view_cost import CONTROLS, PROBES, schedule
 from windows import HOSTS, collect
 
 HERE = Path(__file__).resolve().parent
@@ -183,6 +184,77 @@ def shared_stages():
             summary(f"{label} {mode} apply pair", [int(r["apply_pair_ns"]) / 1e6 for r in rows])
 
 
+def view_cost():
+    folder = RAW / "view-cost"
+    for name, builds in (("inbox", CONTROLS), ("probe", PROBES)):
+        title = "Release controls" if name == "inbox" else "Row probes"
+        header(f"{title}, paired inbox updates (ms unless marked %)")
+        groups = defaultdict(list)
+        with (folder / f"{name}.csv").open(newline="") as source:
+            for row, expected in zip(DictReader(source), schedule(builds), strict=True):
+                if tuple(row[k] for k in ("build", "batch", "mode", "sample")) != expected:
+                    raise ValueError(f"unexpected replay order at {expected}")
+                check_view(row, name == "probe")
+                if int(row["sample"]):
+                    groups[row["mode"], row["build"]].append(row)
+        for mode, build in sorted(groups, key=lambda key: (key[0], builds.index(key[1]))):
+            rows = groups[mode, build]
+            label = f"{mode} {build}"
+            summary(f"{label} pair", [int(r["apply_pair_ns"]) / 1e6 for r in rows])
+            stages = ("view", "root", "calls", "children") if name == "probe" else ("view", "rows")
+            for stage in stages:
+                pair = [sum(int(r[f"{side}_{stage}_ns"]) for side in ("left", "right"))
+                        for r in rows]
+                summary(f"{label} {stage}", [v / 1e6 for v in pair])
+                summary(f"{label} {stage} % of pair",
+                        [100 * v / int(r["apply_pair_ns"]) for r, v in zip(rows, pair)])
+        for mode in ("full", "isolated"):
+            comparisons = zip(groups[mode, builds[0]], groups[mode, builds[-1]], strict=True)
+            summary(f"{mode} paired savings", [(int(a["apply_pair_ns"]) - int(b["apply_pair_ns"]))
+                                               / 1e6 for a, b in comparisons])
+
+    header("Explorer, alternating visible selections")
+    groups = series(folder / "explorer.csv", "build", "batch", warm=30)
+    if list(groups) != list(zip(("before", "after", "after", "before"), "0123")):
+        raise ValueError("unexpected Explorer order")
+    for build in CONTROLS:
+        rows = [r for (key, _), batch in groups.items() if key == build for r in batch]
+        for row in rows:
+            if (int(row["row"]) != (64 if int(row["sample"]) % 2 else 1)
+                    or int(row["dispatch_ns"]) != sum(int(row[k]) for k in
+                                                       ("view_ns", "update_ns", "other_ns"))):
+                raise ValueError("invalid Explorer selection")
+        for key in ("dispatch_ns", "view_ns"):
+            summary(f"{build} {key[:-3]}", [int(r[key]) / 1e6 for r in rows])
+
+
+def check_view(row, probe):
+    if any(int(v) < 0 for key, v in row.items() if key.endswith("_ns")):
+        raise ValueError("negative elapsed time")
+    nested = ("_view_ns", "_rows_ns", "_other_ns", "_root_ns", "_calls_ns",
+              "_children_ns", "_read_ns", "apply_pair_ns", "replay_ns")
+    if sum(int(v) for key, v in row.items() if key.endswith("_ns")
+           and not key.endswith(nested)) != int(row["replay_ns"]):
+        raise ValueError("incorrect replay total")
+    total = 0
+    for side, request, reads in (("left", 3, 65), ("right", 2, 66)):
+        def value(key):
+            return int(row[f"{side}_{key}"])
+
+        elapsed = value("install_ns") + value("restore_ns")
+        if (value("request") != request or value("draws") != 1 or value("reads") != reads
+                or value("view_ns") > value("install_ns") or value("rows_ns") > value("restore_ns")
+                or value("view_ns") + value("rows_ns") + value("other_ns") != elapsed):
+            raise ValueError(f"invalid {side} winner")
+        if probe and (value("count") != 64 or value("nodes") != 897
+                      or value("calls_ns") + value("children_ns") > value("read_ns")
+                      or value("root_ns") + value("read_ns") > value("view_ns")):
+            raise ValueError(f"invalid {side} probe")
+        total += elapsed
+    if total != int(row["apply_pair_ns"]):
+        raise ValueError("incorrect pair total")
+
+
 def host_stages():
     header("Two inboxes on the Mac, headless winner steps")
     runs = series(RAW / "inbox-hosts.csv", "renderer", "build", "batch", warm=5)
@@ -238,3 +310,4 @@ if __name__ == "__main__":
     shared_stages()
     host_stages()
     rune_frames()
+    view_cost()
