@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>10,000 files: Moonframe and macOS Finder · Moonframe</title>
+  <meta name="description" content="A click-to-highlight comparison with macOS Finder, plus the Rust and Luau implementation behind a 100,000-file directory browser. Includes samples and a reproducible timing probe.">
+  <link rel="icon" href="../../img/icon.png">
+  <link rel="stylesheet" href="../../home.css">
+  <link rel="stylesheet" href="finder.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="mast">
+    <span>Engineering notes</span>
+    <a class="name" href="../../"><img src="../../img/icon.png" alt="">Moonframe</a>
+    <nav><a href="../../apps/">Apps</a><a href="../../docs/">Docs</a><a href="https://github.com/moonframehq/moonframe/pull/442">PR #442</a></nav>
+  </header>
+  <main>
+    <div class="intro">
+      <p class="kicker">File browser · Rust + Luau · GPUI</p>
+      <h1>10,000 files. <i>One click.</i></h1>
+      <p class="deck">How long does it take for a row to turn blue? We put Moonframe’s file browser and Apple’s Finder in the same macOS virtual machine and timed the first frame that showed the selection.</p>
+    </div>
+    <div class="comparison">
+      <figure>
+        <img src="list.webp" width="1406" height="759" alt="The Moonframe example in List view, with item-9.txt highlighted and 10,000 items in the status bar.">
+        <figcaption class="cap">Moonframe’s Finder example, showing the full directory.</figcaption>
+      </figure>
+      <div class="results">
+        <p class="kicker">Click to highlight · milliseconds</p>
+        <table>
+          <caption>30 measured selections per app. Lower is faster.</caption>
+          <thead><tr><th scope="col">List view</th><th scope="col">Median</th><th scope="col">p95</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">macOS Finder</th><td>39.69</td><td>51.95</td></tr>
+            <tr><th scope="row">Moonframe</th><td>48.72</td><td>59.60</td></tr>
+          </tbody>
+        </table>
+        <p>Finder showed the highlight <strong>9.03 ms sooner</strong> at the median in this run. The p95 column shows the time within which 95% of highlights appeared.</p>
+        <p class="cap">One matched pair of runs. The reverse order stalled during capture. <a href="#method">See limitations ↓</a></p>
+        <a href="selection.csv" download>Download the 60 timings ↓</a>
+      </div>
+    </div>
+    <section>
+      <p class="kicker">01 · The implementation</p>
+      <h2>The list was virtual. <i>The data wasn’t.</i></h2>
+      <div class="split">
+        <div>
+          <p>The first version drew only the rows on screen, but the Rust provider still built a JSON object for every file it sent to Luau. To stay under the host’s 10,000-value limit, it stopped scanning at 4,000 entries and published just 400. A search couldn’t find a file outside that slice. Three full columns could still exceed the limit.</p>
+          <p>Now Rust keeps an immutable directory snapshot and sorts or filters a vector of indexes. It publishes a <a href="https://github.com/moonframehq/moonframe/blob/6ce0929f/crates/moonframe-fs/src/listing.rs">native virtual list</a>. Luau asks for its length and reads individual entries as the renderer requests rows. A new sort order doesn’t change the rows an earlier frame is using.</p>
+        </div>
+        <div>
+          <pre><code>-- Simplified Luau list
+local entries = directory.entries
+return ui.list {
+    count = #entries,
+    row_height = 24,
+    row = function(i)
+        local file = entries[i]
+        return ui.text { file.name }
+    end,
+}</code></pre>
+          <p class="cap">The provider formats dates and sizes when it builds a requested row. The <a href="https://github.com/moonframehq/moonframe/blob/6ce0929f/examples/finder/components/finder-list.luau">full List component</a> also caches a bounded window of row trees.</p>
+        </div>
+      </div>
+    </section>
+    <section>
+      <p class="kicker">02 · Selection and previews</p>
+      <h2>What happens <i>after a click?</i></h2>
+      <div class="split">
+        <div>
+          <h3>Before · a new directory snapshot</h3>
+          <p>Every click requested a preview, even with the inspector closed. The provider reread the watched directories, sorted their entries, checked free space with <code>df</code> and serialized the result. The median preview request took <strong>16.132 ms</strong> in our 10,000-file test.</p>
+        </div>
+        <div>
+          <h3>After · a local selection</h3>
+          <p>With the inspector closed, selecting a List row now sends <strong>no filesystem request</strong>. When a preview is visible, a separate worker reads it and the coordinator discards stale replies. The new preview benchmark measured <strong>0.066 ms</strong> at the same directory size. Copies and moves run on another worker.</p>
+        </div>
+      </div>
+      <aside><strong>Did the highlight appear sooner?</strong> In a separate before/after test, median click latency was 46.42 ms before and 46.63 ms after (p95: 61.45 and 65.11 ms). The old build showed only 400 files. The rewrite made the whole folder accessible and removed background work, but we didn’t measure a faster highlight. <a href="before-after.csv">Before/after samples ↓</a></aside>
+    </section>
+    <section>
+      <p class="kicker">03 · Moonframe only</p>
+      <h2>From 100 to <i>100,000 files.</i></h2>
+      <p>Opening an uncached directory still requires a full scan and sort. Going back can display a cached listing while a worker checks for changes. The cache holds the visible folders and up to 12 inactive folders, with a combined limit of 100,000 inactive entries.</p>
+      <table class="scale">
+        <caption>Release build on an Apple M4 Max · milliseconds. These are individual operations, not end-to-end display times.</caption>
+        <thead><tr><th scope="col">Files</th><th scope="col">Scan + sort</th><th scope="col">Filter</th><th scope="col">Preview<br>p50</th><th scope="col">Selection + view<br>p50 / p95</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">100</th><td>0.44</td><td>0.018</td><td>0.074</td><td>2.32 / 2.59</td></tr>
+          <tr><th scope="row">1,000</th><td>2.92</td><td>0.014</td><td>0.076</td><td>2.29 / 2.47</td></tr>
+          <tr><th scope="row">10,000</th><td>26.04</td><td>0.185</td><td>0.066</td><td>2.26 / 2.70</td></tr>
+          <tr><th scope="row">100,000</th><td>268.63</td><td>1.527</td><td>0.075</td><td>2.26 / 2.48</td></tr>
+        </tbody>
+      </table>
+      <p class="cap">Scan and filter are single timings per size. Selection includes Luau update and view evaluation, not GPU work. Preview timings use small text files; the old and new harnesses differ. <a href="provider.csv">Provider results, including cached snapshots ↓</a></p>
+    </section>
+    <section id="method">
+      <p class="kicker">04 · Method</p>
+      <h2>Repeat the experiment.</h2>
+      <div class="split">
+        <div>
+          <h3>On screen · two apps</h3>
+          <p>macOS 27.2 guest, four virtual CPUs, 8 GiB, 2560 × 1440 at 2×. Both apps used List view with previews closed. The first pair ran Finder then Moonframe, with 30 measured clicks per block. Each click alternated with an untimed click on another row.</p>
+          <p>The reverse pair timed out in Finder, with one sample over 41 seconds. Two retries also stalled. We report only the complete first pair, so run order could affect the comparison. We can’t tell whether the stalls came from the app, the VM or capture. <a href="interrupted.csv">Unpaired samples and retries ↓</a></p>
+          <p>The clock starts immediately before posting a mouse event and stops at the presentation timestamp of the first complete ScreenCaptureKit frame showing the highlight. This includes input delivery and the VM’s display pipeline. It doesn’t measure physical panel latency, frame rate, scrolling, or folder opening in Apple Finder.</p>
+          <p><a href="https://github.com/moonframehq/moonframe/tree/main/scripts/finderbench">Timing probe and reproduction steps →</a></p>
+        </div>
+        <div>
+          <h3>On the host · Moonframe only</h3>
+          <p>From the <a href="https://github.com/moonframehq/moonframe/tree/6ce0929f">measured revision</a>, run the release benchmark. It creates and removes up to 100,000 temporary files. No desktop is required.</p>
+          <pre><code>just finderbench</code></pre>
+          <p>Inspect the <a href="https://github.com/moonframehq/moonframe/blob/6ce0929f/crates/moonframe-fs/src/tests.rs">provider benchmark</a>, the <a href="https://github.com/moonframehq/moonframe/blob/6ce0929f/crates/moonframe-fs/src/ui_tests.rs">Luau selection test</a> and <a href="https://github.com/moonframehq/moonframe/pull/442">the pull request</a>. These results describe this workload and build, not every Moonframe app.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

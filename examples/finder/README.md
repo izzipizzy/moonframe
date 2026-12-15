@@ -46,6 +46,10 @@ operations. The filter searches filenames in the current folder, not subfolders.
 
 ## Performance checks
 
+[Moonframe vs macOS Finder](https://moonframe.dev/benchmarks/finder/) compares
+click-to-highlight latency in a macOS VM. See the [timing probe and method](../../scripts/finderbench/)
+and [recorded measurements](../../website/site/benchmarks/finder/) for the raw samples.
+
 Run `just finderbench` for a release benchmark using a temporary folder of
 100, 1,000, 10,000 and 100,000 files. It reports scan + sort, cached snapshot,
 filter, preview and Luau selection/update times. The latter includes the real
