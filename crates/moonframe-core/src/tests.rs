@@ -101,6 +101,7 @@ mod video;
 mod view_access;
 mod view_context;
 mod view_diagnostics;
+mod viewport;
 mod views;
 mod virtual_list;
 mod window_size;

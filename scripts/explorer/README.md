@@ -538,3 +538,58 @@ python3 -B -m unittest discover -s scripts/explorer
 
 For [the independent fresh-build controls](../../plans/incremental-validity.md)
 run `cargo test --locked -p moonframe-docs --example inbox --example third incremental_`.
+
+## Current viewport controls
+
+Read the [joint report](../../plans/current-bounds.md), [GPUI timings](../../plans/gpui-bounds.md),
+[Rune timings](../../plans/rune-bounds.md) and [core checks](../../plans/viewport-validity.md).
+The following commands run from the repository root. Keep other builds
+stopped during timing. The first block checks the fixed-window GPUI case
+and reports the archived measurements.
+
+```sh
+set -eu
+d=$(mktemp -d)
+sh scripts/explorer/clip/run.sh "$d"
+cmp "$d/controls.csv" scripts/explorer/clip/controls.csv
+python3 -B scripts/explorer/gpui-bounds/measure.py scripts/explorer/gpui-bounds
+python3 -B scripts/explorer/rune-bounds/report.py scripts/explorer/rune-bounds
+python3 -B -m unittest discover -s scripts/explorer
+```
+
+Use a fresh archive for stock Rune overscan. This control includes the
+same observer and Moonframe indexed adapter as the narrower policy.
+The timing binary had SHA-256
+`d1b36efc7fd4767b7eca66e6542ef5121f90db4a783215238fcbf0505f2a6b36`.
+
+```sh
+set -eu
+d=$(mktemp -d)
+p=scripts/explorer/rune-bounds
+sh "$p/build.sh" "$d" prepare
+sh "$p/build.sh" "$d" stock
+unset RUNE_VALIDATE
+python3 -B scripts/explorer/rune-idle/measure.py "$d/stock" "$d/results"
+python3 -B scripts/explorer/rune-idle/report.py "$d/results"
+```
+
+For the separate draw comparison, use an indexed binary built with
+`paint.sh` as in the Rune journal. The diagnostic stock binary had SHA-256
+`4c2e5cf358b242ca111850b3a90de309c54f2fee023e951311cf2d7a6b20defd`.
+
+```sh
+set -eu
+p=$PWD/scripts/explorer/rune-bounds
+d=$(mktemp -d)
+sh "$p/paint.sh" "$d/pair"
+sh "$p/build.sh" "$d" prepare
+(cd "$d/src" && patch -p1 < "$p/paint.patch")
+sh "$p/build.sh" "$d" stock
+for binary in "$d/stock" "$d/pair/indexed"; do
+    RUNE_VALIDATE=1 "$binary" tests::inbox:: --nocapture --test-threads=1 > "$d/${binary##*/}.txt" 2>&1
+done
+python3 -B "$p/validate.py" "$d" "$d/check" --logs --stock
+python3 -B "$p/paint.py" "$d" --stock > "$d/check/changes.csv"
+for f in bounds hit; do cmp "$d/check/$f.csv" "$p/$f.csv"; done
+for f in changes scene; do cmp "$d/check/$f.csv" "$p/stock/$f.csv"; done
+```

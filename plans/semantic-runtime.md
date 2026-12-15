@@ -563,3 +563,7 @@ follows Rune through its idle decision, and demonstrates a first-frame
 resize failure in a GPUI optimization experiment. The [invalidation
 tests](incremental-validity.md) cover offscreen edits, scrolling and
 style changes in two real applications.
+
+[Current viewport experiments](current-bounds.md) separate the buffered
+Luau window from native construction. They compare first-frame input,
+layout retries and intermediate animation colors on GPUI and Rune.

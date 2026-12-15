@@ -99,3 +99,7 @@ cmp "$d/growth.csv" "$p/growth.csv"
 The comparison reproduces a known failure of the trim experiment.
 For a future candidate, require observed to equal expected for every
 row, including the first grow on each side.
+
+[Current viewport experiments](current-bounds.md) repeat the growth test,
+vary the container inside a fixed window and isolate the effect of Rune
+overscan on motion.

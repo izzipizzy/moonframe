@@ -25,8 +25,10 @@ const FIRST: [usize; 2] = [50000, 50002];
 const INSET: [f32; 2] = [11., 23.];
 const SHELL: &str = r#"
 return mod {
-    view = function()
-        return ui.row { height = 384, gap = "none", ui.mount "left", ui.mount "right" }
+    init = function() return 384 end,
+    update = function(_, height) return height end,
+    view = function(height)
+        return ui.row { height = height, gap = "none", ui.mount "left", ui.mount "right" }
     end,
 }
 "#;
@@ -43,10 +45,11 @@ return mod {
             state.open = state.cursor
         else
             state.selected = msg.select
+            state.clicks = (state.clicks or 0) + 1
         end
     end,
     view = function(state, app)
-        return ui.column { class = "TOPIC", width = 360, height = 384,
+        return ui.column { class = "TOPIC", width = 360,
             keys = { up = "cursor", enter = "activate" },
             conversations {
                 list_id = "threads", action = "inbox.open",
@@ -211,31 +214,44 @@ fn check(window: &mut Window<'_>, scenes: &Scenes, requests: [u64; 2], inserted:
                 );
             }
         });
-        let rows = scenes
-            .painted
-            .iter()
-            .filter(|a| a.side == side)
-            .collect::<Vec<_>>();
-        assert!(!rows.is_empty(), "no avatars: {:?}", scenes.painted);
-        for row in &rows {
-            assert_eq!(row.request, request);
-            assert!(pane.intersects(&row.bounds), "{pane:?} {row:?}");
-            let relative = row.bounds.center().y - pane.top();
-            assert_eq!(
-                relative,
-                px((row.thread as f32 - first as f32) * 64. + 32. - INSET[side]),
-                "{owner} {row:?}"
-            );
-        }
-        // The last avatar starts 16 points into the seventh row. Only
-        // the right-hand 23-point sliver intersects it.
-        let visible = 6 + usize::from(INSET[side] > 16.);
-        let mut ids = rows.iter().map(|row| row.thread).collect::<Vec<_>>();
-        // A rounded avatar may contribute multiple quads with the same bounds.
-        ids.sort_unstable();
-        ids.dedup();
-        assert_eq!(ids, (first..first + visible).collect::<Vec<_>>());
+        check_avatars(scenes, pane, side, request, 6);
     }
+}
+
+fn check_avatars(
+    scenes: &Scenes,
+    pane: Bounds<Pixels>,
+    side: usize,
+    request: u64,
+    full_rows: usize,
+) {
+    let first = FIRST[side];
+    let owner = OWNER[side];
+    assert_eq!(pane.size.height, px(full_rows as f32 * 64.));
+    let rows = scenes
+        .painted
+        .iter()
+        .filter(|a| a.side == side)
+        .collect::<Vec<_>>();
+    assert!(!rows.is_empty(), "no avatars: {:?}", scenes.painted);
+    for row in &rows {
+        assert_eq!(row.request, request);
+        assert!(pane.intersects(&row.bounds), "{pane:?} {row:?}");
+        let relative = row.bounds.center().y - pane.top();
+        assert_eq!(
+            relative,
+            px((row.thread as f32 - first as f32) * 64. + 32. - INSET[side]),
+            "{owner} {row:?}"
+        );
+    }
+    // The last avatar starts 16 points into the partial row. Only
+    // the right-hand 23-point sliver intersects it.
+    let visible = full_rows + usize::from(INSET[side] > 16.);
+    let mut ids = rows.iter().map(|row| row.thread).collect::<Vec<_>>();
+    // A rounded avatar may contribute multiple quads with the same bounds.
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids, (first..first + visible).collect::<Vec<_>>());
 }
 
 #[gpui_kit::test]
@@ -276,6 +292,10 @@ fn exercise(cx: &mut TestAppContext, trace: Option<trace::Trace>) {
             Root::new(observed, window, cx)
         },
     );
+    window.cx.run_until_parked();
+    window
+        .cx
+        .simulate_resize(gpui_kit::size(px(860.), px(800.)));
     window.cx.run_until_parked();
     // GPUI's scrollbar fades use wall time independently of the test executor.
     // Isolate frame demand from content and input, with no fade or idle hold.
@@ -463,4 +483,63 @@ fn exercise(cx: &mut TestAppContext, trace: Option<trace::Trace>) {
             .update(|window, cx| window.simulate_next_frame(cx)),
         0
     );
+
+    // Changing only the shell exposes buffered rows without resizing the
+    // window. The very first scene and its hit targets must agree.
+    let viewport = window.cx.update(|window, _| window.viewport_size());
+    let target = point(pane.center().x, pane.top() + px(9. * 64. + 32. - INSET[0]));
+    let selections = |window: &Window<'_>| {
+        window.cx.read_entity(&window.app, |app, _| {
+            OWNER.map(|owner| {
+                let Some(Ok(state)) = app.workspace.slot(owner).and_then(|slot| slot.state())
+                else {
+                    panic!("missing {owner} state")
+                };
+                (state.get("selected").cloned(), state.get("clicks").cloned())
+            })
+        })
+    };
+    let before = selections(&window);
+    let Some(clicks) = before[0].1.as_ref().and_then(Data::as_i64) else {
+        panic!("missing initial selection clicks")
+    };
+    for full_rows in [10, 6] {
+        let frame = scenes.borrow().frame;
+        let reads = [left.reads(), right.reads()];
+        window.app.update(window.cx, |app, cx| {
+            app.deliver(
+                moonframe_core::SHELL,
+                Data::Integer((full_rows * 64) as i64),
+                cx,
+            );
+        });
+        window.cx.run_until_parked();
+        assert_eq!(scenes.borrow().frame, frame + 1);
+        assert_eq!(
+            window.cx.update(|window, _| window.viewport_size()),
+            viewport
+        );
+        assert_eq!([left.reads(), right.reads()], reads);
+        assert!(window.cx.update(|window, _| handles[0].is_focused(window)));
+        for (side, owner) in OWNER.into_iter().enumerate() {
+            check_avatars(
+                &scenes.borrow(),
+                window.bounds(owner),
+                side,
+                [3, 2][side],
+                full_rows,
+            );
+        }
+        window.cx.simulate_click(target, Modifiers::none());
+        window.cx.run_until_parked();
+        let after = selections(&window);
+        assert_eq!(
+            after[0],
+            (
+                Some(Data::String(format!("thread/{}", FIRST[0] + 9))),
+                Some(Data::Integer(clicks + 1))
+            )
+        );
+        assert_eq!(after[1], before[1]);
+    }
 }
