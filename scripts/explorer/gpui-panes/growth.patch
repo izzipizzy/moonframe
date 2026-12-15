@@ -1,0 +1,64 @@
+--- a/crates/moonframe/src/e2e/inbox.rs
++++ b/crates/moonframe/src/e2e/inbox.rs
+@@ -27,7 +27,7 @@
+ const SHELL: &str = r#"
+ return mod {
+     view = function()
+-        return ui.row { height = 384, gap = "none", ui.mount "left", ui.mount "right" }
++        return ui.row { grow = true, gap = "none", ui.mount "left", ui.mount "right" }
+     end,
+ }
+ "#;
+@@ -47,7 +47,7 @@
+         end
+     end,
+     view = function(state, app)
+-        return ui.column { class = "TOPIC", width = 360, height = 384,
++        return ui.column { class = "TOPIC", width = 360,
+             keys = { up = "cursor", enter = "activate" },
+             conversations {
+                 list_id = "threads", action = "inbox.open",
+@@ -281,6 +281,8 @@
+         },
+     );
+     window.cx.run_until_parked();
++    window.cx.simulate_resize(gpui_kit::size(px(860.), px(384.)));
++    window.cx.run_until_parked();
+     // GPUI's scrollbar fades use wall time independently of the test executor.
+     // Isolate frame demand from content and input, with no fade or idle hold.
+     window.cx.update(|_, cx| {
+@@ -479,4 +481,34 @@
+             .update(|window, cx| window.simulate_next_frame(cx)),
+         0
+     );
++
++    // The first larger frame must expose rows from the existing buffer.
++    // An explicit second refresh distinguishes lost content from stale bounds.
++    for step in ["grow", "retry"] {
++        crate::panes_probe::begin("refresh");
++        let frame = scenes.borrow().frame;
++        if step == "grow" {
++            window.cx.simulate_resize(gpui_kit::size(px(860.), px(640.)));
++        } else {
++            window.cx.update(|window, _| window.refresh());
++        }
++        window.cx.run_until_parked();
++        assert_eq!(scenes.borrow().frame, frame + 1);
++        assert_eq!([left.reads(), right.reads()], [idle.2, idle.3]);
++        assert!(window.cx.update(|window, _| handles[0].is_focused(window)));
++        crate::panes_probe::finish(1);
++        for (side, owner) in OWNER.into_iter().enumerate() {
++            assert_eq!(window.bounds(owner).size.height, px(640.));
++            let mut ids = scenes.borrow().painted.iter()
++                .filter(|a| a.side == side)
++                .map(|a| a.thread)
++                .collect::<Vec<_>>();
++            ids.sort_unstable();
++            ids.dedup();
++            let expected = 10 + usize::from(INSET[side] > 16.);
++            let first = FIRST[side];
++            assert_eq!(ids, (first..first + ids.len()).collect::<Vec<_>>());
++            eprintln!("growth {step},{owner},{first},{expected},{}", ids.len());
++        }
++    }
+ }

@@ -94,6 +94,17 @@ impl Sources {
         })
     }
 
+    #[cfg(test)]
+    pub(crate) fn enable_row_reuse(&self) -> Result<()> {
+        for owner in OWNERS {
+            let path = self.dir.path().join("mods").join(owner).join("main.luau");
+            let source = fs::read_to_string(&path)?;
+            let (before, after) = source.split_once("list_id =").ok_or("missing inbox list")?;
+            fs::write(path, format!("{before}reuse_rows = true, list_id ={after}"))?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn open(&self) -> Workspace {
         Workspace::open_for_window(
             self.dir.path(),

@@ -1,5 +1,9 @@
 use {
-    crate::{LIMIT, ROOT, Result, capture, read, replay, run, sources::Sources, stages::Stages},
+    crate::{
+        LIMIT, OWNERS, ROOT, Result, capture, drain, feed::Feed, pane::Pane, read, replay, run,
+        sources::Sources, stages::Stages,
+    },
+    moonframe_core::{Data, ListWindow, Node, Workspace},
     serde_json::{Value, json},
     std::path::Path,
 };
@@ -187,6 +191,125 @@ fn stages_require_the_same_anchors_and_counters() -> Result<()> {
         let mut changed = fixture()?;
         *changed.pointer_mut(path).ok_or("missing observation")? = Value::Null;
         assert!(Stages::sample(&changed, false).is_err(), "{path}");
+    }
+    Ok(())
+}
+
+fn start_inboxes(ws: &mut Workspace) -> Result<Pane> {
+    fn start(ws: &mut Workspace, owner: &'static str) -> Result<Pane> {
+        let feed = Feed::start(owner, false)?;
+        let wake = feed.wake(1, &mut Stages::default())?;
+        Pane::start(ws, owner, wake, 0, 0.0)
+    }
+    let left = start(ws, "left")?;
+    start(ws, "right")?;
+    drain(ws, ["thread/4", "thread/4"])?;
+    Ok(left)
+}
+
+fn compare_inboxes(ws: &Workspace, fresh: &Workspace) -> Result<()> {
+    for app in [ws, fresh] {
+        assert!(app.problems().is_empty(), "{:?}", app.problems());
+    }
+    for owner in OWNERS {
+        let actual = ws.slot(owner).ok_or("missing inbox")?;
+        let expected = fresh.slot(owner).ok_or("missing reference")?;
+        assert_eq!(
+            actual.state().ok_or("no state")??,
+            expected.state().ok_or("no reference state")??
+        );
+        if actual.view().ok_or("no view")? != expected.view().ok_or("no reference view")? {
+            return Err(format!("{owner} diverged from full construction").into());
+        }
+    }
+    Ok(())
+}
+
+fn first_row(ws: &Workspace) -> Result<&Node> {
+    ws.list("left", "threads")
+        .and_then(|list| list.rows.first())
+        .ok_or_else(|| "missing first conversation".into())
+}
+
+#[test]
+fn incremental_inbox_scroll_changes_actions_without_a_view_or_revision() -> Result<()> {
+    let saved = fixture()?;
+    let prepare = || Sources::prepare(Path::new(ROOT), Some(&saved["sources"]), false);
+    let unmodified = prepare()?;
+    let mut fresh = unmodified.open();
+    let sources = prepare()?;
+    sources.enable_row_reuse()?;
+    let mut ws = sources.open();
+    let pane = start_inboxes(&mut ws)?;
+    let reference = start_inboxes(&mut fresh)?;
+    compare_inboxes(&ws, &fresh)?;
+
+    // A cursor update runs the owner, transferring the unchanged first row.
+    let children = |app: &Workspace| -> Result<*const Node> {
+        let Node::Stack(row) = first_row(app)? else {
+            return Err("expected conversation stack".into());
+        };
+        Ok(row.children.as_ptr())
+    };
+    let original = children(&ws)?;
+    let prior = ws.views_run();
+    let focus = Data::map([("focus", "thread/6".into())]);
+    for app in [&mut ws, &mut fresh] {
+        app.send("left", "left", focus.clone());
+    }
+    assert_eq!(ws.views_run(), prior + 1);
+    assert_eq!(children(&ws)?, original);
+    compare_inboxes(&ws, &fresh)?;
+
+    let revision = ws.host_revision("left").ok_or("missing revision")?;
+    let views = ws.views_run();
+    for start in [1, ListWindow::FIRST.len * 2, 0] {
+        let window = ListWindow {
+            start,
+            ..ListWindow::FIRST
+        };
+        assert!(ws.set_list_window("left", "threads", window));
+        assert!(!ws.set_list_window("left", "threads", window));
+        assert_eq!(ws.host_revision("left"), Some(revision));
+        assert_eq!(ws.views_run(), views);
+        let first = first_row(&ws)?
+            .semantic_action()
+            .ok_or("no thread action")?;
+        assert_eq!(first.id, format!("thread/{start}"));
+
+        // Force a full build at this position, bypassing the scoped splice.
+        fresh.set_list_window("left", "threads", window);
+        let prior = fresh.views_run();
+        fresh.send("left", "left", focus.clone());
+        assert_eq!(fresh.views_run(), prior + 1);
+        compare_inboxes(&ws, &fresh)?;
+        if start > 6 {
+            // The right pane still owns the same id. It cannot satisfy a left click.
+            assert!(pane.activate_focus(&mut ws).is_err());
+            assert!(reference.activate_focus(&mut fresh).is_err());
+            assert_eq!(ws.views_run(), views);
+        }
+    }
+    pane.activate_focus(&mut ws)?;
+    reference.activate_focus(&mut fresh)?;
+    compare_inboxes(&ws, &fresh)?;
+    for app in [&mut ws, &mut fresh] {
+        for (owner, id) in [("left", "thread/6"), ("right", "thread/4")] {
+            let list = app.list(owner, "threads").ok_or("missing threads")?;
+            let selected: Vec<_> = list
+                .rows
+                .iter()
+                .filter(|row| matches!(row, Node::Stack(stack) if stack.selected))
+                .filter_map(Node::semantic_action)
+                .map(|action| action.id.as_str())
+                .collect();
+            assert_eq!(selected, [id]);
+        }
+        assert_eq!(app.take_outbox(), vec![(
+            "left".to_owned(),
+            "left".to_owned(),
+            Data::map([("open", "thread/6".into())])
+        )]);
     }
     Ok(())
 }

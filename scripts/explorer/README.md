@@ -520,3 +520,21 @@ and three Library scenarios each use the batch order described above.
 The [raw folder](raw/transfer) includes all seven CSVs and binary hashes.
 To inspect one Library run separately, use `"$out/third-after" --reuse`
 or omit the flag to run the unmodified callback.
+
+## Native work by pane
+
+The [joint report](../../plans/native-panes.md) links both measurement
+journals and includes the first-frame growth check. The GPUI and Rune
+probes use isolated source archives, one host at a time. To validate the
+archived evidence without building a renderer, run from the repository root
+
+```sh
+set -eu
+python3 -B scripts/explorer/gpui-panes/measure.py scripts/explorer/gpui-panes/raw.csv
+python3 -B scripts/explorer/rune-idle/report.py scripts/explorer/rune-idle
+python3 -B scripts/explorer/panes.py | cmp - plans/pane-measurements.md
+python3 -B -m unittest discover -s scripts/explorer
+```
+
+For [the independent fresh-build controls](../../plans/incremental-validity.md)
+run `cargo test --locked -p moonframe-docs --example inbox --example third incremental_`.

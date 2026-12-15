@@ -557,3 +557,9 @@ draw can take ownership of old row allocations safely and repeats the
 experiment on Commonplace's notes library. [Incremental frame work](frame-work.md)
 compares a single changed inbox with a forced redraw and a clean or
 stale step on each renderer.
+
+[Native work per pane](native-panes.md) measures the unchanged sibling,
+follows Rune through its idle decision, and demonstrates a first-frame
+resize failure in a GPUI optimization experiment. The [invalidation
+tests](incremental-validity.md) cover offscreen edits, scrolling and
+style changes in two real applications.

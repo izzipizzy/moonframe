@@ -409,3 +409,7 @@ mod tests {
         Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "third/incremental.rs"]
+mod incremental;

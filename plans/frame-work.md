@@ -121,3 +121,6 @@ sh "$f/build.sh" "$d" gpui
 python3 -B "$f/measure.py" "$d/raw" "$d"
 python3 -B "$f/measure.py" "$f/raw"
 ```
+
+[The per-pane measurements](native-panes.md) follow both owners through
+native construction and trace the remaining Rune animation to idle.

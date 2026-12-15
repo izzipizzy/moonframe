@@ -1,0 +1,73 @@
+--- a/crates/moonframe/src/lib.rs
++++ b/crates/moonframe/src/lib.rs
+@@ -84,6 +84,8 @@
+ mod opening;
+ mod overlay;
+ mod panel;
++#[cfg(test)]
++mod panes_probe;
+ mod panes;
+ mod paste;
+ mod pdf;
+--- a/crates/moonframe/src/render.rs
++++ b/crates/moonframe/src/render.rs
+@@ -836,7 +836,7 @@
+                     cx,
+                 )
+             } else {
+-                painter.slot(name, Some(place), cx)
++                crate::panes_probe::mount(name, || painter.slot(name, Some(place), cx))
+             }
+         },
+         // Drawn where it is, from the state the app keeps for it.
+--- a/crates/moonframe/src/render/list.rs
++++ b/crates/moonframe/src/render/list.rs
+@@ -118,11 +118,11 @@
+         // Keyed rows that went since the last frame, shrinking away.
+         let leaving = leaving::Leaving::plan(painter, place, self, showed);
+         let rows: Vec<AnyElement> = painter.faded(look.base.opacity, |painter| {
+-            let mut rows: Vec<AnyElement> = self
+-                .rows
+-                .iter()
+-                .enumerate()
+-                .map(|(offset, node)| {
++            let offsets = crate::panes_probe::offsets(place.owner, &built, &shown);
++            let start = std::time::Instant::now();
++            let mut rows: Vec<AnyElement> = offsets
++                .map(|offset| {
++                    let node = &self.rows[offset];
+                     let index = self.start + offset;
+                     let child = node.draw(painter, &leaving::row_place(place, node, index), cx);
+                     div()
+@@ -139,6 +139,7 @@
+                         .into_any_element()
+                 })
+                 .collect();
++            crate::panes_probe::items(place.owner, start, rows.len());
+             rows.extend(leaving.draw(painter, rows_of, cx));
+             rows
+         });
+--- a/crates/moonframe/src/e2e/inbox/probe.rs
++++ b/crates/moonframe/src/e2e/inbox/probe.rs
+@@ -92,6 +92,10 @@
+ ) {
+     let views = |w: &TestWindow<'_>| w.cx.read_entity(&w.app, |app, _| app.workspace.views_run());
+     let before = views(window);
++    crate::panes_probe::begin(case);
++    let positions = || scenes.borrow().painted.iter()
++        .map(|a| (a.side, a.thread, a.bounds)).collect::<Vec<_>>();
++    let before_positions = positions();
+     let frame = scenes.borrow().frame;
+     scenes.borrow_mut().phases = Phases::default();
+     let start = Instant::now();
+@@ -111,6 +115,10 @@
+     if matches!(case, "refresh" | "stale") {
+         assert_eq!(views, 0);
+     }
++    if case != "initial" {
++        assert_eq!(before_positions, positions());
++    }
++    crate::panes_probe::finish(paints);
+     let avatars = scenes.painted.len();
+     eprintln!(
+         "frame_work {case},{total},{request},{gap},{prepaint},{paint},{paints},{views},{avatars}"
