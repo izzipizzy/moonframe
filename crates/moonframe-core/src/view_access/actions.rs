@@ -81,45 +81,59 @@ pub struct ActionCatalog {
     pub actions: Vec<ViewAction>,
 }
 
+impl ViewAction {
+    pub(super) fn data(&self) -> Data {
+        Data::map([
+            ("action", Data::from(self.target.action.as_str())),
+            ("id", Data::from(self.target.id.as_str())),
+            ("selected", Data::Bool(self.selected)),
+            ("disabled", Data::Bool(self.disabled)),
+            ("ambiguous", Data::Bool(self.ambiguous)),
+            ("supported", Data::Bool(self.supported)),
+        ])
+    }
+}
+
+impl ActionPermission {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Read => "read",
+            Self::Operate => "operate",
+        }
+    }
+}
+
 impl ActionCatalog {
-    /// Allowlist shared by the JSON example and the provider capability.
-    pub fn data(&self) -> Data {
-        let actions = self
+    pub(super) fn unique(&self, target: &SemanticAction) -> Result<&ViewAction, ActionError> {
+        let item = self
             .actions
             .iter()
-            .map(|item| {
-                Data::map([
-                    ("action", Data::from(item.target.action.as_str())),
-                    ("id", Data::from(item.target.id.as_str())),
-                    ("selected", Data::Bool(item.selected)),
-                    ("disabled", Data::Bool(item.disabled)),
-                    ("ambiguous", Data::Bool(item.ambiguous)),
-                    ("supported", Data::Bool(item.supported)),
-                ])
-            })
-            .collect();
+            .find(|item| &item.target == target)
+            .ok_or(ActionError::Missing)?;
+        if item.ambiguous {
+            return Err(ActionError::Ambiguous);
+        }
+        Ok(item)
+    }
+
+    /// Allowlist shared by the JSON example and the provider capability.
+    pub fn data(&self) -> Data {
+        let actions = self.actions.iter().map(ViewAction::data).collect();
         Data::map([
             ("owner", Data::from(self.owner.as_str())),
             ("revision", Data::from(self.revision.as_str())),
-            (
-                "permission",
-                Data::from(match self.permission {
-                    ActionPermission::Read => "read",
-                    ActionPermission::Operate => "operate",
-                }),
-            ),
+            ("permission", Data::from(self.permission.as_str())),
             ("actions", Data::List(actions)),
         ])
     }
 }
 
 impl Workspace {
-    /// Only this owner, even when its view mounts another authorized owner.
-    pub fn view_actions(
+    pub(super) fn action_slot(
         &self,
         owner: &str,
         scope: ActionScope<'_>,
-    ) -> Result<ActionCatalog, ActionError> {
+    ) -> Result<&crate::Slot, ActionError> {
         if !scope.reaches(owner) {
             return Err(ActionError::Unauthorized);
         }
@@ -127,6 +141,19 @@ impl Workspace {
         if slot.error().is_some() {
             return Err(ActionError::Stale);
         }
+        if slot.view().is_none() {
+            return Err(ActionError::Missing);
+        }
+        Ok(slot)
+    }
+
+    /// Only this owner, even when its view mounts another authorized owner.
+    pub fn view_actions(
+        &self,
+        owner: &str,
+        scope: ActionScope<'_>,
+    ) -> Result<ActionCatalog, ActionError> {
+        let slot = self.action_slot(owner, scope)?;
         let tree = self
             .view_tree(owner, &|name| name == owner, &|_, _| None)
             .map_err(|_| ActionError::Missing)?;
@@ -178,14 +205,7 @@ impl Workspace {
         if catalog.revision != revision {
             return Err(ActionError::Stale);
         }
-        let item = catalog
-            .actions
-            .iter()
-            .find(|item| &item.target == target)
-            .ok_or(ActionError::Missing)?;
-        if item.ambiguous {
-            return Err(ActionError::Ambiguous);
-        }
+        let item = catalog.unique(target)?;
         if item.disabled {
             return Err(ActionError::Disabled);
         }

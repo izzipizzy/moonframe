@@ -4,7 +4,10 @@
 //! regions are read through, so the tree is what shows; each element has a
 //! `ref`, its place in that tree, to act on.
 
+// keep-sorted start
 pub(crate) mod actions;
+pub(crate) mod query;
+// keep-sorted end
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests;

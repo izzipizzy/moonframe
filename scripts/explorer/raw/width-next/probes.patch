@@ -1,0 +1,210 @@
+--- a/crates/moonframe/src/e2e/explorer.rs
++++ b/crates/moonframe/src/e2e/explorer.rs
+@@ -59,6 +59,13 @@
+-            stack.children.iter().filter_map(|child| match child {
+-                Node::Text(text) if text.text.ends_with(" B") || text.text.ends_with(" KB") => {
+-                    Some(text.text.clone())
+-                },
+-                _ => None,
+-            })
++            stack
++                .children
++                .iter()
++                .flat_map(|child| match child {
++                    Node::Stack(group) => group.children.as_slice(),
++                    leaf => std::slice::from_ref(leaf),
++                })
++                .filter_map(|child| match child {
++                    Node::Text(text) if text.text.ends_with(" B") || text.text.ends_with(" KB") => {
++                        Some(text.text.clone())
++                    },
++                    _ => None,
++                })
+@@ -70,0 +78,3 @@
++    let before = window
++        .cx
++        .read_entity(&app, |app, _| app.workspace.views_run());
+@@ -79,0 +90,6 @@
++    if std::env::var_os("WRAP").is_some() {
++        let name = window.bounds("file-name");
++        let size = window.bounds("file-size");
++        eprintln!("boxes {width} {name:?} {size:?}");
++        assert_eq!(name.top() == size.top(), width >= 240);
++    }
+@@ -86,4 +101,0 @@
+-        assert_eq!(
+-            state.get("paneWidth").and_then(Data::as_f64),
+-            Some(width.min(240) as f64)
+-        );
+@@ -92,2 +104,16 @@
+-        eprintln!("GPUI {width} first {first:?}, settled {settled:?}");
+-        if width >= 240 {
++        eprintln!(
++            "GPUI {width} first {first:?}, settled {settled:?}, views {}",
++            ws.views_run() - before
++        );
++        let wrapping = std::env::var_os("WRAP").is_some();
++        if !wrapping {
++            assert_eq!(
++                state.get("paneWidth").and_then(Data::as_f64),
++                Some(if std::env::var_os("STRIP").is_some() {
++                    (width - 239).clamp(0, 1) as f64
++                } else {
++                    width.min(240) as f64
++                })
++            );
++        }
++        if wrapping || width >= 240 {
+@@ -114 +140 @@
+-        include_str!("../../../../app/mods/explorer/main.luau"),
++        fs::read(std::env::var_os("SOURCE").unwrap()).unwrap(),
+@@ -139 +165,6 @@
+-    for width in [239, 240, 241, 239, 241] {
++    let widths: &[i64] = if std::env::var_os("STRIP").is_some() {
++        &[241, 239, 238, 225, 218, 239, 240, 241, 239, 241]
++    } else {
++        &[241, 239, 238, 239, 240, 241, 239, 241]
++    };
++    for &width in widths {
+@@ -142,0 +174,48 @@
++
++    for (case, low, high) in [
++        ("steady", 241, 241),
++        ("above", 240, 241),
++        ("below", 238, 239),
++        ("cross", 239, 241),
++    ] {
++        for i in 0..60 {
++            let width = if i % 2 == 0 {
++                low
++            } else {
++                high
++            };
++            let before = window
++                .cx
++                .read_entity(&window.app, |app, _| app.workspace.views_run());
++            let start = std::time::Instant::now();
++            let app = window.app.clone();
++            window.cx.update(|win, cx| {
++                app.update(cx, |app, cx| {
++                    app.workspace.send(SHELL, SHELL, Data::Integer(width));
++                    cx.notify();
++                });
++                win.refresh();
++                win.draw(cx).clear(cx);
++            });
++            let first = start.elapsed();
++            window.cx.update(|win, cx| {
++                win.refresh();
++                win.draw(cx).clear(cx);
++            });
++            let total = start.elapsed();
++            let runs = window
++                .cx
++                .read_entity(&window.app, |app, _| app.workspace.views_run())
++                - before;
++            if i >= 10 {
++                eprintln!(
++                    "sample,{case},{},{width},{},{},{runs}",
++                    i - 10,
++                    first.as_nanos(),
++                    total.as_nanos()
++                );
++            }
++        }
++    }
++    window.settle();
++    assert!(window.cx.update(|win, _| focus.is_focused(win)));
+--- a/crates/moonframe-rune/src/tests/explorer.rs
++++ b/crates/moonframe-rune/src/tests/explorer.rs
+@@ -381 +381,2 @@
+-    let (_dir, mut window) = panes(include_str!("../../../../app/mods/explorer/main.luau"));
++    let (_dir, mut window) =
++        panes(&fs::read_to_string(std::env::var_os("SOURCE").unwrap()).unwrap());
+@@ -391 +392,7 @@
+-    for width in [239, 240, 241, 239, 241] {
++    let widths: &[i64] = if std::env::var_os("STRIP").is_some() {
++        &[241, 239, 238, 225, 218, 239, 240, 241, 239, 241]
++    } else {
++        &[241, 239, 238, 239, 240, 241, 239, 241]
++    };
++    for &width in widths {
++        let before = window.state.workspace().views_run();
+@@ -394,0 +402,9 @@
++        eprintln!(
++            "boxes {width} {:?}",
++            window
++                .elements()
++                .iter()
++                .filter(|el| matches!(el.text.as_deref(), Some("main.rs" | "12 KB" | "0 B")))
++                .map(|el| (&el.text, el.rect))
++                .collect::<Vec<_>>()
++        );
+@@ -405 +421,10 @@
+-        eprintln!("Rune {width} first {first}, settled {settled}");
++        eprintln!(
++            "Rune {width} first {first}, settled {settled}, views {}, settled rects {:?}",
++            window.state.workspace().views_run() - before,
++            window
++                .elements()
++                .iter()
++                .filter(|el| matches!(el.text.as_deref(), Some("main.rs" | "12 KB" | "0 B")))
++                .map(|el| (&el.text, el.rect))
++                .collect::<Vec<_>>()
++        );
+@@ -410,4 +434,0 @@
+-            assert_eq!(
+-                state.get("paneWidth").and_then(Data::as_f64),
+-                Some(width.min(240) as f64)
+-            );
+@@ -415 +436,13 @@
+-            assert_eq!(settled, width >= 240);
++            if std::env::var_os("WRAP").is_none() {
++                assert_eq!(
++                    state.get("paneWidth").and_then(Data::as_f64),
++                    Some(if std::env::var_os("STRIP").is_some() {
++                        (width - 239).clamp(0, 1) as f64
++                    } else {
++                        width.min(240) as f64
++                    })
++                );
++                assert_eq!(settled, width >= 240);
++            } else {
++                assert!(settled);
++            }
+@@ -422 +455 @@
+-            assert_eq!(sizes.len(), usize::from(width >= 240));
++            assert_eq!(sizes.len(), usize::from(settled));
+@@ -430,0 +464,32 @@
++
++    for (case, low, high) in [
++        ("steady", 241, 241),
++        ("above", 240, 241),
++        ("below", 238, 239),
++        ("cross", 239, 241),
++    ] {
++        for i in 0..60 {
++            let width = if i % 2 == 0 {
++                low
++            } else {
++                high
++            };
++            let before = window.state.workspace().views_run();
++            let start = std::time::Instant::now();
++            window.update(|ui, _| ui.send(SHELL, SHELL, Data::Integer(width)));
++            window.frame(FRAME);
++            let first = start.elapsed();
++            window.frame(FRAME);
++            let total = start.elapsed();
++            let runs = window.state.workspace().views_run() - before;
++            if i >= 10 {
++                eprintln!(
++                    "sample,{case},{},{width},{},{},{runs}",
++                    i - 10,
++                    first.as_nanos(),
++                    total.as_nanos()
++                );
++            }
++        }
++    }
++    settle(&mut window);

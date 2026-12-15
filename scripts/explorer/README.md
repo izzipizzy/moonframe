@@ -620,3 +620,7 @@ python3 -B -m unittest discover -s scripts/explorer
 Run `just live-edit` to exercise action discovery, explanation, preview,
 reload and undo without accessing personal files. See the [experiment
 record](../../plans/live-development.md) for native tests and limitations.
+
+Use `just actions --inspect --operate` to [query, watch and explain](../../plans/live-actions.md)
+the current synthetic session. `just authoring` runs the [paired Luau
+comparison](../../plans/framework-progress.md#measuring-the-luau-helper).

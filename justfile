@@ -496,3 +496,13 @@ explorer *args:
 # Preview, apply and undo a Luau change inside disposable workspaces.
 live-edit:
     @cargo run --quiet --locked -p moonframe-docs --example live_edit
+
+# Query, watch or explain semantic controls in the local example workspace.
+[positional-arguments]
+actions *args:
+    @cargo run --quiet --locked -p moonframe-docs --example actions -- "$@"
+
+# Measure paired Luau declarations, or print one fixture with explicit or named.
+[positional-arguments]
+authoring *args:
+    @cargo run --release --quiet --locked -p moonframe-docs --example authoring -- "$@"

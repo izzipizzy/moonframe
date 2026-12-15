@@ -1,10 +1,17 @@
 //! Loading a module into its [`Slot`] and drawing its view.
 
-use {super::*, std::fs};
+use {
+    crate::workspace::*,
+    std::{fs, hash::BuildHasher},
+};
 
 impl Slot {
+    /// Stable across draws. A new slot has a fresh key even for the same owner.
+    pub(crate) fn action_lifetime(&self, owner: &str) -> u64 {
+        self.action_key.hash_one((owner, "lifetime"))
+    }
+
     pub(crate) fn action_revision(&self, owner: &str) -> String {
-        use std::hash::BuildHasher;
         let stamp = self.action_key.hash_one((owner, self.loads, self.draws));
         format!("{stamp:016x}")
     }

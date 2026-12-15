@@ -579,3 +579,10 @@ An operating client discovers one mounted control, a developer asks what
 the runtime observed, and a disposable workspace tries a real Luau change
 before reloading and undoing it. The record separates simulated layout
 inputs from measurements taken by GPUI and Rune.
+
+### Checking the original goal against the implementation
+
+The [seven-point review](framework-progress.md) maps each recommendation to
+the code, reproducible results and missing evidence. The next decision is
+whether another developer can take a running component through the loop
+without writing a fixture by hand.

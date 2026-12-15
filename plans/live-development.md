@@ -86,3 +86,10 @@ host bounds into the explanation, measure how long old content remains after
 a resize, then decide whether the shared API needs a layout primitive. Both
 hosts already expose the hooks for this experiment. No upstream patch is
 required for this slice.
+
+## Second application and follow-up
+
+The [conversation experiment](live-conversation.md) now uses the same
+preview and undo driver. `just live-edit` prints the [combined result](../scripts/explorer/raw/live/two-components.json).
+The test counts above refer to the original Explorer run. See the
+[updated review](framework-progress.md) and [native first-frame study](live-width-next.md).

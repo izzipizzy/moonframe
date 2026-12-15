@@ -93,13 +93,15 @@ pub(crate) fn open(
     // Give element constructors the native checks for ordinary tables.
     // Only the trusted prelude gets them. Mods see the proxy-aware library.
     let raw_type = globals.get::<mlua::Function>("type")?;
-    let raw_isfrozen = globals
-        .get::<mlua::Table>("table")?
-        .get::<mlua::Function>("isfrozen")?;
+    let table = globals.get::<mlua::Table>("table")?;
+    let raw_isfrozen = table.get::<mlua::Function>("isfrozen")?;
+    let raw_clone = table.get::<mlua::Function>("clone")?;
     crate::data::proxy::install(&lua, memory)?;
 
-    let (ui, define, style, component, send): (Value, Value, Value, Value, Value) =
-        text(&lua, PRELUDE, "prelude").call((caller_line(&lua, name)?, raw_type, raw_isfrozen))?;
+    let (ui, define, style, component, send): (Value, Value, Value, Value, Value) = text(
+        &lua, PRELUDE, "prelude",
+    )
+    .call((caller_line(&lua, name)?, raw_type, raw_isfrozen, raw_clone))?;
     globals.raw_set("ui", ui)?;
     globals.raw_set("mod", define)?;
     globals.raw_set("style", style)?;
@@ -276,8 +278,31 @@ assert(not pcall(kind) and not pcall(function() proxy.text = "changed" end))
 assert(proxy.type == nil and proxy.__line == nil)
 assert(ui.spacer().type == "spacer" and ui.text("label").text == "label")
 assert(not pcall(ui.row, "no primary") and not pcall(ui.text, 42))
-assert(__caller_line == nil and raw_type == nil and raw_isfrozen == nil)
+assert(__caller_line == nil and raw_type == nil and raw_isfrozen == nil and raw_clone == nil)
 "#;
         vm::text(&lua, source, "props").call(props)
+    }
+
+    #[test]
+    fn named_click_leaves_shared_controls_alone_and_rejects_conflicts() -> mlua::Result<()> {
+        let lua = vm::open(
+            "actions",
+            &Meter::default(),
+            &Library::default(),
+            vm::MEMORY,
+        )?;
+        let source = r#"local shared = table.freeze(ui.button { "Save" })
+local first = ui.action("doc.save", "one", shared)
+local second = ui.action("doc.save", "two", shared)
+assert(first.__line == 1 and first.label == "Save" and first.msg == first.semantic)
+assert(first.msg.id == "one" and second.msg.id == "two" and shared.msg == nil)
+assert(not pcall(function() first.msg.id = "three" end))
+for _, key in { "msg", "semantic", "to", "command", "browser", "window", "copy" } do
+    assert(not pcall(ui.action, "doc.save", "id", ui.button { [key] = false }))
+end
+assert(not pcall(ui.action, "doc.save", "id", ui.text("Save")))
+assert(not pcall(ui.action, "doc.save", 42, shared))
+"#;
+        vm::text(&lua, source, "actions").call(())
     }
 }

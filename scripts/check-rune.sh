@@ -20,7 +20,15 @@ cargo test --locked -p moonframe-rune -p moonframe-app \
 
 cargo run --locked "${app[@]}" -- --check --no-user
 
-cargo build --locked "${app[@]}"
+# Studio uses filtered subscriptions. Keep testing the lean starter above,
+# then enable Moondata on the provider crate for the example checks. The
+# starter's moondata feature would bring in GPUI.
+if [[ -f examples/studio/moonframe.toml ]]; then
+    cargo build --locked --no-default-features -p moonframe-app -p moonframe-providers \
+        --features moonframe-app/rune,moonframe-providers/moondata
+else
+    cargo build --locked "${app[@]}"
+fi
 case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*) exe=.exe ;;
     *) exe= ;;

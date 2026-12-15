@@ -88,6 +88,7 @@ pub use {
     view_access::{
         Acting, MAX_VIEW_NODES, ViewAct, ViewList, ViewNode, ViewTree,
         actions::{ActionCatalog, ActionError, ActionPermission, ActionScope, ViewAction},
+        query::{ActionSnapshot, ActionSubscription},
     },
     vm::printable,
     window::{

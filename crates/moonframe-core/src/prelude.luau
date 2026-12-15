@@ -2,7 +2,7 @@
 -- sealed, so a module can call them but not change them. Each `ui` function
 -- tags a table with its element type; the host checks the rest.
 
-local caller_line, raw_type, raw_isfrozen = ...
+local caller_line, raw_type, raw_isfrozen, raw_clone = ...
 
 local function element(kind: string, primary: string?)
 	return function(props: any)
@@ -96,6 +96,27 @@ ui.button = element("button", "label")
 ui.item = element("item", "label")
 ui.region = element("region", "name")
 ui.mount = element("mount", "mod")
+
+-- Name a local click once. The public target is also the update message.
+-- Keep the caller's element (including a memoized one) untouched.
+function ui.action(name: string, id: string, control)
+	if raw_type(name) ~= "string" or raw_type(id) ~= "string" then
+		error("ui.action expects an action name and a target id (both strings)", 2)
+	end
+	local kind = if raw_type(control) == "table" then control.type else nil
+	if kind ~= "row" and kind ~= "column" and kind ~= "button" and kind ~= "item" then
+		error("ui.action expects a row, column, button or item", 2)
+	end
+	if control.msg ~= nil or control.semantic ~= nil or control.to ~= nil or control.command ~= nil
+		or control.browser ~= nil or control.window ~= nil or control.copy ~= nil then
+		error("ui.action supplies both semantic and msg and needs a control without another click", 2)
+	end
+	local result = raw_clone(control)
+	local target = table.freeze({ action = name, id = id })
+	result.semantic = target
+	result.msg = target
+	return result
+end
 
 -- `ui.memo(key, deps, build)`: what `build()` returned the last time this
 -- view asked for `key` with equal `deps`, or `build()` now. Dependencies

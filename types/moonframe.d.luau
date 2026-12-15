@@ -3516,6 +3516,9 @@ export type DateOptions = {
 }
 
 declare ui: {
+	-- Bind a local click to its public target. update receives { action = name, id = id }.
+	-- Pass a button, item, row or column with no other click. Keep private data out of the id.
+	action: (name: string, id: string, control: Element) -> Element,
 	row: (props: StackProps) -> Element,
 	column: (props: StackProps) -> Element,
 	panel: (props: PanelProps) -> Element,
