@@ -331,13 +331,15 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         // directories are never briefly world-readable, then restore the
         // source directory's permissions after its contents are copied.
         let perms = meta.permissions();
-        let mut builder = fs::DirBuilder::new();
         #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt as _;
+            let mut builder = fs::DirBuilder::new();
             builder.mode(0o700);
+            builder.create(dst)?;
         }
-        builder.create(dst)?;
+        #[cfg(not(unix))]
+        fs::create_dir(dst)?;
         for entry in fs::read_dir(src)? {
             let entry = entry?;
             copy_recursive(&entry.path(), &dst.join(entry.file_name()))?;
