@@ -490,10 +490,34 @@ return mod {
 			})
 		end
 
+		local banner_el: Child = nil
+		if fs and fs.error and fs.error ~= "" then
+			banner_el = ui.row {
+				gap = "small",
+				align = "center",
+				border = "bottom",
+				style = {
+					padding = { 6, 14 },
+					background = "danger/14",
+				},
+				ui.icon { "triangle-alert", size = "small", tone = "danger" },
+				ui.text { tostring(fs.error), size = "small", tone = "danger", truncate = true },
+				ui.spacer(),
+				ui.button {
+					"Dismiss",
+					small = true,
+					variant = "ghost",
+					msg = { clear_error = true },
+					to = "provider:fs",
+				},
+			}
+		end
+
 		return ui.column {
 			grow = true,
 			gap = "none",
 			drop = { external_drop = true },
+			banner_el,
 			content,
 			table.unpack(overlays),
 		}

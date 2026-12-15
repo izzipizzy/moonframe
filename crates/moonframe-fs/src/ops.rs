@@ -183,14 +183,57 @@ pub(crate) fn trash_items(paths: &[PathBuf], trash_dir: &Path) -> Result<Vec<Pat
 
     let mut trashed = Vec::new();
     for src in paths {
-        let moved = move_into(std::slice::from_ref(src), trash_dir)?;
-        if let Some(dest) = moved.into_iter().next() {
-            #[cfg(target_os = "linux")]
-            write_trashinfo(&info_dir, src, &dest)?;
-            trashed.push(dest);
+        let src_meta =
+            fs::symlink_metadata(src).map_err(|_| format!("not found: {}", src.display()))?;
+        let base_name = src
+            .file_name()
+            .and_then(|n| n.to_str())
+            .ok_or_else(|| "invalid source name".to_owned())?;
+        #[cfg(target_os = "linux")]
+        let dest = unique_trash_path(trash_dir, &info_dir, base_name);
+        #[cfg(not(target_os = "linux"))]
+        let dest = unique_path(trash_dir, base_name);
+
+        if fs::rename(src, &dest).is_err() {
+            copy_recursive(src, &dest).map_err(|e| format!("trash {}: {e}", src.display()))?;
+            if src_meta.is_dir() {
+                fs::remove_dir_all(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;
+            } else {
+                fs::remove_file(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;
+            }
         }
+        #[cfg(target_os = "linux")]
+        write_trashinfo(&info_dir, src, &dest)?;
+        trashed.push(dest);
     }
     Ok(trashed)
+}
+
+#[cfg(target_os = "linux")]
+fn unique_trash_path(files_dir: &Path, info_dir: &Path, base_name: &str) -> PathBuf {
+    let is_free = |name: &str| {
+        !entry_exists(&files_dir.join(name))
+            && !entry_exists(&info_dir.join(format!("{name}.trashinfo")))
+    };
+    if is_free(base_name) {
+        return files_dir.join(base_name);
+    }
+    let path = Path::new(base_name);
+    let stem = path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or(base_name);
+    let ext = path.extension().and_then(|e| e.to_str());
+    for n in 2..=9999 {
+        let next = match ext {
+            Some(ext) if !base_name.starts_with('.') => format!("{stem} {n}.{ext}"),
+            _ => format!("{base_name} {n}"),
+        };
+        if is_free(&next) {
+            return files_dir.join(next);
+        }
+    }
+    files_dir.join(format!("{base_name}-copy"))
 }
 
 #[cfg(target_os = "linux")]
@@ -204,10 +247,10 @@ fn write_trashinfo(info_dir: &Path, original: &Path, dest: &Path) -> Result<(), 
     let encoded_path = percent_encode_path(&original.to_string_lossy());
     let timestamp = chrono::Local::now().format("%Y-%m-%dT%H:%M:%S");
     let content = format!("[Trash Info]\nPath={encoded_path}\nDeletionDate={timestamp}\n");
+    // Use O_EXCL (`create_new`) so a symlink planted in `Trash/info` is never followed.
     let mut file = OpenOptions::new()
         .write(true)
-        .create(true)
-        .truncate(true)
+        .create_new(true)
         .open(&info_path)
         .map_err(|e| format!("write trashinfo {}: {e}", info_path.display()))?;
     file.write_all(content.as_bytes())
@@ -283,10 +326,21 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         Ok(())
     } else if ft.is_file() {
         // Use O_EXCL (`create_new`) so a symlink planted at `dst` can never be
-        // written through.
+        // written through, and preserve the source file's permissions at
+        // creation time on Unix so private files (e.g. 0600) are never briefly
+        // created with wider permissions.
         let mut reader = File::open(src)?;
-        let mut writer = OpenOptions::new().write(true).create_new(true).open(dst)?;
+        let perms = meta.permissions();
+        let mut opts = OpenOptions::new();
+        opts.write(true).create_new(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
+            opts.mode(perms.mode());
+        }
+        let mut writer = opts.open(dst)?;
         io::copy(&mut reader, &mut writer)?;
+        writer.set_permissions(perms)?;
         Ok(())
     } else {
         Err(io::Error::new(

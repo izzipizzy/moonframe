@@ -41,7 +41,10 @@ return mod {
 		local total = dir and dir.total or 0
 		local free_label = fs and fs.free_label or ""
 
-		local summary = tostring(total) .. (if total == 1 then " item" else " items")
+		local shown = if dir and dir.entries then #dir.entries else 0
+		local summary = if dir and dir.truncated
+			then "Showing " .. tostring(shown) .. " of " .. tostring(total) .. "+ items"
+			else tostring(total) .. (if total == 1 then " item" else " items")
 		if state.selected then
 			local sel_size = state.selected.size_label
 			if sel_size and sel_size ~= "--" and sel_size ~= "—" then

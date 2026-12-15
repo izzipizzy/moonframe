@@ -205,6 +205,12 @@ impl Provider {
             dirty = true;
         }
 
+        if obj.get("clear_error").and_then(Value::as_bool) == Some(true)
+            && self.last_error.take().is_some()
+        {
+            dirty = true;
+        }
+
         if let Some(mk) = obj.get("mkdir").and_then(Value::as_object) {
             self.can_write(from)?;
             let parent = mk
