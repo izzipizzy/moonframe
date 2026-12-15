@@ -5,27 +5,27 @@
 local file_icon = use "file-icon"
 
 local function mac_folder_icon(selected: boolean)
-	local tab_bg = if selected then "#ffffffcc" else "#3b9eff"
-	local body_grad = if selected then "180deg, #ffffff, #e2e8f0" else "180deg, #64beff, #2c88ff"
+	local tab_bg = if selected then "#ffffffcc" else "#58b6ff"
+	local body_grad = if selected then "180deg, #ffffff, #e2e8f0" else "180deg, #72c8ff, #389bf8"
 	return ui.column {
-		width = 16,
-		height = 14,
+		width = 17,
+		height = 13,
 		gap = "none",
 		justify = "end",
 		ui.column {
 			width = 7,
-			height = 3,
+			height = 2,
 			style = { background = tab_bg, radius = 1 },
 		},
 		ui.column {
-			width = 16,
+			width = 17,
 			height = 11,
 			style = { gradient = body_grad, radius = 2 },
 		},
 	}
 end
 
-local function sort_header(label: string, col: string, active_sort: string, desc: boolean, width: number?, align: string?, sep: boolean?)
+local function sort_header(label: string, col: string, active_sort: string, desc: boolean, width: number?, align: string?, sep: boolean?, pad_left: number?)
 	local is_active = active_sort == col
 	local icon = is_active and ui.icon {
 		if desc then "chevron-down" else "chevron-up",
@@ -41,12 +41,12 @@ local function sort_header(label: string, col: string, active_sort: string, desc
 		justify = if align == "right" then "end" else "start",
 		border = if sep then "right" else nil,
 		msg = { sort = col },
-		style = { padding = { 4, 10 } },
+		style = { padding = { 4, 10, 4, pad_left or 10 } },
 		ui.text {
 			label,
 			size = "small",
-			weight = if is_active then "semibold" else "medium",
-			tone = if is_active then "normal" else "muted",
+			weight = "medium",
+			tone = "muted",
 		},
 		if align ~= "right" then ui.spacer() else nil,
 		icon,
@@ -78,10 +78,10 @@ return component {
 			align = "center",
 			border = "bottom",
 			style = { padding = { 2, 12 } },
-			sort_header("Name", "name", sort, desc, nil, "left", true),
-			sort_header("Date Modified", "modified", sort, desc, 168, "left", true),
-			sort_header("Size", "size", sort, desc, 84, "right", true),
-			sort_header("Kind", "kind", sort, desc, 152, "left", false),
+			sort_header("Name", "name", sort, desc, nil, "left", true, 46),
+			sort_header("Date Modified", "modified", sort, desc, 176, "left", true, nil),
+			sort_header("Size", "size", sort, desc, 84, "right", true, nil),
+			sort_header("Kind", "kind", sort, desc, 144, "left", false, nil),
 		}
 
 		if #entries == 0 then
@@ -104,11 +104,11 @@ return component {
 		local list = ui.list {
 			grow = true,
 			count = #entries,
-			row_height = 28,
+			row_height = 24,
 			row = function(i: number)
 				local entry = entries[i]
 				if not entry then
-					return ui.row { height = 28 }
+					return ui.row { height = 24 }
 				end
 				local is_sel = selected == entry.path
 				local zebra = (i % 2 == 0) and not is_sel
@@ -122,13 +122,12 @@ return component {
 				local icon_el = if entry.dir then mac_folder_icon(is_sel) else file_icon { name = entry.name, dir = false }
 
 				return ui.row {
-					height = 28,
-					padding = "none",
+					height = 24,
 					align = "center",
 					style = { padding = { 1, 10 } },
 					ui.row {
 						grow = true,
-						height = 26,
+						height = 22,
 						gap = "none",
 						align = "center",
 						msg = { pick = entry.path },
@@ -160,7 +159,7 @@ return component {
 							},
 						},
 						ui.row {
-							width = 168,
+							width = 176,
 							align = "center",
 							style = { padding = { 0, 8 } },
 							ui.text {
@@ -184,7 +183,7 @@ return component {
 							},
 						},
 						ui.row {
-							width = 152,
+							width = 144,
 							align = "center",
 							style = { padding = { 0, 8 } },
 							ui.text {

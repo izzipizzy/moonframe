@@ -4,9 +4,8 @@
 
 local function section_header(title: string)
 	return ui.row {
-		padding = "none",
-		style = { padding = { 14, 10, 4, 10 } },
-		ui.text { title, size = "small", weight = "semibold", tone = "muted" },
+		style = { padding = { 14, 12, 6, 12 } },
+		ui.text { title, size = 11, weight = "semibold", tone = "muted" },
 	}
 end
 
@@ -22,47 +21,47 @@ local function nav_row(label: string, icon: string?, active: boolean, path: stri
 	local leading
 	if tag_color then
 		leading = ui.row {
-			width = 20,
+			width = 24,
 			justify = "center",
 			align = "center",
 			ui.column {
-				width = 10,
-				height = 10,
+				width = 11,
+				height = 11,
 				style = { background = tag_color, radius = 999 },
 			},
 		}
 	elseif resolved then
 		leading = ui.row {
-			width = 20,
+			width = 24,
 			justify = "center",
 			align = "center",
 			ui.icon {
 				resolved,
-				size = "normal",
-				tone = if blue_icon then "accent" else (if active then "normal" else "muted"),
+				size = 19,
+				tone = if blue_icon then "accent" else "muted",
 			},
 		}
 	end
 
 	local accept_drop: Data = if not tag_color then { drop_into = path } else nil
-	local label_weight: Weight? = if active then "medium" else nil
+	local label_weight: Weight = if active then "semibold" else "medium"
 
 	return ui.row {
-		gap = "small",
+		height = 34,
 		align = "center",
-		padding = "none",
 		msg = { go = path },
 		accept = accept_drop,
 		to = "browser",
 		style = {
-			padding = { 6, 10 },
-			radius = 8,
+			gap = 10,
+			padding = { 0, 12 },
+			radius = 10,
 			background = active and "secondary" or nil,
 		},
 		leading,
 		ui.text {
 			label,
-			size = "normal",
+			size = 14,
 			weight = label_weight,
 			truncate = true,
 		},
@@ -77,7 +76,7 @@ return mod {
 
 		local items: { any } = {
 			-- Room for macOS traffic lights at top-left, draggable to move window.
-			ui.row { height = 34, drag = true },
+			ui.row { height = 42, drag = true },
 		}
 
 		if locs and locs.favorites and #locs.favorites > 0 then
@@ -88,7 +87,7 @@ return mod {
 		end
 
 		if locs and locs.volumes and #locs.volumes > 0 then
-			table.insert(items, ui.column { height = 8 })
+			table.insert(items, ui.column { height = 10 })
 			table.insert(items, section_header("Locations"))
 			for _, vol in locs.volumes do
 				table.insert(items, nav_row(vol.name, vol.icon, current == vol.path, vol.path, false, nil))
@@ -96,7 +95,7 @@ return mod {
 		end
 
 		if locs and locs.tags and #locs.tags > 0 then
-			table.insert(items, ui.column { height = 8 })
+			table.insert(items, ui.column { height = 10 })
 			table.insert(items, section_header("Tags"))
 			for _, tag in locs.tags do
 				table.insert(items, nav_row(tag.name, nil, false, current, false, tag.color))
@@ -115,7 +114,7 @@ return mod {
 				gap = "none",
 				style = {
 					radius = 12,
-					padding = { 4, 8, 12, 8 },
+					padding = { 6, 10, 14, 10 },
 				},
 				table.unpack(items),
 			},

@@ -3,12 +3,14 @@
 -- and compact bottom path + status bar).
 
 local icon_button = use "icon-button"
-local segmented = use "segmented"
 local search = use "search-field"
 
-local function loose(list: { any }): { any }
-	return list
-end
+local VIEW_MODES: { { id: string, icon: string, tooltip: string } } = {
+	{ id = "icons", icon = "layout-grid", tooltip = "as Icons (⌘1)" },
+	{ id = "list", icon = "list", tooltip = "as List (⌘2)" },
+	{ id = "columns", icon = "columns-3", tooltip = "as Columns (⌘3)" },
+	{ id = "gallery", icon = "gallery-horizontal", tooltip = "as Gallery (⌘4)" },
+}
 
 local MENUS: { { title: string, items: { any } } } = {
 	{ title = "File", items = {
@@ -82,7 +84,7 @@ end
 return mod {
 	window = {
 		titlebar = "hidden",
-		traffic_lights = { x = 16, y = 16 },
+		traffic_lights = { x = 18, y = 18 },
 		size = { width = 1200, height = 780 },
 	},
 
@@ -133,72 +135,100 @@ return mod {
 		local show_inspector = state.inspector and state.mode ~= "columns"
 
 		local nav_capsule = ui.row {
+			height = 32,
 			gap = "none",
 			align = "center",
 			hug = true,
 			surface = "muted",
 			border = "all",
-			style = { radius = 999, padding = { 1, 2 } },
-			icon_button { icon = "chevron-left", tooltip = "Back (⌘[)", size = "small", msg = "back", to = "browser" },
-			icon_button { icon = "chevron-right", tooltip = "Forward (⌘])", size = "small", msg = "forward", to = "browser" },
+			style = { radius = 999, padding = { 0, 4 } },
+			icon_button { icon = "chevron-left", tooltip = "Back (⌘[)", size = "normal", msg = "back", to = "browser" },
+			ui.column { width = 1, height = 16, style = { background = "border" } },
+			icon_button { icon = "chevron-right", tooltip = "Forward (⌘])", size = "normal", msg = "forward", to = "browser" },
+		}
+
+		local view_capsule_props: { [any]: any } = {
+			height = 32,
+			gap = "none",
+			align = "center",
+			hug = true,
+			surface = "muted",
+			border = "all",
+			style = { radius = 999, padding = { 2, 3 }, gap = 2 },
+		}
+		for _, opt in VIEW_MODES do
+			local active = state.mode == opt.id
+			table.insert(view_capsule_props, ui.row {
+				width = 30,
+				height = 26,
+				justify = "center",
+				align = "center",
+				tooltip = opt.tooltip,
+				msg = { mode = opt.id },
+				style = {
+					radius = 999,
+					background = active and "background" or nil,
+				},
+				ui.icon {
+					opt.icon,
+					size = "normal",
+					tone = if active then "normal" else "muted",
+				},
+			})
+		end
+		local view_capsule = ui.row(view_capsule_props)
+
+		local actions_capsule = ui.row {
+			height = 32,
+			gap = "none",
+			align = "center",
+			hug = true,
+			surface = "muted",
+			border = "all",
+			style = { radius = 999, padding = { 0, 4 }, gap = 2 },
+			icon_button { icon = "folder-plus", tooltip = "New Folder (⇧⌘N)", size = "normal", msg = "new-folder-open", to = "browser" },
+			icon_button {
+				icon = if show_hidden then "eye" else "eye-off",
+				tooltip = if show_hidden then "Hide Hidden Files (⇧⌘.)" else "Show Hidden Files (⇧⌘.)",
+				size = "normal",
+				active = show_hidden,
+				msg = "toggle-hidden",
+				to = "browser",
+			},
+			icon_button {
+				icon = "panel-right",
+				tooltip = "Show or Hide Preview (⇧⌘P)",
+				size = "normal",
+				active = show_inspector,
+				msg = "toggle-inspector",
+			},
 		}
 
 		local toolbar = ui.row {
-			height = 48,
+			height = 52,
 			gap = "normal",
 			align = "center",
 			drag = true,
 			style = {
-				padding = { 6, 14, 6, if state.sidebar then 14 else 82 },
+				padding = { 8, 14, 8, if state.sidebar then 14 else 82 },
 			},
 			not state.sidebar and icon_button {
 				icon = "panel-left-open",
 				tooltip = "Show Sidebar",
-				size = "small",
+				size = "normal",
 				msg = "toggle-sidebar",
 			} or nil,
 			nav_capsule,
 			ui.text { folder_title(current), weight = "semibold", size = "large" },
 			ui.spacer(),
-			segmented {
-				selected = state.mode,
-				event = "mode",
-				options = loose {
-					{ id = "icons", icon = "layout-grid", tooltip = "as Icons (⌘1)" },
-					{ id = "list", icon = "list", tooltip = "as List (⌘2)" },
-					{ id = "columns", icon = "columns-3", tooltip = "as Columns (⌘3)" },
-					{ id = "gallery", icon = "gallery-horizontal", tooltip = "as Gallery (⌘4)" },
-				},
-			},
-			ui.spacer(),
-			ui.row {
-				gap = "none",
-				align = "center",
-				hug = true,
-				style = { gap = 2 },
-				icon_button { icon = "folder-plus", tooltip = "New Folder (⇧⌘N)", size = "small", msg = "new-folder-open", to = "browser" },
-				icon_button {
-					icon = if show_hidden then "eye" else "eye-off",
-					tooltip = if show_hidden then "Hide Hidden Files (⇧⌘.)" else "Show Hidden Files (⇧⌘.)",
-					size = "small",
-					active = show_hidden,
-					msg = "toggle-hidden",
-					to = "browser",
-				},
-				icon_button {
-					icon = "panel-right",
-					tooltip = "Show or Hide Preview (⇧⌘P)",
-					size = "small",
-					active = show_inspector,
-					msg = "toggle-inspector",
-				},
-			},
+			view_capsule,
+			actions_capsule,
 			search {
 				id = "finder-filter",
 				value = state.query,
 				placeholder = "Search",
 				icon = true,
-				width = 180,
+				width = 172,
 				change = { query = "" },
 				cancel = "clear-search",
 			},
@@ -231,8 +261,8 @@ return mod {
 			id = "finder-shell-split",
 			divider = false,
 			ui.pane {
-				size = 216,
-				min = 176,
+				size = 220,
+				min = 180,
 				max = 280,
 				fixed = true,
 				visible = state.sidebar,

@@ -82,6 +82,18 @@ impl Entry {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn has_hidden_flag(meta: Option<&fs::Metadata>) -> bool {
+    use std::os::macos::fs::MetadataExt as _;
+    const UF_HIDDEN: u32 = 0x8000;
+    meta.is_some_and(|m| m.st_flags() & UF_HIDDEN != 0)
+}
+
+#[cfg(not(target_os = "macos"))]
+fn has_hidden_flag(_meta: Option<&fs::Metadata>) -> bool {
+    false
+}
+
 /// Read, filter, and sort one directory.
 pub(crate) fn read_directory(
     path: &Path,
@@ -107,7 +119,13 @@ pub(crate) fn read_directory(
     let mut scan_truncated = false;
     for item in read.flatten() {
         let name = item.file_name().to_string_lossy().into_owned();
-        let hidden = name.starts_with('.');
+        let dot_hidden = name.starts_with('.');
+        if dot_hidden && !show_hidden {
+            continue;
+        }
+        let item_path = item.path();
+        let sym_meta = fs::symlink_metadata(&item_path).ok();
+        let hidden = dot_hidden || has_hidden_flag(sym_meta.as_ref());
         if hidden && !show_hidden {
             continue;
         }
@@ -115,8 +133,6 @@ pub(crate) fn read_directory(
             scan_truncated = true;
             break;
         }
-        let item_path = item.path();
-        let sym_meta = fs::symlink_metadata(&item_path).ok();
         let symlink = sym_meta
             .as_ref()
             .is_some_and(|meta| meta.file_type().is_symlink());
@@ -228,11 +244,11 @@ pub(crate) fn format_time(time: SystemTime) -> String {
     let today = now.date_naive();
     let date = dt.date_naive();
     if date == today {
-        dt.format("Today, %H:%M").to_string()
+        dt.format("Today at %H:%M").to_string()
     } else if Some(date) == today.pred_opt() {
-        dt.format("Yesterday, %H:%M").to_string()
+        dt.format("Yesterday at %H:%M").to_string()
     } else {
-        dt.format("%b %-d, %Y").to_string()
+        dt.format("%-d %b %Y at %H:%M").to_string()
     }
 }
 
