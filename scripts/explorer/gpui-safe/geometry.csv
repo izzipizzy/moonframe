@@ -1,0 +1,17 @@
+mode,step,owner,height,first,markers,native
+full,grow,left,640,50000,10,39
+full,grow,right,640,50002,11,39
+full,shrink,left,384,50000,6,39
+full,shrink,right,384,50002,7,39
+full,expand,left,640,50000,10,39
+full,expand,right,640,50002,11,39
+full,retry,left,640,50000,10,39
+full,retry,right,640,50002,11,39
+current,grow,left,640,50000,10,11
+current,grow,right,640,50002,11,11
+current,shrink,left,384,50000,6,7
+current,shrink,right,384,50002,7,7
+current,expand,left,640,50000,10,11
+current,expand,right,640,50002,11,11
+current,retry,left,640,50000,10,11
+current,retry,right,640,50002,11,11

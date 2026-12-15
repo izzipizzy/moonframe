@@ -1,0 +1,169 @@
+--- a/lib.rs
++++ b/lib.rs
+@@ -625,7 +625,11 @@
+                 &shown,
+                 &built,
+             );
+-            if shown.start < built.start || shown.end > built.end {
++            // The last delivered offset lags wheel input by one frame.
++            let guard = if self.probe.early { 3 } else { 0 };
++            if shown.start.saturating_sub(guard) < built.start
++                || (shown.end + guard).min(count) > built.end
++            {
+                 let start = shown.start.saturating_sub(OVERSCAN);
+                 let window = ListWindow {
+                     start,
+--- a/render.rs
++++ b/render.rs
+@@ -15,6 +15,7 @@
+ mod plots;
+ mod pointer;
+ mod prose;
++mod rows;
+ mod shell;
+ // keep-sorted end
+
+--- a/render/containers.rs
++++ b/render/containers.rs
+@@ -504,22 +504,27 @@
+         let end = list.start + list.rows.len();
+         let above = heights.top(list.start);
+         let below = heights.total(list.count) - heights.top(end);
+-        #[cfg(test)]
+-        let start = std::time::Instant::now();
+-        let rows = self.nodes(&list.rows, place);
+-        #[cfg(test)]
+-        self.ui.probe.owner(place.owner).rows(start, rows.len());
+-        let rows = rows
+-            .into_iter()
+-            .enumerate()
+-            .map(|(offset, built)| built.h(heights.height(list.start + offset)).w_full());
+         let report_end = self.list_ends(list.ends.as_deref(), place);
+-        let element = col()
+-            .key(place.path.clone())
+-            .min_h(0.)
+-            .child(el().h(above))
+-            .children(rows.collect::<Vec<_>>())
+-            .child(el().h(below))
++        let element = col().key(place.path.clone()).min_h(0.);
++        let element = if self.ui.probe.indexed {
++            element.child(crate::render::rows::rows(list, place, above, below))
++        } else {
++            let start = std::time::Instant::now();
++            let rows = if self.ui.probe.keyed {
++                list.rows.iter().map(|node| {
++                    self.node(node, &place.keyed(&crate::render::rows::key(node)))
++                }).collect()
++            } else {
++                self.nodes(&list.rows, place)
++            };
++            self.ui.probe.owner(place.owner).rows(start, rows.len());
++            let rows = rows.into_iter().enumerate()
++                .map(|(offset, built)| built.h(heights.height(list.start + offset)).w_full());
++            element.child(el().h(above))
++                .children(rows.collect::<Vec<_>>())
++                .child(el().h(below))
++        };
++        let element = element
+             .scroll(ScrollSpec {
+                 stick_bottom: list.frame.follow,
+             })
+--- /dev/null
++++ b/render/rows.rs
+@@ -0,0 +1,73 @@
++// Compiled in the disposable Rune adapter only. Entries must be fixed-height
++// and self-contained. The owning workspace retains the complete typed buffer.
++use {
++    crate::{
++        Ui,
++        render::{Painter, Place},
++        theme::Palette,
++    },
++    moonframe_core::{List, RowHeights},
++    rune::{El, GrowthSpec, col},
++    std::{cell::RefCell, time::Instant},
++};
++
++pub(super) fn rows(list: &List, place: &Place, above: f32, below: f32) -> El {
++    let RowHeights::Same(height) = list.row_height else {
++        panic!("the bounds experiment requires a fixed pitch");
++    };
++    let owner = place.owner.to_owned();
++    let id = list.id.clone();
++    let path = place.path.clone();
++    let (ink, parent, mounts) = (place.ink, place.parent, place.mounts);
++    let start = list.start;
++    let keys: Vec<_> = list.rows.iter().map(key).collect();
++    col()
++        .key(format!("buffer-{start}"))
++        .pt(above)
++        .pb(below)
++        .growth(GrowthSpec::default())
++        .virtual_rows(
++            list.rows.len(),
++            height,
++            move |_: &Ui, i| keys[i].clone().into(),
++            move |ui: &Ui, i| {
++                let began = Instant::now();
++                let ws = ui.workspace();
++                let Some(current) = ws.list(&owner, &id) else {
++                    panic!("list removed while building its rows");
++                };
++                assert_eq!(current.start, start);
++                let painter = Painter {
++                    ui,
++                    ws: &ws,
++                    palette: Palette {
++                        dark: ui.dark,
++                        overrides: &ws.stylesheet().overrides,
++                    },
++                    floating: RefCell::default(),
++                    stage: RefCell::default(),
++                    problems: RefCell::default(),
++                };
++                let slot = Place {
++                    owner: &owner,
++                    path: format!("{path}/:{}", key(&current.rows[i])),
++                    parent,
++                    ink,
++                    mounts,
++                };
++                let row = painter.node(&current.rows[i], &slot);
++                assert!(painter.floating.borrow().is_empty());
++                assert!(painter.stage.borrow().is_empty());
++                assert!(painter.problems.borrow().is_empty());
++                ui.probe.owner(&owner).rows(began, 1);
++                row.h(height).w_full()
++            },
++        )
++}
++
++// The fixture only has unique thread/<number> IDs. Use one path segment.
++pub(super) fn key(node: &moonframe_core::Node) -> String {
++    let action = node.semantic_action().expect("missing thread");
++    assert_eq!(action.action, "inbox.open");
++    action.id.strip_prefix("thread/").unwrap().to_owned()
++}
+--- a/probe.rs
++++ b/probe.rs
+@@ -43,6 +43,9 @@
+
+ #[derive(Default)]
+ pub(crate) struct Probe {
++    pub(crate) early: bool,
++    pub(crate) indexed: bool,
++    pub(crate) keyed: bool,
+     left: Owner,
+     right: Owner,
+     other: Owner,
+@@ -58,6 +61,10 @@
+         }
+     }
+
++    pub(crate) fn builds(&self) -> usize {
++        self.other.rows.get()
++    }
++
+     pub(crate) fn connect(window: &mut Runtime<Ui>) {
+         let wakes = window.state.probe.wakes.clone();
+         window.set_live_waker(Arc::new(move || {

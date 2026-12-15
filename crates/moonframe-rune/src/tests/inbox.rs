@@ -459,3 +459,72 @@ fn growth_alone_does_not_move_the_viewport() {
         );
     }
 }
+
+#[test]
+fn wheel_keeps_edge_rows_painted_and_clickable_before_the_next_poll() {
+    let dir = folder(
+        r#"
+        return mod {
+            init = function() return {} end,
+            update = function(state, id)
+                return state, {{to="provider:test", msg=id}}
+            end,
+            view = function()
+                return ui.list { grow=true, id="threads", count=100000, row_height=64,
+                    row=function(i)
+                        local id = "item/" .. i
+                        return ui.row { msg=id, ui.text(id) }
+                    end,
+                }
+            end,
+        }
+    "#,
+    );
+    let ui = Ui::open(dir.path().to_owned(), None);
+    let mut window = Runtime::new(ui, view, (400., 384.), Env::new(true, 1.));
+    window.poll = Some(poll);
+    window.frame(FRAME);
+    let mut offset = 0;
+    window.wheel_began();
+    // Cross both edges of the built window, including a reversal. Inspect
+    // the frame that scrolled, before an extra poll can fill a gap.
+    for delta in [137, -137] {
+        let y = if delta > 0 {
+            378
+        } else {
+            6
+        };
+        for step in 1..=40 {
+            offset += delta;
+            window.wheel_xy(180., 192., 0., -delta as f32);
+            window.frame(FRAME);
+            assert_eq!(
+                position(&window, moonframe_core::SHELL).1.offset[1],
+                offset as f32
+            );
+            let expected = format!("item/{}", (offset + y) / 64 + 1);
+            let elements = window.elements();
+            assert!(
+                elements.iter().any(|el| {
+                    el.text.as_deref() == Some(&expected)
+                        && el.parent.and_then(|p| elements.get(p)).is_some_and(|row| {
+                            let [_, top, _, height] = row.visible;
+                            top <= y as f32 && (y as f32) < top + height
+                        })
+                }),
+                "missing {expected} at {offset}"
+            );
+            if step == 28 {
+                window.pointer_down(180., y as f32);
+                window.pointer_up(180., y as f32);
+                window.frame(FRAME);
+                assert_eq!(window.state.workspace_mut().take_outbox(), vec![(
+                    "test".to_owned(),
+                    moonframe_core::SHELL.to_owned(),
+                    Data::from(expected.as_str())
+                )]);
+            }
+        }
+    }
+    window.wheel_ended();
+}

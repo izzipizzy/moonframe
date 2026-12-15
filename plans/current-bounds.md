@@ -87,3 +87,7 @@ UVs. Matching final frames and working clicks alone would miss both effects.
 
 See the [control commands](../scripts/explorer/README.md#current-viewport-controls)
 and the host journals above to reproduce the samples.
+
+[Motion and continuous scroll](motion-and-scroll.md) follows up with the
+three-row Rune refill margin, a shared identity replay and checked GPUI
+draw reservations.

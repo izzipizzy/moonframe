@@ -567,3 +567,7 @@ style changes in two real applications.
 [Current viewport experiments](current-bounds.md) separate the buffered
 Luau window from native construction. They compare first-frame input,
 layout retries and intermediate animation colors on GPUI and Rune.
+
+[Motion and continuous scroll](motion-and-scroll.md) tests the same
+logical item across reorder and buffer changes, measures the GPUI draw
+budget and recovers missed edge clicks in Rune.

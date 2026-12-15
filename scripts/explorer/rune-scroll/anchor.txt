@@ -1,0 +1,8 @@
+visible 91,4787,43,39,6,thread/75,thread/80,,
+step 91,137,4787,0,0,0,86,1,,0
+visible 92,4924,43,39,5,thread/77,thread/81,82,82
+step 92,137,4924,0,0,0,71,1,,0
+thread 'tests::inbox::continuous_scroll' panicked at crates/moonframe-rune/src/tests/scroll.rs:133:13:
+assertion `left == right` failed
+  left: 3973.0
+ right: 5061.0

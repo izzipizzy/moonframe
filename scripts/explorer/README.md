@@ -593,3 +593,24 @@ python3 -B "$p/paint.py" "$d" --stock > "$d/check/changes.csv"
 for f in bounds hit; do cmp "$d/check/$f.csv" "$p/$f.csv"; done
 for f in changes scene; do cmp "$d/check/$f.csv" "$p/stock/$f.csv"; done
 ```
+
+## Motion and continuous scroll
+
+The [joint report](../../plans/motion-and-scroll.md) links the
+[core identity tests](../../plans/transition-identity.md), [GPUI draw
+budget](../../plans/gpui-safe.md) and [Rune continuous scrolling](../../plans/rune-scroll.md).
+Each journal includes its reproduction commands. For the separate six-way
+two-inbox motion replay run these from the repository root. It overlays the
+current core transition module on the archived bounds fixture. Build stock
+first. The narrow build changes the scratch copy of Rune in place.
+
+```sh
+set -eu
+d=$(mktemp -d)
+p=scripts/explorer/identity
+for step in prepare stock narrow; do sh "$p/build.sh" "$d" "$step"; done
+sh "$p/run.sh" "$d" "$d/logs"
+python3 -B "$p/compare.py" "$d/logs" "$d/results"
+cmp "$p/frames.csv" "$d/results/frames.csv"
+python3 -B -m unittest discover -s scripts/explorer
+```

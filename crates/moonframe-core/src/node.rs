@@ -29,13 +29,14 @@ mod rows;
 mod snapshot;
 mod text_marks;
 mod tokens;
+mod transition;
 mod video;
 // keep-sorted end
 
 pub use {
     blocking::*, document::*, embed::*, ends::*, font_size::*, gesture::*, icon::*, input::*,
     instance::*, layout::*, list_scroll::*, map::*, pointer::*, revision_timeline::*, rows::*,
-    snapshot::*, tokens::*, video::*,
+    snapshot::*, tokens::*, transition::*, video::*,
 };
 
 pub(crate) use read::{
@@ -239,7 +240,7 @@ pub enum Action {
 
 /// A named click on a logical target. The drawing instance scopes the ID.
 /// The message stays on the control and is resolved again at dispatch time.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct SemanticAction {
     pub id: String,
     pub action: String,

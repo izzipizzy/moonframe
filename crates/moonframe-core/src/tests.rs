@@ -97,6 +97,7 @@ mod t3_overview;
 mod task_manager;
 mod text_marks;
 mod topics;
+mod transition_identity;
 mod video;
 mod view_access;
 mod view_context;

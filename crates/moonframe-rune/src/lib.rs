@@ -118,6 +118,9 @@ const COMPILED: &[(&str, bool)] = &[
 
 /// Rows built beyond those showing, on each side, as the GPUI list does.
 const OVERSCAN: usize = 16;
+/// Poll sees the previous frame's offset. Refill while the built rows can
+/// still cover a wheel step of up to three rows in either direction.
+const REFILL_MARGIN: usize = 3;
 
 /// A text field's edit state, kept across renders by its key.
 #[derive(Default)]
@@ -621,7 +624,9 @@ impl Ui {
                 &shown,
                 &built,
             );
-            if shown.start < built.start || shown.end > built.end {
+            if shown.start.saturating_sub(REFILL_MARGIN) < built.start
+                || shown.end.saturating_add(REFILL_MARGIN).min(count) > built.end
+            {
                 let start = shown.start.saturating_sub(OVERSCAN);
                 let window = ListWindow {
                     start,
