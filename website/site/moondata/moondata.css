@@ -1,0 +1,90 @@
+:root { --teal:#166b64; --orange:#dd5526; --mono:ui-monospace,Menlo,monospace }
+body { max-width:1210px; font-size:18px }
+h1 i, h2 i, .actions a:not(.button), small a, #start p a { color:var(--rust) }
+h2 { margin:14px 0 18px }
+h2,.deck { text-wrap:balance }
+#weekly { color:var(--teal); margin-right:6px }
+h3 { font-size:clamp(26px,2.35vw,34px) }
+.hero { grid-template-columns:45% 55%; gap:0; padding:3.5% 0 4% }
+.hero h1 { font-size:clamp(80px,9.6vw,136px); margin:12px 0 18px }
+.deck { font-size:clamp(20px,1.85vw,26px); max-width:38ch; letter-spacing:-.022em }
+#print { width:100%; display:block }
+section:not(.hero) { border-top:1px solid; padding:48px 0 58px }
+noscript p { margin:22px 0; max-width:70ch }
+noscript a { color:var(--rust) }
+.intro { max-width:73ch; font-size:20px; line-height:1.5 }
+.demo:not([hidden]) { display:grid; grid-template-columns:59% 41%; margin:28px 0 12px; border:1px solid; background:#fffaf0; box-shadow:0 6px 0 #432b1112 }
+.graph,.receipt { padding:clamp(20px,2.5vw,36px); min-width:0 }
+.spread,.legend,.switch,.command { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.switch { gap:0; font:500 14px var(--sans); border:1px solid var(--rule); border-radius:5px }
+.switch button { padding:7px 15px }
+.switch [aria-pressed=true] { background:var(--ink); color:var(--paper); border-radius:4px }
+.legend { justify-content:start; gap:24px; margin:24px 0 18px; font:14px var(--sans) }
+.legend span:before { content:""; display:inline-block; background:var(--orange); width:10px; height:10px; margin-right:6px }
+.legend span+span:before,.bars i+i { background:var(--teal) }
+#chart { display:grid; grid-template-columns:repeat(7,1fr); margin-bottom:18px }
+#chart button { padding:0 4%; font:13px var(--mono); color:var(--muted) }
+#chart button:hover,#chart [aria-pressed=true] { background:#f5e8cc; color:var(--ink); text-decoration:none }
+#chart [aria-pressed=true] { box-shadow:inset 0 -2px var(--rust); font-weight:bold }
+.bars { display:flex; align-items:end; justify-content:center; height:165px; gap:4%; border-bottom:1px solid var(--rule); background:linear-gradient(#36291720 1px,transparent 1px) 0 0 / 100% 25% }
+.bars i { background:var(--orange); width:28%; border-radius:2px 2px 0 0 }
+.day { display:block; padding:10px 0 }
+.receipt,.command { background:#29241d; color:var(--paper) }
+.receipt { display:flex; flex-direction:column; justify-content:space-between; gap:20px }
+.receipt .label,.receipt dt { color:#ffc789 }
+.receipt strong,.receipt dt,.receipt dd,.command { font:14px/1.55 var(--mono) }
+.receipt dl { border-block:1px dashed #fffb; padding:16px 0; display:grid; gap:14px; align-items:baseline; grid-template-columns:auto 1fr }
+.receipt dd { text-align:right; text-wrap:balance }
+.receipt .spread:last-child { font:24px var(--display) }
+output { font-size:44px; color:#a3daca }
+.columns,#studio,#start { display:grid; gap:5% }
+.columns { grid-template-columns:repeat(3,1fr); margin-top:36px }
+.columns p,#start p:not(.label) { margin-top:14px }
+#studio { grid-template-columns:39% 56%; align-items:center }
+.scenes { margin-top:26px }
+details { padding:16px 0; border-top:1px solid var(--rule) }
+summary { cursor:pointer; font:600 16px var(--sans); display:flex; justify-content:space-between; gap:12px }
+summary::-webkit-details-marker { display:none }
+summary:after { content:'+' }
+details[open] summary:after { content:'−' }
+details[open] summary, summary:hover { color:var(--rust) }
+details p { margin-top:10px; font-size:17px }
+.frame img { aspect-ratio:1.4 }
+.frame:hover { text-decoration:none }
+#start { grid-template-columns:1fr 1fr; align-items:center; border-bottom:2px solid }
+#start .actions { margin-bottom:0 }
+.command { margin-top:22px; padding:14px 20px }
+.command button { color:#ffc789 }
+@media(max-width:1000px) {
+  .receipt dl { grid-template-columns:1fr; gap:0 }
+  .receipt dt:not(:first-child) { margin-top:8px }
+  .receipt dd { text-align:left }
+}
+@media(max-width:800px) {
+  body { font-size:17px }
+  .hero { padding:38px 0 24px }
+  .hero h1 { font-size:min(19vw,110px) }
+  #print { max-width:480px; margin:20px auto 0 }
+  .deck { max-width:44ch }
+  .demo:not([hidden]),.columns,#studio,#start { display:block }
+  section:not(.hero) { padding:34px 0 }
+  noscript p { margin:22px 0; max-width:70ch }
+noscript a { color:var(--rust) }
+.intro { font-size:18px }
+  .columns div+div,#start div+div,figure { margin-top:32px }
+  .receipt dl { grid-template-columns:auto 1fr; gap:12px }
+  .receipt dt:not(:first-child) { margin:0 }
+  .receipt dd { text-align:right }
+}
+@media(max-width:510px) {
+  .label { font-size:11px; letter-spacing:.08em }
+  .graph,.receipt { padding:18px 14px }
+  .switch button { padding:7px 9px }
+  .switch,.legend,.receipt strong,.receipt dt,.receipt dd { font-size:12px }
+  .legend { gap:14px }
+  .graph h3 { font-size:22px }
+  .graph .spread,.legend { flex-wrap:wrap }
+  .bars { height:120px }
+  #chart button { font-size:11px }
+  output { font-size:36px }
+}
