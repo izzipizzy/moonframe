@@ -141,6 +141,9 @@ pub(crate) struct Field {
 
 /// A `ui.list` on screen: where it is scrolled, written as Rune lays it out.
 pub(crate) struct Watched {
+    pub(crate) drawn: bool,
+    pub(crate) asked: Option<moonframe_core::ListScrollTo>,
+    pub(crate) pending: Option<moonframe_core::ListScroll>,
     pub(crate) owner: String,
     pub(crate) id: String,
     pub(crate) row_height: moonframe_core::RowHeights,
@@ -171,8 +174,6 @@ pub struct Ui {
     /// The last change other windows made that this one has drawn.
     pub(crate) seen: Cell<u64>,
     pub(crate) dark: bool,
-    /// What the system asks for, read as the view runs and applied by `poll`.
-    pub(crate) system_dark: Cell<bool>,
     pub(crate) fields: RefCell<HashMap<String, Field>>,
     pub(crate) lists: RefCell<HashMap<String, Watched>>,
     /// Pane sizes the user dragged to, by the pane's path.
@@ -273,7 +274,7 @@ impl Ui {
     /// `appearance`, as it was saved or just chosen.
     pub(crate) fn show_appearance(&mut self, appearance: Appearance) {
         self.shared.appearance.set(appearance);
-        self.dark = appearance.is_dark(self.system_dark.get());
+        self.dark = appearance.is_dark(self.shared.system_dark.get());
         let mut workspace = self.workspace_mut();
         workspace.set_dark(self.dark);
         workspace.set_appearance(appearance, BTreeMap::new());
@@ -399,6 +400,7 @@ impl Ui {
         }
         // Bound first: an arm may change the workspace again.
         let command = self.workspace_mut().dispatch(from, action);
+        self.forward_ready();
         match command {
             // The rest go to the main window, which keeps the menus and the
             // appearance; a mod's window closes, hides and zooms itself.
@@ -433,6 +435,30 @@ impl Ui {
     /// Delivers a control's message to the mod `to`.
     pub(crate) fn send(&mut self, from: &str, to: &str, msg: Data) {
         self.workspace_mut().send(from, to, msg);
+        self.forward_ready();
+    }
+
+    // Rune polls before running input handlers. Start work on already
+    // running providers during the handler so it can overlap this frame.
+    // Defer the entire batch if starting a provider is necessary. A mod
+    // window has no providers and still leaves its batch to the main one.
+    fn forward_ready(&mut self) {
+        if self.polling.get() {
+            return;
+        }
+        let Some(providers) = &self.providers else {
+            return;
+        };
+        let ready = {
+            let workspace = self.workspace();
+            workspace.has_outgoing()
+                && workspace
+                    .outbox_targets()
+                    .all(|name| providers.running(name))
+        };
+        if ready {
+            self.send_outbox();
+        }
     }
 
     /// Opens the mod `name` in its window, as `from` asked, or says why not.
@@ -455,7 +481,7 @@ impl Ui {
             .as_ref()
             .map(|events| events.try_iter().collect())
             .unwrap_or_default();
-        let changed = !events.is_empty();
+        let mut changed = false;
         for event in events {
             match event {
                 Event::Published { provider, data } => {
@@ -463,9 +489,11 @@ impl Ui {
                 },
                 // The newest there is by now, not what was first sent.
                 Event::Newest { provider, newest } => {
-                    if let Some(data) = newest.take() {
-                        self.workspace_mut().set_host(&provider, data);
-                    }
+                    let Some((data, revision)) = newest.take_with_revision() else {
+                        continue;
+                    };
+                    self.workspace_mut()
+                        .set_host_revision(&provider, data, revision);
                 },
                 Event::Link { provider, link } => {
                     self.links.insert(provider, link.data());
@@ -500,6 +528,7 @@ impl Ui {
                         .send(&format!("{PROVIDER}{provider}"), &to, msg);
                 },
             }
+            changed = true;
         }
         changed
     }
@@ -507,12 +536,18 @@ impl Ui {
     /// Starts what views now want, and passes on what mods sent providers.
     fn flush_outbox(&mut self) {
         let wanted = self.workspace().wanted_providers();
-        // A drain, which other windows need not draw.
-        let outbox = self.shared.workspace_mut().take_outbox();
+        if let Some(providers) = &mut self.providers {
+            providers.want(wanted);
+        }
+        self.send_outbox();
+    }
+
+    fn send_outbox(&mut self) {
         let Some(providers) = &mut self.providers else {
             return;
         };
-        providers.want(wanted);
+        // A drain, which other windows need not draw.
+        let outbox = self.shared.workspace_mut().take_outbox();
         let refused: Vec<_> = outbox
             .into_iter()
             .filter_map(|(provider, sender, message)| {
@@ -526,12 +561,36 @@ impl Ui {
     }
 
     /// Asks mods for the rows of each list that have scrolled into view.
-    fn refill_lists(&mut self) -> bool {
+    fn refill_lists(&mut self, tx: &mut Tx) -> bool {
         let mut changed = false;
-        for list in self.lists.get_mut().values() {
+        for (key, list) in self.lists.get_mut() {
             let (offset, height) = list.seen.get();
-            let shown = list.row_height.shown(offset, height, list.count);
+            if height <= 0. {
+                continue;
+            }
+            // Act once, after layout provides a viewport. Refill the destination
+            // in this poll so jumping beyond the built rows does not flash blank.
+            let mut destination = offset;
+            if let Some(request) = list.pending.take() {
+                destination = request
+                    .offset(offset, height, 0., &list.row_height, list.count)
+                    .min((list.row_height.total(list.count) - height).max(0.));
+                if (destination - offset).abs() > 0.5 {
+                    tx.scroll_to_instant(key.clone(), 0., destination);
+                    changed = true;
+                }
+            }
+            let shown = list.row_height.shown(destination, height, list.count);
             let built = list.window.start..list.window.start + list.window.len;
+            moonframe_core::perf::list(
+                "rune",
+                &list.owner,
+                &list.id,
+                list.count,
+                height,
+                &shown,
+                &built,
+            );
             if shown.start < built.start || shown.end > built.end {
                 let start = shown.start.saturating_sub(OVERSCAN);
                 let window = ListWindow {
@@ -602,7 +661,6 @@ impl Ui {
             polling: Cell::new(false),
             seen: Cell::new(0),
             dark: true,
-            system_dark: Cell::new(true),
             fields: RefCell::default(),
             lists: RefCell::default(),
             panes: HashMap::new(),
@@ -702,12 +760,20 @@ fn capture_delay() -> Option<Duration> {
 }
 
 fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
-    ui.system_dark.set(cx.system_dark());
+    if ui.is_main() {
+        moonframe_core::perf::mark("build", "rune");
+        ui.shared.system_dark.set(cx.system_dark());
+    }
     let began = Instant::now();
     let window = render::window(ui);
     ui.stack_ends.drawn();
+    ui.lists
+        .borrow_mut()
+        .retain(|_, list| std::mem::take(&mut list.drawn));
     if let Some(name) = &ui.shows {
         ui.shared.drew(name, began.elapsed());
+    } else {
+        moonframe_core::perf::mark("built", "rune");
     }
     window
 }
@@ -732,16 +798,22 @@ fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
         std::thread::sleep(delay);
     }
     // Only `system` follows the system: a choice of light or dark stands.
-    let dark = ui.shared.appearance.get().is_dark(ui.system_dark.get());
+    let dark = ui
+        .shared
+        .appearance
+        .get()
+        .is_dark(ui.shared.system_dark.get());
     if dark != ui.dark {
         ui.dark = dark;
-        ui.workspace_mut().set_dark(dark);
+        if ui.is_main() {
+            ui.workspace_mut().set_dark(dark);
+        }
         changed = true;
     }
     // What mods read of the system whatever the window is, as it changes:
     // the workspace is every window's, so only a change wakes the others.
-    let system = ui.system_dark.get();
-    if ui.workspace().system_dark() != Some(system) {
+    let system = ui.shared.system_dark.get();
+    if ui.is_main() && ui.workspace().system_dark() != Some(system) {
         ui.workspace_mut().set_system_dark(system);
         changed = true;
     }
@@ -798,7 +870,7 @@ fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
     ui.tell_exits();
     ui.settle_pick(tx);
     ui.tell_blurs();
-    changed |= ui.refill_lists();
+    changed |= ui.refill_lists(tx);
     // And does what mods ask of providers and the app, whichever window
     // they were drawn in.
     if ui.is_main() {

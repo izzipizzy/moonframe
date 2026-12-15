@@ -77,15 +77,22 @@ impl Handle {
     /// `events`: what the host makes, and what a native provider's own
     /// tests make to drive it.
     pub fn new(name: &str, dir: &Path, settings: Data, events: crate::Events) -> Self {
+        Self::with_publish(name, dir, settings, events, crate::Publish::All)
+    }
+
+    /// Like a provider launched with the specified manifest delivery policy.
+    pub fn with_publish(
+        name: &str,
+        dir: &Path,
+        settings: Data,
+        events: crate::Events,
+        publish: crate::Publish,
+    ) -> Self {
         Self {
             name: name.to_owned(),
             dir: dir.to_owned(),
             settings,
-            publisher: crate::Publisher::new(
-                name.to_owned(),
-                Arc::clone(&events),
-                crate::Publish::All,
-            ),
+            publisher: crate::Publisher::new(name.to_owned(), Arc::clone(&events), publish),
             events,
             access: None,
         }
@@ -108,7 +115,15 @@ impl Handle {
 
     /// Shares `data` as `app.<name>`.
     pub fn publish(&self, data: Data) {
+        moonframe_core::perf::mark("publish", &self.name);
         self.publisher.publish(data);
+    }
+
+    /// A replaceable answer. With publish = "latest" a superseded result
+    /// can still be rejected when its event reaches the foreground.
+    pub fn publish_revision(&self, data: Data, revision: crate::latest::Revision) {
+        moonframe_core::perf::mark("publish", &self.name);
+        self.publisher.publish_revision(data, Some(revision));
     }
 
     /// Shares JSON as `app.<name>`, bounded like a process provider's; one
@@ -229,6 +244,7 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
                 ANSWERING.set(message.origin);
                 let result = guarded(&mut || {
                     if let Some(data) = data.take() {
+                        moonframe_core::perf::mark("receive", host.name());
                         provider.receive(&host, &message.from, data);
                     }
                     Ok(())

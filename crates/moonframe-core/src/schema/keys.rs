@@ -146,7 +146,8 @@ fn by_key(key: &str) -> KeyType {
         | "dismiss" | "drop" | "exit" | "force" | "found" | "hover" | "image" | "link"
         | "loading" | "measure" | "move" | "msg" | "navigate" | "outline" | "outside"
         | "pointer" | "props" | "reach_end" | "resize" | "rotate" | "routed" | "scroll_end"
-        | "scrolled" | "section" | "select" | "smart_zoom" | "submit" | "swipe" | "wheel" => Data,
+        | "scrolled" | "section" | "select" | "semantic" | "smart_zoom" | "submit" | "swipe"
+        | "wheel" => Data,
         "border" => OneOf(vec![Bool, Tokens(token_set!(Border))]),
         "carry_on" => Tokens(token_set!(CarryModifier)),
         "color" => Color,

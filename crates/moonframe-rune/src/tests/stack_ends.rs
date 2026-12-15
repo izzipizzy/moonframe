@@ -162,3 +162,36 @@ fn a_list_says_where_its_end_is_and_goes_there_when_asked() {
     run(&mut window);
     assert!(shows(&window, "end true"), "{:?}", said(&window));
 }
+
+#[test]
+fn list_scroll_to_reveals_a_distant_row_and_returns_to_the_top() {
+    let dir = folder(
+        r#"
+        return mod {
+            init = function() return { target = 500 } end,
+            update = function(state, msg) state.target = msg end,
+            view = function(state)
+                return ui.column {grow=true, ui.list {
+                    height = 200, count = 500, row_height = 30, scroll_to = state.target,
+                    row = function(i) return ui.text(`line {i}`) end,
+                }}
+            end,
+        }
+    "#,
+    );
+    let mut window = open(dir.path());
+    run(&mut window);
+    let rect = rect_of(&window, |el| el.text.as_deref() == Some("line 500"));
+    assert!(rect[1] >= 0. && rect[1] + rect[3] <= 210., "{rect:?}");
+    assert!(!shows(&window, "line 1"));
+    window.update(|ui, _| {
+        ui.send(
+            moonframe_core::SHELL,
+            moonframe_core::SHELL,
+            Data::map([("y", Data::Integer(0))]),
+        )
+    });
+    run(&mut window);
+    assert!(shows(&window, "line 1"));
+    assert!(!shows(&window, "line 500"));
+}

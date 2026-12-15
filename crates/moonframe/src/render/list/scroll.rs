@@ -313,25 +313,13 @@ pub(super) fn target(
     heights: &RowHeights,
     count: usize,
 ) -> f32 {
-    match to {
-        ListScroll::Y(y) => y,
-        ListScroll::Row(row) => {
-            let index = row.min(count).saturating_sub(1);
-            if count == 0 {
-                return scrolled;
-            }
-            let top = pad.top + heights.top(index);
-            let bottom = top + heights.height(index);
-            let height = height.unwrap_or(0.0);
-            if top < scrolled {
-                top
-            } else if bottom > scrolled + height {
-                (bottom - height).min(top)
-            } else {
-                scrolled
-            }
-        },
-    }
+    to.offset(
+        scrolled,
+        height.unwrap_or_default(),
+        pad.top,
+        heights,
+        count,
+    )
 }
 
 /// Where `anchor`'s row is now, scrolled to keep it as far from the box's

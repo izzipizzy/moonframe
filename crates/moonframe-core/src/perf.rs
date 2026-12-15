@@ -24,3 +24,60 @@ macro_rules! perf {
         }
     }};
 }
+
+/// Opt-in timestamps for matching isolated interactions to an external
+/// presentation probe. Logs scope names, never message or state payloads.
+/// Wall time is for joining processes only. Use Instant for elapsed time
+/// in the app.
+#[inline]
+pub fn mark(stage: &'static str, scope: &str) {
+    tracing::trace!(
+        target: "moonframe::interaction",
+        "interaction {} {} {}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_micros(),
+        stage,
+        scope.escape_debug()
+    );
+}
+
+/// Both numbers are local to a single worker lifetime. A user request
+/// advances both. A watcher refresh only advances the generation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ProviderRevision {
+    pub request: u64,
+    pub generation: u64,
+}
+
+/// A job-local input revision, independent of the workspace cache stamp.
+/// Kept separate from the original click probe's stage records.
+#[inline]
+pub fn revision(stage: &'static str, scope: &str, revision: ProviderRevision) {
+    tracing::trace!(
+        target: "moonframe::interaction",
+        request=revision.request, generation=revision.generation, stage, scope = %scope.escape_debug(), "provider revision"
+    );
+}
+
+/// Inspect an existing list layout without walking rows, waking a window
+/// or logging row contents. Ranges are zero-based and end-exclusive.
+#[inline]
+pub fn list(
+    renderer: &'static str,
+    owner: &str,
+    id: &str,
+    count: usize,
+    height: f32,
+    shown: &std::ops::Range<usize>,
+    built: &std::ops::Range<usize>,
+) {
+    tracing::trace!(
+        target: "moonframe::lists",
+        renderer, owner = %owner.escape_debug(), list = %id.escape_debug(),
+        count, height, ?shown, ?built,
+        covered = (built.start <= shown.start && built.end >= shown.end),
+        "list viewport"
+    );
+}

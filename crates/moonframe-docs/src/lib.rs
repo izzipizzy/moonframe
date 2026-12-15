@@ -37,6 +37,8 @@
 //! Anyone may read; only the mods in provider.toml's `writers` (and the
 //! components they draw) may write.
 
+pub mod explorer;
+
 use {
     moonframe_core::{Data, MAX_DOCUMENT},
     moonframe_providers::{Handle, Mods, Native},

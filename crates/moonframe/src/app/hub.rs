@@ -52,6 +52,8 @@ pub(crate) struct Launch {
     pub(crate) windows: Windows,
 }
 
+type Publication = (Data, Option<moonframe_core::perf::ProviderRevision>);
+
 pub(crate) struct Hub {
     /// The app's providers, which publish data as `app.<name>`.
     providers: Providers,
@@ -60,7 +62,7 @@ pub(crate) struct Hub {
     /// How each provider's run stands: `app.providers`.
     run_states: BTreeMap<String, Data>,
     /// The last of each `app.<key>` shared app-wide.
-    latest: BTreeMap<String, Data>,
+    latest: BTreeMap<String, Publication>,
     /// The main windows, the one active last first.
     windows: Vec<Member>,
     /// The number the next window joining takes.
@@ -96,7 +98,7 @@ pub(super) struct Joined {
     /// The first window, which keeps state and terminals across launches.
     pub(super) first: bool,
     /// What was shared app-wide before it opened.
-    pub(super) latest: BTreeMap<String, Data>,
+    pub(super) latest: BTreeMap<String, Publication>,
     pub(super) history: Option<Arc<Kept>>,
     pub(super) activity: Option<Arc<moonframe_activity::ActivityLog>>,
     /// How the windows open already look.
@@ -105,7 +107,7 @@ pub(super) struct Joined {
 
 /// What a provider event does in one window.
 pub(super) enum Delivery {
-    Share(String, Data),
+    Share(String, Data, Option<moonframe_core::perf::ProviderRevision>),
     Failed(String, Error),
     Send { from: String, to: String, msg: Data },
 }
@@ -233,7 +235,7 @@ impl Hub {
                 let Ok(windows) = hub.update(cx, |hub: &mut Self, _| {
                     hub.tailor = Some(opened);
                     for provider in ["acp", "usage"] {
-                        if let Some(data) = hub.latest.get(provider).cloned() {
+                        if let Some((data, _)) = hub.latest.get(provider).cloned() {
                             hub.observe_tailor_published(provider, &data);
                         }
                     }
@@ -255,7 +257,10 @@ impl Hub {
                 providers,
                 links: BTreeMap::new(),
                 run_states: BTreeMap::new(),
-                latest: last_crash().into_iter().collect(),
+                latest: last_crash()
+                    .map(|(key, data)| (key, (data, None)))
+                    .into_iter()
+                    .collect(),
                 windows: Vec::new(),
                 next: 0,
                 launch,
@@ -439,10 +444,10 @@ impl Hub {
             },
             // The newest there is by now, not what was first sent.
             Event::Newest { provider, newest } => newest
-                .take()
-                .map(|data| {
+                .take_with_revision()
+                .map(|(data, revision)| {
                     self.observe_tailor_published(&provider, &data);
-                    self.share(provider, data)
+                    self.share_revision(provider, data, revision)
                 })
                 .unwrap_or_default(),
             Event::Link { provider, link } => {
@@ -500,8 +505,17 @@ impl Hub {
     /// Shares `data` as `app.<key>` with every window, and with those that
     /// open later.
     fn share(&mut self, key: String, data: Data) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
-        self.latest.insert(key.clone(), data.clone());
-        self.to_each(|| Delivery::Share(key.clone(), data.clone()))
+        self.share_revision(key, data, None)
+    }
+
+    fn share_revision(
+        &mut self,
+        key: String,
+        data: Data,
+        revision: Option<moonframe_core::perf::ProviderRevision>,
+    ) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
+        self.latest.insert(key.clone(), (data.clone(), revision));
+        self.to_each(|| Delivery::Share(key.clone(), data.clone(), revision))
     }
 
     fn to_each(
@@ -520,7 +534,9 @@ impl Hub {
 pub(super) fn deliver(deliveries: Vec<(WeakEntity<MoonframeApp>, Delivery)>, cx: &mut App) {
     for (app, delivery) in deliveries {
         let _ = app.update(cx, |app, cx| match delivery {
-            Delivery::Share(key, data) => app.published(&key, data, cx),
+            Delivery::Share(key, data, revision) => {
+                app.published_revision(&key, data, revision, cx)
+            },
             Delivery::Failed(provider, problem) => {
                 app.workspace.clear_host(&provider, Some(problem));
                 // The views drawn without it may have run mods: pass on

@@ -270,6 +270,10 @@ export type WheelMsg = {
 -- literals such as `variant = "ghost"` check against their unions.
 
 -- A stack with `msg` or `command` is clickable as a whole, like a button.
+-- Public metadata for a click. The pair must be unique within the drawing
+-- instance. Use a logical target independent of order or translated label.
+export type SemanticAction = { id: string, action: string }
+
 export type StackProps = {
 	class: Class?,
 	style: Style?,
@@ -350,6 +354,7 @@ export type StackProps = {
 	-- With `msg`, `command` or `copy`: what a screen reader calls it, over
 	-- its tooltip, else the words inside it.
 	accessibility_label: string?,
+	semantic: SemanticAction?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -603,6 +608,7 @@ export type ButtonProps = {
 	-- What a screen reader calls it, over its label, else its tooltip, else
 	-- its icon's name.
 	accessibility_label: string?,
+	semantic: SemanticAction?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -629,6 +635,7 @@ export type ItemProps = {
 	copy: string?,
 	-- What a screen reader calls it, over its label.
 	accessibility_label: string?,
+	semantic: SemanticAction?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -3949,6 +3956,10 @@ export type Agents = ProviderAgentsPublished
 
 -- One entry of a folder, from the `files` provider.
 export type FileEntry = {
+	-- Relative parent folder of a search hit.
+	parent: string?,
+	-- File length in bytes when the provider could read it.
+	size: number?,
 	name: string,
 	dir: boolean,
 	-- Ignored by git: editors dim these.
@@ -3956,6 +3967,12 @@ export type FileEntry = {
 }
 
 export type Files = {
+	-- One-based indices of expanded folders per directory, in display order.
+	expanded: { [string]: { number } }?,
+	-- Per-instance matches from a native provider, keyed by the owner sent with open.
+	filters: { [string]: { query: string, rows: { FileEntry } } }?,
+	-- Some entries were omitted to stay within provider limits.
+	partial: boolean?,
 	-- False only when the folder can't be read; then only `reason` comes
 	-- with it. Outside any repository it lists home.
 	available: boolean,
@@ -5946,6 +5963,8 @@ type UseContributionGraphProps = {
 }
 type UseConversationListConversation = any
 type UseConversationListProps = {
+	read list_id: string?,
+	read action: string?,
 	read conversations: { UseConversationListConversation },
 	read selected: string?,
 	read event: string?,

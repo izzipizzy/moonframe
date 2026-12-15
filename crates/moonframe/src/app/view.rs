@@ -12,6 +12,7 @@ impl Render for MoonframeApp {
         crate::capture::schedule(window, cx);
         #[cfg(feature = "profiler")]
         crate::frame_log::schedule(window, cx);
+        moonframe_core::perf::mark("build", "gpui");
         let started = std::time::Instant::now();
         let gallery_open = self.gallery.is_some_and(|gallery| {
             cx.windows()
@@ -90,6 +91,7 @@ impl Render for MoonframeApp {
         // paints it after. Slow frames are worth seeing in the log; fast
         // ones while animating would flood even `debug`.
         let built = started.elapsed();
+        moonframe_core::perf::mark("built", "gpui");
         if built >= moonframe_core::perf::SLOW || !animating {
             moonframe_core::perf!(built, "frame: built in {built:.1?}");
         }

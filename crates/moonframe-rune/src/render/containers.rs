@@ -455,13 +455,15 @@ impl<'w> Painter<'w> {
 
     pub(super) fn list(&self, list: &'w List, place: &Place<'w>) -> El {
         let look = self.look(Part::List, &list.look, States::default(), place);
-        let key = format!("{}:{}", place.owner, list.id);
         let mut lists = self.ui.lists.borrow_mut();
         let window = ListWindow {
             start: list.start,
             len: list.rows.len(),
         };
-        let watched = lists.entry(key).or_insert_with(|| Watched {
+        let watched = lists.entry(place.path.clone()).or_insert_with(|| Watched {
+            drawn: true,
+            asked: None,
+            pending: None,
             owner: place.owner.to_owned(),
             id: list.id.clone(),
             row_height: list.row_height.clone(),
@@ -469,6 +471,17 @@ impl<'w> Painter<'w> {
             window,
             seen: Rc::new(Cell::new((0., 0.))),
         });
+        watched.drawn = true;
+        if watched.id != list.id || watched.owner != place.owner {
+            watched.id.clone_from(&list.id);
+            watched.owner = place.owner.to_owned();
+            watched.asked = None;
+            watched.pending = None;
+        }
+        if watched.asked != list.scroll_to {
+            watched.asked.clone_from(&list.scroll_to);
+            watched.pending = list.scroll_to.as_ref().map(|request| request.to);
+        }
         watched.count = list.count;
         watched.row_height = list.row_height.clone();
         watched.window = window;
@@ -501,6 +514,16 @@ impl<'w> Painter<'w> {
                     report(position.offset, position.max);
                 }
             });
+        // Rune starts with flex-shrink zero. A zero minimum alone lets an
+        // auto-height viewport grow as tall as the offscreen spacers.
+        let element = if list.frame.shrink
+            && list.frame.height.or(look.base.height).is_none()
+            && place.parent == Direction::Column
+        {
+            element.shrink()
+        } else {
+            element
+        };
         let element = looked(element, &look, list.frame.border, self.palette);
         framed(element, &list.frame, true, self.palette)
     }

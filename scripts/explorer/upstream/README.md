@@ -1,0 +1,68 @@
+# Observing a frame without scheduling one
+
+## GPUI proposal
+
+**Proposed title**  Observe the next platform draw without requesting a frame
+
+A host profiling an interaction needs to observe when GPUI returns from
+the platform draw for a scene. Registering `on_next_frame` creates new
+frame demand and observes a different point in the pipeline. That changes
+the workload being timed. The existing profiler aggregates presentations.
+
+[gpui-next-present.patch](gpui-next-present.patch) adds
+`Window::on_next_present` to [window.rs](https://github.com/zed-industries/gpui/blob/531fd5df2f7fb9c6f8406f885c5254dfa5755ba9/crates/gpui/src/window.rs).
+One-shot callbacks run in registration order after platform draw returns
+and the pending flag clears. No invalidation or platform wake. Registration
+costs one boxed closure for a capturing callback, plus vector storage.
+An idle window holds pending callbacks until presentation or teardown.
+Keep callbacks small, avoid capturing application state, and avoid
+registering an unbounded stream while a window is hidden. A draw may
+return without a drawable. There is no guarantee of GPU completion or
+visible content. Consider the name `after_next_draw` during review.
+
+The test registers two callbacks, verifies unchanged wake count, then
+checks that two presentations result in one delivery each. It passed
+against published 0.3.0 with its two upstream font fixtures. The patch
+also applied in a dry run to upstream window.rs at
+`bcf01c850af39599443207298e9d4623d6863056`. That revision was not built.
+The VM integration used the published package and a local Cargo paths
+override. [moonframe-probe.patch](moonframe-probe.patch) contains only
+the optional Moonframe caller. The default build has no dependency on
+either patch. Neither patch was submitted.
+
+In disposable source copies, with MF the Moonframe root and GP the GPUI
+root at the published revision, run
+
+```sh
+cd "$GP"
+patch -p1 < "$MF/scripts/explorer/upstream/gpui-next-present.patch"
+cargo test -p gpui --lib --features test-support test_next_present_is_passive_and_fires_once
+cd "$MF"
+patch -p1 < scripts/explorer/upstream/moonframe-probe.patch
+printf 'paths = ["%s/crates/gpui"]\n' "$GP" > /tmp/gpui-observer.toml
+CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0 cargo \
+  --config scripts/explorer/perf.toml --config /tmp/gpui-observer.toml \
+  build --locked -p moonframe-app --no-default-features --features gpui,capture,alacritty
+```
+
+For a Cargo paths override prefer the published gpui-0.3.0 source
+copied under GP/crates/gpui. It has normalized dependency versions.
+For standalone unit tests use its manifest path and include GP/assets/fonts
+with ibm-plex-sans/IBMPlexSans-Regular.ttf and lilex/Lilex-Regular.ttf.
+The [original VM results](../raw/gpui-submitted.csv) demonstrate the
+measurement, with no claim of a performance gain from the patch.
+
+## Rune decision
+
+At [the pinned revision](https://github.com/anomalyco/rune/blob/a8ca769b944598e179f33cc6843629b90e6ca831/crates/rune/src/frame/encoded.rs),
+`App::on_frame_encoded` already provides a passive observation point.
+Moonframe installs it only with the trace target enabled and records
+a timestamp in the callback for Drawn frames. The callback time can
+differ from `FrameEncoded::at()`. See [the observations](../raw/rune-submitted.csv).
+
+The large viewport came from omitting shrink on a Moonframe list. The
+dispatch wait came from using a [pre-input poll](https://github.com/anomalyco/rune/blob/a8ca769b944598e179f33cc6843629b90e6ca831/crates/rune/src/runtime/frame.rs)
+to hand off work that became ready during input. Changing global flex
+defaults or poll order would change unrelated applications. Keep both
+fixes local. A future Rune proposal needs a minimal example showing
+a delay independent of Moonframe's adapter on physical hardware.

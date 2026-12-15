@@ -333,6 +333,13 @@ impl Moonframe {
             on_key: Some(crate::on_key),
             ..AppSpec::new(title, size, crate::unused_init, crate::view)
         });
+        if tracing::enabled!(target: "moonframe::interaction", tracing::Level::TRACE) {
+            app = app.on_frame_encoded(|frame| {
+                if frame.outcome() == rune::FrameOutcome::Drawn {
+                    moonframe_core::perf::mark("submitted", "rune");
+                }
+            });
+        }
         ui.app = Some(app.handle());
         // A window, hidden until asked for, for each mod to open in.
         crate::windows::add(&mut app, &mut ui);

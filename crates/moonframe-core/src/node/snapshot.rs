@@ -99,6 +99,12 @@ impl Node {
                     fields.push(("height", Data::Number(f64::from(height))));
                 }
             };
+        if let Some(target) = self.semantic_action() {
+            fields.push((
+                "semantic",
+                Data::map([("id", text(&target.id)), ("action", text(&target.action))]),
+            ));
+        }
         match self {
             Self::Stack(stack) => size(fields, stack.frame.width, stack.frame.height),
             Self::Panel(panel) => {
@@ -249,6 +255,10 @@ impl Budget {
 fn weight(value: &Data) -> usize {
     match value {
         Data::String(text) => text.len() + 2,
+        Data::Map(fields) => fields
+            .iter()
+            .map(|(key, value)| key.len() + weight(value))
+            .sum(),
         _ => 8,
     }
 }

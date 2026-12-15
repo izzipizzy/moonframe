@@ -1,0 +1,10 @@
+[profile.dev.package.moonframe-core]
+opt-level = 3
+[profile.dev.package.moonframe-providers]
+opt-level = 3
+[profile.dev.package.moonframe-rune]
+opt-level = 3
+[profile.dev.package.moonframe]
+opt-level = 3
+[profile.dev.package.moonframe-docs]
+opt-level = 3

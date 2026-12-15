@@ -1,0 +1,187 @@
+# Visible rows benchmark
+
+Use a disposable single-display macOS VM. This probe posts real clicks
+and samples screen pixels. Give the runner Screen Recording and
+Accessibility permission there. Keep the machine otherwise idle.
+
+## Build
+
+From the repository root on a compatible Mac, create an isolated folder.
+Keep the two binaries next to the same minimal app. The profile selects
+optimization level 3 for the relevant workspace crates and keeps the
+repository's level 2 for dependencies. It retains debug assertions.
+
+```sh
+bench=$(mktemp -d)
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_INCREMENTAL=0
+for features in rune gpui,capture,alacritty
+do
+  cargo --config scripts/explorer/perf.toml build --locked -p moonframe-app \
+    --no-default-features --features "$features" || exit 1
+  cp target/debug/moonframe "$bench/${features%%,*}"
+done
+mkdir -p "$bench/app/components" "$bench/app/mods" "$bench/app/providers"
+cp scripts/explorer/main.luau "$bench/app/"
+cp app/components/file-icon.luau "$bench/app/components/"
+cp -R app/mods/explorer "$bench/app/mods/"
+cp -R app/providers/files "$bench/app/providers/"
+cp scripts/explorer/visible.swift "$bench/"
+```
+
+## Run
+
+Transfer that folder to the VM. In the VM, from inside the folder,
+compile the probe, prepare the dataset once and open the parent.
+
+```sh
+swiftc visible.swift -o visible -parse-as-library
+mkdir -p Dataset/Entries
+for ((i=0; i<10000; i++))
+do
+  printf -v path 'Dataset/Entries/sample-%05d.txt' "$i"
+  touch "$path"
+done
+open Dataset
+```
+
+Use Finder's list view with Entries collapsed, sorted by name. Launch
+each host in turn from that same directory with the other host closed.
+Use a background terminal or a remote shell to avoid covering the app.
+
+```sh
+export MOONFRAME_FILES="$PWD/Dataset"
+XDG_STATE_HOME="$PWD/rune-state" ./rune --no-user
+XDG_STATE_HOME="$PWD/gpui-state" ./gpui --no-user
+```
+
+Verify that the target window is frontmost, with the folder closed. Set
+coordinates in display points from the top left. Use the disclosure
+triangle and a blank rectangle where the second through fifth child
+names will appear. Exclude the disclosure row, icons, borders and cursor.
+Check coordinates afresh on each system. For a 1280 × 720 point display
+at 2× scale, our three separate commands were
+
+```sh
+./visible 375 149 430 184 110 90 11  # Finder
+./visible 296 190 350 234 110 90 11  # GPUI
+./visible 296 136 350 180 110 90 11  # Rune
+```
+
+Each printed sample is the first complete frame with ink in the rectangle,
+timed from posting the press. Discard the first sample of each series.
+The probe also closes the folder and waits for the rectangle to clear.
+A timeout invalidates the series. Inspect the region and check permissions.
+Repeat with the hosts in reverse order. Keep raw samples, exact builds,
+display scale and metadata differences with any reported results.
+
+## Trace a click
+
+Use the same VM, app and coordinates as above. Start one app at a time
+with the interaction target enabled. Capture the probe from a separate
+remote shell. Check the exit status of both the probe and the join.
+Keep logs local. They contain mod, host topic and provider identifiers.
+
+```sh
+RUST_LOG=moonframe::interaction=trace XDG_STATE_HOME="$PWD/rune-state" \
+  MOONFRAME_FILES="$PWD/Dataset" ./rune --no-user >rune.log 2>&1
+# In another remote shell in the same folder
+./visible 296 136 350 180 110 90 11 >clicks.log
+# Back at the repository root with copies of both logs
+uv --no-config run --no-project python -B scripts/explorer/stages.py \
+  --submitted rune clicks.log rune.log >run.csv
+```
+
+For stock GPUI use its coordinates and pass `gpui` without `--submitted`.
+The [optional patch](upstream/README.md) enables that column on GPUI.
+Run the headline comparison with RUST_LOG unset. Do not mix instrumented
+and uninstrumented samples. Each printed number starts at one, while
+the stored CSV starts at zero. Store times in microseconds by multiplying
+the reported milliseconds by 1,000. The earlier `expansion-ms.csv` uses ms.
+
+`stages.py` requires the isolated explorer → files interaction. It checks
+stage order, rejects duplicate work in that sequence, chooses the first
+build after apply and, on request, the first observed submission after
+that build. It cannot disambiguate concurrent inputs, another window,
+or unrelated builds. Use the same machine for both clocks. The offsets
+join wall timestamps to a monotonic probe duration and assume no clock
+step during a sample. Check for 11 complete rows per batch, even if the
+probe failed after printing some samples.
+
+### Rebuild the comparison
+
+Use disposable copies of the measured source. Build each as above.
+The two control patches reverse individual Moonframe changes. Apply
+them from the repository root with `patch -p1 < FILE` only in a copy.
+
+| Binary label | Source | CSV stem |
+| --- | --- | --- |
+| RuneTrace | Both `controls/before-*.patch` files applied | rune-before |
+| RuneBound | Only `controls/before-dispatch.patch` | rune-viewport |
+| RuneFast | Both fixes | rune-both |
+| GpuiTrace | Stock GPUI | gpui |
+| RuneSubmit | Both fixes and frame reports | rune-submitted |
+| GpuiSubmit | Optional observer and caller | gpui-submitted |
+
+The first three Rune builds predate the frame observer in launch.rs.
+For an exact source comparison remove its conditional registration in
+those copies. With tracing disabled the observer is never installed.
+Binary labels identify artifacts in [builds.sha256](raw/builds.sha256).
+The first, third and fourth binaries ran again with tracing off in that
+order, then in reverse. Those two series are [visible.csv](raw/visible.csv).
+
+## Reproduce the core benchmark and tables
+
+```sh
+cargo run --locked --release -p moonframe-core --example inbox_bench > /tmp/inbox.csv
+uv --no-config run --no-project python -B scripts/explorer/report.py
+```
+
+The benchmark publishes native virtual topics into the real workspace,
+checks selection and requests the final window. It excludes rendering
+and display. The reporting script reads the recorded CSVs beside this
+file and prints [the tables](../../plans/interaction-measurements.md).
+Keep new samples separately until their build, settings and run order
+are documented. See [the postmortem](../../plans/interaction-postmortem.md).
+
+## Competing inputs and offline replay
+
+The race uses three edits, a real native provider, and 128 empty files
+in a temporary folder that is removed before the command exits. No
+display, user folder or access to the original directory is required.
+
+```sh
+just explorer race > /tmp/filters.json
+just explorer trace /tmp/filters.json
+just explorer replay /tmp/filters.json
+just explorer replay scripts/explorer/raw/filter-race.json
+cargo run --locked --release -p moonframe-docs --example explorer -- race-bench > /tmp/race.csv
+```
+
+The v2 race fixture replaces root and working-directory paths and contains
+only manufactured names. It checks a source fingerprint and limits the
+pretty-printed record to 64 KiB. The check is on the decoded record. The
+CLI still reads the input file before validation. Treat recordings as
+local, trusted data. The v1 isolate command records real paths and has
+different limits. Do not share those captures without reviewing them.
+
+[full-replay.patch](controls/full-replay.patch) recreates the original
+workspace setup for this scenario. In a disposable copy run
+`patch -p1 < scripts/explorer/controls/full-replay.patch`, build the release
+example and save its executable separately. Run the two binaries in the
+order full, isolated, isolated, full with `race-bench`. Each batch creates
+a fixture and verifies offline replay 31 times. Keep the first row in
+the CSV but omit it from the summary. Also replay the full capture with
+the isolated binary and vice versa. Compare both final answers.
+
+For live development on a desktop host set
+`RUST_LOG=moonframe::interaction=trace,moonframe::lists=trace`. Provider
+records include a request number and a generation scoped to the worker.
+The list target reports owner and list identifiers, item count, viewport
+height, zero-based half-open shown and built ranges, and whether all
+requested visible rows are available. GPUI uses a provisional height
+before first layout. Rune reports after layout during refill. Both describe
+logical ranges, not a scanout. Keep these logs private. No agent endpoint
+or filesystem listener is started by enabling either target.
+
+See [the race journal](../../plans/revision-replay.md) for limitations,
+the meaning of the two counters and how to interpret the measurements.

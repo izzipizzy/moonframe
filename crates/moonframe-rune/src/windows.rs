@@ -45,6 +45,9 @@ pub(crate) struct Shared {
     workspace: RefCell<Workspace>,
     /// What the user chose: `system` follows it, light and dark stand.
     pub(crate) appearance: Cell<Appearance>,
+    /// Only the main window samples the OS. A windowless mod can poll
+    /// before it has ever drawn and has no system appearance of its own.
+    pub(crate) system_dark: Cell<bool>,
     /// What each menu bar slot does; see `menus`. Any window's menu bar
     /// fires them.
     pub(crate) menu_actions: RefCell<Vec<Action>>,
@@ -77,6 +80,7 @@ impl Shared {
         Self {
             workspace: RefCell::new(workspace),
             appearance: Cell::new(Appearance::System),
+            system_dark: Cell::new(true),
             menu_actions: RefCell::default(),
             generation: Cell::new(0),
             field_windows: RefCell::default(),

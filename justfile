@@ -487,3 +487,8 @@ ci-replay:
 release-product name:
     python3 -B scripts/ci/product.py {{quote(name)}} matrix --mode package
     gh workflow run release-product.yml --ref main -f app={{quote(name)}} -f expected_sha="$(git rev-parse HEAD)"
+
+# Inspect the Explorer, record a scenario or verify one offline. No arguments prints the protocol.
+[positional-arguments]
+explorer *args:
+    @cargo run --quiet --locked -p moonframe-docs --example explorer -- "$@"

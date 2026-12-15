@@ -68,11 +68,14 @@ impl Workspace {
     /// Delivers `msg` to the module `to`, then whatever it sends on, and
     /// draws every module again.
     pub fn send(&mut self, from: &str, to: &str, msg: Data) {
+        crate::perf::mark("send", to);
         let (started, before) = (Instant::now(), self.views_run);
         self.process(VecDeque::from([(from.to_owned(), to.to_owned(), msg)]));
         let updated = started.elapsed();
+        crate::perf::mark("updated", to);
         self.settle();
         let elapsed = started.elapsed();
+        crate::perf::mark("settled", to);
         crate::perf!(
             elapsed,
             "message to {to}: updated in {updated:.1?}, {} views ran in {:.1?}",
@@ -193,6 +196,7 @@ impl Workspace {
                 module: Some(module),
                 update_error,
                 dirty,
+                history,
                 ..
             }) = self.slot_mut(&to)
             else {
@@ -202,7 +206,8 @@ impl Workspace {
                 continue;
             };
             // `update` may change the state in place, so the view runs again.
-            *dirty = true;
+            dirty.get_or_insert(ViewCause::Update);
+            let started = history.as_ref().map(|_| Instant::now());
             match module.update(&msg) {
                 Ok(sends) if sends.len() > MAX_SENDS_PER_UPDATE => {
                     *update_error = Some(Error::new(format!(
@@ -219,6 +224,9 @@ impl Workspace {
                     );
                 },
                 Err(error) => *update_error = Some(error),
+            }
+            if let (Some(history), Some(started)) = (history, started) {
+                history.record(started, ViewWork::Update, update_error.is_none(), None);
             }
         }
     }

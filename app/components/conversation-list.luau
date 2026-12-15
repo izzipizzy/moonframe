@@ -22,6 +22,10 @@ type Conversation = {
 }
 
 type Props = {
+	-- A bounded list owns scrolling. Without a list id, keep the inline column.
+	list_id: string?,
+	-- Explicitly opt into exposing stable conversation ids in the view tree.
+	action: string?,
 	conversations: { Conversation },
 	selected: string?,
 	event: string?,
@@ -65,6 +69,7 @@ local function row(props: Props, item: Conversation, key: string?): Element
 		class = "conversation-list-row",
 		align = "center",
 		selected = selected,
+		semantic = if props.action then { action = props.action, id = item.id } else nil,
 		msg = { [props.event or "select"] = item.id },
 		to = props.to,
 		ui.row {
@@ -120,6 +125,8 @@ return component {
 	when = "The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`. Needs the `messaging` Cargo feature (on in the starter app).",
 	props = {
 		["conversations"] = "the rows: { id, name, preview?, time? (already formatted, \"9:41\", \"Tue\"), unread? (a count), online?, avatar? (an image file), color?, mine? (the last message is yours: \"You: \" before it), draft? (the preview is an unsent draft), verified? (a shield after the name) }",
+		["list_id"] = "for large inboxes in a bounded parent, a unique ui.list id. The list owns scrolling and builds only the requested rows",
+		["action"] = "optional public action name for selection. Exposes each conversation id to view readers. Use unique, opaque ids",
 		["selected"] = "the id of the open conversation",
 		["event"] = "key of the message a click sends, default \"select\": { select = id }",
 		["empty"] = "text shown when there are no conversations (default \"No conversations yet\")",
@@ -167,6 +174,19 @@ ui.column { scroll = true, grow = true,
 			return ui.column {
 				class = "conversation-list",
 				ui.text { props.empty or "No conversations yet", class = "conversation-list-empty" },
+			}
+		end
+		if props.list_id then
+			return ui.list {
+				id = props.list_id,
+				grow = true,
+				count = #conversations,
+				row_height = 64,
+				row = function(index)
+					-- Rows can arrive out of order or be rebuilt after eviction.
+					-- Selection and named clicks follow the conversation id.
+					return row(props, conversations[index], nil)
+				end,
 			}
 		end
 		local rows: { Element } = {}

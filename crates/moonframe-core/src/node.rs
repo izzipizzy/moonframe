@@ -235,10 +235,32 @@ pub enum Action {
     Window(String),
 }
 
+/// A named click on a logical target. The drawing instance scopes the ID.
+/// The message stays on the control and is resolved again at dispatch time.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SemanticAction {
+    pub id: String,
+    pub action: String,
+}
+
+impl Node {
+    pub fn semantic_action(&self) -> Option<&SemanticAction> {
+        let extras = match self {
+            Self::Stack(stack) => &stack.extras,
+            Self::Button(button) => &button.extras,
+            Self::Item(item) => &item.extras,
+            _ => return None,
+        };
+        extras.semantic.as_deref()
+    }
+}
+
 /// What an element does besides its click: on stacks, buttons and items,
 /// and on texts, badges, icons and images, which take no click.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Extras {
+    /// Explicit public metadata for a control's existing click.
+    pub semantic: Option<Box<SemanticAction>>,
     /// Text shown under the pointer after it rests on the control.
     pub tooltip: Option<String>,
     /// What a right-click (or a two-finger click) does: open a context menu.

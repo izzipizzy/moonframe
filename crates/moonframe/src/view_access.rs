@@ -86,8 +86,14 @@ struct Answer {
 /// One element, as `nodes` lists it.
 #[derive(Debug, Serialize)]
 struct Element {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    list: Option<serde_json::Value>,
     #[serde(rename = "ref")]
     reference: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    action: Option<String>,
     role: &'static str,
     name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -114,7 +120,13 @@ impl Answer {
 impl From<&ViewNode> for Element {
     fn from(node: &ViewNode) -> Self {
         Self {
+            list: node
+                .list
+                .as_ref()
+                .map(|list| moonframe_providers::to_json(&list.data())),
             reference: node.reference.clone(),
+            id: node.semantic.as_ref().map(|target| target.id.clone()),
+            action: node.semantic.as_ref().map(|target| target.action.clone()),
             role: node.role,
             name: node.name.clone(),
             value: node.value.clone(),

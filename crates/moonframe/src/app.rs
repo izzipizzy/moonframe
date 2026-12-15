@@ -290,8 +290,8 @@ impl MoonframeApp {
         // The app's name, as the menu bar shows it: `app.title`.
         workspace.set_host("title", Data::from(crate::title()));
         // What the providers shared before this window opened.
-        for (key, data) in joined.latest {
-            workspace.set_host(&key, data);
+        for (key, (data, revision)) in joined.latest {
+            workspace.set_host_revision(&key, data, revision);
         }
         report(&workspace);
         cx.observe_window_bounds(window, |this, window, cx| {

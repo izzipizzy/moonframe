@@ -21,10 +21,36 @@ const MAX_VISITS: usize = 50_000;
 /// Most bytes of names and values a tree carries; past it, `truncated`.
 const MAX_TREE_TEXT: usize = 128 * 1024;
 
+/// What the host asked the mod to build and what is in the current tree.
+/// Both windows are zero-based. Neither describes the physical viewport.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ViewList {
+    pub count: usize,
+    pub requested: crate::ListWindow,
+    pub built: crate::ListWindow,
+}
+
+impl ViewList {
+    /// Stable list metadata shared by the view capability and offline tools.
+    pub fn data(self) -> Data {
+        let size = |n| Data::Integer(i64::try_from(n).unwrap_or(i64::MAX));
+        let window =
+            |w: crate::ListWindow| Data::map([("start", size(w.start)), ("len", size(w.len))]);
+        Data::map([
+            ("count", size(self.count)),
+            ("requested", window(self.requested)),
+            ("built", window(self.built)),
+        ])
+    }
+}
+
 /// One element as a person would describe it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewNode {
-    /// Where it is, to act on: `e0.2.1`.
+    pub list: Option<Box<ViewList>>,
+    /// Named clicks stay addressable through reorder within the same owner.
+    pub semantic: Option<crate::SemanticAction>,
+    /// Opaque reference for acting on this element.
     pub reference: String,
     /// `button`, `textbox`, `item`, `text`, `dialog`, ...
     pub role: &'static str,
@@ -165,6 +191,21 @@ struct Visited<'w> {
     owner: &'w str,
 }
 
+impl crate::SemanticAction {
+    /// The same opaque reference returned by the view tree. Dispatch always
+    /// resolves against the current, reachable controls of this instance.
+    pub fn reference(&self, owner: &str) -> String {
+        // Quote variable parts so even tabs and delimiters are unambiguous.
+        format!("@{owner:?}:{}:{:?}", self.action, self.id)
+    }
+}
+
+impl Visited<'_> {
+    fn named_ref(self) -> Option<String> {
+        Some(self.node.semantic_action()?.reference(self.owner))
+    }
+}
+
 impl Workspace {
     /// The mod `name`'s view as it shows, as roles and names: only what
     /// mods `reaches` allows draw is read, and `live` gives the text a
@@ -207,8 +248,27 @@ impl Workspace {
                     };
                     let name = self.name(&reading, at);
                     text += name.len() + value.as_ref().map_or(0, String::len);
+                    let named = at.named_ref();
+                    if let Some(target) = &named {
+                        text += 2 * target.len();
+                    }
+                    let list = match at.node {
+                        Node::List(list) => self.slot(at.owner).map(|slot| {
+                            Box::new(ViewList {
+                                count: list.count,
+                                requested: slot.requested_rows(&list.id),
+                                built: crate::ListWindow {
+                                    start: list.start,
+                                    len: list.rows.len(),
+                                },
+                            })
+                        }),
+                        _ => None,
+                    };
                     tree.nodes.push(ViewNode {
-                        reference: reference(path),
+                        list,
+                        semantic: at.node.semantic_action().cloned(),
+                        reference: named.unwrap_or_else(|| reference(path)),
                         role: listed,
                         name,
                         value,
@@ -241,7 +301,13 @@ impl Workspace {
     ) -> Result<Acting, String> {
         let reading = Reading::new(reaches);
         let root = self.view_root(name, &reading)?;
-        let wanted = parse_reference(reference)?;
+        let named = reference.starts_with('@');
+        let wanted = if named {
+            Vec::new()
+        } else {
+            parse_reference(reference)?
+        };
+        let mut ambiguous = false;
         let mut found = None;
         let mut path = Vec::new();
         let mut around = Vec::new();
@@ -251,7 +317,16 @@ impl Workspace {
             &mut path,
             &mut around,
             &mut |path, at, around| {
-                if path == wanted.as_slice() {
+                if named {
+                    if at.named_ref().as_deref() == Some(reference) {
+                        if found.is_some() {
+                            ambiguous = true;
+                            return Flow::Stop;
+                        }
+                        found = Some((at, around.to_vec()));
+                    }
+                    Flow::Into
+                } else if path == wanted.as_slice() {
                     found = Some((at, around.to_vec()));
                     Flow::Stop
                 } else if wanted.starts_with(path) {
@@ -261,6 +336,9 @@ impl Workspace {
                 }
             },
         );
+        if named && (ambiguous || reading.spent()) {
+            return Err("cannot uniquely resolve the named control".to_owned());
+        }
         let (at, around) = found.ok_or_else(|| {
             format!("no element `{reference}` in `{name}`'s view; read the tree again")
         })?;

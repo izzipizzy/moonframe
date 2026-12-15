@@ -1,0 +1,165 @@
+# Interaction measurements
+
+Milliseconds, excluding sample zero from each series. Nearest-rank p95 is the maximum for 10 observations. Extra decimal places retain arithmetic precision only.
+
+## First campaign, Finder reference
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| finder | 20 | 79.8050 | 125.670 | 55.770 | 211.960 |
+| gpui | 20 | 79.1550 | 119.410 | 55.490 | 125.090 |
+| rune | 20 | 116.4000 | 138.570 | 114.360 | 182.620 |
+
+## Second campaign, tracing disabled
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| rune-before A | 10 | 124.1350 | 125.450 | 108.790 | 125.450 |
+| rune-before B | 10 | 123.4500 | 139.880 | 120.010 | 139.880 |
+| rune-before | 20 | 123.8000 | 125.450 | 108.790 | 139.880 |
+| rune-both A | 10 | 106.1550 | 131.780 | 95.900 | 131.780 |
+| rune-both B | 10 | 104.8500 | 123.410 | 88.340 | 123.410 |
+| rune-both | 20 | 106.1550 | 127.800 | 88.340 | 131.780 |
+| gpui A | 10 | 72.3950 | 119.300 | 51.930 | 119.300 |
+| gpui B | 10 | 104.5400 | 118.100 | 45.820 | 118.100 |
+| gpui | 20 | 92.2400 | 118.100 | 45.820 | 119.300 |
+
+## Tracing enabled, intervals within each click
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| rune-before press → send | 10 | 16.8375 | 18.269 | 15.593 | 18.269 |
+| rune-before send → updated | 10 | 0.0880 | 0.104 | 0.077 | 0.104 |
+| rune-before updated → settled | 10 | 0.1775 | 0.295 | 0.170 | 0.295 |
+| rune-before settled → enqueue | 10 | 15.9165 | 18.832 | 13.815 | 18.832 |
+| rune-before enqueue → receive | 10 | 0.0560 | 0.071 | 0.043 | 0.071 |
+| rune-before receive → index | 10 | 0.0400 | 0.057 | 0.036 | 0.057 |
+| rune-before index → indexed | 10 | 5.1240 | 5.787 | 4.757 | 5.787 |
+| rune-before indexed → publish | 10 | 0.0435 | 0.057 | 0.033 | 0.057 |
+| rune-before publish → apply | 10 | 11.3660 | 13.072 | 10.087 | 13.072 |
+| rune-before apply → applied | 10 | 21.3645 | 22.760 | 20.843 | 22.760 |
+| rune-before applied → build | 10 | 0.0675 | 0.086 | 0.046 | 0.086 |
+| rune-before build → built | 10 | 3.3395 | 3.776 | 3.092 | 3.776 |
+| rune-before built → visible_us | 10 | 49.0955 | 50.156 | 47.615 | 50.156 |
+| rune-before total | 10 | 124.1700 | 125.430 | 122.880 | 125.430 |
+| rune-viewport press → send | 10 | 1.9135 | 6.347 | 1.395 | 6.347 |
+| rune-viewport send → updated | 10 | 0.1025 | 0.262 | 0.077 | 0.262 |
+| rune-viewport updated → settled | 10 | 0.2890 | 0.645 | 0.191 | 0.645 |
+| rune-viewport settled → enqueue | 10 | 20.4670 | 25.449 | 13.621 | 25.449 |
+| rune-viewport enqueue → receive | 10 | 0.0775 | 0.350 | 0.045 | 0.350 |
+| rune-viewport receive → index | 10 | 0.0745 | 0.716 | 0.036 | 0.716 |
+| rune-viewport index → indexed | 10 | 8.2840 | 20.876 | 5.171 | 20.876 |
+| rune-viewport indexed → publish | 10 | 0.0640 | 0.772 | 0.029 | 0.772 |
+| rune-viewport publish → apply | 10 | 10.9990 | 14.966 | 5.936 | 14.966 |
+| rune-viewport apply → applied | 10 | 2.4940 | 3.780 | 1.685 | 3.780 |
+| rune-viewport applied → build | 10 | 0.0380 | 0.053 | 0.022 | 0.053 |
+| rune-viewport build → built | 10 | 0.3530 | 0.522 | 0.253 | 0.522 |
+| rune-viewport built → visible_us | 10 | 72.0845 | 89.681 | 70.022 | 89.681 |
+| rune-viewport total | 10 | 118.5200 | 150.970 | 109.640 | 150.970 |
+| rune-both press → send | 10 | 1.4955 | 6.065 | 1.286 | 6.065 |
+| rune-both send → updated | 10 | 0.0835 | 0.167 | 0.071 | 0.167 |
+| rune-both updated → settled | 10 | 0.2275 | 0.816 | 0.173 | 0.816 |
+| rune-both settled → enqueue | 10 | 0.0095 | 0.038 | 0.007 | 0.038 |
+| rune-both enqueue → receive | 10 | 0.0300 | 0.062 | 0.019 | 0.062 |
+| rune-both receive → index | 10 | 0.0510 | 0.144 | 0.030 | 0.144 |
+| rune-both index → indexed | 10 | 5.7180 | 20.084 | 5.036 | 20.084 |
+| rune-both indexed → publish | 10 | 0.0735 | 0.126 | 0.046 | 0.126 |
+| rune-both publish → apply | 10 | 14.2775 | 21.010 | 4.272 | 21.010 |
+| rune-both apply → applied | 10 | 1.9405 | 5.600 | 1.709 | 5.600 |
+| rune-both applied → build | 10 | 0.0405 | 0.091 | 0.026 | 0.091 |
+| rune-both build → built | 10 | 0.2795 | 0.726 | 0.254 | 0.726 |
+| rune-both built → visible_us | 10 | 70.7895 | 84.842 | 65.847 | 84.842 |
+| rune-both total | 10 | 104.9800 | 115.660 | 87.970 | 115.660 |
+| gpui press → send | 10 | 1.2985 | 3.235 | 1.137 | 3.235 |
+| gpui send → updated | 10 | 0.0870 | 0.130 | 0.075 | 0.130 |
+| gpui updated → settled | 10 | 0.2480 | 0.589 | 0.217 | 0.589 |
+| gpui settled → enqueue | 10 | 0.0185 | 0.049 | 0.011 | 0.049 |
+| gpui enqueue → receive | 10 | 0.0260 | 0.069 | 0.020 | 0.069 |
+| gpui receive → index | 10 | 0.0405 | 0.087 | 0.031 | 0.087 |
+| gpui index → indexed | 10 | 5.1845 | 9.991 | 4.801 | 9.991 |
+| gpui indexed → publish | 10 | 0.0550 | 0.087 | 0.035 | 0.087 |
+| gpui publish → apply | 10 | 0.0390 | 0.058 | 0.028 | 0.058 |
+| gpui apply → applied | 10 | 1.8695 | 2.221 | 1.691 | 2.221 |
+| gpui applied → build | 10 | 5.4150 | 12.360 | 0.072 | 12.360 |
+| gpui build → built | 10 | 0.4130 | 0.489 | 0.354 | 0.489 |
+| gpui built → visible_us | 10 | 82.3710 | 98.011 | 32.705 | 98.011 |
+| gpui total | 10 | 92.3100 | 107.070 | 53.490 | 107.070 |
+| rune-submitted press → send | 10 | 2.2310 | 5.252 | 1.486 | 5.252 |
+| rune-submitted send → updated | 10 | 0.1145 | 0.353 | 0.094 | 0.353 |
+| rune-submitted updated → settled | 10 | 0.2700 | 0.793 | 0.185 | 0.793 |
+| rune-submitted settled → enqueue | 10 | 0.0140 | 0.059 | 0.008 | 0.059 |
+| rune-submitted enqueue → receive | 10 | 0.0400 | 0.156 | 0.025 | 0.156 |
+| rune-submitted receive → index | 10 | 0.0645 | 0.290 | 0.038 | 0.290 |
+| rune-submitted index → indexed | 10 | 6.6055 | 18.098 | 5.243 | 18.098 |
+| rune-submitted indexed → publish | 10 | 0.0985 | 0.139 | 0.073 | 0.139 |
+| rune-submitted publish → apply | 10 | 10.2230 | 17.492 | 0.343 | 17.492 |
+| rune-submitted apply → applied | 10 | 2.2010 | 7.686 | 1.799 | 7.686 |
+| rune-submitted applied → build | 10 | 0.0655 | 0.152 | 0.036 | 0.152 |
+| rune-submitted build → built | 10 | 0.2995 | 0.789 | 0.265 | 0.789 |
+| rune-submitted built → submitted | 10 | 0.7190 | 1.814 | 0.664 | 1.814 |
+| rune-submitted submitted → visible_us | 10 | 71.1720 | 109.614 | 65.511 | 109.614 |
+| rune-submitted total | 10 | 97.6800 | 140.490 | 88.390 | 140.490 |
+| gpui-submitted press → send | 10 | 2.4055 | 4.632 | 1.211 | 4.632 |
+| gpui-submitted send → updated | 10 | 0.1355 | 0.152 | 0.088 | 0.152 |
+| gpui-submitted updated → settled | 10 | 0.4105 | 0.800 | 0.220 | 0.800 |
+| gpui-submitted settled → enqueue | 10 | 0.0320 | 0.096 | 0.012 | 0.096 |
+| gpui-submitted enqueue → receive | 10 | 0.0500 | 2.790 | 0.021 | 2.790 |
+| gpui-submitted receive → index | 10 | 0.0540 | 0.090 | 0.035 | 0.090 |
+| gpui-submitted index → indexed | 10 | 11.3745 | 20.875 | 4.851 | 20.875 |
+| gpui-submitted indexed → publish | 10 | 0.1040 | 0.156 | 0.034 | 0.156 |
+| gpui-submitted publish → apply | 10 | 0.0885 | 0.189 | 0.034 | 0.189 |
+| gpui-submitted apply → applied | 10 | 4.5570 | 9.273 | 1.674 | 9.273 |
+| gpui-submitted applied → build | 10 | 1.9465 | 8.324 | 0.226 | 8.324 |
+| gpui-submitted build → built | 10 | 0.7580 | 1.060 | 0.410 | 1.060 |
+| gpui-submitted built → submitted | 10 | 4.2615 | 6.397 | 1.796 | 6.397 |
+| gpui-submitted submitted → visible_us | 10 | 62.9445 | 97.639 | 25.736 | 97.639 |
+| gpui-submitted total | 10 | 88.9550 | 120.290 | 55.380 | 120.290 |
+
+## Conversation list in the release workspace
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| column 200 publish (200 rows) | 30 | 9.2440 | 10.086 | 8.915 | 10.107 |
+| list 200 publish (64 rows) | 30 | 2.7790 | 2.898 | 2.733 | 2.907 |
+| list 200 tail (64 rows) | 30 | 2.7235 | 2.806 | 2.689 | 2.953 |
+| list 10000 publish (64 rows) | 30 | 2.7780 | 2.965 | 2.742 | 3.021 |
+| list 10000 tail (64 rows) | 30 | 2.7300 | 2.938 | 2.701 | 3.017 |
+| list 100000 publish (64 rows) | 30 | 2.8215 | 3.282 | 2.756 | 3.298 |
+| list 100000 tail (64 rows) | 30 | 2.7690 | 2.977 | 2.711 | 3.032 |
+
+## Filter race, identical recorded actions
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| full A replay | 30 | 198.3070 | 209.378 | 193.516 | 212.410 |
+| full B replay | 30 | 201.4025 | 210.238 | 194.532 | 215.119 |
+| full replay | 60 | 199.1865 | 209.378 | 193.516 | 215.119 |
+| full last_edit_to_apply | 60 | 0.8550 | 1.021 | 0.631 | 1.097 |
+| isolated A replay | 30 | 3.7445 | 4.190 | 3.192 | 4.256 |
+| isolated B replay | 30 | 3.3900 | 3.641 | 3.281 | 3.696 |
+| isolated replay | 60 | 3.5215 | 4.046 | 3.192 | 4.256 |
+| isolated last_edit_to_apply | 60 | 0.1495 | 0.189 | 0.141 | 0.205 |
+
+## Inbox control, prior runtime
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| column 200 publish (200 rows) | 60 | 9.5795 | 10.057 | 8.718 | 10.219 |
+| list 200 publish (64 rows) | 60 | 2.8490 | 3.039 | 2.695 | 3.073 |
+| list 200 tail (64 rows) | 60 | 2.8030 | 2.996 | 2.649 | 3.038 |
+| list 10000 publish (64 rows) | 60 | 2.7970 | 2.954 | 2.726 | 3.081 |
+| list 10000 tail (64 rows) | 60 | 2.7480 | 2.877 | 2.676 | 2.910 |
+| list 100000 publish (64 rows) | 60 | 2.7715 | 2.830 | 2.705 | 2.886 |
+| list 100000 tail (64 rows) | 60 | 2.7345 | 2.822 | 2.666 | 3.037 |
+
+## Inbox control, current runtime
+
+| Run | n | Median | p95 | Min | Max |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| column 200 publish (200 rows) | 60 | 9.3850 | 10.180 | 8.661 | 10.459 |
+| list 200 publish (64 rows) | 60 | 2.8735 | 3.136 | 2.712 | 3.258 |
+| list 200 tail (64 rows) | 60 | 2.8135 | 3.042 | 2.668 | 3.254 |
+| list 10000 publish (64 rows) | 60 | 2.8660 | 2.975 | 2.724 | 3.278 |
+| list 10000 tail (64 rows) | 60 | 2.8060 | 2.985 | 2.680 | 3.078 |
+| list 100000 publish (64 rows) | 60 | 2.7495 | 2.898 | 2.690 | 3.380 |
+| list 100000 tail (64 rows) | 60 | 2.7000 | 2.884 | 2.654 | 3.282 |

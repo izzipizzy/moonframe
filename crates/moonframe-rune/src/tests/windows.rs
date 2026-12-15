@@ -241,3 +241,22 @@ fn closed_on_a_mods_window_is_refused_on_rune() {
         problems(&main)
     );
 }
+
+#[test]
+fn a_windowless_mod_cannot_override_the_main_windows_system_appearance() {
+    let dir = app();
+    let main = Ui::open(dir.path(), None);
+    let side = Ui::for_window(&main, "counter");
+    let mut main = Runtime::new(main, view, (800., 600.), Env::new(false, 2.));
+    // A not-yet-opened window can poll with its initial environment.
+    let mut side = Runtime::new(side, view, (300., 200.), Env::new(true, 2.));
+    settle(&mut main);
+    for _ in 0..3 {
+        polled(&mut main);
+        polled(&mut side);
+    }
+    assert_eq!(main.state.workspace().system_dark(), Some(false));
+    assert!(!side.state.dark);
+    assert!(!drawn_again(&mut main));
+    assert!(!drawn_again(&mut side));
+}

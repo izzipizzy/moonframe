@@ -1,0 +1,19 @@
+--- a/crates/moonframe-rune/src/render/containers.rs
++++ b/crates/moonframe-rune/src/render/containers.rs
+@@ -514,16 +514,6 @@
+                     report(position.offset, position.max);
+                 }
+             });
+-        // Rune starts with flex-shrink zero. A zero minimum alone lets an
+-        // auto-height viewport grow as tall as the offscreen spacers.
+-        let element = if list.frame.shrink
+-            && list.frame.height.or(look.base.height).is_none()
+-            && place.parent == Direction::Column
+-        {
+-            element.shrink()
+-        } else {
+-            element
+-        };
+         let element = looked(element, &look, list.frame.border, self.palette);
+         framed(element, &list.frame, true, self.palette)
+     }

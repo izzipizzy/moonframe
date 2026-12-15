@@ -1,0 +1,70 @@
+--- a/crates/moonframe-docs/examples/explorer/race.rs
++++ b/crates/moonframe-docs/examples/explorer/race.rs
+@@ -1,7 +1,7 @@
+ //! A small reproducible input race. Deliberately hold a real notification
+ //! across two more edits. Capture only the synthetic topic and observations.
+ use {
+-    crate::{Live, OWNER, Result, app, click, restore, reveal, tree},
++    crate::{Live, OWNER, Result, app, click, restore, reveal, tree, workspace},
+     moonframe_core::{
+         Acting, Action, Data, Input, ListWindow, SemanticAction, ViewAct, Workspace,
+         perf::ProviderRevision,
+@@ -19,24 +19,14 @@
+ const MAX_RECORD: usize = 64 * 1024;
+ 
+ // A change detector, not an authenticity check.
+-fn isolated() -> Result<(tempfile::TempDir, Workspace, String)> {
+-    let dir = tempfile::tempdir()?;
+-    fs::create_dir_all(dir.path().join("mods/explorer"))?;
+-    fs::create_dir_all(dir.path().join("components"))?;
+-    fs::write(
+-        dir.path().join("main.luau"),
+-        r#"return mod { view = function() return ui.mount "explorer" end }"#,
+-    )?;
++fn source() -> Result<String> {
+     let mut hash = 0xcbf29ce484222325_u64;
+     for path in ["mods/explorer/main.luau", "components/file-icon.luau"] {
+-        let bytes = fs::read(app().join(path))?;
+-        fs::write(dir.path().join(path), &bytes)?;
+-        for byte in bytes {
++        for byte in fs::read(app().join(path))? {
+             hash = (hash ^ u64::from(byte)).wrapping_mul(0x100000001b3);
+         }
+     }
+-    let ws = Workspace::open(dir.path(), false);
+-    Ok((dir, ws, format!("fnv1a64-{hash:016x}")))
++    Ok(format!("fnv1a64-{hash:016x}"))
+ }
+ 
+ fn wake(live: &Live) -> Result<Newest> {
+@@ -160,12 +150,7 @@
+ }
+ 
+ fn run(mut mode: Mode<'_>) -> Result<Run> {
+-    let (_dir, mut ws, source) = isolated()?;
+-    if let Mode::Replay(record) = &mode
+-        && record["source"] != source
+-    {
+-        return Err("recorded Luau sources differ".into());
+-    }
++    let (_dir, mut ws) = workspace()?;
+     ws.trace_view(OWNER, true);
+     let (initial, first) = match &mode {
+         Mode::Live(live) => accept(live, None, 1)?,
+@@ -223,7 +208,7 @@
+         return Err(format!("wrong winning selection or revisions: {before} -> {after}").into());
+     }
+     let record = json!({
+-        "version":2,"kind":"filter-race","source":source,
++        "version":2,"kind":"filter-race","source":source()?,
+         "generations":{"initial":first.generation,"winner":final_revision.generation},
+         "initial":start,"winner":to_json(&snapshot),
+         "events":{"before":before,"edits":edits,"superseded":[2,3],"after":after}
+@@ -250,6 +235,7 @@
+ pub(crate) fn verify(record: &Value) -> Result<Value> {
+     if record["version"] != 2
+         || record["kind"] != "filter-race"
++        || record["source"] != source()?
+         || serde_json::to_vec_pretty(record)?.len() >= MAX_RECORD
+     {
+         return Err("incompatible race recording, source or size".into());

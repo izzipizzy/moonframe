@@ -14,6 +14,7 @@ pub(crate) fn natives() -> Natives {
         ("audio", moonframe_audio::native),
         ("chat", moonframe_chat::native),
         ("docs", moonframe_docs::native),
+        ("files", moonframe_docs::explorer::native),
         ("git", moonframe_git::native),
         ("github", moonframe_forge::github),
         ("gitlab", moonframe_forge::gitlab),

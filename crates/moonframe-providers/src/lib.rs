@@ -65,6 +65,7 @@ mod http_access;
 mod installed;
 mod json;
 mod kept;
+pub mod latest;
 pub mod lines;
 mod manifest;
 pub mod mcp;
@@ -75,6 +76,7 @@ mod outbox;
 mod portable;
 mod process;
 pub mod program;
+mod publication;
 mod run_state;
 mod running;
 #[cfg(feature = "secrets")]
@@ -127,12 +129,13 @@ use {
     fingerprint::Fingerprint,
     kept::Kept,
     moonframe_core::{Data, Error, Roots},
+    publication::Publisher,
     running::Running,
     std::{
         collections::{BTreeMap, BTreeSet},
         path::{Path, PathBuf},
         sync::{
-            Arc, Mutex, PoisonError,
+            Arc, Mutex,
             atomic::{AtomicBool, Ordering},
             mpsc,
         },
@@ -217,62 +220,7 @@ impl Link {
 
 /// The newest of a `publish = "latest"` provider's data.
 #[derive(Clone, Debug, Default)]
-pub struct Newest(Arc<Mutex<Option<Data>>>);
-
-impl Newest {
-    /// Takes it, if a publish left any.
-    pub fn take(&self) -> Option<Data> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
-    }
-
-    /// Keeps `data` over what was there; whether that was nothing, so
-    /// the app has yet to hear of it.
-    fn put(&self, data: Data) -> bool {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .replace(data)
-            .is_none()
-    }
-}
-
-/// Publishes for one provider, from any of its threads.
-#[derive(Clone)]
-pub(crate) struct Publisher {
-    pub(crate) name: String,
-    events: Events,
-    /// Where the data goes if the provider is `publish = "latest"`.
-    newest: Option<Newest>,
-}
-
-impl Publisher {
-    fn new(name: String, events: Events, publish: Publish) -> Self {
-        Self {
-            name,
-            events,
-            newest: (publish == Publish::Latest).then(Newest::default),
-        }
-    }
-
-    pub(crate) fn of(context: &Context) -> Self {
-        context.publisher.clone()
-    }
-
-    pub(crate) fn publish(&self, data: Data) {
-        let provider = self.name.clone();
-        match &self.newest {
-            None => (self.events)(Event::Published { provider, data }),
-            Some(newest) => {
-                if newest.put(data) {
-                    (self.events)(Event::Newest {
-                        provider,
-                        newest: newest.clone(),
-                    });
-                }
-            },
-        }
-    }
-}
+pub struct Newest(Arc<Mutex<Option<publication::Packet>>>);
 
 /// The providers of an app, each running on its own thread.
 pub use {
@@ -902,6 +850,7 @@ impl Providers {
             .running
             .get(name)
             .ok_or_else(|| Error::new(format!("no provider named `{name}`")))?;
+        moonframe_core::perf::mark("enqueue", name);
         running
             .send(Message {
                 from: from.to_owned(),

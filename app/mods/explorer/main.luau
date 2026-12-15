@@ -6,9 +6,8 @@
 
 local file_icon = use "file-icon"
 
--- Folders are gold here, as editors' trees draw them; files take
--- `file-icon`'s colours by type.
-local FOLDER = "#dcb67a"
+-- Blue folders stand apart from the file type icons.
+local FOLDER = "#519de3"
 -- Pixels each level of the tree steps in.
 local INDENT = 12
 -- Each row's height: the tree is a `ui.list`, which builds only the rows
@@ -22,6 +21,9 @@ type State = {
 	collapsed: boolean,
 	-- The chosen file, by path.
 	selected: string?,
+	selectedRoot: string?,
+	query: string,
+	cursor: number?,
 }
 
 -- The explorer's box: a panel in the sidebar; in a tab, which frames it
@@ -45,18 +47,147 @@ end
 type Line = {
 	path: string,
 	depth: number,
-	entry: any?,
+	entry: FileEntry?,
 	open: boolean?,
 }
 
--- Draws one line of the tree.
-local function line(state: State, at: Line, root: string)
+-- The built-in editor opens Markdown. Other files still support selection.
+local function editable(path: string): boolean
+	local ext = string.match(string.lower(path), "%.([^.]+)$")
+	return ext == "md" or ext == "markdown" or ext == "mdx"
+end
+
+local function activate(at: Line, root: string): Data
+	if at.entry and at.entry.dir then
+		return { toggle = at.path, root = root }
+	end
+	if editable(at.path) then
+		return { open = at.path, root = root }
+	end
+	return { select = at.path, root = root }
+end
+
+-- A run references the provider array directly. Only expanded folders split
+-- runs. A closed tree costs one run even when the directory is huge.
+type Run = {
+	last: number,
+	offset: number,
+	dir: string,
+	depth: number,
+	entries: { FileEntry }?,
+}
+
+-- Native providers search on a worker and return another virtual list.
+-- Keep the table path for recordings and apps supplying ordinary lists.
+local function rows(files: Files, state: State, owner: string)
+	if files.filters and state.query ~= "" then
+		local result = files.filters[owner]
+		if not result or result.query ~= state.query then
+			return 0, function(_index: number): Line
+				return { path = "", depth = 0 }
+			end, true
+		end
+		local function match(index: number): Line
+			local entry = result.rows[index]
+			local parent = entry.parent or ""
+			local path = if parent == "" then entry.name else `{parent}/{entry.name}`
+			return { path = path, depth = 0, entry = entry, open = state.open[path] }
+		end
+		return #result.rows, match, false
+	end
+	local runs: { Run } = {}
+	local count = 0
+	local query = string.lower(state.query)
+	local function add(dir: string, depth: number)
+		local entries = files.dirs[dir]
+		local function append(first: number, last: number)
+			if first > last then
+				return
+			end
+			local offset = first - count - 1
+			count += last - first + 1
+			table.insert(runs, { last = count, offset = offset, dir = dir, depth = depth, entries = entries })
+		end
+		if not entries then
+			if query == "" then
+				append(1, 1)
+			end
+			return
+		end
+		local first = 1
+		if files.expanded then
+			for _, i in files.expanded[dir] or {} do
+				local name = entries[i].name
+				local path = if dir == "" then name else `{dir}/{name}`
+				if state.open[path] then
+					append(first, i)
+					first = i + 1
+					add(path, depth + 1)
+				end
+			end
+		elseif query ~= "" or next(state.open) then
+			for i, entry in entries do
+				-- The provider always sorts directories before files.
+				if not entry.dir and query == "" then
+					break
+				end
+				local path = if dir == "" then entry.name else `{dir}/{entry.name}`
+				local expanded = entry.dir and state.open[path]
+				local hidden = query ~= "" and not string.find(string.lower(entry.name), query, 1, true)
+				if hidden or expanded then
+					append(first, if hidden then i - 1 else i)
+					first = i + 1
+					if expanded then
+						add(path, depth + 1)
+					end
+				end
+			end
+		end
+		append(first, #entries)
+	end
+	add("", 0)
+
+	local function at(index: number): Line
+		local lo, hi = 1, #runs
+		while lo < hi do
+			local mid = math.floor((lo + hi) / 2)
+			if runs[mid].last < index then
+				lo = mid + 1
+			else
+				hi = mid
+			end
+		end
+		local run = runs[lo]
+		local entry = run.entries and run.entries[index + run.offset]
+		local path = run.dir
+		if entry then
+			path = if path == "" then entry.name else `{path}/{entry.name}`
+		end
+		return { path = path, depth = if query == "" then run.depth else 0, entry = entry, open = state.open[path] }
+	end
+	return count, at, false
+end
+
+local function sizeLabel(bytes: number): string
+	if bytes < 1000 then
+		return `{bytes} B`
+	end
+	for _, unit in { "KB", "MB", "GB", "TB" } do
+		bytes /= 1000
+		if bytes < 1000 or unit == "TB" then
+			return string.format(if bytes < 10 then "%.1f %s" else "%.0f %s", bytes, unit)
+		end
+	end
+	return ""
+end
+
+local function line(state: State, at: Line, root: string, cursor: boolean, framed: boolean, indexed: boolean)
 	local entry = at.entry
 	if not entry then
 		return ui.row {
 			class = "tree-row",
 			ui.row { width = INDENT * at.depth + 16 },
-			ui.text { "…", tone = "muted", size = "small" },
+			ui.text { if indexed then "Folder unavailable" else "…", tone = "muted", size = "small" },
 		}
 	end
 	local icon, lead
@@ -73,20 +204,32 @@ local function line(state: State, at: Line, root: string)
 		lead = ui.row { width = 14 }
 	end
 	local classes = { "tree-row" }
-	if at.path == state.selected then
+	local selected = cursor or (not state.cursor and at.path == state.selected and state.selectedRoot == root)
+	if selected then
 		table.insert(classes, "tree-selected")
 	end
 	if entry.ignored then
 		table.insert(classes, "tree-ignored")
 	end
+	local canOpen = not entry.dir and editable(at.path)
+	local selectFile = not entry.dir and (framed or not canOpen)
+	local action = if entry.dir then (if at.open then "collapse" else "expand") elseif selectFile then "select" else "open"
+	local size = if framed and entry.size then sizeLabel(entry.size) else nil
 	return ui.row {
 		class = classes,
+		selected = selected,
+		accessibility_label = at.path,
+		semantic = { action = "explorer." .. action, id = root .. "/" .. at.path },
+		tooltip = at.path,
 		align = "center",
-		msg = if entry.dir then { toggle = at.path } else { open = at.path, root = root },
+		msg = if selectFile then { select = at.path, root = root } else activate(at, root),
+		pointer = if framed and canOpen then { activate = at.path, root = root } else nil,
 		ui.row { width = INDENT * at.depth },
 		lead,
 		icon,
-		ui.text { entry.name, truncate = true },
+		ui.text { if state.query ~= "" then at.path else entry.name, truncate = true },
+		if size then ui.spacer() else nil,
+		if size then ui.text { size, size = "small", tone = "muted" } else nil,
 	}
 end
 
@@ -100,7 +243,13 @@ local function list_open(state: State, props: any): { any }
 	end
 	table.sort(paths)
 	local owner = props and props.id or ""
-	return { { to = "provider:files", msg = { open = table.concat(paths, "\n"), owner = owner } } }
+	local request = {
+		open = table.concat(paths, "\n"),
+		owner = owner,
+		query = state.query,
+		sizes = props and props.framed or false,
+	}
+	return { { to = "provider:files", msg = request } }
 end
 
 return mod {
@@ -126,23 +275,47 @@ return mod {
 			open = previous and previous.open or {},
 			collapsed = previous and previous.collapsed or false,
 			selected = previous and previous.selected,
+			selectedRoot = previous and previous.selectedRoot,
+			query = previous and previous.query or "",
+			cursor = previous and previous.cursor,
 		}
 		-- Folders open before a reload or a relaunch are listed again: a
 		-- new provider lists only the root.
-		return state, if next(state.open) then list_open(state, props) else nil
+		local needs = next(state.open) or state.query ~= "" or (props and props.framed)
+		return state, if needs then list_open(state, props) else nil
 	end,
 
 	update = function(state: State, msg, props)
 		if type(msg) ~= "table" then
 			return
 		end
+		if msg.filter or msg.clear then
+			state.query = if msg.clear then "" else msg.value or ""
+			state.cursor = if state.query ~= "" then 1 else nil
+			state.collapsed = false
+			return state, list_open(state, props)
+		elseif msg.move then
+			state.cursor = msg.move
+			return
+		elseif msg.activate then
+			if msg.phase ~= "down" or msg.clicks ~= 2 or msg.button ~= "left" then
+				return
+			end
+			msg = { open = msg.activate, root = msg.root }
+		end
 		if msg.toggle then
 			state.open[msg.toggle] = if state.open[msg.toggle] then nil else true
 			return state, list_open(state, props)
 		elseif msg.collapse ~= nil then
 			state.collapsed = not state.collapsed
+		elseif msg.select then
+			state.cursor = nil
+			state.selected = msg.select
+			state.selectedRoot = msg.root
 		elseif msg.open then
+			state.cursor = nil
 			state.selected = msg.open
+			state.selectedRoot = msg.root
 			-- With the project it is in: the project follows the terminal,
 			-- and a tab keeps the file it opened.
 			return state, { { to = "editor", msg = { open = msg.open, root = msg.root } } }
@@ -158,49 +331,53 @@ return mod {
 			return frame(props, { ui.text { files.reason or "No files to show.", tone = "muted" } })
 		end
 
-		-- The open part of the tree, flat and in order; only the lines that
-		-- show are drawn.
-		local lines: { Line } = {}
-		local function add(dir: string, depth: number)
-			local entries = files.dirs[dir]
-			if not entries then
-				-- Opened, and the provider has not listed it yet.
-				table.insert(lines, { path = dir, depth = depth })
-				return
-			end
-			for _, entry in entries do
-				local path = if dir == "" then entry.name else `{dir}/{entry.name}`
-				local open = entry.dir and state.open[path] or false
-				table.insert(lines, { path = path, depth = depth, entry = entry, open = open })
-				if open then
-					add(path, depth + 1)
-				end
-			end
-		end
-
 		local root = ui.row {
 			class = "tree-root",
 			align = "center",
 			msg = { collapse = true },
+			semantic = { action = if state.collapsed then "explorer.unfold" else "explorer.fold", id = files.path },
 			ui.icon {
 				name = if state.collapsed then "chevron-right" else "chevron-down",
 				class = "tree-chevron",
 				size = "small",
 			},
-			ui.text { string.upper(files.root), class = "tree-root-label" },
+			ui.text { string.upper(files.root), class = "tree-root-label", truncate = true },
+			if files.partial then ui.text { "Partial listing", size = "small", tone = "muted" } else nil,
 		}
 		if state.collapsed then
 			return frame(props, { root })
 		end
-		add("", 0)
+		local count, at, pending = rows(files, state, props and props.id or "")
+		local cursor = math.min(state.cursor or 0, count)
+		local current = if cursor > 0 then at(cursor) else nil
+		local previous = { move = math.max(1, cursor - 1) }
+		local following = { move = math.max(1, math.min(count, cursor + 1)) }
+		local choose = if current and current.entry then activate(current, files.path) else nil
+		local search = ui.input {
+			id = "filter",
+			value = state.query,
+			placeholder = "Filter visible files",
+			change = { filter = true },
+			keys = { escape = { clear = true }, up = previous, down = following },
+			submit = choose,
+		}
+		if count == 0 then
+			return frame(props, {
+				root,
+				search,
+				ui.text { if pending then "Filtering…" elseif state.query == "" then "Empty folder" else "No matching files", tone = "muted" },
+			})
+		end
 		return frame(props, {
 			root,
+			search,
 			ui.list {
 				id = "tree",
-				count = #lines,
+				count = count,
 				row_height = ROW_HEIGHT,
+				scroll_to = if cursor > 0 then cursor else nil,
 				row = function(index)
-					return line(state, lines[index], files.path)
+					return line(state, at(index), files.path, index == cursor, props and props.framed or false, files.expanded ~= nil)
 				end,
 			},
 		})

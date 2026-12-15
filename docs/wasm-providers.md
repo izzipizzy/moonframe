@@ -1067,13 +1067,30 @@ let after: serde_json::Value = moonframe_provider::host_call(
 `tree` takes `mod` and answers `tree`, one line per element indented by
 depth (`button "Save" [e0.3]`), the same as `nodes` (`ref`, `role`, `name`,
 `value`, `selected`, `disabled`, `depth`), `truncated` past 2,000 elements
-or 128 KiB of names and values (each cut at 4,000 characters), and
+or 128 KiB of names, field values and named targets, and
 `problems`, what the mods it read report wrong. Components and mounted
 mods are read through, a mod that mounts itself once; text inside a
 clickable row names the row, and a field's `value` is the text it holds. Roles are `button` (a button or a clickable row),
 `item`, `textbox`, `text`, `badge`, `panel`, `document` (markdown),
 `image`, `list`, `popover`, `dialog`, `terminal`, `browser`, `map`,
 `video`, `view` and `problem`.
+
+For a virtual list the node also includes `list.count`, `list.requested`
+and `list.built`. Both windows contain a zero-based `start` and a `len`.
+The request includes overscan and defaults to the initial build window
+until the host requests another range. The built window can be shorter,
+for example near the end. Reading the tree never requests more rows.
+These ranges describe the view model. They cannot tell which pixels the
+window is showing.
+
+A clickable row, column, item or button can declare
+`semantic = { id = "src/main.rs", action = "file.pick" }` alongside its click.
+The node then exposes `id` and `action` as public metadata. Treat `ref` as opaque.
+For a named click the reference follows the same owner, action and logical id
+through reorder. A missing or ambiguous target fails. Keep that combination
+unique and leave secrets out of it. Unnamed controls still use positions.
+Read a fresh tree after changes. Pass `"click"` as the operation even when the
+node advertises another name such as `"file.pick"`.
 
 `act` takes `mod`, `ref` (from the last tree), `action` and its `value`,
 and answers the tree again, from the window it acted in. It sends what the element itself sends, as a

@@ -85,7 +85,7 @@ pub use {
         Shade, Shadow, ShadowLayer, ShadowPreset, Sides, States, Style, Stylesheet, Token,
         Transition, TransitionKind,
     },
-    view_access::{Acting, MAX_VIEW_NODES, ViewAct, ViewNode, ViewTree},
+    view_access::{Acting, MAX_VIEW_NODES, ViewAct, ViewList, ViewNode, ViewTree},
     vm::printable,
     window::{
         Chrome, Display, Material, ModWindowSize, Platform, ScreenCorner, Titlebar, WindowPlace,
@@ -93,7 +93,7 @@ pub use {
     },
     workspace::{
         DEMO, DEVTOOLS, DEVTOOLS_ACTIVITY, FEEDBACK, FEEDBACK_WINDOW, PROVIDER, SHELL, Slot, TOPIC,
-        ViewContext, ViewDiagnostics, Workspace,
+        ViewCause, ViewContext, ViewDiagnostics, ViewSample, ViewWork, Workspace,
     },
 };
 

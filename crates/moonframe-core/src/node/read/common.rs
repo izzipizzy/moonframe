@@ -98,6 +98,28 @@ impl Action {
     }
 }
 
+impl Read for SemanticAction {
+    fn read(value: &Value, cx: &Cx) -> Result<Self, Error> {
+        let fields = Fields::read(value, cx, &[&["id", "action"]])?;
+        let id: String = fields.need("id")?;
+        let action: String = fields.need("action")?;
+        if id.is_empty() || id.len() > 4096 || id.contains('\0') {
+            return Err(cx.key("id").fail("expected 1–4096 bytes without NUL"));
+        }
+        if action.is_empty()
+            || action.len() > 128
+            || !action
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        {
+            return Err(cx
+                .key("action")
+                .fail("expected 1–128 letters, digits, dots, underscores or hyphens"));
+        }
+        Ok(Self { id, action })
+    }
+}
+
 impl Extras {
     /// A control's `tooltip`, `context` (a message sent to `to` like `msg`),
     /// `copy` and `accessibility_label`.
@@ -111,7 +133,19 @@ impl Extras {
                 })
             })
             .transpose()?;
+        let semantic = fields.get::<SemanticAction>("semantic")?.map(Box::new);
+        if semantic.is_some()
+            && !["msg", "command", "window", "copy"]
+                .iter()
+                .any(|key| fields.raw(key).is_some())
+        {
+            return Err(fields
+                .cx()
+                .key("semantic")
+                .fail("a named action needs a click"));
+        }
         Ok(Self {
+            semantic,
             tooltip: fields.get("tooltip")?,
             context,
             copy: fields.get("copy")?,
