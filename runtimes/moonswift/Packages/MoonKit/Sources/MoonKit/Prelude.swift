@@ -51,6 +51,10 @@ for kind, primary in {
 	ui[kind] = element(kind, if primary then primary else nil)
 end
 
+function ui.selection(predicate: "keyboard_cursor" | "selected_item" | "open_item", selected: boolean)
+	return { predicate = predicate, selected = selected }
+end
+
 -- `ui.memo(key, deps, build)`: what `build()` returned the last time this
 -- view asked for `key` with equal `deps`, or `build()` now.
 local memos = {}
