@@ -8401,7 +8401,7 @@ A whole mod using it, with state: `app/components/demos/action-tiles.luau`.
 
 | Prop | Meaning |
 | --- | --- |
-| `commands` | list of { id, label, icon?, detail?, shortcut? (kbd keys, "cmd-t"), group?, keywords?, disabled? } |
+| `commands` | list of { id, label, icon?, detail?, shortcut? (kbd keys, "cmd-t"), group?, keywords?, disabled?, disabled_reason?, action? }. Use unique ids. An action name publishes that command by id. While disabled, a nonempty disabled_reason replaces detail. |
 | `dismiss` | message sent to the parent on Esc or a click outside |
 | `empty` | text when nothing matches (default "No matching commands") |
 | `event` | key of the message sent to the parent when a command runs, default "run": { run = id } |
