@@ -1,4 +1,13 @@
-use super::*;
+use crate::program::help_names_mcp_option;
+#[cfg(unix)]
+use {
+    crate::program::{takes_mcp_servers, takes_mcp_servers_within},
+    std::{
+        ffi::OsStr,
+        os::unix::fs::PermissionsExt,
+        time::{Duration, Instant},
+    },
+};
 
 #[test]
 fn only_a_help_listing_the_option_takes_mcp_servers() {
@@ -14,7 +23,6 @@ fn only_a_help_listing_the_option_takes_mcp_servers() {
 #[cfg(unix)]
 #[test]
 fn the_program_s_own_help_says_whether_it_takes_mcp_servers() {
-    use std::os::unix::fs::PermissionsExt;
     let dir = tempfile::tempdir().unwrap();
     let script = |name: &str, body: &str| {
         let path = dir.path().join(name);
@@ -35,20 +43,20 @@ fn the_program_s_own_help_says_whether_it_takes_mcp_servers() {
 #[cfg(unix)]
 #[test]
 fn help_check_uses_the_provided_path() {
-    use std::{ffi::OsString, os::unix::fs::PermissionsExt};
+    use std::{ffi::OsString, os::unix::fs::symlink};
     let dir = tempfile::tempdir().unwrap();
     let bin = dir.path().join("bin");
     std::fs::create_dir(&bin).unwrap();
-    let write_exec = |path: &Path, body: &str| {
-        std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
-    };
-    write_exec(
-        &bin.join("custom-help-helper"),
-        "printf 'Options:\\n  --mcp-server JSON\\n'",
-    );
+    // The shell does not retry ETXTBSY if a concurrent fork inherited a
+    // writer to the helper. Give an existing executable a PATH-only name.
+    symlink("/bin/sh", bin.join("custom-help-helper")).unwrap();
     let wrapper = dir.path().join("wrapper");
-    write_exec(&wrapper, "custom-help-helper");
+    std::fs::write(
+        &wrapper,
+        "#!/bin/sh\ncustom-help-helper -c 'echo --mcp-server JSON'\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&wrapper, std::fs::Permissions::from_mode(0o755)).unwrap();
 
     let base_path = OsStr::new("/usr/bin:/bin");
     assert!(!takes_mcp_servers(&wrapper, base_path));
@@ -61,10 +69,7 @@ fn help_check_uses_the_provided_path() {
 #[cfg(unix)]
 #[test]
 fn help_check_bounds_a_stalling_program_and_reaps_it() {
-    use {
-        rustix::process::{Pid, test_kill_process},
-        std::os::unix::fs::PermissionsExt,
-    };
+    use rustix::process::{Pid, test_kill_process};
     let dir = tempfile::tempdir().unwrap();
     let stalling = dir.path().join("stalling");
     let pid_file = dir.path().join("stalling.pid");
