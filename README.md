@@ -46,7 +46,8 @@ Moonframe as a library.
 [Moonbase](apps/moonbase), [Moonmail](apps/moonmail), [Moonmap](apps/moonmap),
 [Moonmux](apps/moonmux) and [Msgvault](apps/msgvault) build against the Rust
 crates in this checkout. [MoonSwift](runtimes/moonswift) shares the Luau
-components and conformance suite. [MoonKotlin](runtimes/moonkotlin) runs
+components and conformance suite. Swift apps can [use MoonKit directly with
+SwiftPM](runtimes/moonswift#use-moonkit-in-an-app). [MoonKotlin](runtimes/moonkotlin) runs
 Sheprd's Luau components on Android using the same native VM sources.
 
 Run `just product moonmap`, build with `just build-app moonmap`, or preview

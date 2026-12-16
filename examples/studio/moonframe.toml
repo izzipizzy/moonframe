@@ -1,0 +1,5 @@
+[app]
+keep     = ["feedback"]
+name     = "studio"
+requires = []
+title    = "Moonframe Studio"

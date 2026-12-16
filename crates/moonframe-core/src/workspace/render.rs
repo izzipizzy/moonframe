@@ -52,7 +52,7 @@ impl Workspace {
                         });
                         topics
                             .chain(providers)
-                            .filter(|(name, _)| module.subscribes(name))
+                            .filter(|(name, value)| module.accepts_topic(name, value))
                             .map(|(name, value)| {
                                 (
                                     format!("{TOPIC}{name}"),

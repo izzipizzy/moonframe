@@ -1,5 +1,7 @@
 # Build output
 /target/
+/.build/
+/.swiftpm/
 **/*.rs.bk
 *.pdb
 

@@ -13,6 +13,18 @@ trap 'rm -rf -- "$stage"' EXIT
 # ditto keeps the bundle's signature, symlinks and extended attributes.
 ditto "$app" "$stage/$(basename "$app")"
 ln -s /Applications "$stage/Applications"
-hdiutil create -quiet -volname Moonmux -srcfolder "$stage" -fs HFS+ -format UDZO "$dmg"
+# macOS 15's diskimages-helper / Spotlight can hold the temporary volume busy
+# during detach, causing hdiutil create to exit 1 transiently on CI runners.
+created=false
+for attempt in 1 2 3 4 5; do
+    rm -f -- "$dmg"
+    if hdiutil create -volname Moonmux -srcfolder "$stage" -fs HFS+ -format UDZO "$dmg" >/dev/null; then
+        created=true
+        break
+    fi
+    echo "hdiutil create failed (attempt $attempt of 5); retrying in 5s" >&2
+    sleep 5
+done
+[[ $created == true ]] || exit 1
 hdiutil verify -quiet "$dmg"
 echo "$dmg"

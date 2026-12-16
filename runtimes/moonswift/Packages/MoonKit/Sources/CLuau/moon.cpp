@@ -158,9 +158,10 @@ std::unordered_map<std::string, std::string> gBytecodeCache;
 extern "C" {
 
 lua_State* moon_open(const char* chunk, size_t memory, uint64_t budget, double seconds, moon_log_fn log, void* context) {
-    // Source is read and compiled by recursion, on the main thread's stack of
-    // 1 MB on a device, where Luau's own limit of 1,000 overflows.
-    FInt::LuauRecursionLimit.value = 200;
+    // Luau's default of 1,000 can overflow a device stack. Set this shared
+    // limit before any VM can compile, even when several open concurrently.
+    static std::once_flag configured;
+    std::call_once(configured, [] { FInt::LuauRecursionLimit.value = 200; });
     auto* state = new Host();
     state->chunk = chunk;
     state->memory = memory;

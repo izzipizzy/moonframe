@@ -275,7 +275,7 @@ impl Workspace {
             .filter(|(_, slot)| {
                 slot.module
                     .as_ref()
-                    .is_some_and(|module| module.subscribes(name))
+                    .is_some_and(|module| module.accepts_topic(name, value))
             })
             .map(|(key, _)| {
                 (

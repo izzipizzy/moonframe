@@ -83,6 +83,10 @@ class Selection(unittest.TestCase):
             self.assertFalse(jobs["build"] or jobs["swift"] or jobs["products"])
         self.assertTrue(plan(None, nightly=True)["aar"])
 
+    def test_swift_distribution(self):
+        for source in ["Package.swift", "runtimes/moonswift/DistributionTests/PackageTests.swift"]:
+            self.assertEqual(required_jobs(plan([source]), "pull_request"), ["repository", "swift"])
+
     def test_shared_luau_vm(self):
         root = "runtimes/moonswift/Packages/MoonKit/Sources/CLuau/"
         for source in ["luau/VM/src/lapi.cpp", "include/lua.h", "include/luaconf.h"]:

@@ -40,7 +40,7 @@ let package = Package(
         // The headless runtime: VMs, mods, reloads, trees and styles.
         // Library/ is Moonframe's components, which every app can `use`:
         // `just components-sync` copies them from a Moonframe checkout.
-        .target(name: "MoonKit", dependencies: ["CLuau"], resources: [.copy("Library")], swiftSettings: isolated),
+        .target(name: "MoonKit", dependencies: ["CLuau"], resources: [.copy("Library/components")], swiftSettings: isolated),
         // Draws trees with SwiftUI. All an App Store build gets.
         .target(name: "MoonUI", dependencies: ["MoonKit"], swiftSettings: isolated),
         // Everything that changes the app while it runs: the sparkle, the
@@ -50,7 +50,12 @@ let package = Package(
         .target(name: "MoonLive", dependencies: ["MoonKit", "MoonUI"], swiftSettings: isolated),
         // `moon check <folder>`: every module loaded headlessly.
         .executableTarget(name: "moon", dependencies: ["MoonKit"], swiftSettings: isolated),
-        .testTarget(name: "MoonKitTests", dependencies: ["MoonKit", "MoonUI", "MoonLive"], swiftSettings: isolated),
+        .target(
+            name: "InboxExample", dependencies: ["MoonKit"], path: "Examples/Inbox",
+            resources: [.copy("main.luau")], swiftSettings: isolated
+        ),
+        .executableTarget(name: "inbox-plan", dependencies: ["InboxExample", "MoonKit"], path: "Examples/Generate"),
+        .testTarget(name: "MoonKitTests", dependencies: ["MoonKit", "MoonUI", "MoonLive", "InboxExample"], swiftSettings: isolated),
     ],
     cxxLanguageStandard: .cxx17
 )

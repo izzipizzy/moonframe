@@ -1,0 +1,21 @@
+{
+  "marketplace": {
+    "title": "Marketplace cameras",
+    "kind": "session",
+    "session": "cameras",
+    "fields": {"listing": "text", "url": "text"},
+    "identity": ["url"],
+    "ttl": 3600,
+    "acquire": {
+      "model": "local",
+      "prompt": "Keep available cameras under $800. Exclude parts, accessories and sold listings.",
+      "daily": 4
+    },
+    "review": {
+      "prompt": "Keep only if the listing explicitly includes a charger. Skip if a charger is excluded. Otherwise choose check.",
+      "fields": ["listing"],
+      "mode": "on_change",
+      "daily": 12
+    }
+  }
+}

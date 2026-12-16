@@ -3,7 +3,7 @@
 /// element type and the line that built it; the host checks the rest.
 /// Moonframe's prelude is the reference: the same names, the same primary
 /// props, `send`, `component` and `ui.memo`.
-let prelude = #"""
+nonisolated let prelude = #"""
 local caller_line = __caller_line
 local component_chunks = __components
 

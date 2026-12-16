@@ -1,11 +1,10 @@
 // swift-tools-version: 6.2
-// MoonKit for apps that fetch this repository with SwiftPM, which reads a
-// manifest only at a repository's root. It names the same sources as
-// `Packages/MoonKit/Package.swift`, where MoonKit is developed and tested,
-// without the tests or the `moon` tool. Keep the two in step.
+// SwiftPM entry point for downstream apps. Keep the products in step with
+// runtimes/moonswift/Packages/MoonKit/Package.swift, which also builds
+// the development tools, examples and full test suite.
 import PackageDescription
 
-let sources = "Packages/MoonKit/Sources"
+let sources = "runtimes/moonswift/Packages/MoonKit/Sources"
 
 let isolated: [SwiftSetting] = [
     .defaultIsolation(MainActor.self),
@@ -19,7 +18,7 @@ let package = Package(
     products: [
         .library(name: "MoonKit", targets: ["MoonKit"]),
         .library(name: "MoonUI", targets: ["MoonUI"]),
-        // Never link this into an App Store build: see README.md.
+        // Never link this into an App Store build: see runtimes/moonswift/README.md.
         .library(name: "MoonLive", targets: ["MoonLive"]),
     ],
     targets: [
@@ -37,17 +36,25 @@ let package = Package(
                 .headerSearchPath("luau/VM/src"),
                 .define("LUA_API", to: "extern \"C\""),
                 .define("LUACODE_API", to: "extern \"C\""),
-                // Third-party code: its warnings aren't ours to fix.
-                .unsafeFlags(["-w"]),
+                // Remote SwiftPM dependencies cannot pass `-O2` via `.unsafeFlags`.
+                // Unoptimized Luau VM frames are ~9 KB each, so cap nested C calls
+                // in Debug to match Release's ~350 KB ceiling and stay well inside
+                // a device's 1 MB main stack (and 512 KB worker stacks).
+                .define("LUAI_MAXCCALLS", to: "32", .when(configuration: .debug)),
             ]
         ),
-        // Library/ is Moonframe's components, which every app can `use`.
+        // Use the checked-in components directly, even on a fresh SwiftPM checkout.
         .target(
-            name: "MoonKit", dependencies: ["CLuau"], path: "\(sources)/MoonKit", resources: [.copy("Library")],
+            name: "MoonKit", dependencies: ["CLuau"], path: "\(sources)/MoonKit",
+            resources: [.copy("../../../../../../app/components")],
             swiftSettings: isolated
         ),
         .target(name: "MoonUI", dependencies: ["MoonKit"], path: "\(sources)/MoonUI", swiftSettings: isolated),
         .target(name: "MoonLive", dependencies: ["MoonKit", "MoonUI"], path: "\(sources)/MoonLive", swiftSettings: isolated),
+        .testTarget(
+            name: "DistributionTests", dependencies: ["MoonKit", "MoonUI"],
+            path: "runtimes/moonswift/DistributionTests", swiftSettings: isolated
+        ),
     ],
     cxxLanguageStandard: .cxx17
 )

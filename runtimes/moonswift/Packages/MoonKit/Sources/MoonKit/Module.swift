@@ -1,5 +1,5 @@
 /// A message a mod sends: to another mod, `topic:<name>` or `provider:<name>`.
-public struct Send: Equatable, Sendable {
+nonisolated public struct Send: Equatable, Sendable {
     public let to: String
     public let message: LuauValue
 
@@ -10,7 +10,7 @@ public struct Send: Equatable, Sendable {
 }
 
 /// The limits every module runs under.
-public struct Limits: Sendable {
+nonisolated public struct Limits: Sendable {
     public var memory = 64 * 1024 * 1024
     /// Interrupts per call: roughly one per loop iteration and function call.
     public var budget: UInt64 = 10_000_000
@@ -22,7 +22,7 @@ public struct Limits: Sendable {
 }
 
 /// A source file a module can `use`, by name.
-public struct Component: Equatable, Sendable {
+nonisolated public struct Component: Equatable, Sendable {
     public let name: String
     public let file: String
     public let source: String
@@ -31,7 +31,7 @@ public struct Component: Equatable, Sendable {
 /// One loaded `main.luau` or mod: its own sealed VM, and the state inside it.
 /// Elm-shaped, as in Moonframe: `init` makes the state, `update` changes it,
 /// `view` draws it, and the first two may send messages on.
-final class Module {
+nonisolated final class Module {
     /// The keys `mod { }` takes: Moonframe's, so a mod that loads here loads
     /// there. Some only mean something on the desktop and are not used here.
     static let keys: Set<String> = [
@@ -316,7 +316,7 @@ final class Module {
         }
     }
 
-    private static func sealedVM(
+    nonisolated static func sealedVM(
         chunk: String, components: [Component], limits: Limits, dialect: Dialect? = nil, log: @escaping (String) -> Void
     ) throws(LuauError) -> (LuauVM, lens: Int32, finish: Int32?) {
         let vm = try LuauVM(chunk: chunk, memory: limits.memory, budget: limits.budget, seconds: limits.seconds, log: log)

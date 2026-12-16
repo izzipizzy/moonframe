@@ -1,6 +1,6 @@
 import CLuau
 
-public struct LuauError: Error, Equatable, CustomStringConvertible {
+nonisolated public struct LuauError: Error, Equatable, CustomStringConvertible {
     public let message: String
 
     public init(_ message: String) {
@@ -11,7 +11,7 @@ public struct LuauError: Error, Equatable, CustomStringConvertible {
 }
 
 /// Receives `log` lines from the VM through a C callback.
-private final class LogSink {
+nonisolated private final class LogSink {
     let write: (String) -> Void
 
     init(write: @escaping (String) -> Void) {
@@ -21,7 +21,7 @@ private final class LogSink {
 
 /// One sandboxed Luau state and a thin, typed stack API over it. Only
 /// `call` runs Luau code, and it catches everything that code can raise.
-final class LuauVM {
+nonisolated final class LuauVM {
     /// Deepest table `read` follows, which also stops cycles.
     private static let maxDepth = 48
     /// Most table entries `read` copies out of the VM in one go.
@@ -48,7 +48,7 @@ final class LuauVM {
         self.sink = sink
     }
 
-    isolated deinit {
+    deinit {
         moon_close(state)
         sink.release()
     }
@@ -142,6 +142,10 @@ final class LuauVM {
 
     var topIsTable: Bool { lua_type(state, -1) == Int32(LUA_TTABLE.rawValue) }
     var topIsFunction: Bool { lua_type(state, -1) == Int32(LUA_TFUNCTION.rawValue) }
+    var topIsNullaryFunction: Bool {
+        var info = lua_Debug()
+        return lua_getinfo(state, -1, "a", &info) != 0 && info.nparams == 0 && info.isvararg == 0
+    }
     var topIsNil: Bool { lua_type(state, -1) == Int32(LUA_TNIL.rawValue) }
 
     // MARK: Values

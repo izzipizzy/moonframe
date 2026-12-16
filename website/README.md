@@ -6,6 +6,7 @@ The project's website: static HTML, no build step.
 site/                 what Netlify publishes (netlify.toml at the repo root)
   index.html          moonframe.dev: markup only
   home.css, home.js   its styles and script (the plates, viewer, install pickers, hero demo)
+  moondata/             Moondata overview, Studio screenshots and interactive plan comparison
   app-links.js        the #app-<id> links that open an app in the viewer
   film.js             the tour film's player
   docs/index.html     docs.moonframe.dev (served by a host rewrite in site/_redirects)
