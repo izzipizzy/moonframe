@@ -5,7 +5,7 @@ use {
         FileServices,
         operations::{Decision, Finished, Meter, Task},
         ops::{
-            duplicate_with, entry_exists,
+            duplicate, entry_exists,
             history::{Folder, History, Identity},
             mkdir, relocate, rename,
             transfer::{preflight, rename_exclusive, stage_copy},
@@ -127,7 +127,7 @@ impl Runner<'_> {
         let src = &item.path;
         match batch.kind {
             Kind::Trash => return trash_one(self.services, &self.trash, src).map(Some),
-            Kind::Duplicate => return duplicate_with(src, &mut self.meter).map(Some),
+            Kind::Duplicate => return duplicate(src, &mut self.meter).map(Some),
             Kind::Move if src.parent() == Some(&batch.dest) => return Ok(None),
             _ => {},
         }

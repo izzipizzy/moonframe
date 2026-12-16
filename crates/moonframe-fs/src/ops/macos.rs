@@ -61,7 +61,7 @@ mod tests {
             setxattr(path, attr, b"metadata", XattrFlags::empty()).unwrap();
             fs::File::open(path).unwrap().set_modified(stamp).unwrap();
         }
-        let duplicate = duplicate(&src).unwrap();
+        let duplicate = duplicate(&src, &mut Default::default()).unwrap();
         let moved = root.path().join("moved");
         copy_then_remove(&src, &moved).unwrap();
         assert!(!src.exists());

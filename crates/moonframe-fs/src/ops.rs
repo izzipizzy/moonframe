@@ -95,12 +95,7 @@ pub(crate) fn rename(path: &Path, raw_name: &str) -> Result<PathBuf, String> {
     Ok(target)
 }
 
-#[cfg(test)]
-pub(crate) fn duplicate(path: &Path) -> Result<PathBuf, String> {
-    duplicate_with(path, &mut Meter::default())
-}
-
-fn duplicate_with(path: &Path, meter: &mut Meter) -> Result<PathBuf, String> {
+fn duplicate(path: &Path, meter: &mut Meter) -> Result<PathBuf, String> {
     let meta = fs::symlink_metadata(path).map_err(|_| format!("not found: {}", path.display()))?;
     let parent = path
         .parent()
