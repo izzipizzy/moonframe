@@ -215,16 +215,28 @@ fn folder_preferences_survive_a_round_trip_and_missing_tabs_can_close() {
         &mut p,
         &mut a,
         "browser",
-        Data::map([("modal_value", "child".into())]),
+        Data::map([("modal_value", "child/".into())]),
     );
     dispatch(&mut p, &mut a, "browser", "modal-submit".into());
-    assert_eq!(p.active, child);
+    // Path equality ignores trailing and mixed separators, Luau preference keys do not.
+    assert_eq!(field(&a, "current").as_str(), child.to_str());
     for (key, value) in [("mode", "list"), ("sort", "kind")] {
         dispatch(&mut p, &mut a, "browser", Data::map([(key, value.into())]));
     }
     dispatch(&mut p, &mut a, "browser", "back".into());
     assert_eq!(field(&a, "mode").as_str(), Some("icons"));
     assert_eq!(p.sort.as_str(), "size");
+    dispatch(&mut p, &mut a, "browser", "goto-open".into());
+    dispatch(
+        &mut p,
+        &mut a,
+        "browser",
+        Data::map([("modal_value", child.to_str().unwrap().into())]),
+    );
+    dispatch(&mut p, &mut a, "browser", "modal-submit".into());
+    assert_eq!(field(&a, "current").as_str(), child.to_str());
+    assert_eq!(field(&a, "mode").as_str(), Some("list"));
+    dispatch(&mut p, &mut a, "browser", "back".into());
     dispatch(&mut p, &mut a, "tabs", "new-tab".into());
     dispatch(
         &mut p,

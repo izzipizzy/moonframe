@@ -18,6 +18,13 @@ use {
     },
 };
 
+/// Folder preferences use the displayed path as a string key. Match the
+/// spelling produced by read_dir even for typed paths with mixed or trailing
+/// separators. Keep symlinks and parent components intact.
+pub(crate) fn folder_path(raw: &str, home: &Path) -> PathBuf {
+    expand_path(raw, home).components().collect()
+}
+
 #[derive(Default)]
 pub(crate) struct Navigation {
     pub expanded: Vec<PathBuf>,

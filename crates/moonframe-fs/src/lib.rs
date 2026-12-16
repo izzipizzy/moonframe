@@ -143,7 +143,7 @@ impl Provider {
             .settings()
             .get("start")
             .and_then(Data::as_str)
-            .map(|raw| expand_path(raw, &self.home))
+            .map(|raw| navigation::folder_path(raw, &self.home))
             .filter(|p| p.is_dir())
             .unwrap_or_else(|| self.home.clone());
         self.workers = Some(Workers::start(tx, self.desktop.services));
@@ -422,7 +422,7 @@ impl Provider {
         }
         let mut navigate = false;
         if let Some(path) = msg["open_dir"].as_str() {
-            let mut next = expand_path(path, &self.home);
+            let mut next = navigation::folder_path(path, &self.home);
             if !next.is_dir() {
                 let error = format!("not a folder: {}", next.display());
                 if !msg["tab"].is_i64() {
@@ -453,7 +453,7 @@ impl Provider {
                 .iter()
                 .filter_map(Value::as_str)
                 .take(6)
-                .map(|s| expand_path(s, &self.home))
+                .map(|s| navigation::folder_path(s, &self.home))
                 .filter(|p| p.is_dir())
                 .collect();
             if paths != self.extra_paths {

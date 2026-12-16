@@ -579,7 +579,9 @@ return mod {
 			local target = state.modal_target
 			state.modal = nil
 			if kind == "goto" and value ~= "" then
-				if not string.match(value, "^[/~]") then value = state.current .. "/" .. value end
+				local windows = string.match(state.current, "^%a:[/\\]") or string.sub(state.current, 1, 2) == "\\\\"
+				local rooted = windows and (string.match(value, "^%a:[/\\]") or string.sub(value, 1, 1) == "\\")
+				if not rooted and not string.match(value, "^[/~]") then value = state.current .. "/" .. value end
 				return state, navigate_to(state, value)
 			elseif kind == "mkdir" then
 				return state, { { to = "provider:fs", msg = { mkdir = { parent = state.current, name = value } } } }
