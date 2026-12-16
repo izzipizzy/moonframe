@@ -1,34 +1,13 @@
 -- Cabinet Gallery view: large centered preview stage (gradient blue
 -- folder, crisp image, or monospaced document) over a scrollable filmstrip.
 
+local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
 
 local IMAGE_EXTS = { png = true, jpg = true, jpeg = true, gif = true, webp = true }
 
 local function is_image(entry: any): boolean
 	return not entry.dir and entry.extension ~= nil and IMAGE_EXTS[entry.extension] == true
-end
-
-local function mac_folder(w: number, h: number)
-	local tab_w = math.floor(w * 0.40)
-	local tab_h = math.max(5, math.floor(h * 0.16))
-	local body_h = h - tab_h + 2
-	return ui.column {
-		width = w,
-		height = h,
-		gap = "none",
-		justify = "end",
-		ui.column { width = tab_w, height = tab_h, style = { background = "#3b9eff", radius = math.max(2, math.floor(w / 24)) } },
-		ui.column {
-			width = w,
-			height = body_h,
-			style = {
-				gradient = "180deg, #68c1ff, #2784ff",
-				radius = math.max(3, math.floor(w / 14)),
-				shadow = { color = "#000000/18", y = 3, blur = 10 },
-			},
-		},
-	}
 end
 
 return component {
@@ -105,7 +84,7 @@ return component {
 				align = "center",
 				padding = "large",
 				gap = "normal",
-				mac_folder(140, 110),
+				folder { width = 140 },
 				ui.text { active_entry.name, weight = "semibold", size = "large" },
 				ui.text { "Folder · " .. (active_entry.modified_label or "--"), size = "small", tone = "muted" },
 			}
@@ -158,7 +137,7 @@ return component {
 					height = 60,
 					justify = "center",
 					align = "center",
-					mac_folder(52, 42),
+					folder { width = 52 },
 				}
 			elseif is_image(entry) then
 				thumb = ui.column {

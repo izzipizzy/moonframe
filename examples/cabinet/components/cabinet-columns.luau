@@ -2,43 +2,12 @@
 -- folders, neutral ancestor highlights, blue active selection, and an inline
 -- preview column on the right.
 
+local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
 local key_values = use "key-values"
 
 local function loose(list: { any }): { any }
 	return list
-end
-
-local function mac_folder_small(selected: boolean)
-	local tab_bg = if selected then "#ffffffcc" else "#3b9eff"
-	local body_grad = if selected then "180deg, #ffffff, #e2e8f0" else "180deg, #64beff, #2c88ff"
-	return ui.column {
-		width = 16,
-		height = 14,
-		gap = "none",
-		justify = "end",
-		ui.column { width = 7, height = 3, style = { background = tab_bg, radius = 1 } },
-		ui.column { width = 16, height = 11, style = { gradient = body_grad, radius = 2 } },
-	}
-end
-
-local function mac_folder_preview()
-	return ui.column {
-		width = 96,
-		height = 76,
-		gap = "none",
-		justify = "end",
-		ui.column { width = 38, height = 12, style = { background = "#3b9eff", radius = 4 } },
-		ui.column {
-			width = 96,
-			height = 66,
-			style = {
-				gradient = "180deg, #68c1ff, #2784ff",
-				radius = 8,
-				shadow = { color = "#000000/18", y = 4, blur = 12 },
-			},
-		},
-	}
 end
 
 local function column_pane(entries: { any }, active_child: string?, is_leaf: boolean, width: number, id: string, reveal: number?)
@@ -63,7 +32,7 @@ local function column_pane(entries: { any }, active_child: string?, is_leaf: boo
 				radius = 6,
 				background = row_bg,
 			},
-			if entry.dir then mac_folder_small(is_blue) else file_icon { name = entry.name, dir = false },
+			if entry.dir then folder { width = 16 } else file_icon { name = entry.name, dir = false },
 			ui.text {
 				entry.name,
 				size = "normal",
@@ -134,7 +103,7 @@ local function inline_preview(preview: any)
 			height = 140,
 			justify = "center",
 			align = "center",
-			mac_folder_preview(),
+			folder { width = 96 },
 		}
 	else
 		stage = ui.column {

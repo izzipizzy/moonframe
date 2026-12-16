@@ -2,28 +2,8 @@
 -- zebra rows, filled macOS blue folder icons with disclosure chevrons, and
 -- crisp 13px typography.
 
+local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
-
-local function mac_folder_icon(selected: boolean)
-	local tab_bg = if selected then "#ffffffcc" else "#58b6ff"
-	local body_grad = if selected then "180deg, #ffffff, #e2e8f0" else "180deg, #72c8ff, #389bf8"
-	return ui.column {
-		width = 17,
-		height = 13,
-		gap = "none",
-		justify = "end",
-		ui.column {
-			width = 7,
-			height = 2,
-			style = { background = tab_bg, radius = 1 },
-		},
-		ui.column {
-			width = 17,
-			height = 11,
-			style = { gradient = body_grad, radius = 2 },
-		},
-	}
-end
 
 local function sort_header(label: string, col: string, active_sort: string, desc: boolean, width: number?, align: string?, sep: boolean?, pad_left: number?)
 	local is_active = active_sort == col
@@ -142,7 +122,7 @@ return component {
 					align = "center",
 					style = if entry.dir then nil else { padding = { 0, 0, 0, 16 } },
 					entry.dir and ui.icon { "chevron-right", size = "small", tone = tone, style = { color = color } } or nil,
-					if entry.dir then mac_folder_icon(active) else file_icon { name = entry.name, dir = false },
+					if entry.dir then folder { width = 17 } else file_icon { name = entry.name, dir = false },
 					ui.text {
 						entry.name,
 						size = "normal",

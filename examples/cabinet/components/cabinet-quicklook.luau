@@ -1,6 +1,7 @@
 -- Quick Look modal overlay (⌘Y) for Cabinet: centered preview card with
 -- prev/next stepping, metadata, Copy Path, and Open in default app.
 
+local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
 local icon_button = use "icon-button"
 
@@ -50,7 +51,7 @@ return component {
 				border = "all",
 				gap = "small",
 				style = { radius = 8 },
-				file_icon { name = preview.name or "", dir = preview.dir },
+				if preview.dir then folder { width = 140 } else file_icon { name = preview.name or "", dir = false },
 				ui.text { preview.kind or "Item", size = "small", tone = "muted" },
 				preview.item_count ~= nil and ui.text { tostring(preview.item_count) .. " items", size = "small", tone = "muted" } or nil,
 			}

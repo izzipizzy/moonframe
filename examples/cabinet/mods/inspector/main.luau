@@ -1,5 +1,6 @@
 -- Right-hand Preview & Inspector pane for the selected file or folder.
 
+local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
 local key_values = use "key-values"
 
@@ -63,7 +64,7 @@ return mod {
 				surface = "muted",
 				border = "all",
 				style = { radius = 8 },
-				file_icon { name = preview.name or "", dir = preview.dir },
+				if preview.dir then folder { width = 96 } else file_icon { name = preview.name or "", dir = false },
 			}
 		end
 
