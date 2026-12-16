@@ -1,5 +1,7 @@
 # Cabinet: a visual file browser that keeps up with your hands
 
+**Design follow-up:** [Infinite Cabinet and Living Lenses](cabinet-atlas.md) · [interactive study and five concept boards](../design/cabinet/atlas/README.md). The phases below retain their original baseline.
+
 Implementation roadmap, not a list of shipped features. [Cabinet today](../examples/cabinet/README.md) · [original plan](cabinet.md) · [measurement method](../scripts/finderbench/README.md). Baseline for this plan: `03332651`. Rebaseline before changing a hot path.
 
 **First release:** open a folder of 20,000 photographs, start scrolling before the first decode finishes, reverse direction, enlarge a tile, open Quick Look and return to the same place. The browser stays interactive, sharp thumbnails appear where the eye is looking, and the user never waits for an animation. Build and measure that sequence before adding background indexing or a new navigation model.
