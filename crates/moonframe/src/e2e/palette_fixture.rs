@@ -24,10 +24,7 @@ pub(crate) fn project(source: &str) -> TempDir {
     ] {
         fs::copy(app.join(file), root.join(file)).unwrap();
     }
-    // Start the native watchers on a directory without pending setup writes.
-    let dir = tempfile::tempdir().unwrap();
-    fs::rename(root, dir.path()).unwrap();
-    dir
+    stage
 }
 
 pub(crate) fn flip(ws: &mut Workspace) {

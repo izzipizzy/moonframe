@@ -8,6 +8,7 @@ mod fixture;
 #[path = "palette_sources.rs"]
 mod sources;
 
+pub(crate) use {fixture::flip, sources::Trial};
 use {
     fixture::{CHILD, FILE, NAME, check_candidate},
     moonframe_core::{
@@ -27,10 +28,14 @@ use {
     std::{fs, path::Path, sync::mpsc::Receiver, time::Duration},
     tempfile::TempDir,
 };
-pub(crate) use {
-    fixture::{flip, project},
-    sources::Trial,
-};
+
+pub(crate) fn project(source: &str) -> TempDir {
+    // Start the native watchers on a directory without pending setup writes.
+    let stage = fixture::project(source);
+    let dir = tempfile::tempdir().unwrap();
+    fs::rename(stage.path(), dir.path()).unwrap();
+    dir
+}
 
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Change {
