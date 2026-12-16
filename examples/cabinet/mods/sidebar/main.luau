@@ -51,6 +51,7 @@ local function nav_row(label: string, icon: string?, active: boolean, path: stri
 		align = "center",
 		msg = { go = path },
 		accept = accept_drop,
+		drop = accept_drop,
 		to = "browser",
 		class = "cab-nav",
 		state = if active then "active" else "idle",

@@ -101,6 +101,20 @@ impl MoonframeApp {
                 _ => None,
             })
         });
+        // Keep clipboard shortcuts in a focused editor, even if it
+        // leaves Option-Command-V unhandled. Otherwise a paste can move files.
+        if matches!(key, Some("c" | "v"))
+            && let Some((Action::Send { to: Some(to), .. }, _)) = &item
+            && self
+                .workspace
+                .host_value("fs")
+                .and_then(|fs| fs.get("file_exchange"))
+                .and_then(Data::as_str)
+                == Some(to.as_str())
+            && self.inputs.any_focused(window, cx)
+        {
+            return false;
+        }
         match item {
             // Its held shortcut's repeat, for an item that runs once per
             // press: taken, running nothing.

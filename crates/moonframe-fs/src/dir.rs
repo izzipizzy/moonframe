@@ -141,7 +141,11 @@ fn natural(mut a: &[u8], mut b: &[u8]) -> Ordering {
             let significant = |s: &[u8]| s.iter().take_while(|&&c| c == b'0').count();
             let l = &a[significant(&a[..left])..left];
             let r = &b[significant(&b[..right])..right];
-            let order = l.len().cmp(&r.len()).then_with(|| l.cmp(r));
+            let order = l
+                .len()
+                .cmp(&r.len())
+                .then_with(|| l.cmp(r))
+                .then_with(|| left.cmp(&right));
             if !order.is_eq() {
                 return order;
             }

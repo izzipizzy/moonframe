@@ -5,12 +5,13 @@
 local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
 local key_values = use "key-values"
+local ctx_menu = use "cabinet-context-menu"
 
 local function loose(list: { any }): { any }
 	return list
 end
 
-local function column_pane(col: any, width: number, id: string, reveal: number?)
+local function column_pane(col: any, width: number, id: string, reveal: number?, ctx: any)
 	local entries = col.entries or {}
 	local active_child = col.active_child
 	local is_active_col = col.is_active == true
@@ -19,7 +20,7 @@ local function column_pane(col: any, width: number, id: string, reveal: number?)
 
 	local function row(i: number)
 		local entry = entries[i]
-		local is_selected = active_child == entry.path or (selection ~= nil and selection[entry.path] == true)
+		local is_selected = active_child == entry.path or (selection ~= nil and selection[entry.path] ~= nil)
 		local is_blue = is_selected and is_active_col
 		local row_bg = if is_blue then "accent" elseif is_selected then "secondary" else nil
 		local fg_style: Style? = if is_blue then { color = "#ffffff" } else nil
@@ -28,7 +29,7 @@ local function column_pane(col: any, width: number, id: string, reveal: number?)
 		local item_tone: Tone? = if not is_blue and entry.hidden then "muted" else nil
 		local chev_tone: Tone? = if is_blue then nil else "muted"
 
-		return ui.row {
+		local item_row = ui.row {
 			height = 22,
 			gap = "small",
 			align = "center",
@@ -38,6 +39,15 @@ local function column_pane(col: any, width: number, id: string, reveal: number?)
 				col_dir = col_path,
 				col_index = i,
 				is_dir = entry.dir == true,
+			},
+			carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true },
+			carry_label = entry.name,
+			accept = if entry.dir then { drop_into = entry.path } else nil,
+			drop = if entry.dir then { drop_into = entry.path } else nil,
+			context = {
+				ctx_open = entry.path,
+				col_dir = col_path,
+				index = i,
 			},
 			style = {
 				margin = { 1, 4 },
@@ -62,6 +72,15 @@ local function column_pane(col: any, width: number, id: string, reveal: number?)
 				style = chev_style,
 			} or nil,
 		}
+		if ctx and ctx.path == entry.path then
+			return ctx_menu {
+				open = true,
+				entry = entry,
+				count = ctx.count or 1,
+				item_row,
+			}
+		end
+		return item_row
 	end
 
 	-- Keyed by depth: a column grows in as you open a folder and shrinks
@@ -178,9 +197,13 @@ return component {
 	example = { chain = {} },
 	build = function(props: any)
 		local chain = props.chain or {}
+		local ctx = if props.context_path then {
+			path = props.context_path,
+			count = props.selection_count or 1,
+		} else nil
 		local panes: { Child } = {}
 		for i, col in chain do
-			table.insert(panes, column_pane(col, 224, tostring(i), props.reveal))
+			table.insert(panes, column_pane(col, 224, tostring(i), props.reveal, ctx))
 		end
 		table.insert(panes, inline_preview(props.preview))
 

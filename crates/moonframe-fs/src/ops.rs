@@ -1,7 +1,13 @@
 //! Safe filesystem write operations for `moonframe-fs`: mkdir, rename,
 //! duplicate, copy, move, and move-to-Trash.
 
+// keep-sorted start
+pub(crate) mod history;
+#[cfg(target_os = "macos")]
+mod macos;
+mod relocate;
 mod transfer;
+// keep-sorted end
 
 use std::{
     fs::{self, File, OpenOptions},
@@ -80,7 +86,8 @@ pub(crate) fn rename(path: &Path, raw_name: &str) -> Result<PathBuf, String> {
     if entry_exists(&target) {
         return Err(format!("already exists: {name}"));
     }
-    fs::rename(path, &target).map_err(|e| format!("rename {}: {e}", path.display()))?;
+    transfer::rename_exclusive(path, &target)
+        .map_err(|e| format!("rename {}: {e}", path.display()))?;
     Ok(target)
 }
 
@@ -103,7 +110,8 @@ pub(crate) fn duplicate(path: &Path) -> Result<PathBuf, String> {
         _ => format!("{file_name} copy"),
     };
     let target = unique_path(parent, &base);
-    copy_recursive(path, &target).map_err(|e| format!("duplicate {}: {e}", path.display()))?;
+    transfer::publish_copy(path, &target)
+        .map_err(|e| format!("duplicate {}: {e}", path.display()))?;
     Ok(target)
 }
 
@@ -118,7 +126,7 @@ pub(crate) fn copy_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
         let target = unique_path(dest_dir, name);
         // Already published targets may have changed hands. Never remove
         // them by name after a later item fails.
-        copy_recursive(src, &target).map_err(|e| {
+        transfer::publish_copy(src, &target).map_err(|e| {
             format!(
                 "copied {} items; copy {}: {e}",
                 created.len(),
@@ -130,12 +138,13 @@ pub(crate) fn copy_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
     Ok(created)
 }
 
-pub(crate) fn move_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<PathBuf>, String> {
+pub(crate) fn move_into(
+    sources: &[PathBuf],
+    dest_dir: &Path,
+    moved: &mut Vec<(PathBuf, PathBuf)>,
+) -> Result<(), String> {
     let sources = transfer::preflight(sources, dest_dir, "move")?;
-    let mut moved = Vec::new();
     for src in &sources {
-        let meta =
-            fs::symlink_metadata(src).map_err(|_| format!("not found: {}", src.display()))?;
         if src.parent() == Some(dest_dir) {
             continue;
         }
@@ -144,15 +153,33 @@ pub(crate) fn move_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
             .and_then(|n| n.to_str())
             .ok_or_else(|| "invalid source name".to_owned())?;
         let target = unique_path(dest_dir, name);
-        if let Err(problem) = fs::rename(src, &target) {
+        if let Err(problem) = transfer::rename_exclusive(src, &target) {
             if problem.kind() != io::ErrorKind::CrossesDevices {
                 return Err(format!("move {}: {problem}", src.display()));
             }
-            transfer::copy_then_remove(src, &target, meta.is_dir())?;
+            relocate::copy_then_remove(src, &target)?;
         }
-        moved.push(target);
+        moved.push((src.clone(), target));
     }
-    Ok(moved)
+    Ok(())
+}
+
+/// Prefer the system Trash service on macOS 15+. Never retry a failed
+/// service call with a manual move, since some items may already be gone.
+pub(crate) fn trash(paths: &[PathBuf], trash_dir: &Path) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    if Path::new("/usr/bin/trash").is_file() {
+        let sources = transfer::normalize_sources(paths)?;
+        for path in &sources {
+            let meta =
+                fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+            if path.starts_with(trash_dir) || (meta.is_dir() && is_descendant(trash_dir, path)) {
+                return Err(format!("Cannot trash {}", path.display()));
+            }
+        }
+        return macos::system_trash(&sources);
+    }
+    trash_items(paths, trash_dir).map(drop)
 }
 
 /// Move items to the user's OS Trash folder (never permanently unlinking).
@@ -193,11 +220,11 @@ pub(crate) fn trash_items(paths: &[PathBuf], trash_dir: &Path) -> Result<Vec<Pat
         #[cfg(not(target_os = "linux"))]
         let dest = unique_path(trash_dir, base_name);
 
-        if let Err(problem) = fs::rename(src, &dest) {
+        if let Err(problem) = transfer::rename_exclusive(src, &dest) {
             if problem.kind() != io::ErrorKind::CrossesDevices {
                 return Err(format!("trash {}: {problem}", src.display()));
             }
-            transfer::copy_then_remove(src, &dest, src_meta.is_dir())?;
+            relocate::copy_then_remove(src, &dest)?;
         }
         #[cfg(target_os = "linux")]
         write_trashinfo(&info_dir, src, &dest)?;
@@ -318,7 +345,6 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         // On Unix create with restrictive 0o700 while populating so private
         // directories are never briefly world-readable, then restore the
         // source directory's permissions after its contents are copied.
-        let perms = meta.permissions();
         #[cfg(unix)]
         {
             use std::os::unix::fs::DirBuilderExt as _;
@@ -334,7 +360,10 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
                 let entry = entry?;
                 copy_recursive(&entry.path(), &dst.join(entry.file_name()))?;
             }
-            fs::set_permissions(dst, perms)
+            #[cfg(target_os = "macos")]
+            return macos::copy_metadata(&File::open(src)?, &File::open(dst)?);
+            #[cfg(not(target_os = "macos"))]
+            fs::set_permissions(dst, meta.permissions())
         })();
         if result.is_err() {
             let _ = fs::remove_dir_all(dst);
@@ -345,8 +374,22 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         // written through, and preserve the source file's permissions at
         // creation time on Unix so private files (e.g. 0600) are never briefly
         // created with wider permissions.
-        let mut reader = File::open(src)?;
-        let perms = meta.permissions();
+        #[cfg(unix)]
+        let reader = {
+            use rustix::fs::{Mode, OFlags, open};
+            File::from(open(
+                src,
+                OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::NONBLOCK | OFlags::CLOEXEC,
+                Mode::empty(),
+            )?)
+        };
+        #[cfg(not(unix))]
+        let reader = File::open(src)?;
+        let opened = reader.metadata()?;
+        if !opened.is_file() {
+            return Err(io::Error::other("source is no longer a regular file"));
+        }
+        let perms = opened.permissions();
         let mut opts = OpenOptions::new();
         opts.write(true).create_new(true);
         #[cfg(unix)]
@@ -354,8 +397,12 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
             use std::os::unix::fs::{OpenOptionsExt as _, PermissionsExt as _};
             opts.mode(perms.mode());
         }
-        let mut writer = opts.open(dst)?;
-        let result = io::copy(&mut reader, &mut writer).and_then(|_| writer.set_permissions(perms));
+        let writer = opts.open(dst)?;
+        #[cfg(target_os = "macos")]
+        let result = macos::copy_file(&reader, &writer);
+        #[cfg(not(target_os = "macos"))]
+        let result =
+            io::copy(&mut &reader, &mut &writer).and_then(|_| writer.set_permissions(perms));
         if result.is_err() {
             let _ = fs::remove_file(dst);
         }

@@ -1,6 +1,7 @@
 -- Main file browser: List, Icons, Miller Columns, and Gallery views,
 -- navigation history, live filename filter, keyboard nav, and Quick Look.
 
+local cabinet_error = use "cabinet-error"
 local cabinet_list = use "cabinet-list"
 local cabinet_icons = use "cabinet-icons"
 local cabinet_columns = use "cabinet-columns"
@@ -8,6 +9,8 @@ local cabinet_gallery = use "cabinet-gallery"
 local cabinet_quicklook = use "cabinet-quicklook"
 local cabinet_modal = use "cabinet-modal"
 local cabinet_shelf = use "cabinet-shelf"
+
+type Visit = { path: string, selected: string?, id: string?, index: number? }
 
 type State = {
 	mode: string,
@@ -18,18 +21,20 @@ type State = {
 	modal_target: string?,
 	modal_target_name: string?,
 	clipboard: { string },
+	system_clipboard: boolean,
 	current: string,
 	home: string,
-	history: { string },
+	history: { Visit },
+	restore: Visit?,
 	history_idx: number,
 	selected: string?,
 	selected_entry: any,
-	selection: { [string]: boolean },
+	selection: { [string]: boolean }, -- path -> is directory, nil means unselected
 	anchor: number?,
 	shelf: { string },
 	shelf_open: boolean,
-	last_move: { string }?,
-	last_move_from: string?,
+	moving: string?,
+	ticket: number,
 	filter: string,
 	sort: string,
 	descending: boolean,
@@ -41,12 +46,14 @@ type State = {
 	inspector: boolean,
 	strip: number,
 	viewport: any,
+	preferred_col: number?,
 	scrub: any,
 	tool: string?,
 	requested: string?,
 	pending: boolean,
 	pending_select: string?,
 	pending_select_first: boolean?,
+	context_path: string?,
 }
 
 -- Current folder's virtual list from `provider/fs`: kept outside persisted
@@ -125,14 +132,14 @@ local function tool_sends(state: State): { any }
 end
 
 -- Selection is local. Only a visible preview consumer needs filesystem work.
-local function preview_sends(state: State): { any }
+local function preview_sends(state: State, stepping: boolean?): { any }
 	local col_dir = state.mode == "columns" and state.selected_entry ~= nil and state.selected_entry.dir == true
 	local visible = state.inspector or state.quicklook or (state.mode == "columns" and not col_dir) or state.mode == "gallery"
 	local path = if visible then state.selected else nil
 	local sends = tool_sends(state)
 	if path == state.requested then return sends end
 	state.requested = path
-	table.insert(sends, { to = "provider:fs", msg = { preview = path or false } })
+	table.insert(sends, { to = "provider:fs", msg = { preview = path or false, stepping = stepping == true and not state.quicklook } })
 	if state.inspector then
 		table.insert(sends, { to = "inspector", msg = { expected = path or false } })
 	end
@@ -202,7 +209,7 @@ local function watch_payload(state: State, path: string): { string }
 	return {}
 end
 
-local function navigate_to(state: State, path: string, push_history: boolean)
+local function navigate_to(state: State, path: string, position: number?)
 	if path == "" then
 		return {}
 	end
@@ -210,14 +217,25 @@ local function navigate_to(state: State, path: string, push_history: boolean)
 	if path == state.current then
 		return { { to = "provider:fs", msg = { refresh = true } } }
 	end
-	if push_history and path ~= state.current then
+	if state.history_idx > 0 then
+		state.history[state.history_idx] = {
+			path = state.current, index = state.index, selected = state.selected,
+			id = if state.selected_entry then state.selected_entry.id else nil,
+		}
+	end
+	state.restore = nil
+	if position then
+		state.history_idx = position
+		state.restore = state.history[position]
+	else
 		while #state.history > state.history_idx do
 			table.remove(state.history)
 		end
-		table.insert(state.history, path)
+		table.insert(state.history, { path = path })
 		state.history_idx = #state.history
 	end
 	state.current = path
+	state.context_path = nil
 	entries = {}
 	state.strip = 0
 	state.pending = true
@@ -233,13 +251,13 @@ end
 
 -- `mode`: nil replaces the selection; "toggle" flips one item; "range"
 -- selects from the anchor through `index`.
-local function select_entry(state: State, index: number, reveal: boolean, mode: string?): { any }
+local function select_entry(state: State, index: number, reveal: boolean, mode: string?, stepping: boolean?): { any }
 	local entry = entries[index]
 	if not entry or state.pending then
 		return {}
 	end
 	if mode == "toggle" then
-		if state.selection[entry.path] then
+		if state.selection[entry.path] ~= nil then
 			state.selection[entry.path] = nil
 			if next(state.selection) == nil then
 				return clear_selection(state)
@@ -260,7 +278,7 @@ local function select_entry(state: State, index: number, reveal: boolean, mode: 
 				return sends
 			end
 		else
-			state.selection[entry.path] = true
+			state.selection[entry.path] = entry.dir == true
 			state.anchor = index
 		end
 	elseif mode == "range" then
@@ -268,18 +286,21 @@ local function select_entry(state: State, index: number, reveal: boolean, mode: 
 		local lo, hi = math.min(from, index), math.max(from, index)
 		state.selection = {}
 		for i = lo, hi do
-			state.selection[entries[i].path] = true
+			local item = entries[i]
+			state.selection[item.path] = item.dir == true
 		end
 		state.anchor = from
 	else
-		state.selection = { [entry.path] = true }
+		state.selection = { [entry.path] = entry.dir == true }
 		state.anchor = index
 	end
+	state.restore = nil
+	state.preferred_col = nil
 	state.index = index
 	state.reveal = if reveal then index else nil
 	state.selected = entry.path
 	state.selected_entry = entry
-	local sends = preview_sends(state)
+	local sends = preview_sends(state, stepping)
 	if state.mode == "columns" then
 		table.insert(sends, { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } })
 	end
@@ -296,9 +317,12 @@ return mod {
 		["left"] = "step-prev",
 		["right"] = "step-next",
 		["secondary-y"] = "quicklook-toggle",
+		["secondary-i"] = "ctx-get-info",
 		["escape"] = "quicklook-close",
 		["enter"] = "rename-open",
 		["secondary-down"] = "open-selected",
+		["secondary-o"] = "open-selected",
+		["secondary-alt-a"] = "deselect-all",
 		["secondary-up"] = "up",
 		["secondary-["] = "back",
 		["secondary-]"] = "forward",
@@ -308,6 +332,7 @@ return mod {
 		["secondary-d"] = "duplicate-selected",
 		["secondary-backspace"] = "trash-selected",
 		["secondary-c"] = "copy-selected",
+		["secondary-alt-c"] = "copy-pathnames",
 		["shift-up"] = "extend-up",
 		["shift-down"] = "extend-down",
 		["secondary-a"] = "select-all",
@@ -327,6 +352,8 @@ return mod {
 			modal_target = nil,
 			modal_target_name = nil,
 			clipboard = {},
+			system_clipboard = false,
+			ticket = if previous then previous.ticket or 0 else 0,
 			current = "",
 			home = "",
 			history = {},
@@ -359,7 +386,7 @@ return mod {
 			end
 			if fs.path and fs.path ~= "" then
 				if state.current == "" then
-					state.history = { fs.path }
+					state.history = { { path = fs.path } }
 					state.history_idx = 1
 				end
 				state.current = fs.path
@@ -367,6 +394,7 @@ return mod {
 			state.sort = fs.sort or state.sort
 			state.descending = fs.descending == true
 			state.show_hidden = fs.show_hidden == true
+			state.system_clipboard = fs.system_clipboard == true
 			local dir = fs.directories and fs.directories[state.current]
 			state.pending = not dir or dir.loading == true or (fs.filter or "") ~= state.filter
 			entries = if not state.pending and dir then dir.entries or {} else {}
@@ -377,15 +405,23 @@ return mod {
 				state.listing = {}
 				state.revision = revision
 			end
-			-- Never apply an old index to a different file after a refresh.
-			if fs.error and fs.error ~= "" and state.last_move and (if state.last_move_from == "shelf" then #state.shelf == 0 else #state.clipboard == 0) then
-				-- A failed move must not lose what the user cut.
-				if state.last_move_from == "shelf" then
-					state.shelf = state.last_move
+			local receipt = fs.move_receipt
+			if receipt and state.moving and receipt.ticket == state.ticket then
+				if state.moving == "shelf" then
+					state.shelf = remove_paths(state.shelf, receipt.completed)
 				else
-					state.clipboard = state.last_move
+					state.clipboard = remove_paths(state.clipboard, receipt.completed)
 				end
-				state.last_move = nil
+				state.moving = nil
+			end
+			local visit = state.restore
+			if visit and visit.path == state.current and dir and not state.pending and not dir.partial then
+				state.restore = nil
+				local index = visit.index
+				local row = if index then entries[index] else nil
+				if index and row and row.path == visit.selected and row.id == visit.id and row.id ~= "0000000000000000" then
+					return state, demand(state, select_entry(state, index, true))
+				end
 			end
 			if not state.pending and state.pending_select then
 				local target = state.pending_select
@@ -411,29 +447,25 @@ return mod {
 					return state, demand(state, clear_selection(state))
 				end
 				state.selected_entry = found
-			elseif state.mode == "gallery" and #entries > 0 then
+			elseif state.mode == "gallery" and not state.restore and #entries > 0 then
 				return state, demand(state, select_entry(state, 1, true))
 			end
 			if changed then return state, demand(state, {}) end
 			return state
 		end
 
-		if msg == "back" then
-			if state.history_idx > 1 then
-				state.history_idx -= 1
-				return state, navigate_to(state, state.history[state.history_idx], false)
-			end
-			return
-		elseif msg == "forward" then
-			if state.history_idx < #state.history then
-				state.history_idx += 1
-				return state, navigate_to(state, state.history[state.history_idx], false)
-			end
+		if type(msg) == "string" then
+			state.context_path = nil
+		end
+		if msg == "back" or msg == "forward" then
+			local position = state.history_idx + (if msg == "back" then -1 else 1)
+			local visit = state.history[position]
+			if visit then return state, navigate_to(state, visit.path, position) end
 			return
 		elseif msg == "up" then
 			local parent = parent_dir(state.current)
 			if parent ~= state.current then
-				return state, navigate_to(state, parent, true)
+				return state, navigate_to(state, parent)
 			end
 			return
 		elseif msg == "refresh" then
@@ -482,7 +514,7 @@ return mod {
 			local target = state.modal_target
 			state.modal = nil
 			if kind == "goto" and value ~= "" then
-				return state, navigate_to(state, value, true)
+				return state, navigate_to(state, value)
 			elseif kind == "mkdir" then
 				return state, { { to = "provider:fs", msg = { mkdir = { parent = state.current, name = value } } } }
 			elseif kind == "rename" and target and value ~= "" then
@@ -508,34 +540,45 @@ return mod {
 				return state, sends
 			end
 			return
-		elseif msg == "copy-selected" then
+		elseif msg == "copy-selected" or msg == "copy-pathnames" then
+			if state.modal then return end
 			local paths = selected_paths(state)
-			if #paths > 0 then
-				state.clipboard = paths
-				return state
+			if #paths == 0 then return end
+			if state.system_clipboard then
+				local action = if msg == "copy-selected" then "copy" else "pathnames"
+				return state, { { to = "provider:fs", msg = { clipboard = { action = action, paths = paths } } } }
 			end
-			return
+			if msg == "copy-pathnames" then return end
+			if state.moving == "clipboard" then state.moving = nil end
+			state.clipboard = paths
+			return state
+		elseif state.system_clipboard and (msg == "paste-here" or msg == "move-here") then
+			if state.modal or state.pending or state.current == "" then return end
+			local action = if msg == "move-here" then "move" else "paste"
+			return state, { { to = "provider:fs", msg = { clipboard = { action = action, destination = state.current } } } }
 		elseif msg == "paste-here" then
-			if #state.clipboard > 0 and state.current ~= "" then
+			if not state.modal and #state.clipboard > 0 and state.current ~= "" then
 				return state, { { to = "provider:fs", msg = { copy = { sources = state.clipboard, dest_dir = state.current } } } }
 			end
 			return
-		elseif msg == "move-here" then
-			if #state.clipboard > 0 and state.current ~= "" then
-				local sources = state.clipboard
-				state.clipboard = {}
-				state.last_move = sources
-				state.last_move_from = "clipboard"
-				return state, { { to = "provider:fs", msg = { move = { sources = sources, dest_dir = state.current } } } }
-			end
-			return
+		elseif msg == "move-here" or msg == "shelf-move" then
+			local sources = if msg == "move-here" then state.clipboard else state.shelf
+			if state.modal or state.moving or #sources == 0 or state.current == "" then return end
+			state.ticket += 1
+			state.moving = if msg == "move-here" then "clipboard" else "shelf"
+			return state, { { to = "provider:fs", msg = { move = { sources = sources, dest_dir = state.current, ticket = state.ticket } } } }
+		elseif msg == "undo-files" or msg == "redo-files" then
+			if state.modal then return end
+			return state, { { to = "provider:fs", msg = { replay = msg == "redo-files" } } }
+		elseif msg == "deselect-all" then
+			return state, clear_selection(state)
 		elseif msg == "select-all" then
 			if state.pending or #entries == 0 then
 				return
 			end
 			local sends = if state.selected then {} else select_entry(state, 1, true)
 			for _, e in entries do
-				state.selection[e.path] = true
+				state.selection[e.path] = e.dir == true
 			end
 			state.anchor = 1
 			for _, send in tool_sends(state) do table.insert(sends, send) end
@@ -562,19 +605,13 @@ return mod {
 		elseif msg == "shelf-clear" then
 			state.shelf = {}
 			return state
-		elseif msg == "shelf-copy" or msg == "shelf-move" then
-			if #state.shelf == 0 or state.current == "" then
+		elseif msg == "shelf-copy" then
+			if #state.shelf == 0 or state.current == "" then return end
+			return state, { { to = "provider:fs", msg = { copy = { sources = state.shelf, dest_dir = state.current } } } }
+		elseif msg == "quicklook-toggle" then
+			if state.modal ~= nil then
 				return
 			end
-			local sources = state.shelf
-			local key = if msg == "shelf-copy" then "copy" else "move"
-			if key == "move" then
-				state.shelf = {}
-				state.last_move = sources
-				state.last_move_from = "shelf"
-			end
-			return state, { { to = "provider:fs", msg = { [key] = { sources = sources, dest_dir = state.current } } } }
-		elseif msg == "quicklook-toggle" then
 			if state.quicklook then
 				state.quicklook = false
 				return state, preview_sends(state)
@@ -583,16 +620,25 @@ return mod {
 				return
 			end
 			state.quicklook = true
-			return state, select_entry(state, state.index or 1, true)
+			state.requested = nil
+			if state.index then return state, preview_sends(state) end
+			return state, select_entry(state, 1, true)
+		elseif msg == "ctx-close" then
+			return state
+		elseif msg == "ctx-get-info" then
+			return state, { { to = "shell", msg = "open-inspector" } }
+		elseif msg == "ctx-storage-map" then
+			local target = if state.selected_entry and state.selected_entry.dir then state.selected else state.current
+			return state, { { to = "shell", msg = { tool = "storage", path = target } } }
 		elseif msg == "move-up" or msg == "move-down" or msg == "step-prev" or msg == "step-next" then
 			if (msg == "step-prev" or msg == "step-next") and state.mode == "columns" and not state.quicklook then
 				if msg == "step-next" and state.selected_entry and state.selected_entry.dir and state.selected then
 					state.pending_select_first = true
-					return state, navigate_to(state, state.selected, true)
+					return state, navigate_to(state, state.selected)
 				elseif msg == "step-prev" and state.current ~= "" and state.current ~= "/" and state.current ~= state.home then
 					local prev_dir = state.current
 					state.pending_select = prev_dir
-					return state, navigate_to(state, parent_dir(prev_dir), true)
+					return state, navigate_to(state, parent_dir(prev_dir))
 				end
 				return
 			end
@@ -604,16 +650,28 @@ return mod {
 				return
 			end
 			local idx = state.index
-			local forward = (msg == "move-down" or msg == "step-next")
-			local next_idx = if not idx then 1 elseif forward then math.min(#visible, idx + 1) else math.max(1, idx - 1)
-			return state, select_entry(state, next_idx, true)
+			local forward = msg == "move-down" or msg == "step-next"
+			local vertical = msg == "move-up" or msg == "move-down"
+			local stepping = if state.mode == "gallery" then not vertical else vertical or state.mode == "icons"
+			local next_idx = if not idx then 1 else math.clamp(idx + (if forward then 1 else -1), 1, #visible)
+			local col = nil
+			if idx and vertical and state.mode == "icons" and not state.quicklook and state.viewport then
+				local cols = state.viewport.cols
+				local row = math.floor((idx - 1) / cols) + (if forward then 1 else -1)
+				if row < 0 or row * cols >= #visible then return end
+				col = state.preferred_col or (idx - 1) % cols
+				next_idx = math.min(#visible, row * cols + col + 1)
+			end
+			local sends = select_entry(state, next_idx, true, nil, stepping)
+			state.preferred_col = col
+			return state, sends
 		elseif msg == "open-selected" then
 			local entry = state.selected_entry
 			if not entry then
 				return
 			end
 			if entry.dir then
-				return state, navigate_to(state, entry.path, true)
+				return state, navigate_to(state, entry.path)
 			end
 			return state, { { to = "provider:fs", msg = { open = entry.path } } }
 		elseif type(msg) == "table" then
@@ -622,31 +680,33 @@ return mod {
 				return state
 			elseif msg.modal_quick then
 				state.modal = nil
-				return state, navigate_to(state, tostring(msg.modal_quick), true)
+				return state, navigate_to(state, tostring(msg.modal_quick))
 			elseif msg.drop_shelf and msg.phase == "drop" and type(msg.carry) == "table" and msg.carry.move_path then
 				local src = tostring(msg.carry.move_path)
-				local paths = if state.selection[src] then selected_paths(state) else { src }
+				local paths = if state.selection[src] ~= nil then selected_paths(state) else { src }
 				add_unique(state.shelf, paths)
 				return state
-			elseif msg.drop_into and msg.phase == "drop" and type(msg.carry) == "table" and msg.carry.move_path then
+			elseif msg.drop_into and msg.phase == "drop" and msg.from == "browser" and type(msg.carry) == "table" and msg.carry.move_path then
 				local src = tostring(msg.carry.move_path)
 				local dest = tostring(msg.drop_into)
 				-- Dragging a selected row carries the whole selection.
-				local sources = if state.selection[src] then selected_paths(state) else { src }
+				local sources = if state.selection[src] ~= nil then selected_paths(state) else { src }
 				sources = remove_paths(sources, { dest })
 				if #sources > 0 then
-					return state, { { to = "provider:fs", msg = { move = { sources = sources, dest_dir = dest } } } }
+					local action = if msg.alt then "copy" else "drop"
+					return state, { { to = "provider:fs", msg = { [action] = { sources = sources, dest_dir = dest } } } }
 				end
 				return
 			elseif msg.shelf_remove then
 				state.shelf = remove_paths(state.shelf, { tostring(msg.shelf_remove) })
 				return state
-			elseif msg.external_drop and type(msg.paths) == "table" and #msg.paths > 0 and state.current ~= "" then
-				return state, { { to = "provider:fs", msg = { copy = { sources = msg.paths, dest_dir = state.current } } } }
+			elseif (msg.external_drop or msg.drop_into) and type(msg.paths) == "table" and #msg.paths > 0 and state.current ~= "" then
+				return state, { { to = "provider:fs", msg = { copy = { sources = msg.paths, dest_dir = msg.drop_into or state.current } } } }
 			elseif msg.tool ~= nil then
 				state.tool = msg.tool or nil
 				return state, tool_sends(state)
 			elseif msg.viewport == "icons" and state.mode == "icons" then
+				if not state.viewport or state.viewport.cols ~= msg.cols then state.preferred_col = nil end
 				state.viewport = msg
 				return state, demand(state, {})
 			elseif msg.zoom_tiles and state.mode == "icons" then
@@ -672,6 +732,7 @@ return mod {
 			elseif msg.mode then
 				local had_thumbnails = state.mode == "icons" or state.mode == "gallery"
 				local was_columns = state.mode == "columns"
+				state.preferred_col = nil
 				state.mode = tostring(msg.mode)
 				state.reveal = state.index
 				local sends = if state.mode == "gallery" and not state.selected and #entries > 0 then select_entry(state, 1, true) else preview_sends(state)
@@ -686,10 +747,11 @@ return mod {
 				state.tile_size = tonumber(msg.value) or state.tile_size
 				return state
 			elseif msg.go then
-				return state, navigate_to(state, tostring(msg.go), true)
+				return state, navigate_to(state, tostring(msg.go))
 			elseif msg.filter ~= nil then
 				local query = tostring(msg.filter)
 				if query == state.filter then return end
+				state.restore = nil
 				state.filter = query
 				state.strip = 0
 				state.pending = true
@@ -697,7 +759,26 @@ return mod {
 				local sends = clear_selection(state)
 				table.insert(sends, { to = "provider:fs", msg = { filter = query } })
 				return state, sends
+			elseif msg.ctx_open then
+				local target = tostring(msg.ctx_open)
+				local col_dir = if msg.col_dir then tostring(msg.col_dir) else state.current
+				local index = tonumber(msg.index) or 0
+				if col_dir ~= state.current and col_dir ~= "" then
+					state.pending_select = target
+					local sends = navigate_to(state, col_dir)
+					state.context_path = target
+					return state, sends
+				end
+				state.context_path = target
+				if state.selection[target] == nil then
+					local entry = entries[index]
+					if entry and entry.path == target then
+						return state, select_entry(state, index, false)
+					end
+				end
+				return state
 			elseif msg.col_pick then
+				state.context_path = nil
 				local target = tostring(msg.col_pick)
 				local col_dir = tostring(msg.col_dir or "")
 				local index = tonumber(msg.col_index) or 0
@@ -709,9 +790,10 @@ return mod {
 					return state, select_entry(state, index, false)
 				elseif col_dir ~= "" then
 					state.pending_select = target
-					return state, navigate_to(state, col_dir, true)
+					return state, navigate_to(state, col_dir)
 				end
 			elseif msg.pick then
+				state.context_path = nil
 				local id = tostring(msg.pick)
 				local index = tonumber(msg.index) or 0
 				local entry = entries[index]
@@ -723,7 +805,7 @@ return mod {
 					return state, select_entry(state, index, false, mode)
 				end
 				if state.selected == id and entry.dir and next(state.selection, (next(state.selection))) == nil then
-					return state, navigate_to(state, entry.path, true)
+					return state, navigate_to(state, entry.path)
 				end
 				return state, select_entry(state, index, false)
 			elseif msg.select_toggle or msg.select_range then
@@ -776,6 +858,7 @@ return mod {
 		local empty_msg = if state.pending then "Loading…" elseif state.filter ~= "" then "No matching items" else "Empty folder"
 		local content
 
+		local sel_count = #selected_paths(state)
 		if state.mode == "icons" then
 			local win_w = (app.window and app.window.width) or 1200
 			content = cabinet_icons {
@@ -785,6 +868,8 @@ return mod {
 				scrub = state.scrub,
 				selected = state.selected,
 				selection = state.selection,
+				selection_count = sel_count,
+				context_path = state.context_path,
 				reveal = state.reveal,
 				tile_size = state.tile_size,
 				pane_width = math.max(320, win_w - 236 - (if state.tool then 380 elseif state.inspector then 280 else 0)),
@@ -826,6 +911,8 @@ return mod {
 			content = cabinet_columns {
 				chain = chain,
 				reveal = state.reveal,
+				context_path = state.context_path,
+				selection_count = sel_count,
 				preview = if selected_is_dir then nil else preview,
 			}
 		elseif state.mode == "gallery" then
@@ -835,6 +922,8 @@ return mod {
 				covers = fs and fs.covers,
 				selected = state.selected,
 				selection = state.selection,
+				selection_count = sel_count,
+				context_path = state.context_path,
 				preview = preview,
 				index = state.index,
 				reveal = state.reveal,
@@ -849,6 +938,8 @@ return mod {
 				index = state.index,
 				selected = state.selected,
 				selection = state.selection,
+				selection_count = sel_count,
+				context_path = state.context_path,
 				reveal = state.reveal,
 				sort = state.sort,
 				descending = state.descending,
@@ -872,29 +963,7 @@ return mod {
 			})
 		end
 
-		local banner_el: Child = nil
-		if fs and fs.error and fs.error ~= "" then
-			banner_el = ui.row {
-				gap = "small",
-				align = "center",
-				border = "bottom",
-				style = {
-					padding = { 6, 14 },
-					background = "danger/14",
-				},
-				ui.icon { "triangle-alert", size = "small", tone = "danger" },
-				ui.text { tostring(fs.error), size = "small", tone = "danger", truncate = true },
-				ui.spacer(),
-				ui.button {
-					"Dismiss",
-					small = true,
-					variant = "ghost",
-					msg = { clear_error = true },
-					to = "provider:fs",
-				},
-			}
-		end
-
+		local banner_el = if fs and fs.error and fs.error ~= "" then cabinet_error { message = tostring(fs.error) } else nil
 		local shelf_el: Child = nil
 		if state.shelf_open then
 			shelf_el = cabinet_shelf {

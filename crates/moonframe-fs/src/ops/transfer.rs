@@ -1,40 +1,58 @@
-//! Transfer safety helpers: up-front validation of whole batches, source
-//! de-duplication, and rollback of partial results so a failed copy or move
-//! never leaves half-written targets behind.
+//! Validate a batch before the first write and protect occupied destinations.
 
 use std::{
     fs, io,
     path::{Path, PathBuf},
 };
 
-use super::{copy_recursive, is_descendant};
+use crate::ops::is_descendant;
 
-/// Remove a path that existed before the operation, reporting failure.
-pub(super) fn remove_source(path: &Path, is_dir: bool) -> io::Result<()> {
-    if is_dir {
-        fs::remove_dir_all(path)
-    } else {
-        fs::remove_file(path)
+/// Choosing a free name does not reserve it. Enforce exclusivity at commit.
+pub(super) fn rename_exclusive(src: &Path, dst: &Path) -> io::Result<()> {
+    #[cfg(any(target_vendor = "apple", target_os = "linux", target_os = "android"))]
+    {
+        use rustix::fs::{CWD, RenameFlags, renameat_with};
+        renameat_with(CWD, src, CWD, dst, RenameFlags::NOREPLACE)?;
+        Ok(())
+    }
+    #[cfg(not(any(target_vendor = "apple", target_os = "linux", target_os = "android")))]
+    {
+        if crate::ops::entry_exists(dst) {
+            return Err(io::ErrorKind::AlreadyExists.into());
+        }
+        fs::rename(src, dst)
     }
 }
 
-/// Never discard a completed copy after a partial recursive source removal.
-pub(super) fn copy_then_remove(src: &Path, target: &Path, is_dir: bool) -> Result<(), String> {
-    copy_recursive(src, target).map_err(|e| format!("move {}: {e}", src.display()))?;
-    if let Err(e) = remove_source(src, is_dir) {
-        return Err(format!(
-            "copy kept at {}; cleanup {}: {e}",
-            target.display(),
-            src.display()
-        ));
+/// Keep partial files out of the destination namespace. A racing creator
+/// wins the requested name, and we clean up only our private staging tree.
+pub(super) fn publish_copy(src: &Path, dst: &Path) -> io::Result<()> {
+    let parent = dst.parent().ok_or(io::ErrorKind::InvalidInput)?;
+    let mut random = [0u8; 16];
+    getrandom::fill(&mut random).map_err(|e| io::Error::other(e.to_string()))?;
+    let stage = parent.join(format!(".cabinet-{:032x}", u128::from_le_bytes(random)));
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt as _;
+        builder.mode(0o700);
     }
-    Ok(())
+    builder.create(&stage)?;
+    let item = stage.join("item");
+    let result = crate::ops::copy_recursive(src, &item).and_then(|()| rename_exclusive(&item, dst));
+    if result.is_err() {
+        let _ = fs::remove_dir_all(stage);
+    } else {
+        let _ = fs::remove_dir(stage);
+    }
+    result
 }
 
 /// Drop duplicates and any source nested inside another selected folder, and
 /// reject relative or empty paths.
 pub(super) fn normalize_sources(sources: &[PathBuf]) -> Result<Vec<PathBuf>, String> {
-    let mut unique: Vec<PathBuf> = Vec::new();
+    let mut unique = Vec::new();
+    let mut seen = std::collections::HashSet::new();
     for src in sources {
         if src.as_os_str().is_empty() || !src.is_absolute() {
             return Err(format!("invalid source path: {}", src.display()));
@@ -42,24 +60,15 @@ pub(super) fn normalize_sources(sources: &[PathBuf]) -> Result<Vec<PathBuf>, Str
         if src.parent().is_none() {
             return Err("cannot transfer the filesystem root".to_owned());
         }
-        if !unique.contains(src) {
+        if seen.insert(src.as_path()) {
             unique.push(src.clone());
         }
     }
-    let kept = unique
-        .iter()
-        .filter(|candidate| {
-            !unique
-                .iter()
-                .any(|other| other != *candidate && candidate.starts_with(other))
-        })
-        .cloned()
-        .collect();
-    Ok(kept)
+    unique.retain(|path| !path.ancestors().skip(1).any(|parent| seen.contains(parent)));
+    Ok(unique)
 }
 
-/// Validate a whole batch before touching the disk. `moving` additionally
-/// treats an item already in `dest_dir` as a harmless no-op.
+/// Validate a whole batch before the first write.
 pub(super) fn preflight(
     sources: &[PathBuf],
     dest_dir: &Path,
@@ -88,7 +97,26 @@ pub(super) fn preflight(
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
-    use super::*;
+    use {
+        crate::ops::{
+            copy_into, copy_recursive, move_into,
+            relocate::copy_then_remove,
+            transfer::{normalize_sources, rename_exclusive},
+        },
+        std::{fs, path::PathBuf},
+    };
+
+    #[test]
+    fn occupied_destination_is_never_replaced_at_commit() {
+        let dir = tempfile::tempdir().unwrap();
+        let src = dir.path().join("incoming");
+        let dst = dir.path().join("occupied");
+        fs::write(&src, "source").unwrap();
+        fs::write(&dst, "existing").unwrap();
+        assert!(rename_exclusive(&src, &dst).is_err());
+        assert_eq!(fs::read(&src).unwrap(), b"source");
+        assert_eq!(fs::read(&dst).unwrap(), b"existing");
+    }
 
     #[test]
     fn copy_failure_never_deletes_a_preexisting_target() {
@@ -97,7 +125,7 @@ mod tests {
         let target = root.path().join("target");
         fs::write(&source, "source").unwrap();
         fs::write(&target, "existing").unwrap();
-        assert!(copy_then_remove(&source, &target, false).is_err());
+        assert!(copy_then_remove(&source, &target).is_err());
         assert_eq!(fs::read_to_string(target).unwrap(), "existing");
         assert!(source.exists());
     }
@@ -129,9 +157,9 @@ mod tests {
         let good = root.join("good.txt");
         fs::write(&good, "x").unwrap();
         let missing = root.join("missing.txt");
-        assert!(super::super::copy_into(&[good.clone(), missing], &dest).is_err());
+        assert!(copy_into(&[good.clone(), missing], &dest).is_err());
         assert!(!dest.join("good.txt").exists());
-        assert!(super::super::move_into(&[good.clone(), root.join("nope")], &dest).is_err());
+        assert!(move_into(&[good.clone(), root.join("nope")], &dest, &mut Vec::new()).is_err());
         assert!(good.exists());
         let _ = fs::remove_dir_all(&root);
     }
@@ -143,7 +171,8 @@ mod tests {
         fs::create_dir(&dest).unwrap();
         let f = root.join("f.txt");
         fs::write(&f, "x").unwrap();
-        let moved = super::super::move_into(&[f.clone(), f.clone()], &dest).unwrap();
+        let mut moved = Vec::new();
+        move_into(&[f.clone(), f.clone()], &dest, &mut moved).unwrap();
         assert_eq!(moved.len(), 1);
         assert!(!f.exists());
         let _ = fs::remove_dir_all(&root);

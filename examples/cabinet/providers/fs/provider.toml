@@ -8,4 +8,5 @@ kind     = "native"
 [settings]
 # May toggle only the scoped, read-only MCP snapshot. Not a filesystem writer.
 assistant = "assistant"
+file_exchange = "browser"
 writers   = ["browser", "inspector", "sidebar", "statusbar"]

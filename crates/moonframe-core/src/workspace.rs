@@ -588,6 +588,11 @@ impl Workspace {
         Some(wanted)
     }
 
+    /// Borrow a single provider snapshot without copying any of its lists.
+    pub fn host_value(&self, name: &str) -> Option<&Data> {
+        self.host.get(name).map(AsRef::as_ref)
+    }
+
     /// Why each source of shared data has nothing to share.
     pub fn host_problems(&self) -> impl Iterator<Item = (&str, &Error)> {
         self.host_problems

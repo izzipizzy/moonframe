@@ -1,7 +1,7 @@
 //! Containers and placement: stacks, panels, splits and their panes,
 //! regions, popovers, overlays, lists, mounts and instances.
 
-use super::*;
+use crate::node::read::*;
 
 impl Build for Stack {
     const CHILDREN: bool = true;
@@ -342,6 +342,11 @@ impl Build for List {
         let cx = fields.cx().key("row");
         let mut rows = Vec::with_capacity(range.len());
         let capture = !tree.in_list_row;
+        let mut batch = if capture {
+            tree.reuse.as_mut().map(|pass| pass.begin(&id, cx.depth()))
+        } else {
+            None
+        };
         let mut row_nodes = Vec::with_capacity(if capture {
             range.len()
         } else {
@@ -359,7 +364,25 @@ impl Build for List {
                 let value = row
                     .call::<Value>(index + 1)
                     .map_err(|error| Error::from(error).context(format!("row({})", index + 1)))?;
-                let child = tree.child(&value, &cx.index(index + 1))?;
+                // Always invoke the current closure. Only its immutable
+                // result may skip a second conversion and validation.
+                let child = match batch
+                    .as_mut()
+                    .and_then(|rows| rows.hit(&value, index, &mut tree.nodes))
+                {
+                    Some(child) => child,
+                    None => {
+                        let candidate = batch.as_ref().is_some_and(|rows| rows.candidate(&value));
+                        let child = tree.child(&value, &cx.index(index + 1))?;
+                        if candidate
+                            && tree.problems.len() == problems_before
+                            && let Some(rows) = &mut batch
+                        {
+                            rows.remember(&value, index, tree.nodes - nodes_before);
+                        }
+                        child
+                    },
+                };
                 if capture {
                     row_nodes.push((index, tree.nodes.saturating_sub(nodes_before)));
                     let problems = tree.drain_row_problems(problems_before, used_before);
@@ -373,6 +396,9 @@ impl Build for List {
         })();
         tree.in_list_row = prev_in_list_row;
         result?;
+        if let (Some(pass), Some(batch)) = (&mut tree.reuse, batch) {
+            pass.finish(&id, batch);
+        }
         if capture {
             tree.captured_lists.insert(id.clone(), CapturedList {
                 count,

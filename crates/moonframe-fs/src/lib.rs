@@ -6,6 +6,7 @@
 
 // keep-sorted start
 mod agent;
+mod clipboard;
 mod dir;
 mod listing;
 mod locations;
@@ -27,7 +28,7 @@ use {
     locations::{home_dir, locations},
     moonframe_core::Data,
     moonframe_providers::{Handle, Native, from_json},
-    ops::{default_trash_dir, mkdir, rename},
+    ops::default_trash_dir,
     preview::open_default,
     serde_json::Value,
     std::{
@@ -39,15 +40,28 @@ use {
     workers::{Event, Runtime, Transfer, Workers},
 };
 
+pub use clipboard::FileClipboard;
+
 pub use agent::{
     Session as AgentSession, serve_stdio as serve_cabinet_stdio, session as agent_session,
 };
 
 /// The host supplies the same private image root that the renderer accepts.
 pub fn with_images(images: PathBuf) -> Box<dyn Native> {
-    let mut runtime = Runtime::default();
-    runtime.1 = Some(images);
-    Box::new(runtime)
+    with_file_clipboard(images, None)
+}
+
+/// Installs the host's file clipboard. Only the configured file-exchange
+/// writer can request a paste or publish file URLs.
+pub fn with_file_clipboard(
+    images: PathBuf,
+    board: Option<Box<dyn FileClipboard>>,
+) -> Box<dyn Native> {
+    Box::new(Runtime {
+        images: Some(images),
+        board,
+        sender: None,
+    })
 }
 
 pub fn native() -> Box<dyn Native> {
@@ -60,6 +74,7 @@ struct Provider {
     active: PathBuf,
     extra_paths: Vec<PathBuf>,
     writers: BTreeSet<String>,
+    exchange: clipboard::Exchange,
     show_hidden: bool,
     sort: SortBy,
     descending: bool,
@@ -79,6 +94,7 @@ struct Provider {
     scanning: Option<u64>,
     rescan: bool,
     transfers: usize,
+    move_receipt: Option<Data>,
     last: Option<Data>,
 }
 
@@ -97,6 +113,12 @@ impl Provider {
                 .map(str::to_owned)
                 .collect();
         }
+        self.exchange.owner = host
+            .settings()
+            .get("file_exchange")
+            .and_then(Data::as_str)
+            .filter(|owner| self.writers.contains(*owner))
+            .map(str::to_owned);
         self.active = host
             .settings()
             .get("start")
@@ -141,12 +163,12 @@ impl Provider {
         }
     }
 
-    fn request_preview(&mut self, path: Option<PathBuf>) {
+    fn request_preview(&mut self, path: Option<PathBuf>, stepping: bool) {
         self.preview_id += 1;
         self.preview = None;
         self.preview_path = path;
         if let Some(w) = &self.workers {
-            w.preview(self.preview_id, self.preview_path.clone());
+            w.preview(self.preview_id, self.preview_path.clone(), stepping);
         }
     }
 
@@ -174,12 +196,24 @@ impl Provider {
             ("descending", self.descending.into()),
             ("filter", self.query.clone().into()),
             ("free_label", self.free.clone().into()),
+            (
+                "file_exchange",
+                self.exchange.owner.clone().map_or(Data::Nil, Data::String),
+            ),
+            (
+                "system_clipboard",
+                (self.exchange.owner.is_some() && self.exchange.board.is_some()).into(),
+            ),
             ("locations", self.locations.clone().unwrap_or(Data::Nil)),
             ("directories", Data::map(dirs)),
             ("thumbnails", self.viewport.images.clone()),
             ("covers", self.viewport.covers.clone()),
             ("agent_mcp", self.agent.enabled().into()),
             ("preview", self.preview.clone().unwrap_or(Data::Nil)),
+            (
+                "move_receipt",
+                self.move_receipt.clone().unwrap_or(Data::Nil),
+            ),
             ("transfers", (self.transfers as i64).into()),
             (
                 "error",
@@ -243,7 +277,7 @@ impl Provider {
                     self.viewport.clear();
                     self.share_listing();
                     if self.preview_path.is_some() {
-                        self.request_preview(self.preview_path.clone());
+                        self.request_preview(self.preview_path.clone(), false);
                     }
                 }
             },
@@ -257,7 +291,10 @@ impl Provider {
             Event::Preview(id, value) if id == self.preview_id => {
                 self.preview = from_json(&value).ok()
             },
-            Event::Transferred(result) => {
+            Event::Transferred(result, receipt) => {
+                if receipt.is_some() {
+                    self.move_receipt = receipt;
+                }
                 self.transfers -= 1;
                 if let Err(e) = result {
                     self.last_error = Some(e);
@@ -303,6 +340,9 @@ impl Provider {
         {
             return Err(format!("mod `{from}` is not permitted to access files"));
         }
+        if let Some(request) = obj.get("clipboard") {
+            return self.clipboard_message(from, request);
+        }
         if let Some(request) = obj.get("thumbs") {
             if request == false {
                 self.viewport.clear();
@@ -330,7 +370,7 @@ impl Provider {
             self.viewport.clear();
             self.active = next;
             self.free.clear();
-            self.request_preview(None);
+            self.request_preview(None, false);
             navigate = true;
         }
         if let Some(paths) = msg["watch"].as_array() {
@@ -366,8 +406,10 @@ impl Provider {
                 .as_str()
                 .filter(|s| !s.is_empty())
                 .map(|s| expand_path(s, &self.home));
-            if next != self.preview_path {
-                self.request_preview(next);
+            let stepping = msg["stepping"].as_bool() == Some(true);
+            if next != self.preview_path || (!stepping && next.is_some() && self.preview.is_none())
+            {
+                self.request_preview(next, stepping);
             }
         }
         if let Some(raw) = msg["open"].as_str() {
@@ -383,8 +425,10 @@ impl Provider {
                 .and_then(Value::as_str)
                 .map(|s| expand_path(s, &self.home))
                 .unwrap_or_else(|| self.active.clone());
-            mkdir(&parent, mk.get("name").and_then(Value::as_str))?;
-            self.refresh();
+            self.enqueue(Transfer::MakeFolder(
+                parent,
+                mk.get("name").and_then(Value::as_str).map(str::to_owned),
+            ))?;
         }
         if let Some(rn) = msg["rename"].as_object() {
             let path = rn
@@ -395,13 +439,18 @@ impl Provider {
                 .get("name")
                 .and_then(Value::as_str)
                 .ok_or("rename requires name")?;
-            rename(&expand_path(path, &self.home), name)?;
-            self.refresh();
+            self.enqueue(Transfer::Rename(
+                expand_path(path, &self.home),
+                name.to_owned(),
+            ))?;
+        }
+        if let Some(redo) = msg["replay"].as_bool() {
+            self.enqueue(Transfer::Replay(redo))?;
         }
         if let Some(raw) = msg["duplicate"].as_str() {
             self.enqueue(Transfer::Duplicate(expand_path(raw, &self.home)))?;
         }
-        for key in ["copy", "move"] {
+        for key in ["copy", "drop", "move"] {
             if let Some(op) = msg[key].as_object() {
                 let sources = path_list(op.get("sources"), &self.home);
                 let dest = op
@@ -410,11 +459,18 @@ impl Provider {
                     .map(|s| expand_path(s, &self.home))
                     .unwrap_or_else(|| self.active.clone());
                 if !sources.is_empty() {
-                    self.enqueue(if key == "copy" {
-                        Transfer::Copy(sources, dest)
+                    if key == "copy" {
+                        self.enqueue(Transfer::Copy(sources, dest))?;
+                    } else if key == "drop" {
+                        self.enqueue(Transfer::Drop(sources, dest))?;
                     } else {
-                        Transfer::Move(sources, dest)
-                    })?;
+                        let ticket = op.get("ticket").and_then(Value::as_u64);
+                        if let Err(error) = self.enqueue(Transfer::Move(sources, dest, ticket)) {
+                            self.move_receipt =
+                                ticket.map(|id| workers::move_receipt(id, Vec::new()));
+                            return Err(error);
+                        }
+                    }
                 }
             }
         }

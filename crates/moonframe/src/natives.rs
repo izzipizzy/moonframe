@@ -82,9 +82,16 @@ fn docs() -> Box<dyn Native> {
     moonframe_docs::native()
 }
 
+#[cfg(all(feature = "fs", target_os = "macos"))]
+mod file_clipboard;
+
 #[cfg(feature = "fs")]
 fn fs() -> Box<dyn Native> {
-    moonframe_fs::with_images(crate::paths::images())
+    #[cfg(target_os = "macos")]
+    let board = Some(Box::new(file_clipboard::System) as Box<dyn moonframe_fs::FileClipboard>);
+    #[cfg(not(target_os = "macos"))]
+    let board = None;
+    moonframe_fs::with_file_clipboard(crate::paths::images(), board)
 }
 
 #[cfg(feature = "git")]

@@ -5,10 +5,10 @@ use {
         Provider,
         dir::{Entry, discover::discover},
         locations::available_space_label,
-        ops::{copy_into, duplicate, move_into, trash_items},
+        ops::{copy_into, duplicate, history::History, mkdir, move_into, rename, trash},
         preview::read_preview,
     },
-    moonframe_core::Data,
+    moonframe_core::{Data, ListSource, SharedList},
     moonframe_providers::{Handle, Native, to_json},
     serde_json::Value,
     std::{
@@ -19,25 +19,115 @@ use {
             mpsc::{self, Sender, SyncSender},
         },
         thread,
+        time::{Duration, Instant},
     },
 };
 
 pub(super) enum Transfer {
     Copy(Vec<PathBuf>, PathBuf),
+    Drop(Vec<PathBuf>, PathBuf),
     Duplicate(PathBuf),
-    Move(Vec<PathBuf>, PathBuf),
+    MakeFolder(PathBuf, Option<String>),
+    Move(Vec<PathBuf>, PathBuf, Option<u64>),
+    Rename(PathBuf, String),
+    Replay(bool),
     Trash(Vec<PathBuf>, PathBuf),
 }
 
 impl Transfer {
-    fn run(self) -> Result<(), String> {
-        match self {
+    // Resolve on the transfer worker. Compare a link's own volume with
+    // the destination folder's volume, following a link to that folder.
+    fn for_drop(paths: Vec<PathBuf>, dest: PathBuf) -> Self {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::MetadataExt as _;
+            if let Ok(folder) = dest.metadata()
+                && paths.iter().all(|path| {
+                    path.symlink_metadata()
+                        .is_ok_and(|item| item.dev() == folder.dev())
+                })
+            {
+                return Self::Move(paths, dest, None);
+            }
+        }
+        Self::Copy(paths, dest)
+    }
+
+    fn run(self, history: &mut History) -> Event {
+        if matches!(
+            self,
+            Self::Copy(..) | Self::Duplicate(..) | Self::Trash(..) | Self::MakeFolder(..)
+        ) {
+            *history = History::default();
+        }
+        let mut receipt = None;
+        let result = match self {
+            Self::Drop(paths, dest) => return Self::for_drop(paths, dest).run(history),
+            Self::Replay(redo) => history.replay(redo),
+            Self::Rename(path, name) => rename(&path, &name).map(|target| {
+                if path != target {
+                    history.record(&[(path, target)]);
+                }
+            }),
+            Self::Move(paths, dest, ticket) => {
+                let mut moved = Vec::new();
+                let result = move_into(&paths, &dest, &mut moved);
+                if !moved.is_empty() {
+                    history.record(&moved);
+                }
+                let count = moved.len();
+                receipt = ticket.map(|id| move_receipt(id, moved));
+                result.map_err(|error| format!("Moved {count} items. {error}"))
+            },
             Self::Copy(paths, dest) => copy_into(&paths, &dest).map(drop),
             Self::Duplicate(path) => duplicate(&path).map(drop),
-            Self::Move(paths, dest) => move_into(&paths, &dest).map(drop),
-            Self::Trash(paths, dest) => trash_items(&paths, &dest).map(drop),
-        }
+            Self::Trash(paths, dest) => trash(&paths, &dest),
+            Self::MakeFolder(parent, name) => mkdir(&parent, name.as_deref()).map(drop),
+        };
+        Event::Transferred(result, receipt)
     }
+}
+
+// A provider snapshot can be published for each preview. Keep the last
+// move cheap to share even when it covered thousands of selected paths.
+#[derive(Debug)]
+struct Completed {
+    ticket: u64,
+    sources: Vec<PathBuf>,
+}
+
+impl ListSource for Completed {
+    fn revision(&self) -> u64 {
+        self.ticket
+    }
+
+    fn len(&self) -> usize {
+        self.sources.len()
+    }
+
+    fn get(&self, index: usize) -> Option<Data> {
+        Some(
+            self.sources
+                .get(index)?
+                .to_string_lossy()
+                .into_owned()
+                .into(),
+        )
+    }
+}
+
+pub(crate) fn move_receipt(ticket: u64, moved: Vec<(PathBuf, PathBuf)>) -> Data {
+    let completed = Completed {
+        ticket,
+        sources: moved.into_iter().map(|(src, _)| src).collect(),
+    };
+    Data::map([
+        ("ticket", (ticket as i64).into()),
+        (
+            "completed",
+            Data::VirtualList(SharedList::new(Arc::new(completed))),
+        ),
+    ])
 }
 
 pub(super) enum Event {
@@ -49,14 +139,49 @@ pub(super) enum Event {
     Partial(u64, PathBuf, Vec<Entry>),
     Scanned(u64),
     Preview(u64, Value),
-    Transferred(Result<(), String>),
+    Transferred(Result<(), String>, Option<Data>),
     Stop,
+}
+
+struct PreviewRequest {
+    id: u64,
+    path: Option<PathBuf>,
+    step: Option<Instant>,
+}
+
+// A single step starts immediately. During rapid navigation only wait on
+// the preview worker, and wake early on replacement, dismissal or shutdown.
+const SETTLE: Duration = Duration::from_millis(80);
+
+fn next_preview(
+    rx: &mpsc::Receiver<PreviewRequest>,
+    last: &mut Option<Instant>,
+) -> Option<PreviewRequest> {
+    let mut job = rx.recv().ok()?;
+    loop {
+        let rapid = job
+            .step
+            .zip(*last)
+            .is_some_and(|(now, prev)| now.saturating_duration_since(prev) < SETTLE);
+        *last = job.step;
+        let wait = if rapid {
+            job.step
+                .map_or(Duration::ZERO, |t| SETTLE.saturating_sub(t.elapsed()))
+        } else {
+            Duration::ZERO
+        };
+        match rx.recv_timeout(wait) {
+            Ok(newer) => job = newer,
+            Err(mpsc::RecvTimeoutError::Timeout) => return Some(job),
+            Err(mpsc::RecvTimeoutError::Disconnected) => return None,
+        }
+    }
 }
 
 pub(super) struct Workers {
     generation: Arc<AtomicU64>,
     scans: Sender<(u64, Vec<PathBuf>)>,
-    previews: Sender<(u64, Option<PathBuf>)>,
+    previews: Sender<PreviewRequest>,
     transfers: SyncSender<Transfer>,
 }
 
@@ -74,7 +199,7 @@ impl Workers {
                     if stale() {
                         break;
                     }
-                    let started = std::time::Instant::now();
+                    let started = Instant::now();
                     let result = discover(&path, stale, |rows, _| {
                         if !stale() {
                             let _ = tx.send(Event::Partial(id, path.clone(), rows));
@@ -110,13 +235,15 @@ impl Workers {
                 }
             }
         });
-        let (previews, rx) = mpsc::channel::<(u64, Option<PathBuf>)>();
+        let (previews, rx) = mpsc::channel();
         let tx = events.clone();
         thread::spawn(move || {
-            while let Ok(job) = rx.recv() {
-                let (id, path) = rx.try_iter().last().unwrap_or(job);
-                if let Some(path) = path
-                    && tx.send(Event::Preview(id, read_preview(&path))).is_err()
+            let mut last = None;
+            while let Some(job) = next_preview(&rx, &mut last) {
+                if let Some(path) = job.path
+                    && tx
+                        .send(Event::Preview(job.id, read_preview(&path)))
+                        .is_err()
                 {
                     break;
                 }
@@ -125,8 +252,9 @@ impl Workers {
         let (transfers, rx) = mpsc::sync_channel::<Transfer>(32);
         let tx = events.clone();
         thread::spawn(move || {
+            let mut history = History::default();
             for job in rx {
-                if tx.send(Event::Transferred(job.run())).is_err() {
+                if tx.send(job.run(&mut history)).is_err() {
                     break;
                 }
             }
@@ -145,8 +273,9 @@ impl Workers {
         id
     }
 
-    pub fn preview(&self, id: u64, path: Option<PathBuf>) {
-        let _ = self.previews.send((id, path));
+    pub fn preview(&self, id: u64, path: Option<PathBuf>, stepping: bool) {
+        let step = (stepping && path.is_some()).then(Instant::now);
+        let _ = self.previews.send(PreviewRequest { id, path, step });
     }
 
     pub fn enqueue(&self, job: Transfer) -> Result<(), String> {
@@ -163,18 +292,24 @@ impl Drop for Workers {
 }
 
 #[derive(Default)]
-pub(super) struct Runtime(Option<Sender<Event>>, pub Option<PathBuf>);
+pub(super) struct Runtime {
+    pub(super) sender: Option<Sender<Event>>,
+    pub(super) images: Option<PathBuf>,
+    pub(super) board: Option<Box<dyn crate::FileClipboard>>,
+}
 
 impl Native for Runtime {
     fn start(&mut self, host: &Handle) -> Result<(), String> {
         let (tx, rx) = mpsc::channel();
-        self.0 = Some(tx.clone());
+        self.sender = Some(tx.clone());
         let host = host.clone();
-        let images = self.1.take();
+        let images = self.images.take();
+        let board = self.board.take();
         thread::Builder::new()
             .name("fs-coordinator".into())
             .spawn(move || {
                 let mut provider = Provider::default();
+                provider.exchange.board = board;
                 if let Some(images) = images {
                     provider.viewport.configure(images, tx.clone());
                 }
@@ -193,7 +328,7 @@ impl Native for Runtime {
     fn tick(&mut self, _: &Handle) {}
 
     fn receive(&mut self, host: &Handle, from: &str, message: Data) {
-        if let Some(tx) = &self.0
+        if let Some(tx) = &self.sender
             && tx
                 .send(Event::Message(from.to_owned(), to_json(&message)))
                 .is_err()
@@ -204,8 +339,87 @@ impl Native for Runtime {
 }
 impl Drop for Runtime {
     fn drop(&mut self) {
-        if let Some(tx) = self.0.take() {
+        if let Some(tx) = self.sender.take() {
             let _ = tx.send(Event::Stop);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used)]
+    use {
+        crate::workers::{PreviewRequest, next_preview},
+        std::{sync::mpsc, time::Instant},
+    };
+
+    #[cfg(unix)]
+    #[test]
+    fn file_exchange_local_drop_moves_and_can_be_undone() -> std::io::Result<()> {
+        use crate::{
+            ops::history::History,
+            workers::{Event, Transfer},
+        };
+        let dir = tempfile::tempdir()?;
+        let file = dir.path().join("file");
+        let dest = dir.path().join("folder");
+        std::fs::write(&file, "local")?;
+        std::fs::create_dir(&dest)?;
+        let mut history = History::default();
+        let job = Transfer::Drop(vec![file.clone()], dest.clone());
+        assert!(matches!(
+            job.run(&mut history),
+            Event::Transferred(Ok(()), None)
+        ));
+        assert!(!file.exists());
+        assert_eq!(std::fs::read_to_string(dest.join("file"))?, "local");
+        history.replay(false).unwrap();
+        assert_eq!(std::fs::read_to_string(file)?, "local");
+        #[cfg(target_os = "macos")]
+        {
+            use std::os::unix::fs::MetadataExt as _;
+            // devfs is a separate mount. Only inspect the chosen job.
+            let other = std::path::PathBuf::from("/dev");
+            assert_ne!(other.metadata()?.dev(), dest.metadata()?.dev());
+            assert!(matches!(
+                Transfer::for_drop(vec![other], dest),
+                Transfer::Copy(..)
+            ));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn rapid_steps_yield_to_explicit_preview_and_dismissal() {
+        let (tx, rx) = mpsc::channel();
+        let mut last = None;
+        let send = |id, step| {
+            tx.send(PreviewRequest {
+                id,
+                path: Some("image".into()),
+                step,
+            })
+            .unwrap()
+        };
+        let now = Instant::now();
+        send(1, Some(now));
+        assert_eq!(next_preview(&rx, &mut last).unwrap().id, 1);
+        assert_eq!(last, Some(now));
+        send(2, Some(now));
+        send(3, Some(now));
+        send(4, None);
+        assert_eq!(next_preview(&rx, &mut last).unwrap().id, 4);
+        assert!(last.is_none());
+        send(5, Some(now));
+        send(6, Some(now));
+        tx.send(PreviewRequest {
+            id: 7,
+            path: None,
+            step: None,
+        })
+        .unwrap();
+        assert!(next_preview(&rx, &mut last).unwrap().path.is_none());
+        drop(tx);
+        assert!(next_preview(&rx, &mut last).is_none());
     }
 }

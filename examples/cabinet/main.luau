@@ -35,8 +35,9 @@ local MENUS: { { title: string, items: { any } } } = {
 	{ title = "File", items = {
 		{ label = "New Folder…", msg = "new-folder-open", to = "browser", shortcut = "secondary-shift-n" },
 		"-",
-		{ label = "Open", msg = "open-selected", to = "browser", shortcut = "secondary-down" },
-		{ label = "Quick Look", msg = "quicklook-toggle", to = "browser", shortcut = "secondary-y" },
+		{ label = "Open", msg = "open-selected", to = "browser", shortcut = "secondary-o" },
+		{ label = "Quick Look", msg = "quicklook-toggle", to = "browser", shortcut = "space" },
+		{ label = "Get Info", msg = "ctx-get-info", to = "browser", shortcut = "secondary-i" },
 		"-",
 		{ label = "Rename…", msg = "rename-open", to = "browser" },
 		{ label = "Duplicate", msg = "duplicate-selected", to = "browser", shortcut = "secondary-d" },
@@ -45,9 +46,16 @@ local MENUS: { { title: string, items: { any } } } = {
 		{ label = "Refresh", msg = "refresh", to = "browser", shortcut = "secondary-r" },
 	} },
 	{ title = "Edit", items = {
+		{ label = "Undo Move or Rename", msg = "undo-files", to = "browser", shortcut = "secondary-z" },
+		{ label = "Redo Move or Rename", msg = "redo-files", to = "browser", shortcut = "secondary-shift-z" },
+		"-",
 		{ label = "Copy Item", msg = "copy-selected", to = "browser", shortcut = "secondary-c" },
+		{ label = "Copy as Pathname", msg = "copy-pathnames", to = "browser", shortcut = "secondary-alt-c" },
 		{ label = "Paste Item", msg = "paste-here", to = "browser", shortcut = "secondary-v" },
 		{ label = "Move Item Here", msg = "move-here", to = "browser", shortcut = "secondary-alt-v" },
+		"-",
+		{ label = "Select All", msg = "select-all", to = "browser", shortcut = "secondary-a" },
+		{ label = "Deselect All", msg = "deselect-all", to = "browser", shortcut = "secondary-alt-a" },
 	} },
 	{ title = "View", items = {
 		{ label = "as Icons", msg = { mode = "icons" }, shortcut = "secondary-1", checked = { mode = "icons" } },
@@ -76,6 +84,8 @@ local MENUS: { { title: string, items: { any } } } = {
 		{ label = "Desktop", msg = { go = "~/Desktop" }, to = "browser", shortcut = "secondary-shift-d" },
 		{ label = "Documents", msg = { go = "~/Documents" }, to = "browser", shortcut = "secondary-shift-o" },
 		{ label = "Downloads", msg = { go = "~/Downloads" }, to = "browser", shortcut = "secondary-alt-l" },
+		{ label = "Applications", msg = { go = "/Applications" }, to = "browser", shortcut = "secondary-shift-a" },
+		{ label = "Utilities", msg = { go = "/System/Applications/Utilities" }, to = "browser", shortcut = "secondary-shift-u" },
 	} },
 	{ title = "Window", items = {
 		{ label = "Minimize", command = "minimize", shortcut = "secondary-m" },
@@ -100,10 +110,10 @@ type State = {
 	query: string,
 }
 
-local function switch_tool(state: State, id: string?)
+local function switch_tool(state: State, id: string?, path_override: string?)
 	local sends: { any } = {}
 	local prior = tool_for(state.tool)
-	local next_tool = if id ~= state.tool then tool_for(id) else nil
+	local next_tool = if path_override ~= nil or id ~= state.tool then tool_for(id) else nil
 	state.picker = false
 	if prior then
 		table.insert(sends, { to = prior.target, msg = "close" })
@@ -116,7 +126,8 @@ local function switch_tool(state: State, id: string?)
 			table.insert(sends, { to = "browser", msg = { inspector = false } })
 		end
 		if next_tool.id ~= "media" then
-			table.insert(sends, { to = next_tool.target, msg = { view = next_tool.id, path = state.path, mcp = next_tool.id == "assistant" } })
+			local target_path = if path_override and path_override ~= "" then path_override else state.path
+			table.insert(sends, { to = next_tool.target, msg = { view = next_tool.id, path = target_path, mcp = next_tool.id == "assistant" } })
 		end
 		table.insert(sends, { to = "browser", msg = { tool = next_tool.id } })
 	end
@@ -183,13 +194,14 @@ return mod {
 		elseif msg == "close-tool" then
 			return state, switch_tool(state, nil)
 		elseif type(msg) == "table" and msg.tool then
-			return state, switch_tool(state, msg.tool)
+			local path_override = if type(msg.path) == "string" then msg.path else nil
+			return state, switch_tool(state, msg.tool, path_override)
 		elseif msg == "toggle-sidebar" then
 			state.sidebar = not state.sidebar
 			return state
-		elseif msg == "toggle-inspector" then
+		elseif msg == "toggle-inspector" or msg == "open-inspector" then
 			local sends = switch_tool(state, nil)
-			state.inspector = not state.inspector
+			state.inspector = if msg == "open-inspector" then true else not state.inspector
 			table.insert(sends, { to = "browser", msg = { inspector = state.inspector } })
 			return state, sends
 		elseif type(msg) == "table" and msg.mode then

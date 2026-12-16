@@ -3,6 +3,7 @@
 
 local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
+local ctx_menu = use "cabinet-context-menu"
 
 local IMAGE_EXTS = { png = true, jpg = true, jpeg = true, gif = true, webp = true }
 
@@ -21,7 +22,7 @@ return component {
 		selected = "selected entry path",
 		thumbnails = "path -> ready absolute thumbnail cache path (optional)",
 		covers = "folder path -> array of ready cover cache paths (optional)",
-		selection = "path -> true multi-selection map (optional)",
+		selection = "path -> directory flag multi-selection map (optional)",
 		preview = "active preview object from app.fs.preview",
 		empty = "message when folder has no items",
 	},
@@ -135,7 +136,7 @@ return component {
 		pad(first - 1)
 		for i = first, last do
 			local entry = entries[i]
-			local is_sel = selected == entry.path or (selection ~= nil and selection[entry.path] == true) or (not selected and i == 1)
+			local is_sel = selected == entry.path or (selection ~= nil and selection[entry.path] ~= nil) or (not selected and i == 1)
 			local thumb: Child
 			if entry.dir then
 				thumb = ui.column {
@@ -176,13 +177,18 @@ return component {
 			local tile_tone: Tone = if is_sel then "normal" else "muted"
 			local tile_weight: Weight? = if is_sel then "medium" else nil
 
-			table.insert(strip, ui.column {
+			local tile = ui.column {
 				width = 100,
 				padding = "none",
 				gap = "none",
 				align = "center",
 				border = tile_border,
 				msg = { pick = entry.path, index = i },
+				carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true },
+				carry_label = entry.name,
+				accept = if entry.dir then { drop_into = entry.path } else nil,
+				drop = if entry.dir then { drop_into = entry.path } else nil,
+				context = { ctx_open = entry.path, index = i },
 				style = {
 					padding = 4,
 					gap = 4,
@@ -198,7 +204,16 @@ return component {
 					tone = tile_tone,
 					weight = tile_weight,
 				},
-			})
+			}
+			if props.context_path == entry.path then
+				tile = ctx_menu {
+					open = true,
+					entry = entry,
+					count = props.selection_count or 1,
+					tile,
+				}
+			end
+			table.insert(strip, tile)
 		end
 
 		pad(#entries - last)

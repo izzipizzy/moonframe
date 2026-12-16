@@ -11,12 +11,14 @@
 //! inputs, or markdown without fighting unmodified text selection.
 
 use {
-    super::{
-        Cx, Painter, Place,
-        pointer::{Sender, held, travel},
-        styling::{LookExt as _, StyleExt as _},
+    crate::{
+        color::ThemeColor as _,
+        render::{
+            Cx, Painter, Place,
+            pointer::{Sender, held, travel},
+            styling::{LookExt as _, StyleExt as _},
+        },
     },
-    crate::color::ThemeColor as _,
     gpui_kit::{component::ActiveTheme as _, *},
     moonframe_core::{
         Border, CarryEndPhase, CarryPhase, Data, Held, Look, Part, Pointer, Resolved,
@@ -27,6 +29,7 @@ use {
     },
 };
 
+mod files;
 mod session;
 mod target;
 
@@ -372,7 +375,15 @@ fn carry(
         if painter.in_drag {
             element = element.occlude();
         }
+        let export = carried.data.get("file_drag").and_then(Data::as_bool) == Some(true);
         element = element.on_drag(carried, start);
+        if export {
+            let source = cx.entity().downgrade();
+            element = element.external_drag_payload(move |drag: &Carried, _, cx| {
+                let app = source.upgrade()?;
+                files::payload(&app.read(cx).workspace, &drag.from, &drag.data)
+            });
+        }
     }
     if lifted {
         element.opacity(CARRIED)

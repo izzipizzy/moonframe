@@ -5,6 +5,7 @@
 local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
 local slider = use "slider"
+local ctx_menu = use "cabinet-context-menu"
 
 local IMAGE_EXTS = { png = true, jpg = true, jpeg = true, gif = true, webp = true }
 
@@ -42,7 +43,7 @@ return component {
 		pane_width = "available browser pane width in pixels",
 		thumbnails = "path -> ready absolute thumbnail cache path (optional)",
 		covers = "folder path -> array of ready cover cache paths (optional)",
-		selection = "path -> true multi-selection map (optional)",
+		selection = "path -> directory flag multi-selection map (optional)",
 		scrub = "{ path, frac } folder cover scrub under the pointer (optional)",
 		empty = "message when folder has no items",
 	},
@@ -80,7 +81,7 @@ return component {
 				if not entry then
 					break
 				end
-				local is_sel = selected == entry.path or (selection ~= nil and selection[entry.path] == true)
+				local is_sel = selected == entry.path or (selection ~= nil and selection[entry.path] ~= nil)
 				local visual: Child
 				if entry.dir then
 					local cover = if covers then covers[entry.path] else nil
@@ -148,18 +149,29 @@ return component {
 					},
 				}
 
-				table.insert(row_items, ui.column {
+				local tile = ui.column {
 					width = tile_w,
 					padding = "small",
 					gap = "small",
 					align = "center",
 					msg = { pick = entry.path, index = i + c },
-					carry = { move_path = entry.path },
+					context = { ctx_open = entry.path, index = i + c },
+					carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true },
 					carry_label = entry.name,
 					accept = accept_drop,
+					drop = accept_drop,
 					icon_box,
 					label_pill,
-				})
+				}
+				if props.context_path == entry.path then
+					tile = ctx_menu {
+						open = true,
+						entry = entry,
+						count = props.selection_count or 1,
+						tile,
+					}
+				end
+				table.insert(row_items, tile)
 			end
 			return ui.row { gap = "normal", align = "start", table.unpack(row_items) }
 		end

@@ -73,6 +73,24 @@ fn lists_folders_first_and_filters_hidden_entries() {
 }
 
 #[test]
+fn finder_numeric_sort_breaks_equal_values_by_padding() {
+    let root = tempdir().unwrap();
+    for name in ["file02", "file000", "file2", "file10", "file0", "file002"] {
+        fs::write(root.path().join(name), b"").unwrap();
+    }
+    let rows = read_directory(root.path(), false, SortBy::Name, false);
+    let names: Vec<_> = rows["entries"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|row| row["name"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, [
+        "file0", "file000", "file2", "file02", "file002", "file10"
+    ]);
+}
+
+#[test]
 fn sorts_by_size_and_descending() {
     let dir = tempdir().expect("tempdir");
     fs::write(dir.path().join("small.txt"), "a").unwrap();
@@ -213,12 +231,24 @@ fn write_operations_and_trash_mutate_safely() {
     };
     provider.writers.insert("browser".to_owned());
 
+    let (tx, rx) = std::sync::mpsc::channel();
+    provider.workers = Some(Workers::new(&tx));
+    let wait = || {
+        let Event::Transferred(result, _) =
+            rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap()
+        else {
+            panic!("unexpected worker event")
+        };
+        result.unwrap();
+    };
     provider
         .apply_message("browser", &json!({ "mkdir": { "name": "Docs" } }))
         .unwrap();
+    wait();
     provider
         .apply_message("browser", &json!({ "mkdir": { "name": "Docs" } }))
         .unwrap();
+    wait();
     assert!(dir.path().join("Docs").is_dir());
     assert!(dir.path().join("Docs 2").is_dir());
 
@@ -233,18 +263,17 @@ fn write_operations_and_trash_mutate_safely() {
             }),
         )
         .unwrap();
+    wait();
     assert!(dir.path().join("Notes").is_dir());
+    for redo in [false, true] {
+        provider
+            .apply_message("browser", &json!({"replay":redo}))
+            .unwrap();
+        wait();
+        assert_eq!(dir.path().join("Notes").is_dir(), redo);
+        assert_eq!(dir.path().join("Docs 2").is_dir(), !redo);
+    }
 
-    let (tx, rx) = std::sync::mpsc::channel();
-    provider.workers = Some(Workers::new(&tx));
-    let wait = || {
-        let Event::Transferred(result) =
-            rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap()
-        else {
-            panic!("unexpected worker event")
-        };
-        result.unwrap();
-    };
     let file = dir.path().join("hello.txt");
     fs::write(&file, "hello").unwrap();
     provider

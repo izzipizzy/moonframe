@@ -4,6 +4,17 @@
 
 local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
+local ctx_menu = use "cabinet-context-menu"
+
+-- Only seal the row's own element, style and action tables. The listing
+-- and the selection belong to the caller and never enter this tree.
+local function freeze_row(row: any)
+	if table.isfrozen(row) then return end
+	table.freeze(row)
+	for _, child in row do
+		if type(child) == "table" then freeze_row(child) end
+	end
+end
 
 local function sort_header(label: string, col: string, active_sort: string, desc: boolean, width: number?, align: string?, sep: boolean?, pad_left: number?)
 	local is_active = active_sort == col
@@ -42,7 +53,7 @@ return component {
 	props = {
 		entries = "list of directory entries",
 		selected = "selected entry path",
-		selection = "optional map of selected paths to true (multi-select)",
+		selection = "optional map of selected paths to directory flags (multi-select)",
 		sort = "active sort column",
 		descending = "boolean sort direction",
 		empty = "empty-folder message",
@@ -98,9 +109,7 @@ return component {
 			}
 		end
 
-		local function build_row(i: number)
-			local entry = entries[i]
-			local active = selected == entry.path or (selection ~= nil and selection[entry.path] == true)
+		local function build_row(i: number, entry: any, active: boolean)
 			local tone: Tone? = if active then nil else "muted"
 			local accept: Data = if entry.dir then { drop_into = entry.path } else nil
 			return ui.row {
@@ -108,9 +117,11 @@ return component {
 				gap = "none",
 				align = "center",
 				msg = { pick = entry.path, index = i },
-				carry = { move_path = entry.path },
+				context = { ctx_open = entry.path, index = i },
+				carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true },
 				carry_label = entry.name,
 				accept = accept,
+				drop = accept,
 				style = {
 					margin = { 1, 10 },
 					padding = { 0, 8 },
@@ -143,10 +154,21 @@ return component {
 			scroll_to = props.reveal,
 			row_height = 24,
 			row = function(i: number)
-				local active = props.index == i or (selection ~= nil and selection[entries[i].path] == true)
-				return ui.memo(`cabinet-row-{i % 128}`, { props.listing or entries, i, active }, function()
-					return build_row(i)
+				local entry = entries[i]
+				local path = entry.path
+				local active = selected == path or (selection ~= nil and selection[path] ~= nil)
+				local row = ui.memo(`cabinet-row-{i % 128}`, { props.listing or entries, i, active }, function()
+					local built = build_row(i, entry, active)
+					freeze_row(built)
+					return built
 				end)
+				if props.context_path ~= path then return row end
+				return ctx_menu {
+					open = true,
+					entry = entry,
+					count = props.selection_count or 1,
+					row,
+				}
 			end,
 		}
 
