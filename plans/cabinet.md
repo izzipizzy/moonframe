@@ -3,6 +3,9 @@
 Cabinet lives in `examples/cabinet`. It uses a reusable native filesystem
 provider (`crates/moonframe-fs`) and Moonframe's UI component library.
 
+See the [next-generation implementation plan](cabinet-next.md) for parallel
+thumbnails, animated navigation, continuous zoom and the releases that follow.
+
 ## Goals
 
 - **Native macOS feel.** Hidden title bar with traffic lights, translucent
