@@ -1,2 +1,4 @@
-# Unified diffs use one space for an empty context line.
-*.patch whitespace=-blank-at-eol
+# Unified diffs prefix context with a space, including tabs and final blank lines.
+*.patch whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
+# Preserve the test runner's closing newline in the checksummed capture.
+raw/live/seven-1-projection.txt whitespace=-blank-at-eof

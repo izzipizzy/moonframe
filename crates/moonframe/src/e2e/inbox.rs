@@ -2,6 +2,8 @@
 // keep-sorted start
 mod feed;
 mod restart;
+#[cfg(all(feature = "studio", any(target_os = "macos", target_os = "linux")))]
+mod review;
 mod trace;
 // keep-sorted end
 

@@ -144,7 +144,9 @@ pub use {
         schema,
     },
     moonframe_providers::{
-        Caller, Capabilities, Handle, HostCallLimits, HostCapability, Native, Portable, check_entry,
+        Caller, Capabilities, Handle, HostCallLimits, HostCapability, Native, Portable,
+        check_entry,
+        window_agent::{AgentClient, EditPermission, WindowAgent},
     },
     rust_embed,
 };

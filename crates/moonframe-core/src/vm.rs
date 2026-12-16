@@ -69,6 +69,17 @@ pub(crate) fn open(
     library: &Library,
     memory: usize,
 ) -> mlua::Result<Lua> {
+    open_with_log(name, meter, library, memory, Some(name))
+}
+
+/// Replay runs the same sandbox without a channel for logging private data.
+pub(crate) fn open_with_log(
+    name: &str,
+    meter: &Meter,
+    library: &Library,
+    memory: usize,
+    log_name: Option<&str>,
+) -> mlua::Result<Lua> {
     let libs =
         StdLib::STRING | StdLib::TABLE | StdLib::MATH | StdLib::UTF8 | StdLib::BIT | StdLib::BUFFER;
     let lua = Lua::new_with(libs, LuaOptions::new())?;
@@ -78,6 +89,9 @@ pub(crate) fn open(
     let globals = lua.globals();
     for removed in REMOVED {
         globals.raw_set(*removed, Value::Nil)?;
+    }
+    if log_name.is_none() {
+        globals.raw_set("warn", Value::Nil)?;
     }
     lua.set_memory_limit(memory)?;
     let count = meter.0.clone();
@@ -98,18 +112,34 @@ pub(crate) fn open(
     let raw_clone = table.get::<mlua::Function>("clone")?;
     crate::data::proxy::install(&lua, memory)?;
 
-    let (ui, define, style, component, send): (Value, Value, Value, Value, Value) = text(
-        &lua, PRELUDE, "prelude",
-    )
-    .call((caller_line(&lua, name)?, raw_type, raw_isfrozen, raw_clone))?;
+    let (ui, define, style, component, send): (Value, Value, Value, Value, Value) =
+        text(&lua, PRELUDE, "prelude").call((
+            caller_line(&lua, name)?,
+            raw_type,
+            raw_isfrozen,
+            raw_clone,
+            record_guard(&lua, name)?,
+        ))?;
     globals.raw_set("ui", ui)?;
     globals.raw_set("mod", define)?;
     globals.raw_set("style", style)?;
     globals.raw_set("component", component)?;
     globals.raw_set("send", send)?;
     library.install(&lua)?;
+    let log = if let Some(log_name) = log_name {
+        logger(&lua, log_name)?
+    } else {
+        lua.create_function(|_, ()| Ok(()))?
+    };
+    globals.raw_set("log", log)?;
+    meter.reset();
+    lua.sandbox(true)?;
+    Ok(lua)
+}
+
+fn logger(lua: &Lua, name: &str) -> mlua::Result<mlua::Function> {
     let prefix = format!("[{name}]");
-    let log = lua.create_function(move |_, values: Variadic<Value>| {
+    lua.create_function(move |_, values: Variadic<Value>| {
         let line = values
             .iter()
             .map(|value| match value {
@@ -131,11 +161,49 @@ pub(crate) fn open(
             .join(" ");
         eprintln!("{prefix} {}", printable(&line));
         Ok(())
-    })?;
-    globals.raw_set("log", log)?;
-    meter.reset();
-    lua.sandbox(true)?;
-    Ok(lua)
+    })
+}
+
+// Keep the evidence out of mutable Luau fields. A handmade declaration
+// or a clone cannot supply its own line. Weak keys let the VM collect a
+// discarded declaration, and the value retains neither callback nor state.
+const GUARDS: &str = "moonframe.availability_lines";
+
+fn record_guard(lua: &Lua, name: &str) -> mlua::Result<mlua::Function> {
+    let chunk = format!("={name}");
+    lua.create_function(move |lua, (declaration, guard): (mlua::Table, Value)| {
+        let Value::Function(function) = guard else {
+            return Ok(());
+        };
+        let info = function.info();
+        let Some(line) = info.line_defined.filter(|&line| line > 0) else {
+            return Ok(());
+        };
+        if info.source.as_deref() != Some(chunk.as_str()) {
+            return Ok(());
+        }
+        let sites = match lua.named_registry_value::<Option<mlua::Table>>(GUARDS)? {
+            Some(sites) => sites,
+            None => {
+                let sites = lua.create_table()?;
+                let meta = lua.create_table()?;
+                meta.raw_set("__mode", "k")?;
+                sites.set_metatable(Some(meta))?;
+                lua.set_named_registry_value(GUARDS, &sites)?;
+                sites
+            },
+        };
+        sites.raw_set(declaration, line)
+    })
+}
+
+pub(crate) fn availability_line(value: &Value) -> Option<u32> {
+    let Value::Table(declaration) = value else {
+        return None;
+    };
+    let lua = declaration.weak_lua().try_upgrade()?;
+    let sites = lua.named_registry_value::<mlua::Table>(GUARDS).ok()?;
+    sites.raw_get(declaration).ok()
 }
 
 /// Frames looked through for the module's own code.
@@ -194,26 +262,37 @@ fn compiler() -> Compiler {
 /// Sources whose bytecode is kept; past it, the cache starts over.
 const MAX_COMPILED: usize = 512;
 
+type BytecodeCache = HashMap<Rc<str>, Rc<[u8]>>;
+
 thread_local! {
     /// Bytecode by the source text it was compiled from, with [`compiler`]:
     /// every state compiles the prelude, and every instance of a mod its
     /// file, so a tab switch would compile both again.
-    static COMPILED: RefCell<HashMap<String, Rc<[u8]>>> = RefCell::new(HashMap::new());
+    static COMPILED: RefCell<BytecodeCache> = RefCell::new(HashMap::new());
 }
 
-/// `source`'s bytecode, compiled once; `None` when it does not compile, so
-/// the error comes from loading the text as before.
-fn compiled(source: &str) -> Option<Rc<[u8]>> {
+/// Live instances and captures retain the same source allocation as the
+/// cache key, even when a later load clears the cache.
+struct Compiled {
+    source: Rc<str>,
+    bytecode: Rc<[u8]>,
+}
+
+fn compiled(source: &str) -> Option<Compiled> {
     COMPILED.with_borrow_mut(|cache| {
-        if let Some(bytecode) = cache.get(source) {
-            return Some(bytecode.clone());
+        if let Some((source, bytecode)) = cache.get_key_value(source) {
+            return Some(Compiled {
+                source: source.clone(),
+                bytecode: bytecode.clone(),
+            });
         }
         let bytecode: Rc<[u8]> = compiler().compile(source).ok()?.into();
+        let source: Rc<str> = source.into();
         if cache.len() >= MAX_COMPILED {
             cache.clear();
         }
-        cache.insert(source.to_owned(), bytecode.clone());
-        Some(bytecode)
+        cache.insert(source.clone(), bytecode.clone());
+        Some(Compiled { source, bytecode })
     })
 }
 
@@ -233,11 +312,19 @@ pub(crate) fn own_globals(lua: &Lua) -> mlua::Result<mlua::Table> {
 /// syntax error. What loads as bytecode is what this process compiled from
 /// that text, kept so the same text is compiled once ([`compiled`]).
 pub(crate) fn text<'a>(lua: &Lua, source: &'a str, name: &str) -> Chunk<'a> {
-    let chunk = match compiled(source) {
-        Some(bytecode) => lua.load(bytecode.to_vec()).set_mode(ChunkMode::Binary),
-        None => lua.load(source).set_mode(ChunkMode::Text),
+    text_with_source(lua, source, name).0
+}
+
+pub(crate) fn text_with_source<'a>(lua: &Lua, source: &'a str, name: &str) -> (Chunk<'a>, Rc<str>) {
+    let (chunk, source) = match compiled(source) {
+        Some(compiled) => (
+            lua.load(compiled.bytecode.to_vec())
+                .set_mode(ChunkMode::Binary),
+            compiled.source,
+        ),
+        None => (lua.load(source).set_mode(ChunkMode::Text), source.into()),
     };
-    chunk.set_name(format!("={name}"))
+    (chunk.set_name(format!("={name}")), source)
 }
 
 #[cfg(test)]
@@ -281,6 +368,29 @@ assert(not pcall(ui.row, "no primary") and not pcall(ui.text, 42))
 assert(__caller_line == nil and raw_type == nil and raw_isfrozen == nil and raw_clone == nil)
 "#;
         vm::text(&lua, source, "props").call(props)
+    }
+
+    #[test]
+    fn discarded_disabled_guards_leave_no_registry_entries() -> mlua::Result<()> {
+        let lua = vm::open(
+            "actions",
+            &Meter::default(),
+            &Library::default(),
+            vm::MEMORY,
+        )?;
+        let source = r#"local pick = ui.declare_action {
+            action = "pick", id = "one", effects = { "send" },
+            available = function() return false, "unavailable" end,
+        }
+        return pick.row({}, ui.row {}).declaration"#;
+        let declaration = vm::text(&lua, source, "actions").eval::<mlua::Value>()?;
+        lua.gc_collect()?;
+        assert_eq!(vm::availability_line(&declaration), Some(3));
+        drop(declaration);
+        lua.gc_collect()?;
+        let sites = lua.named_registry_value::<mlua::Table>(vm::GUARDS)?;
+        assert!(sites.is_empty());
+        Ok(())
     }
 
     #[test]

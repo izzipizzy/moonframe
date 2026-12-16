@@ -502,6 +502,19 @@ live-edit:
 actions *args:
     @cargo run --quiet --locked -p moonframe-docs --example actions -- "$@"
 
+# Inspect a conversation with a private JSON Lines connection on stdin/stdout.
+[positional-arguments]
+window-agent backend="gpui" *args:
+    #!/usr/bin/env bash
+    set -eu
+    case "$1" in
+        gpui) features=gpui,messaging ;;
+        rune) features=rune ;;
+        *) echo 'Expected gpui or rune' >&2; exit 2 ;;
+    esac
+    shift
+    exec cargo run --quiet --locked -p moonframe-app --no-default-features --features "$features" --example window_agent -- --no-user "$@"
+
 # Measure paired Luau declarations, or print one fixture with explicit or named.
 [positional-arguments]
 authoring *args:

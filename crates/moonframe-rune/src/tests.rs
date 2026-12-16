@@ -16,6 +16,8 @@ const FRAME: f64 = 1. / 60.;
 mod borders;
 mod carry;
 mod click_held;
+mod command_palette;
+mod component_capture;
 mod explorer;
 mod fields;
 mod font_size;
@@ -25,6 +27,8 @@ mod interactions;
 mod maps;
 mod markdown;
 mod reload;
+#[cfg(not(feature = "sealed"))]
+pub(crate) mod save;
 mod scroll_sync;
 mod splits;
 mod stack_ends;
@@ -170,7 +174,7 @@ return mod {
 		if msg == "shell-key" then state.log ..= "S" end
 		if msg == "layer-key" then state.log ..= "L"; state.open = false end
 		if type(msg) == "table" and msg.msg == "left" then state.log ..= "B:" .. msg.value end
-		if msg == "field-key" then state.log ..= "F" end
+		if type(msg) == "table" and msg.msg == "field-key" then state.log ..= "F:" .. msg.value end
 	end,
 	view = function(state)
 		return ui.column {
@@ -251,12 +255,18 @@ fn a_field_takes_focus_when_asked_hears_its_keys_and_tells_of_blur() {
         mods: Mods::default(),
     });
     settle(&mut window);
-    assert_eq!(logged(&window), "LF");
+    assert_eq!(logged(&window), "LF:");
     window.key(KeyEvent {
         key: Key::Text("z".to_owned()),
         mods: Mods::default(),
     });
     settle(&mut window);
+    window.key(KeyEvent {
+        key: Key::Up,
+        mods: Mods::default(),
+    });
+    settle(&mut window);
+    assert_eq!(logged(&window), "LF:F:z");
     // `poll` runs every frame in a window; here it has to be asked.
     window.update(|ui, tx| {
         poll(ui, 0., tx);
@@ -273,7 +283,7 @@ fn a_field_takes_focus_when_asked_hears_its_keys_and_tells_of_blur() {
         poll(ui, 0., tx);
     });
     settle(&mut window);
-    assert_eq!(logged(&window), "LFB:z");
+    assert_eq!(logged(&window), "LF:F:zB:z");
 }
 
 #[test]

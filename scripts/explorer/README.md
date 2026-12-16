@@ -1,5 +1,7 @@
 # Visible rows benchmark
 
+[Rune and GPUI benchmark archive](../../plans/renderer-benchmarks.md) · [Chart data](tables/comparisons.csv)
+
 Use a disposable single-display macOS VM. This probe posts real clicks
 and samples screen pixels. Give the runner Screen Recording and
 Accessibility permission there. Keep the machine otherwise idle.
@@ -624,3 +626,68 @@ record](../../plans/live-development.md) for native tests and limitations.
 Use `just actions --inspect --operate` to [query, watch and explain](../../plans/live-actions.md)
 the current synthetic session. `just authoring` runs the [paired Luau
 comparison](../../plans/framework-progress.md#measuring-the-luau-helper).
+
+The [component capture experiment](../../plans/live-capture.md) includes
+a one-shot app check and raw samples for both hosts and the release control.
+
+Run `just window-agent gpui` or `just window-agent rune` to inspect the
+synthetic inbox through [one read-only private connection](../../plans/window-agent.md).
+The [release samples](raw/live/window-session.csv) isolate the UI cost of
+picking, checking and releasing the saved draw.
+
+Set `MOONFRAME_INBOX_EDIT=reversible` for the [authorized live edit](../../plans/window-edits.md).
+[Raw timings](raw/live/window-edits.csv) cover a private preview, apply
+and undo. The process test accepts `--mode read`, `--mode preview` and
+`--mode reversible`.
+
+Set `MOONFRAME_INBOX_EDIT=presentation` to try spacing and text styles.
+The process test's `--mode presentation` selects a new conversation after
+applying the change and recovers the original style while keeping that
+selection. See the [large list workload](../../plans/window-large.md) and
+[paired data source comparison](../../plans/window-indexed.md) for timings.
+
+Compare the same Inbox in a headless workspace and a Rune process with
+[window actions](../../plans/window-actions.md) enabled. The client reads
+the protocol description, discovers the picked owner in Rune and lists
+owners in the headless workspace. It selects the next unambiguous action
+after the current selection from the catalog. The test checks
+the public catalog, selected item, declaration and unknowns, rejects an
+old revision and checks the selection again after recovery.
+
+```sh
+cargo build --locked -p moonframe-docs --example actions
+cargo build --locked -p moonframe-app --no-default-features --features rune --example window_agent
+uv --no-config run --no-project python -B scripts/explorer/window_session.py target/debug/examples/window_agent --mode presentation --compare target/debug/examples/actions
+```
+
+The [worker study](../../plans/window-worker.md) includes the release
+command and [raw paired samples](raw/live/window-worker-ticket.csv).
+
+For the same workflow on a real editor, see [DevTools Save](../../plans/save-action.md).
+The [GPUI](../../plans/save-gpui.md), [Rune](../../plans/save-rune.md) and
+[private stream](../../plans/save-session.md) tests use disposable projects.
+The [release samples](raw/live/devtools-save.csv) separate typing, inspection,
+capture, worker replay, host staging and recovery at 1 KiB and 64 KiB.
+
+The [source worker study](../../plans/source-files.md) links the paired
+headless editor probes and raw timings for each renderer. The
+[guest screen analysis](../../plans/inspection-latency.md) uses archived
+Explorer openings. To reproduce its checks run
+`uv --no-config run --no-project python -B -m unittest discover -s scripts/explorer -p test_inspection_latency.py`.
+
+The [two-process review](../../plans/review-session.md) exercises a new
+client choosing a proposed edit and a developer reviewing the exact diff.
+The [GPUI](../../plans/reload-gpui.md) and [Rune](../../plans/reload-rune.md)
+watcher studies trace a separate native Save to the next headless frame.
+The [presentation study](../../plans/presentation-study.md) uses an
+isolated guest to observe the screen independently.
+
+For the follow-up measurements see [shell reload](../../plans/incremental-reload.md)
+and [first pixel](../../plans/first-pixel.md). To reproduce the
+[reviewed write cases](../../plans/review-session.md#follow-the-receipt-to-the-tree)
+on macOS or Linux, build the example and run the driver in this checkout.
+
+```sh
+cargo build --locked -p moonframe-docs --example review_hint
+uv --no-config run --no-project python -B scripts/explorer/review_trial.py target/debug/examples/review_hint --repeats 5
+```

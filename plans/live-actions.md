@@ -179,3 +179,10 @@ This returns the [redacted row report](live-explain.md). A request cannot
 enable inspection, ask for private fields, or cross the owner allowlist.
 After an update, query again. An old control can disappear completely
 (`missing`) or remain with a newer revision (`stale`).
+
+## Developer capture
+
+Add `--capture` at startup to save one authorized owner in memory.
+Use `revision`, `capture`, `replay` and `release` with the same session.
+See [live capture](live-capture.md) for the request sequence, one-shot
+app checks, permission boundaries and native tests.

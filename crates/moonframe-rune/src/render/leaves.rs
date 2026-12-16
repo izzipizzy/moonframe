@@ -107,7 +107,15 @@ impl<'w> Painter<'w> {
             let found = rune_kit::syntax::highlight(Some(language), &content);
             SyntaxTheme::neutral(self.ui.dark).spans(&found, 0)
         });
-        let element = text(content).font(ink.text_style()).color(ink.color);
+        let style = ink.text_style();
+        let element = text(content).font(style).color(ink.color);
+        #[cfg(all(
+            test,
+            not(feature = "sealed"),
+            any(target_os = "macos", target_os = "linux")
+        ))]
+        let element =
+            crate::tests::save::review::trace(element, place.owner, &node.text, style.weight);
         let element = match colored {
             Some(spans) => element.spans(spans),
             None => element,
@@ -450,6 +458,7 @@ impl<'w> Painter<'w> {
         // it says, and what names nowhere goes to `submit`, if any.
         let (browser, submit) = (input.browser.clone(), input.submit.clone());
         let element = if browser.is_some() || submit.is_some() {
+            let key = key.clone();
             element.on_submit(move |ui: &mut Ui, _: &mut Tx| {
                 let value = ui.field_text(&key);
                 if browser
@@ -475,7 +484,13 @@ impl<'w> Painter<'w> {
                     let named = chords
                         .iter()
                         .find(|(chord, _)| is_chord(chord, pressed))
-                        .map(|(_, msg)| msg.clone());
+                        .map(|(_, msg)| {
+                            let fields = ui.fields.get_mut();
+                            let text = fields
+                                .get(&key)
+                                .map_or("", |field| field.edit.text.as_str());
+                            Input::message(msg, text)
+                        });
                     named.or_else(|| {
                         let name = chord_name(pressed)?;
                         let msg = capture.as_ref()?;

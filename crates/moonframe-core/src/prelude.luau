@@ -2,7 +2,7 @@
 -- sealed, so a module can call them but not change them. Each `ui` function
 -- tags a table with its element type; the host checks the rest.
 
-local caller_line, raw_type, raw_isfrozen, raw_clone = ...
+local caller_line, raw_type, raw_isfrozen, raw_clone, record_guard = ...
 
 local function element(kind: string, primary: string?)
 	return function(props: any)
@@ -99,10 +99,14 @@ ui.mount = element("mount", "mod")
 
 -- Name a local click once. The public target is also the update message.
 -- Keep the caller's element (including a memoized one) untouched.
-function ui.action(name: string, id: string, control)
+local function action_target(name: string, id: string)
 	if raw_type(name) ~= "string" or raw_type(id) ~= "string" then
 		error("ui.action expects an action name and a target id (both strings)", 2)
 	end
+	return table.freeze({ action = name, id = id })
+end
+
+local function bind_action(target, control)
 	local kind = if raw_type(control) == "table" then control.type else nil
 	if kind ~= "row" and kind ~= "column" and kind ~= "button" and kind ~= "item" then
 		error("ui.action expects a row, column, button or item", 2)
@@ -112,10 +116,67 @@ function ui.action(name: string, id: string, control)
 		error("ui.action supplies both semantic and msg and needs a control without another click", 2)
 	end
 	local result = raw_clone(control)
-	local target = table.freeze({ action = name, id = id })
 	result.semantic = target
 	result.msg = target
 	return result
+end
+
+function ui.action(name: string, id: string, control)
+	return bind_action(action_target(name, id), control)
+end
+
+-- The row and its explanation share the same comparison result. Keep
+-- operands (for example paths and conversation ids) in the caller.
+function ui.selection(predicate: "keyboard_cursor" | "selected_item" | "open_item", selected: boolean)
+	return { predicate = predicate, selected = selected }
+end
+
+-- Only the target travels as a message. Evaluate availability again in
+-- update, since a shortcut or queued click can outlive the drawn control.
+function ui.declare_action<T>(spec: {
+	action: string,
+	id: string,
+	available: (T) -> (boolean, string),
+	effects: { string },
+})
+	local target = action_target(spec.action, spec.id)
+	local available = spec.available
+	local effects = table.freeze(raw_clone(spec.effects))
+	local line = caller_line()
+	local function bind(state: T, control, kind: string)
+		local result = bind_action(target, control)
+		if result.type ~= kind or result.disabled ~= nil or result.declaration ~= nil then
+			error("declared actions need a " .. kind .. " without disabled or declaration", 3)
+		end
+		local enabled, reason = available(state)
+		if raw_type(enabled) ~= "boolean" then
+			error("action availability must return a boolean and a reason", 3)
+		end
+		local declaration = { enabled = enabled, reason = reason, effects = effects, __line = line }
+		if not enabled then
+			record_guard(declaration, available)
+		end
+		result.declaration = declaration
+		if kind == "button" then
+			result.disabled = not enabled
+		elseif not enabled then
+			result.msg = nil
+		end
+		return result
+	end
+	return table.freeze({
+		target = target,
+		available = available,
+		matches = function(msg)
+			return type(msg) == "table" and msg.action == target.action and msg.id == target.id
+		end,
+		button = function(state: T, control)
+			return bind(state, control, "button")
+		end,
+		row = function(state: T, control)
+			return bind(state, control, "row")
+		end,
+	})
 end
 
 -- `ui.memo(key, deps, build)`: what `build()` returned the last time this

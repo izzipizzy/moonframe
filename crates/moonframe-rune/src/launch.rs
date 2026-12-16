@@ -12,7 +12,7 @@ use {
         IDENTITY, Identity, packages,
         paths::{self, Folders},
     },
-    moonframe_providers::{Native, Natives},
+    moonframe_providers::{Native, Natives, window_agent::WindowAgent},
     rune::{App, AppSpec, El, WindowHandle},
     std::{
         cell::RefCell,
@@ -83,8 +83,15 @@ pub(crate) enum AppSource {
     Embedded(Arc<dyn Fn(&Path) -> io::Result<PathBuf> + Send + Sync>),
 }
 
+enum Capture {
+    Agent(WindowAgent),
+    Picker(moonframe_core::CapturePicker),
+}
+
 /// An app on Moonframe, drawn with Rune.
 pub struct Moonframe {
+    capture: Option<Capture>,
+    source_root: Option<PathBuf>,
     identity: Identity,
     app: Option<AppSource>,
     keep: Vec<String>,
@@ -94,6 +101,49 @@ pub struct Moonframe {
 }
 
 impl Moonframe {
+    /// Allow the built-in DevTools Source editor to read and save a picked
+    /// Luau file in this trusted project. Pass the absolute app directory.
+    /// Disabled by default and in sealed builds. Never enable for untrusted
+    /// projects, component overrides or packages.
+    #[must_use]
+    pub fn devtools_source(mut self, root: impl Into<PathBuf>) -> Self {
+        self.source_root = Some(root.into());
+        self
+    }
+
+    pub(crate) fn configure_source_files(
+        &mut self,
+        ui: &mut Ui,
+        post: impl Fn(fn(&mut Ui, &mut rune::Tx) -> bool) + Send + 'static,
+    ) {
+        if let Some(root) = self.source_root.take() {
+            ui.enable_source_files(root, post);
+        }
+    }
+
+    /// Arm one authorized Inspect Element capture in the initial workspace.
+    /// The host receives the result privately, including a failed selection.
+    /// Replaces any earlier picker or window agent.
+    pub fn capture_on_pick(mut self, picker: moonframe_core::CapturePicker) -> Self {
+        self.capture = Some(Capture::Picker(picker));
+        self
+    }
+
+    /// Attach a private Inspect Element session to the initial window only.
+    /// Replaces any earlier picker or window agent.
+    pub fn window_agent(mut self, agent: WindowAgent) -> Self {
+        self.capture = Some(Capture::Agent(agent));
+        self
+    }
+
+    pub(crate) fn configure_capture(&mut self, ui: &mut Ui) {
+        match self.capture.take() {
+            Some(Capture::Agent(agent)) => ui.window_agent = Some(agent),
+            Some(Capture::Picker(picker)) => ui.workspace_mut().arm_capture(picker),
+            None => {},
+        }
+    }
+
     /// The app `name`, with the folders `moonframe::Moonframe::new` gives it.
     pub fn new(name: &str) -> Self {
         let mut identity = Identity::starter();
@@ -104,6 +154,8 @@ impl Moonframe {
         identity.updates = None;
         Self {
             log: format!("error,moonframe=info,{}=info", name.replace('-', "_")),
+            capture: None,
+            source_root: None,
             identity,
             app: None,
             keep: Vec::new(),
@@ -235,7 +287,7 @@ impl Moonframe {
 
     /// Runs the window, or with `--check` loads every module and says what is
     /// wrong. Rune reads its own flags, such as `--snap out.png`.
-    pub fn run(self) -> ExitCode {
+    pub fn run(mut self) -> ExitCode {
         tracing_subscriber::fmt()
             .with_env_filter(
                 tracing_subscriber::EnvFilter::try_from_default_env()
@@ -310,8 +362,7 @@ impl Moonframe {
             .as_ref()
             .and_then(|_| persist::open(&backends, folders.profile.as_deref()));
         let mut ui = Ui::open(folders.roots(), store);
-        ui.natives = self.natives;
-        ui.views = self.views;
+        self.configure_capture(&mut ui);
         ui.terminals.backends = backends;
         ui.icon = folders.icon();
         let files = folders.settings();
@@ -347,6 +398,10 @@ impl Moonframe {
             });
         }
         ui.app = Some(app.handle());
+        let handle = app.handle();
+        self.configure_source_files(&mut ui, move |drain| handle.update_if(drain));
+        ui.natives = self.natives;
+        ui.views = self.views;
         // A window, hidden until asked for, for each mod to open in.
         crate::windows::add(&mut app, &mut ui);
         let ready = app.handle();
@@ -355,6 +410,10 @@ impl Moonframe {
         app.args(given.rest)
             .modifier_keys()
             .init(move || ui)
+            .on_close(|ui, tx| {
+                ui.source_access = None;
+                ui.close_agent(tx);
+            })
             .on_ready(move |window| {
                 if let Err(problem) = crate::dock::set_icon(icon.as_deref()) {
                     tracing::warn!("no Dock icon: {problem}");

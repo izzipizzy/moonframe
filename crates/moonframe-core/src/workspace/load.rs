@@ -15,26 +15,36 @@ impl Workspace {
     /// Reads every module again, adds mods that appeared, drops those that
     /// went, and keeps each module's state across the reload.
     pub fn reload(&mut self) {
+        self.reload_stages(|_| {});
+    }
+
+    fn reload_stages(&mut self, mut mark: impl FnMut(&'static str)) {
+        self.shell_generation
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.reloading = true;
         self.style_generation += 1;
         self.load_style();
         let (words, problems) = crate::words::Words::read(&self.roots, &self.languages);
         self.words = words;
         self.words_errors = problems;
+        mark("style_words");
         self.library = Library::read(self.roots.entries("components", "luau"))
             .with_features(&self.capabilities)
             .with_words(self.words.clone());
+        mark("sources");
         self.components = self.library.catalogue(&self.stylesheet);
         let mut rules = Rules::default();
         for component in &self.components {
             rules.layer(&component.rules);
         }
-        self.stylesheet.components = rules;
+        Rc::make_mut(&mut self.stylesheet).components = rules;
+        mark("catalogue");
         self.load_scopes();
         self.demos_stale = !self.demos_shown;
         if self.demos_shown {
             self.load_demos();
         }
+        mark("scopes_demos");
         match self.roots.file("main.luau") {
             Some(_) => {
                 let candidates = self.roots.candidates("main.luau");
@@ -44,6 +54,7 @@ impl Workspace {
                 self.shell.load_error = Some(Error::new(format!("no main.luau in {}", self.roots)));
             },
         }
+        mark("shell");
         let found = self.roots.folders("mods", "main.luau");
         for name in found.keys() {
             if !self.mods.contains_key(name) {
@@ -71,9 +82,11 @@ impl Workspace {
         for key in keys {
             self.load_instance(&key);
         }
+        mark("mods_instances");
         self.settle();
         self.reloading = false;
         self.report_entries();
+        mark("settle_report");
     }
 
     /// Starts the mod `name` again from `state`, as `init(previous)` gets
@@ -146,7 +159,7 @@ impl Workspace {
     fn load_style(&mut self) {
         let files = self.roots.files("style.luau");
         if files.is_empty() {
-            self.stylesheet = Stylesheet::default();
+            self.stylesheet = Rc::default();
             self.style_error = None;
             return;
         }
@@ -177,7 +190,7 @@ impl Workspace {
         })();
         match loaded {
             Ok(sheet) => {
-                self.stylesheet = sheet;
+                self.stylesheet = Rc::new(sheet);
                 self.style_error = None;
             },
             Err(error) => self.style_error = Some(error),
@@ -269,6 +282,12 @@ fn merge(into: &Table, key: Value, value: Value, depth: usize) -> mlua::Result<(
     }
 }
 
-fn valid_name(name: &str) -> bool {
+pub(super) fn valid_name(name: &str) -> bool {
     name != SHELL && crate::entries::module_name(name)
 }
+
+mod module_reload;
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;

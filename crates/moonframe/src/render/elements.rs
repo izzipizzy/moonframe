@@ -520,7 +520,15 @@ impl<'w> Draw<'w> for Text {
     fn draw(&'w self, painter: &mut Painter<'w, '_>, place: &Place<'w>, cx: Cx) -> AnyElement {
         let look = painter.look(Part::Text, &self.look, false, place);
         let theme = cx.theme();
-        let mut element = div()
+        let element = div();
+        #[cfg(all(
+            test,
+            feature = "markdown",
+            feature = "studio",
+            any(target_os = "macos", target_os = "linux")
+        ))]
+        let element = crate::e2e::devtools_save::review::observe(element, place.owner, &self.text);
+        let mut element = element
             .id(place.id())
             .look(&look, theme)
             .edges(look.base.border, &look.base, theme)

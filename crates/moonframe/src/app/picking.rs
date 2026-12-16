@@ -17,6 +17,9 @@ impl MoonframeApp {
             // not once something else is clicked.
             self.forget_selection();
         } else {
+            if self.inspector.capture_here() {
+                self.workspace.finish_capture_pick(|_| None);
+            }
             // Stopped without a pick: the mod that asked hears so.
             self.answer_asker(None);
         }
@@ -93,6 +96,15 @@ impl MoonframeApp {
 
     /// Selects `picked` (or nothing) and saves it where agents read it.
     pub(crate) fn select(&mut self, picked: Option<Placed>, cx: &mut Context<Self>) {
+        if self.inspector.picking && self.inspector.capture_here() {
+            self.workspace.finish_capture_pick_with_action(|ws| {
+                let node = picked.as_ref()?;
+                Some((
+                    inspect::source_of(node, ws).0,
+                    node.crumb.picked_action.as_deref().cloned(),
+                ))
+            });
+        }
         self.inspector.leaf = picked.as_ref().map(|picked| self.inspector.deepest(picked));
         self.inspector.picking = false;
         self.inspector.unhover();
@@ -104,7 +116,7 @@ impl MoonframeApp {
         if let Some(picked) = &picked
             && self.inspector.asker.is_none()
         {
-            self.tell_devtools(picked);
+            self.tell_devtools(picked, cx);
         }
         self.inspector.selected = picked;
         if self.inspector.selected.is_some() {

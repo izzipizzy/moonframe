@@ -274,6 +274,25 @@ export type WheelMsg = {
 -- instance. Use a logical target independent of order or translated label.
 export type SemanticAction = { id: string, action: string }
 
+export type SelectionPredicate = "keyboard_cursor" | "selected_item" | "open_item"
+export type RowSelection = { predicate: SelectionPredicate, selected: boolean }
+
+-- Developer explanations use a closed vocabulary, never editor values.
+export type ActionAvailability<T> = (state: T) -> (boolean, "available" | "clean" | "dirty" | "no_text" | "saving" | "unavailable")
+export type ActionSpec<T> = {
+	action: string,
+	id: string,
+	available: ActionAvailability<T>,
+	effects: { "reload" | "send" | "write" },
+}
+export type DeclaredAction<T> = {
+	read target: SemanticAction,
+	read available: ActionAvailability<T>,
+	read matches: (msg: unknown) -> boolean,
+	read button: (state: T, control: Element) -> Element,
+	read row: (state: T, control: Element) -> Element,
+}
+
 export type StackProps = {
 	class: Class?,
 	style: Style?,
@@ -347,6 +366,8 @@ export type StackProps = {
 	spread: boolean?,
 	-- Matches `:selected` rules, as on an item: tabs, segments, tiles.
 	selected: boolean?,
+	-- Use instead of selected to declare the comparison that determined it.
+	selection: RowSelection?,
 	-- Extras: shown under the pointer; sent on a right-click; copied on a click.
 	tooltip: string?,
 	context: Data,
@@ -553,7 +574,11 @@ export type SplitProps = {
 	[number]: Element | false | nil,
 }
 
+export type ReasonDisplay = "disabled_reason_prefix"
+
 export type TextProps = {
+	-- Tag the text that displays the enclosing declared action's disabled reason.
+	reason_display: ReasonDisplay?,
 	class: Class?,
 	style: Style?,
 	state: string?,
@@ -630,6 +655,7 @@ export type ItemProps = {
 	detail: string?,
 	badge: string?,
 	selected: boolean?,
+	selection: RowSelection?,
 	tooltip: string?,
 	context: Data,
 	copy: string?,
@@ -3519,6 +3545,10 @@ declare ui: {
 	-- Bind a local click to its public target. update receives { action = name, id = id }.
 	-- Pass a button, item, row or column with no other click. Keep private data out of the id.
 	action: (name: string, id: string, control: Element) -> Element,
+	-- Bind the same target to input keys and a button. Recheck available in update.
+	declare_action: <T>(spec: ActionSpec<T>) -> DeclaredAction<T>,
+	-- Declare a row, column or item's selection without exposing the compared values.
+	selection: (predicate: SelectionPredicate, selected: boolean) -> RowSelection,
 	row: (props: StackProps) -> Element,
 	column: (props: StackProps) -> Element,
 	panel: (props: PanelProps) -> Element,

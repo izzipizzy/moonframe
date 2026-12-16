@@ -22,6 +22,7 @@ use {
         fs,
         path::{Path, PathBuf},
         rc::Rc,
+        sync::Arc,
     },
     unic_langid::LanguageIdentifier,
 };
@@ -40,15 +41,24 @@ const LOCALES: &str = "locales";
 /// The most bytes read from one `.ftl` file.
 const MAX_FILE: u64 = 1024 * 1024;
 
-type Bundle = bundle::FluentBundle<FluentResource, IntlLangMemoizer>;
+type Bundle = bundle::FluentBundle<Arc<FluentResource>, IntlLangMemoizer>;
 
 /// The messages and formats of one language, shared by every module of a
 /// load; cloning shares them.
 #[derive(Clone)]
 pub(crate) struct Words(Rc<Inner>);
 
-struct Inner {
+/// Parsed resources in layer order. Fluent's memoizers stay thread-local.
+type Translation = (LanguageIdentifier, Vec<Arc<FluentResource>>);
+
+#[derive(Clone)]
+pub(crate) struct WordSnapshot {
     locale: LanguageIdentifier,
+    translations: Arc<[Translation]>,
+}
+
+struct Inner {
+    snapshot: WordSnapshot,
     /// The language's messages, then the fallback's, when it is another.
     bundles: Vec<Bundle>,
     formats: format::Formats,
@@ -64,16 +74,38 @@ impl Default for Words {
 impl std::fmt::Debug for Words {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Words")
-            .field("locale", &self.0.locale.to_string())
+            .field("locale", &self.0.snapshot.locale.to_string())
             .finish_non_exhaustive()
     }
 }
 
 impl Words {
-    fn new(locale: LanguageIdentifier, bundles: Vec<Bundle>) -> Self {
-        let formats = format::Formats::new(&locale);
-        Self(Rc::new(Inner {
+    fn new(locale: LanguageIdentifier, translations: Vec<Translation>) -> Self {
+        Self::from_snapshot(WordSnapshot {
             locale,
+            translations: translations.into(),
+        })
+    }
+
+    pub(crate) fn snapshot(&self) -> WordSnapshot {
+        self.0.snapshot.clone()
+    }
+
+    pub(crate) fn from_snapshot(snapshot: WordSnapshot) -> Self {
+        let formats = format::Formats::new(&snapshot.locale);
+        let bundles = snapshot
+            .translations
+            .iter()
+            .map(|(language, resources)| {
+                let mut bundle = new_bundle(language);
+                for resource in resources {
+                    bundle.add_resource_overriding(resource.clone());
+                }
+                bundle
+            })
+            .collect();
+        Self(Rc::new(Inner {
+            snapshot,
             bundles,
             formats,
         }))
@@ -94,23 +126,23 @@ impl Words {
             chain.push(fallback.clone());
         }
         let mut ids: BTreeMap<LanguageIdentifier, BTreeSet<String>> = BTreeMap::new();
-        let mut bundles = Vec::new();
+        let mut translations = Vec::new();
         for (language, files) in &languages {
-            let mut bundle = (chain.contains(language)).then(|| new_bundle(language));
+            let mut selected = chain.contains(language).then(Vec::new);
             let known = ids.entry(language.clone()).or_default();
             for path in files {
                 let Some(resource) = parse(path, &mut problems) else {
                     continue;
                 };
                 known.extend(message_ids(&resource));
-                if let Some(bundle) = &mut bundle {
+                if let Some(resources) = &mut selected {
                     // Files come lowest layer first: a higher one's
                     // message replaces the same ID below it.
-                    bundle.add_resource_overriding(resource);
+                    resources.push(Arc::new(resource));
                 }
             }
-            if let Some(bundle) = bundle {
-                bundles.push((language.clone(), bundle));
+            if let Some(resources) = selected {
+                translations.push((language.clone(), resources));
             }
         }
         // A translation's ID the app's own words lack is a typo or a
@@ -124,14 +156,14 @@ impl Words {
                 }
             }
         }
-        bundles.sort_by_key(|(language, _)| chain.iter().position(|wanted| wanted == language));
-        let bundles = bundles.into_iter().map(|(_, bundle)| bundle).collect();
-        (Self::new(locale, bundles), problems)
+        translations
+            .sort_by_key(|(language, _)| chain.iter().position(|wanted| wanted == language));
+        (Self::new(locale, translations), problems)
     }
 
     /// The language shown, as a BCP 47 tag.
     pub(crate) fn locale(&self) -> String {
-        self.0.locale.to_string()
+        self.0.snapshot.locale.to_string()
     }
 
     /// The message `id` (or `id.attribute`) with `args`, from the first

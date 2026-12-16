@@ -33,7 +33,18 @@ runs and no offscreen row is requested. A reused path can refer to a new file.
 | `observed.last_event` | Last traced owner update or draw attempt, outcome and draw cause if applicable. Null without a sample. |
 | `observed.owner_has_error` | A load, update, view or child error can coexist with retained output. |
 | `declared.classes` | Classes attached to the built node. |
-| `unknown` | Selection predicate, winning style, allocated bounds and presentation. |
+| `declared.selection` | Optional [selection reason](selection-reasons.md) and the same boolean used to render the row. |
+| `declared.action` | A button's optional [availability and effects](save-action.md). |
+| `unknown` | Selection predicate on undeclared controls, plus winning style, allocated bounds and presentation. |
+
+For example, `selection = ui.selection("open_item", props.selected == item.id)`
+on a conversation row reports the predicate and result. Its operands stay
+local. The [client examples](../scripts/explorer/raw/live/row-replies.json)
+show requests for two synthetic targets and their redacted answers.
+The host supplied the target IDs. They are outside the explanation.
+Query the revision again before explaining a selection after navigation.
+The same highlighted row can [change reason](live-width.md#which-files-draw-did-we-inspect)
+without changing the selected bit.
 
 A recorded update documents delivery. Neither the message that set a value
 nor a particular read's influence on a row follows from the order of events.

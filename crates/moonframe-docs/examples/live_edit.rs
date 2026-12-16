@@ -7,7 +7,9 @@ mod explorer;
 // keep-sorted end
 
 use {
-    moonframe_core::{ActionError, ActionPermission, ActionScope, SemanticAction, Workspace},
+    moonframe_core::{
+        ActionError, ActionPermission, ActionScope, CaptureGrant, SemanticAction, Workspace,
+    },
     moonframe_providers::to_json,
     serde_json::{Value, json},
     std::{fs, io::Write},
@@ -98,6 +100,7 @@ impl Preview {
 }
 
 struct Edit<'a> {
+    grants: &'a [CaptureGrant<'a>],
     file: &'static str,
     original: &'a str,
     candidate: &'a str,
@@ -112,13 +115,27 @@ impl Edit<'_> {
         [baseline, changed]: [Value; 2],
     ) -> Result<(Value, Preview)> {
         let before = sample(live)?;
-        if before != baseline || sample(&mut open(self.original)?)? != before {
+        if before != baseline {
             return Err("isolated baseline disagrees with live view or fixture".into());
         }
         let mut isolated = open(self.candidate)?;
         let preview = sample(&mut isolated)?;
         if preview != changed || preview == before {
             return Err("unexpected preview result".into());
+        }
+        for &grant in self.grants {
+            let capture = |ws: &Workspace| {
+                let revision = ws.component_revision(grant.owner, grant)?;
+                ws.capture_component(grant.owner, &revision, grant)
+            };
+            let current = capture(&live.ws)?;
+            if !current.replay()?.matches {
+                return Err("live draw cannot be reproduced".into());
+            }
+            let candidate = capture(&isolated.ws)?;
+            if !current.matches_candidate(&candidate)? {
+                return Err("candidate disagrees with captured inputs".into());
+            }
         }
         let revision = live.revision()?;
         live.reload(self.file, self.original, self.candidate)?;

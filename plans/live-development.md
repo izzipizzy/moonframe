@@ -93,3 +93,7 @@ The [conversation experiment](live-conversation.md) now uses the same
 preview and undo driver. `just live-edit` prints the [combined result](../scripts/explorer/raw/live/two-components.json).
 The test counts above refer to the original Explorer run. See the
 [updated review](framework-progress.md) and [native first-frame study](live-width-next.md).
+
+The [capture follow-up](live-capture.md) replaces reconstruction of the
+original draw with a fresh replay from the live owner. It also runs
+the isolated candidate on that captured state before the first write.

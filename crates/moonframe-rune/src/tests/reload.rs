@@ -1,9 +1,77 @@
 //! What live reload does with a change, as GPUI's watcher sorts it.
 
 use {
-    crate::watch::{Changed, changed},
-    std::path::{Path, PathBuf},
+    crate::{
+        poll,
+        tests::{FRAME, open, shows},
+        watch::{Changed, changed, watching},
+    },
+    std::{
+        fs,
+        path::{Path, PathBuf},
+        sync::{Arc, mpsc},
+        time::Duration,
+    },
 };
+
+#[test]
+fn watched_shell_reuses_a_mod_that_manual_reload_reinitializes() {
+    let project = tempfile::tempdir().unwrap();
+    // FSEvents can report setup writes after the watch starts. Build the
+    // initial tree under a different path so only the edit is in scope.
+    let stage = project.path().join("stage");
+    let module = stage.join("mods/counter");
+    fs::create_dir_all(&module).unwrap();
+    fs::write(
+        module.join("main.luau"),
+        r#"
+        return mod {
+            init = function(previous) return (previous or 0) + 1 end,
+            view = function() return ui.text 'counter' end,
+        }
+    "#,
+    )
+    .unwrap();
+    fs::write(
+        stage.join("main.luau"),
+        "return mod {view=function() return ui.text 'before' end}",
+    )
+    .unwrap();
+    let app = project.path().join("app");
+    fs::rename(stage, &app).unwrap();
+    let mut window = open(&app);
+    window.poll = Some(poll);
+    let (post, wakes) = mpsc::channel();
+    window.state.watching = Some(
+        watching(
+            &window.state,
+            Arc::new(move || {
+                let _ = post.send(());
+            }),
+        )
+        .unwrap(),
+    );
+    let count = |ui: &crate::Ui| {
+        let workspace = ui.workspace();
+        let state = workspace.slot("counter").unwrap().state().unwrap().unwrap();
+        state.as_i64().unwrap()
+    };
+    assert_eq!(count(&window.state), 1);
+    assert!(shows(&window, "before"));
+    let temp = project.path().join("new");
+    fs::write(
+        &temp,
+        "return mod {view=function() return ui.text 'after' end}",
+    )
+    .unwrap();
+    fs::rename(temp, app.join("main.luau")).unwrap();
+    wakes.recv_timeout(Duration::from_secs(5)).unwrap();
+    window.frame(FRAME);
+    assert!(shows(&window, "after"));
+    assert_eq!(count(&window.state), 1);
+    window.state.workspace_mut().reload();
+    assert_eq!(count(&window.state), 2);
+}
 
 #[test]
 fn a_change_in_a_providers_folder_restarts_providers_and_any_other_reloads_mods() {

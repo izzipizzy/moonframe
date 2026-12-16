@@ -121,9 +121,30 @@ impl Read for SemanticAction {
 }
 
 impl Extras {
+    /// One source for both the rendered bit and its optional explanation.
+    pub(super) fn selected(&mut self, fields: &Fields) -> Result<bool, Error> {
+        let Some(value) = fields.raw("selection") else {
+            return Ok(fields.get("selected")?.unwrap_or(false));
+        };
+        let cx = fields.cx().key("selection");
+        if fields.raw("selected").is_some() {
+            return Err(cx.fail("use selection or selected, not both"));
+        }
+        let declaration = Fields::read(value, &cx, &[&["predicate", "selected"]])?;
+        self.selection = Some(declaration.need("predicate")?);
+        declaration.need("selected")
+    }
+
     /// A control's `tooltip`, `context` (a message sent to `to` like `msg`),
     /// `copy` and `accessibility_label`.
     pub(super) fn from_fields(fields: &Fields) -> Result<Self, Error> {
+        Self::with_declaration(fields, None)
+    }
+
+    pub(super) fn with_declaration(
+        fields: &Fields,
+        declaration: Option<Box<ActionDeclaration>>,
+    ) -> Result<Self, Error> {
         let context = fields
             .get::<Data>("context")?
             .map(|msg| -> Result<Action, Error> {
@@ -135,6 +156,7 @@ impl Extras {
             .transpose()?;
         let semantic = fields.get::<SemanticAction>("semantic")?.map(Box::new);
         if semantic.is_some()
+            && declaration.is_none()
             && !["msg", "command", "window", "copy"]
                 .iter()
                 .any(|key| fields.raw(key).is_some())
@@ -146,6 +168,8 @@ impl Extras {
         }
         Ok(Self {
             semantic,
+            declaration,
+            selection: None,
             tooltip: fields.get("tooltip")?,
             context,
             copy: fields.get("copy")?,

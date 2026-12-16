@@ -35,6 +35,49 @@ invalidate the Files view, even if both widths are narrow. Avoiding that
 work would require reporting just the threshold crossing or making the
 decision during layout.
 
+## Which Files draw did we inspect?
+
+The [revision trace](../scripts/explorer/raw/live/files-revisions.csv)
+records two keyboard stops and five resizes per host on 15 December.
+Both hosts selected the same file with Down twice and Enter. On Down
+the highlight came from `keyboard_cursor`. Enter changed the explanation
+to `selected_item` and advanced the owner revision while the selected bit
+stayed true. An observer watching just that bit would miss this change.
+The [shared test](../crates/moonframe/src/e2e/files_frame.rs) queries the
+action and explanation under the same workspace borrow.
+
+| Requested change | GPUI first width | Rune first width | 12 KB on first draw | After settling |
+| --- | ---: | ---: | --- | --- |
+| 241 → 239 | 239 | 240.90625 | present | absent |
+| 239 → 240 | 240 | 239.04688 | absent | present |
+| 240 → 241 | 241 | 240.04688 | present | present |
+| 241 → 239 | 239 | 240.90625 | present | absent |
+| 239 → 241 | 241 | 239.09375 | absent | present |
+
+On both hosts, each first sample still carried the previous Files revision.
+All four label changes coincided with a new revision by the settled sample.
+The 240 → 241 resize reused the revision. The full pane changed while the
+measurement stayed capped. An owner revision alone cannot identify a
+native layout. Compare revisions only within one host run.
+
+GPUI reads built labels inside the first draw update and the pane's debug
+bounds immediately afterwards. Rune checks the native layout target against
+the request, then reads the interpolated rectangle and runtime text after
+one simulated frame. At 239 the first Rune rectangle was still wider than
+240. GPUI had already reached 239. The same label can therefore disagree
+with the requested width on both hosts and with the observed rectangle on
+only one of them. Rune checks positive clipped label area after settling.
+GPUI label presence here says nothing about clipping. Both probes run in
+headless tests, with no compositor or timing claim.
+
+Reproduce from the root using a debug build. Keep lines starting with
+`files-frame,` in order and remove that prefix for the CSV rows.
+
+```sh
+cargo test --locked -p moonframe --lib --no-default-features --features markdown,alacritty,docs,messaging,studio -- explorer::files_sizes_follow_the_allocated_pane --nocapture
+cargo test --locked -p moonframe-rune --lib -- explorer::files_sizes_follow_the_allocated_pane --nocapture
+```
+
 ## Rune cost
 
 One unoptimized macOS run, same test binary, 8a0941ac Luau then current

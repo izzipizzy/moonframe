@@ -170,10 +170,18 @@ impl Node {
     }
 }
 
+tokens! {
+    /// A closed presentation key for the enclosing action's disabled reason.
+    ReasonDisplay {
+        DisabledReasonPrefix = "disabled_reason_prefix",
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Text {
     pub look: Look,
     pub text: String,
+    pub reason_display: Option<ReasonDisplay>,
     pub tone: Option<Tone>,
     pub size: Option<FontSize>,
     pub weight: Option<Weight>,
@@ -202,6 +210,7 @@ impl Text {
         Self {
             look: Look::default(),
             text,
+            reason_display: None,
             tone: None,
             size: None,
             weight: None,
@@ -264,6 +273,10 @@ impl Node {
 pub struct Extras {
     /// Explicit public metadata for a control's existing click.
     pub semantic: Option<Box<SemanticAction>>,
+    /// Declared rows retain their public identity even without a click.
+    pub declaration: Option<Box<ActionDeclaration>>,
+    /// Only a declared predicate can explain a stack or item's selected bit.
+    pub selection: Option<SelectionPredicate>,
     /// Text shown under the pointer after it rests on the control.
     pub tooltip: Option<String>,
     /// What a right-click (or a two-finger click) does: open a context menu.
@@ -280,9 +293,55 @@ pub struct Extras {
     pub held: bool,
 }
 
+tokens! {
+    /// Which comparison determined selection, without its operands.
+    SelectionPredicate {
+        // keep-sorted start
+        KeyboardCursor = "keyboard_cursor",
+        OpenItem = "open_item",
+        SelectedItem = "selected_item",
+        // keep-sorted end
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActionDeclaration {
+    pub enabled: bool,
+    pub reason: AvailabilityReason,
+    pub effects: Vec<ActionEffect>,
+    pub line: Option<u32>,
+    /// Owner-local definition of the callback that returned disabled, if known.
+    pub availability_line: Option<u32>,
+}
+
+tokens! {
+    AvailabilityReason {
+        // keep-sorted start
+        Available = "available",
+        Clean = "clean",
+        Dirty = "dirty",
+        NoText = "no_text",
+        Saving = "saving",
+        Unavailable = "unavailable",
+        // keep-sorted end
+    }
+}
+
+tokens! {
+    ActionEffect {
+        // keep-sorted start
+        Reload = "reload",
+        Send = "send",
+        Write = "write",
+        // keep-sorted end
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Button {
     pub look: Look,
+    /// Optional developer metadata. Never part of the click or public target.
+    pub declaration: Option<Box<ActionDeclaration>>,
     /// Empty for an icon-only button.
     pub label: String,
     /// Drawn before the label.

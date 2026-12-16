@@ -17,6 +17,8 @@ impl Build for Stack {
             "wrap",
             "spread",
             "selected",
+            "selection",
+            "declaration",
             "drag",
             "key",
             "keys",
@@ -60,7 +62,7 @@ impl Build for Stack {
             justify: fields.get("justify")?.unwrap_or(Justify::Start),
             wrap: fields.get("wrap")?.unwrap_or(false),
             spread: fields.get("spread")?.unwrap_or(false),
-            selected: fields.get("selected")?.unwrap_or(false),
+            selected: false,
             scroll_to: fields.get("scroll_to")?,
             measure,
             outside: None,
@@ -104,10 +106,17 @@ impl Build for Stack {
                 None => None,
             };
             stack.action = Action::from_fields(fields)?;
-            stack.extras = Extras::from_fields(fields)?;
+            let declaration = fields
+                .get::<ActionDeclaration>("declaration")?
+                .map(Box::new);
+            stack.extras = Extras::with_declaration(fields, declaration)?;
+            stack.selected = stack.extras.selected(fields)?;
             stack.drag = fields.get("drag")?.unwrap_or(false);
             stack.key = fields.get::<PlainId>("key")?.map(|key| key.0);
             stack.keys = crate::keys::Keys::from_fields(fields, false)?;
+            if let Some(declaration) = &stack.extras.declaration {
+                validate_row_action(&stack, fields, declaration)?;
+            }
             let pointer = Pointer::from_fields(fields)?;
             if !pointer.is_empty() {
                 stack.pointer = Some(Box::new(pointer));
@@ -125,6 +134,52 @@ impl Build for Stack {
         );
         Ok(stack)
     }
+}
+
+/// Luau tables may be changed after binding. Check the final click against
+/// the public target without restricting ordinary rows' private messages.
+fn validate_row_action(
+    stack: &Stack,
+    fields: &Fields,
+    declaration: &ActionDeclaration,
+) -> Result<(), Error> {
+    let invalid = |message| fields.cx().key("declaration").fail(message);
+    let (Direction::Row, Some(target)) = (stack.direction, stack.extras.semantic.as_deref()) else {
+        return Err(invalid("expected a semantic row"));
+    };
+    if !stack.keys.is_empty() {
+        return Err(invalid("bind shortcuts outside the declared row"));
+    }
+    if stack.drag
+        || stack.extras.copy.is_some()
+        || stack.extras.held
+        || stack.extras.context.is_some()
+        || fields.raw("pointer").is_some()
+        || fields.raw("to").is_some()
+    {
+        return Err(invalid(
+            "a declared row cannot have another click or destination",
+        ));
+    }
+    if !declaration.enabled {
+        return match stack.action {
+            None => Ok(()),
+            Some(_) => Err(invalid("a disabled row cannot have a click")),
+        };
+    }
+    if let Some(Action::Send {
+        to: None,
+        msg: Data::Map(msg),
+    }) = &stack.action
+        && msg.len() == 2
+        && msg.get("action").and_then(Data::as_str) == Some(target.action.as_str())
+        && msg.get("id").and_then(Data::as_str) == Some(target.id.as_str())
+    {
+        return Ok(());
+    }
+    Err(invalid(
+        "an enabled row must send its semantic target locally",
+    ))
 }
 
 impl Build for Panel {

@@ -6,6 +6,7 @@
 
 // keep-sorted start
 pub(crate) mod actions;
+mod projection;
 pub(crate) mod query;
 // keep-sorted end
 #[cfg(test)]
@@ -288,7 +289,7 @@ impl Workspace {
                         value,
                         selected: matches!(at.node, Node::Item(item) if item.selected)
                             || matches!(at.node, Node::Stack(stack) if stack.selected),
-                        disabled: matches!(at.node, Node::Button(button) if button.disabled)
+                        disabled: disabled_control(at.node)
                             || matches!(at.node, Node::Input(input) if input.disabled),
                         depth: around
                             .iter()
@@ -363,6 +364,15 @@ impl Workspace {
         match act {
             ViewAct::Click => click(&chain),
             ViewAct::Fill(text) => fill(at, text),
+            // Do not turn activation of a disabled row into an enclosing
+            // dialog's default action. Other keys, including Escape, bubble.
+            ViewAct::Press(key)
+                if matches!(key.as_str(), "enter" | "space")
+                    && matches!(at.node, Node::Stack(_))
+                    && disabled_control(at.node) =>
+            {
+                Err("it is disabled".to_owned())
+            },
             ViewAct::Press(key) => self.press(&reading, &chain, key),
             ViewAct::Select(option) => self.select(&reading, at, option),
         }
@@ -654,7 +664,7 @@ impl Workspace {
                 if options.len() >= MAX_VIEW_NODES {
                     return Flow::Stop;
                 }
-                if !path.is_empty() && takes_clicks(inside.node) {
+                if !path.is_empty() && is_option(inside.node) {
                     options.push((self.name(reading, inside), inside));
                     return Flow::Over;
                 }
@@ -689,13 +699,13 @@ impl Workspace {
 /// inside, outermost first. Text inside something clickable names it, so
 /// is not listed again.
 fn role(node: &Node, around: &[Visited<'_>]) -> Option<&'static str> {
-    let in_clickable = || around.iter().any(|at| clickable(at.node));
+    let in_control = || around.iter().any(|at| is_control(at.node));
     Some(match node {
-        Node::Text(text) if !text.text.trim().is_empty() && !in_clickable() => "text",
-        Node::Badge(_) if !in_clickable() => "badge",
+        Node::Text(text) if !text.text.trim().is_empty() && !in_control() => "text",
+        Node::Badge(_) if !in_control() => "badge",
         Node::Button(_) => "button",
         Node::Item(_) => "item",
-        Node::Stack(_) if takes_clicks(node) => "button",
+        Node::Stack(_) if is_control(node) => "button",
         Node::Panel(_) => "panel",
         Node::Input(_) => "textbox",
         Node::Markdown(_) | Node::Document(_) => "document",
@@ -713,14 +723,20 @@ fn role(node: &Node, around: &[Visited<'_>]) -> Option<&'static str> {
     })
 }
 
-/// Whether a click on it does something of its own.
-fn clickable(node: &Node) -> bool {
-    matches!(node, Node::Button(_) | Node::Item(_)) || takes_clicks(node)
+/// A declared row keeps its role and label when its click is absent.
+fn is_control(node: &Node) -> bool {
+    matches!(node, Node::Button(_) | Node::Item(_)) || is_option(node)
 }
 
-/// Whether a click on it sends something or copies something.
-fn takes_clicks(node: &Node) -> bool {
-    action(node).is_some() || copied(node).is_some()
+fn is_option(node: &Node) -> bool {
+    action(node).is_some()
+        || copied(node).is_some()
+        || matches!(node, Node::Stack(stack) if stack.extras.declaration.is_some())
+}
+
+fn disabled_control(node: &Node) -> bool {
+    matches!(node, Node::Button(button) if button.disabled)
+        || matches!(node, Node::Stack(stack) if stack.extras.declaration.as_ref().is_some_and(|action| !action.enabled))
 }
 
 /// What a click on it puts on the clipboard.
@@ -746,9 +762,7 @@ fn action(node: &Node) -> Option<&Action> {
 /// A click on the first of `chain` that takes one.
 fn click(chain: &[Visited<'_>]) -> Result<Acting, String> {
     for at in chain {
-        if let Node::Button(button) = at.node
-            && button.disabled
-        {
+        if disabled_control(at.node) {
             return Err("it is disabled".to_owned());
         }
         let owner = at.owner.to_owned();

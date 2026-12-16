@@ -19,6 +19,7 @@ mod agent_files;
 mod browser;
 #[cfg(all(test, unix))]
 mod coverage;
+mod devtools;
 #[path = "../../moonframe/src/dock.rs"]
 #[allow(dead_code, reason = "shared with `moonframe`, which uses more of it")]
 mod dock;
@@ -58,7 +59,10 @@ mod windows;
 pub use {
     launch::{Moonframe, View},
     moonframe_core::{self, Data, ListSource, SharedList},
-    moonframe_providers::{AsyncNative, Handle, Native},
+    moonframe_providers::{
+        AsyncNative, Handle, Native,
+        window_agent::{AgentClient, EditPermission, WindowAgent},
+    },
     rune, rust_embed,
 };
 use {
@@ -163,6 +167,8 @@ pub(crate) struct Watched {
 pub struct Ui {
     /// The workspace and what every window shares; see `windows`.
     pub(crate) shared: Rc<windows::Shared>,
+    window_agent: Option<WindowAgent>,
+    source_access: Option<devtools::Access>,
     /// The mod this window shows, in a window of its own; `None` in the
     /// main window, which shows the shell.
     pub(crate) shows: Option<String>,
@@ -288,6 +294,7 @@ impl Ui {
     /// Does what a mod asked of the app; true when the view has to run.
     fn request(&mut self, from: &str, request: Request, tx: &mut Tx) -> bool {
         match request {
+            Request::Devtools(request) => self.source_request(from, request),
             Request::Command(Command::Inspect) => {
                 self.inspect_for(from);
                 true
@@ -688,6 +695,8 @@ impl Ui {
     fn new(shared: Rc<windows::Shared>, shows: Option<String>) -> Self {
         Self {
             shared,
+            window_agent: None,
+            source_access: None,
             shows,
             opened: false,
             titlebar: Titlebar::System,
@@ -784,6 +793,9 @@ fn setup(ui: &mut Ui, waker: Waker) {
     if let Some(name) = &ui.shows {
         ui.shared.opening_step(name, "set up");
         return;
+    }
+    if let Some(handle) = ui.app.clone() {
+        ui.install_agent(move |drain| handle.update_if(drain));
     }
     let (notify, events) = provider_events(Arc::clone(&waker));
     let roots = ui.workspace().roots().clone();

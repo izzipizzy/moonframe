@@ -1,0 +1,147 @@
+//! A single suggestion for the host. No approval or source travels over the wire.
+use {
+    crate::window_agent::{
+        State, WindowAgent,
+        actions::Actions,
+        error,
+        proposal::prefix::{PrefixEdit, PrefixUndo, valid_prefix},
+    },
+    moonframe_core::{CaptureGrant, ComponentCapture, MAX_SOURCE, SemanticAction, Workspace},
+    serde_json::{Value, json},
+    std::sync::mpsc::{self, Receiver, SyncSender},
+};
+
+pub(super) const APPLY: &str = "propose_prefix";
+pub(super) const UNDO: &str = "propose_prefix_undo";
+
+/// The host allows one direction per pick. Undo requires a prior host decision.
+pub enum PrefixMode {
+    Apply,
+    Undo(PrefixUndo),
+}
+
+enum Policy {
+    Apply { name: String, before: String },
+    Undo(PrefixUndo),
+}
+
+pub(super) struct Offer {
+    policy: Policy,
+    sender: SyncSender<PrefixEdit>,
+}
+
+impl WindowAgent {
+    /// Authorize one proposal for a trusted component and exact source.
+    /// Also grant action discovery and inspection before installation.
+    /// Only the host may preview and approve a queued edit. Invalid or
+    /// late configuration returns a disconnected receiver.
+    #[must_use]
+    pub fn with_prefix_proposals(
+        mut self,
+        name: &str,
+        before: &str,
+        mode: PrefixMode,
+    ) -> (Self, Receiver<PrefixEdit>) {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        if matches!(*self.state.borrow(), State::New) {
+            let actions = self.actions.get_or_insert_with(Default::default);
+            actions.prefix = None;
+            if !name.is_empty() && !before.is_empty() && before.len() <= MAX_SOURCE {
+                let policy = match mode {
+                    PrefixMode::Apply => Policy::Apply {
+                        name: name.into(),
+                        before: before.into(),
+                    },
+                    PrefixMode::Undo(undo) if undo.name() == name && undo.source() == before => {
+                        Policy::Undo(undo)
+                    },
+                    PrefixMode::Undo(_) => return (self, receiver),
+                };
+                actions.prefix = Some(Box::new(Offer { policy, sender }));
+            }
+        }
+        (self, receiver)
+    }
+}
+
+impl Offer {
+    pub(super) fn method(&self) -> &'static str {
+        match self.policy {
+            Policy::Apply { .. } => APPLY,
+            Policy::Undo(_) => UNDO,
+        }
+    }
+
+    pub(super) fn describe(&self, reply: &mut Value) {
+        let method = self.method();
+        let mut request = json!({"method":method,"owner":"string","action":"string","id":"string","revision":"string"});
+        let mut description = json!({
+            "method":method,
+            "mode": if method == APPLY { "apply" } else { "undo" },
+            "intent":"Change the displayed prefix of nonempty disabled reasons across this component.",
+            "requires":"Current picked disabled action with declared.reason_display.key disabled_reason_prefix. Host preview and approval are separate.",
+            "returns":"One queued proposal. No source change."
+        });
+        if method == APPLY {
+            request["prefix"] = json!("string");
+            description["constraints"] = json!(
+                "1 to 48 ASCII letters, digits, spaces, colons or hyphens including at least one letter."
+            );
+        } else {
+            description["constraints"] =
+                json!("Restore only the previous host-approved edit. No prefix argument.");
+        }
+        if let Some(requests) = reply["requests"].as_array_mut() {
+            requests.push(request);
+        }
+        reply["disabled_reason_prefix"] = description;
+    }
+}
+
+impl Actions {
+    pub(super) fn request_prefix(
+        &mut self,
+        ws: &Workspace,
+        grant: CaptureGrant<'_>,
+        saved: &ComponentCapture,
+        target: &SemanticAction,
+        revision: &str,
+        prefix: Option<&str>,
+    ) -> Value {
+        let Some(offer) = &self.prefix else {
+            return error("unauthorized");
+        };
+        if revision != saved.revision()
+            || ws.component_revision(grant.owner, grant).as_deref() != Ok(revision)
+        {
+            return error("stale");
+        }
+        if saved.picked_action() != Some(target) {
+            return error("denied");
+        }
+        match ws.query_action(grant.owner, self.scope(), target) {
+            Err(reason) => return error(reason.code()),
+            Ok(snapshot) if !snapshot.item.disabled => return error("denied"),
+            Ok(_) => {},
+        }
+        // The candidate builder independently checks the loaded source,
+        // picked component identity and declared reason display site.
+        let candidate = match (&offer.policy, prefix) {
+            (Policy::Apply { name, before }, Some(text)) if valid_prefix(text) => {
+                PrefixEdit::propose(ws, saved, grant, name, before, text)
+            },
+            (Policy::Undo(undo), None) => undo.propose(ws, saved, grant),
+            _ => return error("unsupported"),
+        };
+        let edit = match candidate {
+            Ok(edit) => edit,
+            Err(reason) => return error(reason.code()),
+        };
+        let sent = offer.sender.try_send(edit);
+        self.prefix = None;
+        match sent {
+            Ok(()) => json!({"proposed":true}),
+            Err(_) => error("revoked"),
+        }
+    }
+}

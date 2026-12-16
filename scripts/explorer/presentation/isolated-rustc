@@ -1,0 +1,11 @@
+#!/bin/zsh -f
+set -eu
+src=${0:a:h}/isolated/crates/moonframe-rune/src/lib.rs
+args=()
+for arg;do
+  case $arg in
+    *crates/moonframe-rune/src/lib.rs) args+=("$src"); echo "building experimental Rune control" >&2 ;;
+    *) args+=("$arg");;
+  esac
+done
+exec "${args[@]}"

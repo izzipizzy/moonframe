@@ -1,0 +1,9 @@
+journey_gpui_access,initial,a_button_click=true,b_button=true,b_reason=true,b_click=false
+journey_gpui_pick,apply,frame=17,proposal_redraws=0
+journey_gpui_us,apply,before=22,publish=5916,event=16628,begin=224670,end=244384,paint=246116,settled=249997
+journey_gpui_access,apply,a_button_click=true,b_button=true,b_reason=true,b_click=false
+journey_gpui_access,edited,a_button_click=true,b_button=true,b_reason=true,b_click=false
+journey_gpui_pick,undo,frame=49,proposal_redraws=0
+journey_gpui_us,undo,before=54,publish=5218,event=220986,begin=426604,end=442290,paint=444711,settled=454993
+journey_gpui_access,undo,a_button_click=true,b_button=true,b_reason=true,b_click=false
+journey_gpui_return,focus=same,query=empty,receipts=1,last=a

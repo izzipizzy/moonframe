@@ -83,6 +83,7 @@ mod running;
 mod secrets;
 #[cfg(all(unix, feature = "socket"))]
 mod socket;
+pub mod source_files;
 #[cfg(feature = "storage")]
 mod storage;
 mod stream;
@@ -96,6 +97,7 @@ mod wasm;
 #[cfg(not(feature = "wasm"))]
 #[path = "wasm_left_out.rs"]
 mod wasm;
+pub mod window_agent;
 // keep-sorted end
 
 #[cfg(feature = "tokio")]

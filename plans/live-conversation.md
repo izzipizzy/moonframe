@@ -81,3 +81,9 @@ runs here. The checks cover the sampled nodes, leaving pixels, scrolling,
 focus and presentation unmeasured. The temporary roots have a single writer.
 A file could change between comparison and replacement in a shared editor.
 Undo cannot reverse external effects or arbitrary state migrations.
+
+## Follow-up with captured inputs
+
+The [capture experiment](live-capture.md#a-failure-we-now-catch-before-writing)
+now catches both live-only draft failures before a write. A separate
+migration failure still exercises undo after a failed live reload.

@@ -124,6 +124,16 @@ fn run(live: &mut Preview, candidate: &str) -> Result<(Value, Preview)> {
         })
     };
     Edit {
+        grants: &[
+            moonframe_core::CaptureGrant {
+                owner: "left",
+                inputs: &["left"],
+            },
+            moonframe_core::CaptureGrant {
+                owner: "right",
+                inputs: &["right"],
+            },
+        ],
         file: FILE,
         original: SOURCE,
         candidate,
@@ -195,7 +205,7 @@ mod tests {
     }
 
     #[test]
-    fn preview_misses_a_live_only_input_but_undo_still_runs() -> Result<()> {
+    fn capture_catches_live_only_inputs_before_the_first_reload() -> Result<()> {
         let mut live = open(SOURCE)?;
         // The original draft branch ignores mine, so both baselines still agree.
         let Data::List(mut rows) = feed("Meet at nine", "On my way", true) else {
@@ -208,14 +218,15 @@ mod tests {
         live.ws.set_host("left", Data::List(rows));
         let before = sample(&mut live)?;
         let file = live.root.path().join(FILE);
+        let revision = live.revision()?;
         for (expression, expected) in [
             (
                 r#"preview = if item.mine then preview else "Unsent draft""#,
-                "live and isolated results diverged",
+                "candidate disagrees with captured inputs",
             ),
             (
                 r#"preview = if item.mine then error("live only") else "Unsent draft""#,
-                "live only",
+                "replay",
             ),
         ] {
             let result = run(&mut live, &SOURCE.replace(BEFORE, expression));
@@ -223,6 +234,7 @@ mod tests {
                 panic!("expected {expected}")
             };
             assert!(error.to_string().contains(expected), "{error}");
+            assert_eq!(live.revision()?, revision);
             assert_eq!(fs::read_to_string(&file)?, SOURCE);
             assert_eq!(sample(&mut live)?, before);
         }

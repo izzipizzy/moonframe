@@ -5,7 +5,17 @@ use crate::node::read::*;
 
 impl Build for Text {
     const KEYS: &'static [&'static [&'static str]] = &[TYPE, LOOK, ATTACHED, &[
-        "text", "tone", "size", "weight", "truncate", "lines", "wrap", "strike", "syntax", "marks",
+        "text",
+        "tone",
+        "size",
+        "weight",
+        "truncate",
+        "lines",
+        "wrap",
+        "strike",
+        "syntax",
+        "marks",
+        "reason_display",
     ]];
 
     fn build(_: Element, fields: &Fields, _: &mut Tree<'_>) -> Result<Self, Error> {
@@ -31,6 +41,7 @@ impl Build for Text {
         Ok(Self {
             look: Look::from_fields(fields)?,
             text,
+            reason_display: fields.get("reason_display")?,
             marks,
             tone: fields.get("tone")?,
             size: fields.get("size")?,
@@ -47,12 +58,71 @@ impl Build for Text {
     }
 }
 
+impl Read for ActionDeclaration {
+    fn read(value: &Value, cx: &Cx) -> Result<Self, Error> {
+        let fields = Fields::read(value, cx, &[&["enabled", "reason", "effects"]])?;
+        let effects: Vec<ActionEffect> = fields.need("effects")?;
+        if effects.len() > ActionEffect::NAMES.len()
+            || effects
+                .iter()
+                .enumerate()
+                .any(|(i, effect)| effects[..i].contains(effect))
+        {
+            return Err(cx.key("effects").fail("expected distinct action effects"));
+        }
+        let enabled = fields.need("enabled")?;
+        let reason = fields.need("reason")?;
+        if matches!(
+            (enabled, reason),
+            (false, AvailabilityReason::Available) | (true, AvailabilityReason::Unavailable)
+        ) {
+            return Err(cx
+                .key("reason")
+                .fail("conflicts with declared availability"));
+        }
+        Ok(Self {
+            enabled,
+            reason,
+            effects,
+            line: fields.line(),
+            availability_line: if enabled {
+                None
+            } else {
+                crate::vm::availability_line(value)
+            },
+        })
+    }
+}
+
 impl Build for Button {
     const KEYS: &'static [&'static [&'static str]] = &[TYPE, LOOK, ACTION, EXTRAS, &[
-        "label", "icon", "variant", "small", "disabled",
+        "label",
+        "icon",
+        "variant",
+        "small",
+        "disabled",
+        "declaration",
     ]];
 
     fn build(_: Element, fields: &Fields, _: &mut Tree<'_>) -> Result<Self, Error> {
+        let declaration = fields
+            .get::<ActionDeclaration>("declaration")?
+            .map(Box::new);
+        let disabled = fields.get("disabled")?.unwrap_or(false);
+        if let Some(action) = &declaration {
+            if fields.raw("semantic").is_none() {
+                return Err(fields
+                    .cx()
+                    .key("declaration")
+                    .fail("expected a semantic button"));
+            }
+            if action.enabled == disabled {
+                return Err(fields
+                    .cx()
+                    .key("disabled")
+                    .fail("conflicts with declared availability"));
+            }
+        }
         let icon = fields.get("icon")?;
         let label = match icon {
             Some(_) => fields.get("label")?.unwrap_or_default(),
@@ -60,11 +130,12 @@ impl Build for Button {
         };
         Ok(Self {
             look: Look::from_fields(fields)?,
+            declaration,
             label,
             icon,
             variant: fields.get("variant")?.unwrap_or(Variant::Normal),
             small: fields.get("small")?.unwrap_or(false),
-            disabled: fields.get("disabled")?.unwrap_or(false),
+            disabled,
             action: Action::from_fields(fields)?,
             extras: Extras::from_fields(fields)?,
         })
@@ -73,18 +144,23 @@ impl Build for Button {
 
 impl Build for Item {
     const KEYS: &'static [&'static [&'static str]] = &[TYPE, LOOK, ACTION, EXTRAS, &[
-        "label", "detail", "badge", "selected",
+        "label",
+        "detail",
+        "badge",
+        "selected",
+        "selection",
     ]];
 
     fn build(_: Element, fields: &Fields, _: &mut Tree<'_>) -> Result<Self, Error> {
+        let mut extras = Extras::from_fields(fields)?;
         Ok(Self {
             look: Look::from_fields(fields)?,
             label: fields.need("label")?,
             detail: fields.get("detail")?,
             badge: fields.get("badge")?,
-            selected: fields.get("selected")?.unwrap_or(false),
+            selected: extras.selected(fields)?,
             action: Action::from_fields(fields)?,
-            extras: Extras::from_fields(fields)?,
+            extras,
         })
     }
 }

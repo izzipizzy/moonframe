@@ -5,7 +5,7 @@ use {
         ActionPermission, ActionScope, ActionSubscription, AppLayer, Roots, SemanticAction,
         Workspace,
     },
-    moonframe_providers::{from_json, to_json},
+    moonframe_providers::{from_json, to_json, window_agent::projection_description},
     serde_json::{Value, json},
     std::{
         collections::BTreeMap,
@@ -15,7 +15,31 @@ use {
     },
 };
 
+#[path = "actions/capture.rs"]
+mod capture;
+
 const OWNERS: &[&str] = &["explorer", "looks"];
+
+// The headless host supports the Luau messaging controls. This describes
+// its component library, independent of client grants and provider access.
+const COMPONENT_FEATURES: &[&str] = &["messaging"];
+
+fn open_app(path: &Path, keep: Vec<String>) -> Workspace {
+    let roots = Roots::hosted(
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app"),
+        AppLayer {
+            path: path.to_owned(),
+            keep,
+        },
+        vec![],
+        None,
+    );
+    let capabilities = COMPONENT_FEATURES
+        .iter()
+        .map(|name| ((*name).to_owned(), true))
+        .collect();
+    Workspace::open_with_capabilities(roots, false, None, capabilities)
+}
 
 fn workspace() -> Result<(tempfile::TempDir, Workspace), Box<dyn std::error::Error>> {
     let dir = tempfile::tempdir()?;
@@ -27,16 +51,11 @@ fn workspace() -> Result<(tempfile::TempDir, Workspace), Box<dyn std::error::Err
         end }
     "#,
     )?;
-    let roots = Roots::hosted(
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app"),
-        AppLayer {
-            path: dir.path().to_owned(),
-            keep: vec!["explorer".into(), "editor".into(), "looks".into()],
-        },
-        vec![],
-        None,
-    );
-    let mut ws = Workspace::open(roots, false);
+    let mut ws = open_app(dir.path(), vec![
+        "explorer".into(),
+        "editor".into(),
+        "looks".into(),
+    ]);
     ws.set_host(
         "files",
         from_json(&json!({
@@ -50,23 +69,35 @@ fn workspace() -> Result<(tempfile::TempDir, Workspace), Box<dyn std::error::Err
     Ok((dir, ws))
 }
 
-fn describe(permission: ActionPermission, inspect: bool) -> Value {
+fn describe(permission: ActionPermission, session: &Session) -> Value {
     json!({
         "version": 1,
-        "owners": OWNERS,
+        "owners": session.captures.owners(),
+        "component_features": COMPONENT_FEATURES,
         "permission": permission.as_str(),
-        "inspection_enabled": inspect,
+        "inspection_enabled": session.inspect,
+        "capture_enabled": session.captures.enabled,
+        "capture": {"requires":"--capture, optionally --app DIR --owner KEY [--input KEY ...] [--once]", "limit":"one saved draw per session, replaced only on success", "returns":"redacted summary, replay checks tree and dependencies"},
         "usage": "Start with --operate to invoke. Send one object per line. Rediscover after a draw.",
         "requests": [
             {"method":"describe"},
+            {"method":"revision","owner":"string"},
+            {"method":"capture","owner":"string","revision":"string"},
+            {"method":"replay","owner":"string","revision":"string"},
+            {"method":"release","owner":"string","revision":"string"},
             {"method":"actions","owner":"string"},
+            {"method":"projection","owner":"string","revision":"string"},
             {"method":"invoke","owner":"string","action":"string","id":"string","revision":"string"},
             {"method":"explain","owner":"string","action":"string","id":"string","revision":"string"},
             {"method":"query","owner":"string","action":"string","id":"string"},
             {"method":"subscribe","owner":"string","action":"string","id":"string","revision":"string"},
             {"method":"unsubscribe","owner":"string"}
         ],
-        "example": {"method":"invoke","owner":"explorer","action":"explorer.expand","id":"/sample/src","revision":"copy from actions"},
+        "example": match &session.captures.owner {
+            Some(owner) => json!({"method":"revision","owner":owner}),
+            None => json!({"method":"invoke","owner":"explorer","action":"explorer.expand","id":"/sample/src","revision":"copy from actions"}),
+        },
+        "projection": projection_description(permission),
         "explain": {"requires":"--inspect and a current revision","returns":"redacted observations, declarations and unknowns"},
         "invoke": {"requires":"operate","effect":"dispatch a local click, external effects stay offline"},
         "query": {"requires":"read or operate","returns":"owner, permission, revision and one unique item"},
@@ -85,13 +116,23 @@ fn describe(permission: ActionPermission, inspect: bool) -> Value {
 fn failure(code: &str) -> Value {
     let hint = match code {
         "unauthorized" => "Use an owner listed by describe. Invocation requires --operate.",
+        "capture_disabled" => "Start with --capture to enable private component replay.",
+        "no_capture" => "Capture a draw first.",
+        "denied" => "Capture requires developer access to the owner and its inputs.",
+        "broken" => {
+            "Check the owner's load and draw errors. Compare required features with component_features in describe."
+        },
+        "limit" => "Reduce the component or its inputs before capturing.",
+        "replay" => "The isolated view failed to render.",
         "inspection_disabled" => "Start with --inspect to enable redacted explanations.",
         "unavailable" => "The workspace cannot explain that control.",
-        "stale" => "Query the current target again before subscribing or invoking.",
+        "stale" => {
+            "Use the saved revision for replay or release, otherwise query the current draw."
+        },
         "missing" => "List actions to find a currently built target for this owner.",
         "ambiguous" => "Choose a unique action and id pair from actions.",
         "disabled" => "Query again after the control is enabled.",
-        "unsupported" => "Choose an item with supported=true.",
+        "unsupported" => "Choose a supported control or an owner with bounded, replayable inputs.",
         "truncated" => "Reduce the owner's drawn view before retrying.",
         "already_subscribed" => "Unsubscribe this owner before subscribing again.",
         "not_subscribed" => "Subscribe to a target on this owner first.",
@@ -104,7 +145,8 @@ fn failure(code: &str) -> Value {
 #[derive(Default)]
 struct Session {
     inspect: bool,
-    // Only keys from OWNERS can enter. No event queue or saved catalogs.
+    captures: capture::Captures,
+    // Only authorized owners can enter. No event queue or saved catalogs.
     watches: BTreeMap<String, ActionSubscription>,
 }
 
@@ -122,13 +164,18 @@ impl Session {
         let string = |key: &str| fields.get(key).and_then(Value::as_str);
         let method = string("method");
         if method == Some("describe") && fields.len() == 1 {
-            return describe(permission, self.inspect);
+            return describe(permission, self);
         }
         let Some(owner) = string("owner") else {
             return invalid();
         };
-        if !OWNERS.contains(&owner) {
+        if !self.captures.allows(owner) {
             return failure("unauthorized");
+        }
+        if let Some(op @ ("revision" | "capture" | "replay" | "release")) = method {
+            return self
+                .captures
+                .request(ws, owner, op, string("revision"), fields.len());
         }
         let scope = ActionScope {
             namespace: None,
@@ -146,6 +193,13 @@ impl Session {
                 Some("unsubscribe") => failure("not_subscribed"),
                 _ => invalid(),
             };
+        }
+        if let (Some("projection"), 3, Some(revision)) = (method, fields.len(), string("revision"))
+        {
+            return ws
+                .semantic_projection(owner, scope, revision)
+                .map(|data| to_json(&data))
+                .unwrap_or_else(|error| failure(error.code()));
         }
         let (Some(action), Some(id)) = (string("action"), string("id")) else {
             return invalid();
@@ -190,7 +244,7 @@ impl Session {
                 if let Err(error) = ws.invoke_action(owner, scope, &target, revision) {
                     return failure(error.code());
                 }
-                // The static fixture already contains the nested listing.
+                // This offline session never delivers provider requests.
                 drop(ws.take_outbox());
                 let mut reply = json!({"dispatched":true});
                 let changes = self.after_update(ws, scope);
@@ -233,14 +287,10 @@ fn serve(
     ws: &mut Workspace,
     permission: ActionPermission,
     mut answered: bool,
-    inspect: bool,
+    mut session: Session,
 ) -> io::Result<()> {
-    let mut session = Session {
-        inspect,
-        ..Session::default()
-    };
-    if inspect {
-        for owner in OWNERS {
+    if session.inspect {
+        for owner in session.captures.owners() {
             ws.trace_view(owner, true);
         }
     }
@@ -270,34 +320,81 @@ fn serve(
         answered = true;
     }
     if !answered {
-        writeln!(out, "{}", describe(permission, inspect))?;
+        writeln!(out, "{}", describe(permission, &session))?;
     }
     Ok(())
 }
 
 fn main() -> io::Result<()> {
     let mut permission = ActionPermission::Read;
-    let mut inspect = false;
-    for arg in env::args().skip(1) {
+    let mut session = Session::default();
+    let mut app = None;
+    let mut once = false;
+    let mut args = env::args().skip(1);
+    let usage = || {
+        io::Error::other(
+            "expected [--operate] [--inspect] [--capture [--app DIR --owner KEY [--input KEY ...] [--once]]]",
+        )
+    };
+    while let Some(arg) = args.next() {
+        let mut value = || {
+            args.next()
+                .filter(|s| !s.is_empty() && !s.starts_with("--"))
+                .ok_or_else(usage)
+        };
         match arg.as_str() {
             "--operate" => permission = ActionPermission::Operate,
-            "--inspect" => inspect = true,
+            "--inspect" => session.inspect = true,
+            "--once" => once = true,
+            "--capture" => session.captures.enabled = true,
+            "--app" if app.is_none() => app = Some(value()?),
+            "--owner" if session.captures.owner.is_none() => {
+                session.captures.owner = Some(value()?)
+            },
+            "--input" => session.captures.inputs.push(value()?),
             "--help" => {
-                println!("{}", describe(ActionPermission::Read, false));
+                println!("{}", describe(ActionPermission::Read, &Session::default()));
                 return Ok(());
             },
-            _ => return Err(io::Error::other("expected --operate, --inspect or --help")),
+            _ => return Err(usage()),
         }
+    }
+    let unavailable = || io::Error::other("workspace unavailable");
+    let (_dir, mut ws) = match app {
+        Some(path) if session.captures.enabled && session.captures.owner.is_some() => {
+            let path = Path::new(&path);
+            if !path.join("main.luau").is_file() {
+                return Err(unavailable());
+            }
+            (None, open_app(path, vec![]))
+        },
+        None if !once && session.captures.owner.is_none() && session.captures.inputs.is_empty() => {
+            let (dir, ws) = workspace().map_err(|_| unavailable())?;
+            (Some(dir), ws)
+        },
+        _ => return Err(usage()),
+    };
+    if once {
+        let owner = session.captures.owner.as_deref().ok_or_else(usage)?;
+        let inputs = session
+            .captures
+            .inputs
+            .iter()
+            .map(String::as_str)
+            .collect::<Vec<_>>();
+        return capture::once(&ws, moonframe_core::CaptureGrant {
+            owner,
+            inputs: &inputs,
+        });
     }
     let stdin = io::stdin();
     let mut out = io::stdout().lock();
     let answered = stdin.is_terminal();
     if answered {
-        writeln!(out, "{}", describe(permission, inspect))?;
+        writeln!(out, "{}", describe(permission, &session))?;
         out.flush()?;
     }
-    let (_dir, mut ws) = workspace().map_err(|_| io::Error::other("workspace unavailable"))?;
-    serve(stdin.lock(), out, &mut ws, permission, answered, inspect)
+    serve(stdin.lock(), out, &mut ws, permission, answered, session)
 }
 
 #[cfg(test)]

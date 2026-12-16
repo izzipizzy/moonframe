@@ -1,5 +1,11 @@
+#[path = "../../../moonframe/src/e2e/files_frame.rs"]
+mod files_frame;
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+mod review;
+
 use {
     crate::tests::{click_at, folder, open, rect_of, settle, shows},
+    files_frame::{Study, Width},
     moonframe_core::Data,
     rune::{Key, KeyEvent, Mods},
     std::fs,
@@ -323,10 +329,17 @@ fn a_stale_wake_leaves_the_window_idle_and_only_the_winning_revision_draws() {
 const OWNER: &str = "explorer#files";
 
 fn panes(source: &str) -> (tempfile::TempDir, rune::Runtime<crate::Ui>) {
-    let dir = folder(
+    let dir = panes_project(source);
+    let window = open_panes(dir.path());
+    (dir, window)
+}
+
+fn panes_project(source: &str) -> tempfile::TempDir {
+    project_with_shell(
+        source,
         r#"
         return mod {
-            init = function() return 241 end,
+            init = function(previous) return previous or 241 end,
             update = function(_, width) return width end,
             view = function(width)
                 return ui.row { grow = true, gap = "none",
@@ -338,10 +351,18 @@ fn panes(source: &str) -> (tempfile::TempDir, rune::Runtime<crate::Ui>) {
             end,
         }
     "#,
-    );
+    )
+}
+
+fn project_with_shell(source: &str, shell: &str) -> tempfile::TempDir {
+    let dir = folder(shell);
     fs::create_dir_all(dir.path().join("mods/explorer")).unwrap();
     fs::write(dir.path().join("mods/explorer/main.luau"), source).unwrap();
-    let mut window = open(dir.path());
+    dir
+}
+
+fn open_panes(root: &std::path::Path) -> rune::Runtime<crate::Ui> {
+    let mut window = open(root);
     window.update(|ui, _| {
         let mut entries = vec![
             Data::map([("name", Data::from("src")), ("dir", Data::Bool(true))]),
@@ -372,47 +393,164 @@ fn panes(source: &str) -> (tempfile::TempDir, rune::Runtime<crate::Ui>) {
         ui.send(OWNER, OWNER, Data::map([("toggle", Data::from("src"))]));
     });
     settle(&mut window);
-    (dir, window)
+    window
+}
+
+// The fixture's two columns share a parent. Find the left allocation by
+// its fixed sibling, without assuming it has reached the requested width.
+fn pane_allocation(elements: &[rune::ElementInfo], width: i64) -> f32 {
+    let sidebar = elements
+        .iter()
+        .find(|el| {
+            let [x, _, w, h] = el.rect;
+            x > 0. && w == 320. && h > 100.
+        })
+        .unwrap();
+    let pane = elements
+        .iter()
+        .find(|el| el.parent == sidebar.parent && el.rect[0] == 0. && el.rect[3] > 100.)
+        .unwrap();
+    assert_eq!(pane.target[2], width as f32);
+    pane.rect[2]
+}
+
+fn observe_files(
+    window: &rune::Runtime<crate::Ui>,
+    phase: &str,
+    width: i64,
+) -> files_frame::Observation {
+    let elements = window.elements();
+    let allocated = pane_allocation(&elements, width);
+    let size = elements
+        .iter()
+        .find(|el| el.text.as_deref() == Some("12 KB"));
+    if phase == "settled" {
+        assert_eq!(allocated, width as f32);
+        if let Some(label) = size {
+            let [_, _, w, h] = label.visible;
+            assert!(w > 0. && h > 0.);
+        }
+    }
+    let observed = files_frame::Observation::read(&window.state.workspace(), OWNER, size.is_some());
+    observed.record("Rune", phase, width, allocated);
+    observed
+}
+
+fn check_labels(window: &rune::Runtime<crate::Ui>, phase: &str, width: i64) {
+    let elements = window.elements();
+    let allocated = pane_allocation(&elements, width);
+    assert!(
+        elements
+            .iter()
+            .any(|el| el.role == "textbox" && el.focused && el.rect[0] < allocated)
+    );
+    let name = elements
+        .iter()
+        .position(|el| el.text.as_deref() == Some("main.rs"))
+        .unwrap();
+    let icon = elements[..name]
+        .iter()
+        .rev()
+        .find(|el| el.parent == elements[name].parent)
+        .unwrap();
+    eprintln!(
+        "width-first,Rune,{phase},{width},{allocated},icon,{:?}",
+        icon.rect
+    );
+    assert_eq!(icon.rect, icon.target);
+    assert_eq!(elements[name].rect, elements[name].target);
+    for text in ["main.rs", "12 KB", "0 B"] {
+        let mut labels = elements
+            .iter()
+            .filter(|el| el.text.as_deref() == Some(text));
+        let found = labels.next();
+        eprintln!(
+            "width-first,Rune,{phase},{width},{allocated},{text},{:?}",
+            found.map(|el| (el.rect, el.visible, el.exiting, el.opacity))
+        );
+        assert_eq!(found.is_some(), text == "main.rs" || width >= 240);
+        assert!(labels.next().is_none());
+        if let Some(label) = found {
+            assert!(!label.exiting && label.opacity == 1.);
+            let [x, _, w, h] = label.rect;
+            assert_eq!(label.rect, label.visible);
+            assert!(x + w <= allocated);
+            // A width or height still growing from zero can clip the new text.
+            assert!(w + 0.5 >= label.target[2] && h + 0.5 >= label.target[3]);
+        }
+    }
 }
 
 #[test]
 fn files_sizes_follow_the_allocated_pane() {
+    check_widths(Width::Measured);
+}
+
+#[test]
+fn files_known_width_on_first_draw() {
+    check_widths(Width::Exact);
+}
+
+#[test]
+fn files_width_band_on_first_draw() {
+    check_widths(Width::Band);
+}
+
+fn width_project(source: &str, mode: Width) -> tempfile::TempDir {
+    match mode.shell() {
+        Some(shell) => project_with_shell(source, shell),
+        None => panes_project(source),
+    }
+}
+
+fn check_widths(mode: Width) {
     use {crate::tests::FRAME, moonframe_core::SHELL};
-    let (_dir, mut window) = panes(include_str!("../../../../app/mods/explorer/main.luau"));
+    let known = mode != Width::Measured;
+    let dir = width_project(files_frame::SOURCE, mode);
+    let mut window = open_panes(dir.path());
     let field = rect_of(&window, |el| el.role == "textbox" && el.rect[0] < 200.);
     click_at(&mut window, field);
-    for key in [Key::Down, Key::Down, Key::Enter] {
+    let press = |window: &mut rune::Runtime<crate::Ui>, key| {
         window.key(KeyEvent {
             key,
             mods: Mods::default(),
         });
-        settle(&mut window);
-    }
-    for width in [239, 240, 241, 239, 241] {
+        settle(window);
+    };
+    press(&mut window, Key::Down);
+    press(&mut window, Key::Down);
+    let cursor = observe_files(&window, "cursor", 241);
+    press(&mut window, Key::Enter);
+    let mut previous = observe_files(&window, "enter", 241);
+    previous.check_enter(&cursor);
+    for &width in mode.steps() {
+        let start = window.state.workspace().views_run();
+        let commits = window.stats.commits;
         window.update(|ui, _| ui.send(SHELL, SHELL, Data::Integer(width)));
         window.frame(FRAME);
-        let first = shows(&window, "12 KB");
+        assert_eq!(window.stats.commits, commits + 1);
+        let first_views = window.state.workspace().views_run() - start;
+        let first = observe_files(&window, "first", width);
+        if known {
+            check_labels(&window, "first", width);
+            first.check_first(width);
+        }
         settle(&mut window);
         // The measured strip stops at 240. The actual pane keeps growing.
-        assert!(
-            window.elements().iter().any(|el| {
-                let [x, _, w, h] = el.rect;
-                x == 0. && w == width as f32 && h > 100.
-            }),
-            "no full pane at {width}"
-        );
-        let settled = shows(&window, "12 KB");
-        eprintln!("Rune {width} first {first}, settled {settled}");
+        let settled = observe_files(&window, "settled", width);
+        settled.check_settled(&first, width);
+        if known {
+            check_labels(&window, "settled", width);
+        }
         let runs = {
             let ws = window.state.workspace();
             assert!(ws.problems().is_empty(), "{:?}", ws.problems());
             let state = ws.slot(OWNER).unwrap().state().unwrap().unwrap();
             assert_eq!(
                 state.get("paneWidth").and_then(Data::as_f64),
-                Some(width.min(240) as f64)
+                (!known).then_some(width.min(240) as f64)
             );
             assert_eq!(state.get("selected"), Some(&Data::from("src/main.rs")));
-            assert_eq!(settled, width >= 240);
             let sizes: Vec<_> = window
                 .elements()
                 .iter()
@@ -425,6 +563,10 @@ fn files_sizes_follow_the_allocated_pane() {
             assert!(list.rows.len() < list.count);
             ws.views_run()
         };
+        if mode == Width::Band {
+            settled.check_band("Rune", width, &previous, &first, first_views, runs - start);
+        }
+        previous = settled;
         settle(&mut window);
         assert_eq!(window.state.workspace().views_run(), runs);
     }
@@ -523,4 +665,36 @@ fn files_resize_cost() {
         "current",
         include_str!("../../../../app/mods/explorer/main.luau"),
     );
+}
+
+#[test]
+#[ignore = "headless Files timing, run in isolation"]
+fn files_width_cost() {
+    measure_widths(Study::First);
+}
+
+#[test]
+#[ignore = "headless Files timing, run in isolation"]
+fn files_width_band_cost() {
+    measure_widths(Study::Band);
+}
+
+fn measure_widths(study: Study) {
+    use {crate::tests::FRAME, moonframe_core::SHELL, std::time::Instant};
+    study.variants(|version, source, mode| {
+        let dir = width_project(source, mode);
+        let mut window = open_panes(dir.path());
+        study.samples("Rune", version, |width| {
+            let before = window.state.workspace().views_run();
+            let start = Instant::now();
+            window.update(|ui, _| ui.send(SHELL, SHELL, Data::Integer(width)));
+            window.frame(FRAME);
+            let first = start.elapsed();
+            window.frame(FRAME);
+            let both = start.elapsed();
+            let views = window.state.workspace().views_run();
+            (first, both, views - before)
+        });
+        assert!(shows(&window, "12 KB"));
+    });
 }

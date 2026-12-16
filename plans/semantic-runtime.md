@@ -4,8 +4,9 @@ Decision record and research plan, December 2026. The first proving ground is
 the built-in Explorer on GPUI and Rune. Keep Luau, push its declarative API
 and keep both renderers usable. Finder is a reference for responsiveness,
 keyboard use, legibility and predictable navigation. The product is the
-framework. The last section records what works today. The earlier
-sections cover the design space and the experiments still to run.
+framework. The [current assessment](framework-progress.md) checks the
+seven recommendations against working code and the [client audit](agent-audit.md).
+The sections below preserve the design decisions and earlier experiments.
 
 ## Why this is worth building
 
@@ -582,7 +583,16 @@ inputs from measurements taken by GPUI and Rune.
 
 ### Checking the original goal against the implementation
 
-The [seven-point review](framework-progress.md) maps each recommendation to
-the code, reproducible results and missing evidence. The next decision is
-whether another developer can take a running component through the loop
-without writing a fixture by hand.
+The [seven-question review](framework-progress.md#seven-questions-for-a-running-app)
+checks user outcomes separately from the implementation recommendations.
+The [Save experiment](framework-progress.md#one-session-across-the-three-tracks)
+connects inspection, reversible edits and native keyboard input on both
+hosts. The [review and reload studies](framework-progress.md#review-write-and-observe)
+follow a proposal through review and a separate editor write through
+the filesystem watcher. The [temporary commit](patch-commit.md) now
+guards the approved source through publication. [Incremental reload](incremental-reload.md)
+covers isolated shell edits, and [guest observations](first-pixel.md)
+separate first response from animation. [Individual mod reload](module-watch-native.md)
+now works in opted-in test hosts. The [next milestone](framework-progress.md#next-milestone)
+starts with a command palette pick and follows one action through explanation,
+independent reproduction, a reviewed change and its visible result.

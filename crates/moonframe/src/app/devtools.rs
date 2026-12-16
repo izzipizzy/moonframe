@@ -7,10 +7,10 @@
 //! the file ships in the signed app; the window then reloads as for any
 //! change.
 
-mod files;
+mod source;
 
 use {
-    super::*,
+    crate::app::*,
     moonframe_core::{DEVTOOLS, DEVTOOLS_ACTIVITY, Devtools, DevtoolsPlace, FEEDBACK, with_fields},
     std::collections::BTreeMap,
 };
@@ -31,6 +31,10 @@ pub(super) struct Tools {
     /// While the dock's edge is dragged: where the pointer went down, and
     /// the width then.
     resizing: Option<(Pixels, f32)>,
+    source: Option<source::Session>,
+    interrupted: bool,
+    #[cfg(test)]
+    after_wake: Option<Box<dyn Fn() + Send>>,
 }
 
 impl Default for Tools {
@@ -39,6 +43,10 @@ impl Default for Tools {
             place: DevtoolsPlace::Closed,
             width: WIDTH,
             resizing: None,
+            source: None,
+            interrupted: false,
+            #[cfg(test)]
+            after_wake: None,
         }
     }
 }
@@ -72,6 +80,7 @@ impl MoonframeApp {
     /// Moves the tools to `place`, and tells the mod where it now is, with
     /// the selection when there is one.
     pub(crate) fn place_devtools(&mut self, place: DevtoolsPlace, cx: &mut Context<Self>) {
+        self.recheck_source_files();
         let was = std::mem::replace(&mut self.devtools.place, place);
         if was == DevtoolsPlace::Window && place != DevtoolsPlace::Window {
             self.window_request(DEVTOOLS, WindowRequest::Close(DEVTOOLS.to_owned()), cx);
@@ -83,7 +92,7 @@ impl MoonframeApp {
         if place != DevtoolsPlace::Closed
             && let Some(selected) = self.inspector.selected.clone()
         {
-            self.tell_devtools(&selected);
+            self.tell_devtools(&selected, cx);
         }
         cx.notify();
     }
@@ -121,6 +130,7 @@ impl MoonframeApp {
 
     /// Developer Mode went off: the tools go with it.
     pub(super) fn close_devtools(&mut self, cx: &mut Context<Self>) {
+        self.cancel_source_files();
         if self.devtools.place != DevtoolsPlace::Closed {
             self.place_devtools(DevtoolsPlace::Closed, cx);
         }
@@ -130,7 +140,7 @@ impl MoonframeApp {
     /// file and line, the elements around it (outermost first, each with
     /// the path `{ select = path }` picks it by), its size, and the report
     /// agents read.
-    pub(super) fn tell_devtools(&mut self, picked: &Placed) {
+    pub(super) fn tell_devtools(&mut self, picked: &Placed, cx: &mut Context<Self>) {
         if !self.devtools_open() {
             return;
         }
@@ -177,6 +187,7 @@ impl MoonframeApp {
         }
         self.workspace
             .app_topic("selection", DEVTOOLS, Data::Map(fields));
+        self.forward(DEVTOOLS, cx);
     }
 
     /// Does what the tools asked with `app:devtools`; no other mod may.
@@ -208,37 +219,7 @@ impl MoonframeApp {
         match request {
             Devtools::Place(place) => self.place_devtools(place, cx),
             Devtools::Select(path) => self.select_path(&path, cx),
-            Devtools::Read { path, reply } => {
-                let answer = match self.source_file(&path) {
-                    Ok(file) => files::read(&file, &self.source_roots()),
-                    Err(problem) => Err(problem),
-                };
-                let fields = match answer {
-                    Ok(text) => BTreeMap::from([
-                        ("path".to_owned(), Data::from(path)),
-                        ("text".to_owned(), Data::from(text)),
-                    ]),
-                    Err(problem) => failed(&path, problem),
-                };
-                self.deliver(from, with_fields(&reply, fields), cx);
-            },
-            Devtools::Save { path, text, reply } => {
-                let fields = match self
-                    .source_file(&path)
-                    .and_then(|file| files::save(&file, &text, &self.source_roots()))
-                {
-                    Ok(written) => BTreeMap::from([
-                        ("path".to_owned(), Data::from(path)),
-                        ("ok".to_owned(), Data::Bool(true)),
-                        (
-                            "written".to_owned(),
-                            Data::from(written.display().to_string()),
-                        ),
-                    ]),
-                    Err(problem) => failed(&path, problem),
-                };
-                self.deliver(from, with_fields(&reply, fields), cx);
-            },
+            Devtools::Read { .. } | Devtools::Save { .. } => self.submit_source(request, cx),
             Devtools::State { module, reply } => {
                 let mut fields = BTreeMap::from([("mod".to_owned(), Data::from(module.as_str()))]);
                 match self.workspace.slot(&module) {
@@ -271,41 +252,6 @@ impl MoonframeApp {
                 reply,
             } => self.activity_request(from, action, data, reply, cx),
         }
-    }
-
-    /// `path` when it is a Luau file in one of the app's folders.
-    fn source_file(&self, path: &str) -> Result<PathBuf, String> {
-        let file = PathBuf::from(path);
-        let luau = file
-            .extension()
-            .is_some_and(|extension| extension == "luau");
-        let climbs = file
-            .components()
-            .any(|part| matches!(part, std::path::Component::ParentDir));
-        if !file.is_absolute() || !luau || climbs {
-            return Err("only a Luau file of the app's folders, by its whole path".to_owned());
-        }
-        // By name here; `files` checks what the folder really is.
-        if !self
-            .workspace
-            .roots()
-            .layers()
-            .any(|layer| file.starts_with(layer))
-        {
-            return Err("that file is not in the app's folders".to_owned());
-        }
-        Ok(file)
-    }
-
-    /// The folders a source file may be read from and saved to: the app's,
-    /// and the user's copies of a signed app's files.
-    fn source_roots(&self) -> Vec<PathBuf> {
-        self.workspace
-            .roots()
-            .layers()
-            .map(Path::to_path_buf)
-            .chain(moonframe_providers::installed().map(|installed| installed.folder.clone()))
-            .collect()
     }
 
     /// Whether `module` is the app's own (the built-in one, the app's, or the
@@ -403,13 +349,4 @@ impl MoonframeApp {
             .children(drag)
             .into_any_element()
     }
-}
-
-/// The answer's fields when `path` could not be read or written.
-fn failed(path: &str, problem: String) -> BTreeMap<String, Data> {
-    BTreeMap::from([
-        ("path".to_owned(), Data::from(path)),
-        ("ok".to_owned(), Data::Bool(false)),
-        ("error".to_owned(), Data::from(problem)),
-    ])
 }

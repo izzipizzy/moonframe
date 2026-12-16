@@ -1,3 +1,8 @@
+// keep-sorted start
+mod rows;
+mod save;
+// keep-sorted end
+
 use {
     crate::{
         ActionError, ActionPermission, ActionScope, Data, ListWindow, SHELL, SemanticAction,

@@ -2,15 +2,14 @@
 //! element reads a key its own way, else by key. A key not listed here is
 //! [`KeyType::Any`]; the reader still checks it.
 
-use {
-    super::{KeyType, TokenSet},
-    crate::{
-        Align, Anchor, Arrow, Axis, Border, BrowserCommand, CarryModifier, Case, Command, Cursor,
-        Direction, Dots, Element, Fit, Font, Justify, ListScrollbar, MapProvider, Part, PinShape,
-        Placement, Scroll, ShadowPreset, Side, Space, Surface, TerminalBackend, TerminalEngine,
-        TextSize, TimelineLabels, TimelineSide, Token, Tone, TransitionKind, TravelMode, Variant,
-        VideoFilter, Weight, style::State,
-    },
+use crate::{
+    Align, Anchor, Arrow, Axis, Border, BrowserCommand, CarryModifier, Case, Command, Cursor,
+    Direction, Dots, Element, Fit, Font, Justify, ListScrollbar, MapProvider, Part, PinShape,
+    Placement, ReasonDisplay, Scroll, ShadowPreset, Side, Space, Surface, TerminalBackend,
+    TerminalEngine, TextSize, TimelineLabels, TimelineSide, Token, Tone, TransitionKind,
+    TravelMode, Variant, VideoFilter, Weight,
+    schema::{KeyType, TokenSet},
+    style::State,
 };
 
 /// The token set of a `tokens!` enum, named as the enum is.
@@ -48,6 +47,7 @@ pub(super) fn token_sets() -> Vec<TokenSet> {
         token_set!(Part),
         token_set!(PinShape),
         token_set!(Placement),
+        token_set!(ReasonDisplay),
         token_set!(Scroll),
         token_set!(ShadowPreset),
         token_set!(Side),
@@ -99,6 +99,7 @@ pub(super) fn key_type(element: &str, key: &str) -> KeyType {
         ("line", "area") => Bool,
         ("line", "stroke") => number(0.5, 8.0),
         ("line", "points") => Any,
+        ("text", "reason_display") => Tokens(token_set!(ReasonDisplay)),
         ("text", "lines") => number(1.0, 100.0),
         ("image", "zoom") => number(0.001, 1000.0),
         ("map", "bearing") => number(-360.0, 360.0),
@@ -143,11 +144,11 @@ fn by_key(key: &str) -> KeyType {
         | "state" | "storage" | "syntax" | "text" | "title" | "to" | "tooltip" | "url"
         | "value" => String,
         "accept" | "at_end" | "blur" | "capture" | "carry" | "carry_end" | "change" | "context"
-        | "dismiss" | "drop" | "exit" | "force" | "found" | "hover" | "image" | "link"
-        | "loading" | "measure" | "move" | "msg" | "navigate" | "outline" | "outside"
+        | "declaration" | "dismiss" | "drop" | "exit" | "force" | "found" | "hover" | "image"
+        | "link" | "loading" | "measure" | "move" | "msg" | "navigate" | "outline" | "outside"
         | "pointer" | "props" | "reach_end" | "resize" | "rotate" | "routed" | "scroll_end"
-        | "scrolled" | "section" | "select" | "semantic" | "smart_zoom" | "submit" | "swipe"
-        | "wheel" => Data,
+        | "scrolled" | "section" | "select" | "selection" | "semantic" | "smart_zoom"
+        | "submit" | "swipe" | "wheel" => Data,
         "border" => OneOf(vec![Bool, Tokens(token_set!(Border))]),
         "carry_on" => Tokens(token_set!(CarryModifier)),
         "color" => Color,

@@ -96,8 +96,10 @@ pub use {
         WindowState,
     },
     workspace::{
-        DEMO, DEVTOOLS, DEVTOOLS_ACTIVITY, FEEDBACK, FEEDBACK_WINDOW, PROVIDER, SHELL, Slot, TOPIC,
-        ViewCause, ViewContext, ViewDiagnostics, ViewSample, ViewWork, Workspace,
+        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, DEMO, DEVTOOLS,
+        DEVTOOLS_ACTIVITY, EditPreview, EditUndo, FEEDBACK, FEEDBACK_WINDOW, PROVIDER,
+        PreparedShell, ReplayJob, ReplayResult, ReplayedEdit, SHELL, ShellLoader, ShellReload,
+        Slot, TOPIC, ViewCause, ViewContext, ViewDiagnostics, ViewSample, ViewWork, Workspace,
     },
 };
 

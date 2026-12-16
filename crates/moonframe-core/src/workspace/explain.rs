@@ -84,17 +84,13 @@ fn cause_text(cause: &ViewCause, private: bool) -> Data {
 }
 
 impl Workspace {
-    /// Explain a unique semantic control in one owner's last built view.
-    /// Developer hosts must authorize inspection before calling. With
-    /// `include_private`, include the module path and arbitrary class and
-    /// read names. Neither mode returns IDs, messages or state. Enable
-    /// [Workspace::trace_view] beforehand for the latest work sample.
-    pub fn explain_row(
+    /// Resolve only within the owner's built tree. Callers check the grant
+    /// and draw revision independently before using this node.
+    pub(super) fn semantic_node(
         &self,
         owner: &str,
         target: &SemanticAction,
-        include_private: bool,
-    ) -> Result<Data, String> {
+    ) -> Result<&Node, String> {
         let slot = self.slot(owner).ok_or("missing row owner")?;
         let root = slot.view().ok_or("owner has no drawn view")?;
         let mut search = Search {
@@ -102,10 +98,54 @@ impl Workspace {
             found: None,
         };
         search.visit(std::slice::from_ref(root), target)?;
-        let (look, selected, disabled) = match search.found {
-            Some(Node::Stack(stack)) => (&stack.look, stack.selected, false),
-            Some(Node::Item(item)) => (&item.look, item.selected, false),
-            Some(Node::Button(button)) => (&button.look, false, button.disabled),
+        search
+            .found
+            .ok_or_else(|| "semantic row missing from built view".into())
+    }
+
+    /// Explain a unique semantic control in one owner's last built view.
+    /// Developer hosts must authorize inspection before calling. With
+    /// `include_private`, include the module path and arbitrary class and
+    /// read names. Neither mode returns IDs, messages or state. Enable
+    /// [Workspace::trace_view] beforehand for the latest work sample.
+    /// Line numbers are owner call sites. A stateless helper can supply a
+    /// use site or no line at all when its callback runs without the owner.
+    /// For disabled declarations, availability_line identifies the callback
+    /// definition in the owner's chunk. Only a unique explicit reason_display
+    /// links the disabled action to a built text. Presentation stays unknown.
+    /// For revision-bound inspection, verify [Workspace::query_action] on
+    /// the same borrow before explaining the control.
+    pub fn explain_row(
+        &self,
+        owner: &str,
+        target: &SemanticAction,
+        include_private: bool,
+    ) -> Result<Data, String> {
+        let node = self.semantic_node(owner, target)?;
+        let slot = self.slot(owner).ok_or("missing row owner")?;
+        let (look, selected, predicate, disabled, declaration) = match node {
+            Node::Stack(stack) => (
+                &stack.look,
+                stack.selected,
+                stack.extras.selection,
+                // A disabled declared row has no local click in the built tree.
+                stack.extras.declaration.is_some() && stack.action.is_none(),
+                stack.extras.declaration.as_deref(),
+            ),
+            Node::Item(item) => (
+                &item.look,
+                item.selected,
+                item.extras.selection,
+                false,
+                None,
+            ),
+            Node::Button(button) => (
+                &button.look,
+                false,
+                None,
+                button.disabled,
+                button.declaration.as_deref(),
+            ),
             _ => return Err("semantic row missing from built view".into()),
         };
 
@@ -135,14 +175,99 @@ impl Workspace {
             .source()
             .and_then(|path| path.to_str())
             .filter(|path| include_private && path.len() <= 4096);
+        // Only a declaration can describe intent. Never deduce a predicate
+        // or an effect from the label, message, state or latest draw cause.
+        let mut declared = vec![
+            ("classes", classes),
+            ("classes_omitted", Data::Bool(classes_omitted)),
+        ];
+        let mut unknown = Vec::new();
+        if let Some(predicate) = predicate {
+            declared.push((
+                "selection",
+                Data::map([
+                    ("predicate", Data::from(predicate.name())),
+                    ("selected", Data::Bool(selected)),
+                ]),
+            ));
+        } else {
+            unknown.push(Data::from("selection_predicate"));
+        }
+        unknown.extend(["winning_style", "allocated_bounds", "presentation"].map(Data::from));
+        // A failed attempt or sleeping owner can retain an older tree.
+        let window = self
+            .window_owner(owner)
+            .and_then(|home| self.mod_windows.get(home))
+            .copied();
+        let current = slot.error().is_none()
+            && slot.broken().is_empty()
+            && slot
+                .invalidation(self.style_generation, &self.versions, window)
+                .is_none();
+        let (display_sites, reason_display) = if current && disabled && declaration.is_some() {
+            sites::display(node)
+        } else {
+            (Data::Nil, None)
+        };
+        if !current {
+            unknown.push(Data::from("current_availability"));
+        }
+        if !current || look.line.is_none() {
+            unknown.push(Data::from("source_line"));
+        }
+        if let Some(action) = declaration {
+            if !current || action.line.is_none() {
+                unknown.push(Data::from("action_source_line"));
+            }
+            unknown.extend(["availability_inputs", "effect_outcome"].map(Data::from));
+            let availability_line = action.availability_line.filter(|_| current && disabled);
+            if disabled {
+                if availability_line.is_none() {
+                    unknown.push(Data::from("availability_line"));
+                }
+                if let Some(site) = reason_display {
+                    declared.push(("reason_display", site));
+                } else {
+                    unknown.push(Data::from("reason_display"));
+                }
+            }
+            let effects = action
+                .effects
+                .iter()
+                .map(|effect| Data::from(effect.name()))
+                .collect();
+            declared.push((
+                "action",
+                Data::map([
+                    ("enabled", Data::Bool(action.enabled)),
+                    ("reason", Data::from(action.reason.name())),
+                    ("effects", Data::List(effects)),
+                    (
+                        "availability_line",
+                        availability_line.map_or(Data::Nil, |line| Data::Integer(line.into())),
+                    ),
+                    (
+                        "source_line",
+                        action
+                            .line
+                            .filter(|_| current)
+                            .map_or(Data::Nil, |line| Data::Integer(line.into())),
+                    ),
+                ]),
+            ));
+        } else {
+            unknown.extend(["availability_reason", "effects"].map(Data::from));
+        }
         let observed = Data::map([
             ("selected", Data::Bool(selected)),
             ("disabled", Data::Bool(disabled)),
             (
                 "source_line",
                 look.line
+                    .filter(|_| current)
                     .map_or(Data::Nil, |line| Data::Integer(line.into())),
             ),
+            ("display_sites", display_sites),
             ("module_path", source.map_or(Data::Nil, Data::from)),
             (
                 "owner_has_error",
@@ -160,30 +285,19 @@ impl Workspace {
         Ok(Data::map([
             ("version", Data::Integer(1)),
             ("observed", observed),
-            (
-                "declared",
-                Data::map([
-                    ("classes", classes),
-                    ("classes_omitted", Data::Bool(classes_omitted)),
-                ]),
-            ),
-            (
-                "unknown",
-                Data::List(
-                    [
-                        "selection_predicate",
-                        "winning_style",
-                        "allocated_bounds",
-                        "presentation",
-                    ]
-                    .into_iter()
-                    .map(Data::from)
-                    .collect(),
-                ),
-            ),
+            ("declared", Data::map(declared)),
+            ("unknown", Data::List(unknown)),
         ]))
     }
 }
+
+// keep-sorted start
+#[cfg(test)]
+mod rows;
+#[cfg(test)]
+mod selection;
+mod sites;
+// keep-sorted end
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
@@ -293,6 +407,7 @@ mod tests {
             report.get("observed").unwrap().get("disabled"),
             Some(&Data::Bool(true))
         );
+        assert!(report.get("declared").unwrap().get("action").is_none());
         ws.set_host("hidden", Data::Bool(true));
         assert!(ws.explain_row("shell", &target, false).is_err());
     }

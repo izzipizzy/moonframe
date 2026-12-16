@@ -10,7 +10,7 @@ const OWNER: &str = "explorer#files";
 const FILE: &str = "mods/explorer/main.luau";
 const SOURCE: &str = include_str!("../../../../app/mods/explorer/main.luau");
 const BEFORE: &str = "(state.paneWidth or 0) >= 0";
-const AFTER: &str = "(state.paneWidth or 0) >= 240";
+const AFTER: &str = "(state.paneWidth or 0) >= SIZE_MIN_WIDTH";
 
 fn open(source: &str) -> Result<Preview> {
     let root = tempfile::tempdir()?;
@@ -91,6 +91,10 @@ pub(crate) fn cycle() -> Result<Value> {
     let mut live = open(&original)?;
     let explanation = live.explain(false)?;
     let (sizes, mut isolated) = Edit {
+        grants: &[moonframe_core::CaptureGrant {
+            owner: OWNER,
+            inputs: &["files"],
+        }],
         file: FILE,
         original: &original,
         candidate: SOURCE,
@@ -116,8 +120,8 @@ pub(crate) fn cycle() -> Result<Value> {
 mod tests {
     use {
         crate::{
-            Result,
-            explorer::{FILE, SOURCE, cycle, open, sample},
+            Edit, Result,
+            explorer::{AFTER, BEFORE, FILE, OWNER, SOURCE, cycle, open, sample},
         },
         std::fs,
     };
@@ -135,6 +139,36 @@ mod tests {
         assert!(live.reload(FILE, "stale", "return {").is_err());
         assert_eq!(fs::read_to_string(live.root.path().join(FILE))?, SOURCE);
         assert_eq!(sample(&mut live)?, serde_json::json!([false, true, true]));
+        Ok(())
+    }
+
+    #[test]
+    fn a_migration_failure_still_undoes_the_edit_after_capture_passes() -> Result<()> {
+        let original = SOURCE.replace(AFTER, BEFORE);
+        let mut live = open(&original)?;
+        let revision = live.revision()?;
+        let candidate = SOURCE.replace(
+            "open = previous and previous.open or {}",
+            r#"open = if previous then error("previous state rejected") else {}"#,
+        );
+        assert_ne!(candidate, SOURCE);
+        let result = Edit {
+            grants: &[moonframe_core::CaptureGrant {
+                owner: OWNER,
+                inputs: &["files"],
+            }],
+            file: FILE,
+            original: &original,
+            candidate: &candidate,
+        }
+        .run(&mut live, open, sample, [
+            serde_json::json!([true, true, true]),
+            serde_json::json!([false, true, true]),
+        ]);
+        assert!(result.is_err());
+        assert_ne!(live.revision()?, revision);
+        assert_eq!(fs::read_to_string(live.root.path().join(FILE))?, original);
+        assert_eq!(sample(&mut live)?, serde_json::json!([true, true, true]));
         Ok(())
     }
 }

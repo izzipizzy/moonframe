@@ -6,30 +6,19 @@
 //! link, so a link swapped in after the check cannot lead out. Elsewhere
 //! than macOS and Linux the check is by resolved path.
 
-use {
-    crate::paths,
-    std::{
-        ffi::OsStr,
-        path::{Path, PathBuf},
-    },
+use std::{
+    ffi::OsStr,
+    io::Read,
+    path::{Path, PathBuf},
 };
 
-/// The text of `file`, or of the user's copy of it when there is one, as
-/// that is what the app runs. `roots` are the folders it may be in.
 pub(super) fn read(file: &Path, roots: &[PathBuf]) -> Result<String, String> {
-    let file = user_copy(file)
-        .filter(|copy| copy.symlink_metadata().is_ok_and(|meta| meta.is_file()))
-        .unwrap_or_else(|| file.to_path_buf());
-    let (folder, name) = split(&file)?;
+    let (folder, name) = split(file)?;
     platform::read(folder, name, &canonical(roots))
 }
 
-/// Writes `text` to `file`, or to the user's copy of it when it ships in
-/// the signed app, which that copy then replaces. A temporary file and a
-/// rename, so the window never reloads half a file. Returns where it went.
-pub(super) fn save(file: &Path, text: &str, roots: &[PathBuf]) -> Result<PathBuf, String> {
-    let target = user_copy(file).unwrap_or_else(|| file.to_path_buf());
-    let (folder, name) = split(&target)?;
+pub(super) fn save(target: &Path, text: &str, roots: &[PathBuf]) -> Result<PathBuf, String> {
+    let (folder, name) = split(target)?;
     let canonical_roots = canonical(roots);
     // Validate the deepest existing ancestor before creating directories so a
     // symlink inside a layer cannot direct `create_dir_all` outside the roots.
@@ -41,13 +30,7 @@ pub(super) fn save(file: &Path, text: &str, roots: &[PathBuf]) -> Result<PathBuf
     std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
     platform::save(folder, name, text, &canonical_roots)?;
     tracing::info!("devtools saved {}", target.display());
-    Ok(target)
-}
-
-/// Where the user's copy of `file` goes when it ships in the signed app.
-fn user_copy(file: &Path) -> Option<PathBuf> {
-    let folder = &moonframe_providers::installed()?.folder;
-    Some(folder.join(paths::overlay(file)?))
+    Ok(target.to_owned())
 }
 
 fn split(file: &Path) -> Result<(&Path, &OsStr), String> {
@@ -77,8 +60,23 @@ fn inside(folder: &Path, roots: &[PathBuf]) -> Result<PathBuf, String> {
     }
 }
 
-fn too_big() -> String {
-    format!("it is over {} bytes", moonframe_core::MAX_SOURCE)
+// Independent windows may save the same source concurrently. A worker only
+// removes a temporary file that it successfully created itself.
+pub(super) fn temporary_name(name: &OsStr) -> std::ffi::OsString {
+    use std::hash::{BuildHasher as _, RandomState};
+    format!(".{:016x}.devtools", RandomState::new().hash_one(name)).into()
+}
+
+pub(super) fn read_text(file: std::fs::File) -> Result<String, String> {
+    // A file can grow after opening. Bound the read itself on every platform.
+    let mut source = String::new();
+    file.take(moonframe_core::MAX_SOURCE as u64 + 1)
+        .read_to_string(&mut source)
+        .map_err(|error| error.to_string())?;
+    if source.len() > moonframe_core::MAX_SOURCE {
+        return Err(format!("it is over {} bytes", moonframe_core::MAX_SOURCE));
+    }
+    Ok(source)
 }
 
 #[cfg(any(target_os = "macos", target_os = "linux"))]
@@ -86,8 +84,8 @@ mod platform {
     use {
         rustix::fs::{self, AtFlags, FileType, Mode, OFlags},
         std::{
-            ffi::{OsStr, OsString},
-            io::{Read, Write},
+            ffi::OsStr,
+            io::Write,
             os::fd::OwnedFd,
             path::{Path, PathBuf},
         },
@@ -122,7 +120,7 @@ mod platform {
         let file = fs::openat(
             &folder,
             name,
-            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC,
+            OFlags::RDONLY | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK,
             Mode::empty(),
         )
         .map_err(text)?;
@@ -130,14 +128,7 @@ mod platform {
         if !FileType::from_raw_mode(stat.st_mode).is_file() {
             return Err("that is not a file".to_owned());
         }
-        if stat.st_size > moonframe_core::MAX_SOURCE as i64 {
-            return Err(super::too_big());
-        }
-        let mut source = String::new();
-        std::fs::File::from(file)
-            .read_to_string(&mut source)
-            .map_err(text)?;
-        Ok(source)
+        super::read_text(std::fs::File::from(file))
     }
 
     pub(super) fn save(
@@ -147,24 +138,18 @@ mod platform {
         roots: &[PathBuf],
     ) -> Result<(), String> {
         let folder = open_folder(folder, roots)?;
-        let mut temporary = OsString::from(".");
-        temporary.push(name);
-        temporary.push(".devtools");
-        // One a failed save left behind.
-        let _ = fs::unlinkat(&folder, &temporary, AtFlags::empty());
-        let saved = fs::openat(
+        let temporary = super::temporary_name(name);
+        let file = fs::openat(
             &folder,
             &temporary,
             OFlags::WRONLY | OFlags::CREATE | OFlags::EXCL | OFlags::NOFOLLOW | OFlags::CLOEXEC,
             Mode::RUSR | Mode::WUSR | Mode::RGRP | Mode::ROTH,
         )
-        .map_err(text)
-        .and_then(|file| {
-            std::fs::File::from(file)
-                .write_all(source.as_bytes())
-                .map_err(text)
-        })
-        .and_then(|()| fs::renameat(&folder, &temporary, &folder, name).map_err(text));
+        .map_err(text)?;
+        let saved = std::fs::File::from(file)
+            .write_all(source.as_bytes())
+            .map_err(text)
+            .and_then(|()| fs::renameat(&folder, &temporary, &folder, name).map_err(text));
         if saved.is_err() {
             let _ = fs::unlinkat(&folder, &temporary, AtFlags::empty());
         }
@@ -185,10 +170,7 @@ mod platform {
         if !meta.is_file() {
             return Err("that is not a file".to_owned());
         }
-        if meta.len() > moonframe_core::MAX_SOURCE as u64 {
-            return Err(super::too_big());
-        }
-        std::fs::read_to_string(&file).map_err(|error| error.to_string())
+        super::read_text(std::fs::File::open(file).map_err(|error| error.to_string())?)
     }
 
     pub(super) fn save(
@@ -198,11 +180,12 @@ mod platform {
         roots: &[PathBuf],
     ) -> Result<(), String> {
         let folder = super::inside(folder, roots)?;
-        let mut temporary = std::ffi::OsString::from(".");
-        temporary.push(name);
-        temporary.push(".devtools");
-        let temporary = folder.join(temporary);
-        std::fs::write(&temporary, source)
+        use std::io::Write as _;
+        let temporary = folder.join(super::temporary_name(name));
+        let mut file = std::fs::File::create_new(&temporary).map_err(|error| error.to_string())?;
+        let written = file.write_all(source.as_bytes());
+        drop(file);
+        written
             .and_then(|()| std::fs::rename(&temporary, folder.join(name)))
             .map_err(|error| {
                 let _ = std::fs::remove_file(&temporary);
@@ -214,7 +197,7 @@ mod platform {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::{read, save};
+    use crate::source_files::files::{read, save};
 
     #[test]
     fn a_save_replaces_the_whole_file_and_reads_back() {

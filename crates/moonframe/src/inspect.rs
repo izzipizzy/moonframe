@@ -41,6 +41,8 @@ pub(crate) struct Crumb {
     pub(crate) sends: Option<moonframe_core::Sends>,
     /// What `app:pick-block` can take of the node, if anything.
     pub(crate) block: Option<Pickable>,
+    /// The innermost public action at this draw, only while a host is armed.
+    pub(crate) picked_action: Option<Rc<(String, moonframe_core::SemanticAction)>>,
 }
 
 /// A node `app:pick-block` takes whole, or picks a block inside.
@@ -63,7 +65,22 @@ impl Pickable {
 }
 
 impl Crumb {
-    pub(crate) fn node(node: &Node, path: &str, parent: Option<Rc<Crumb>>) -> Rc<Self> {
+    pub(crate) fn node(
+        node: &Node,
+        path: &str,
+        parent: Option<Rc<Crumb>>,
+        owner: &str,
+        ws: &Workspace,
+    ) -> Rc<Self> {
+        let picked_action = if node.blocks_inherited_pick() {
+            node.semantic_action().and_then(|target| {
+                Some(Rc::new((ws.capture_pick_revision(owner)?, target.clone())))
+            })
+        } else {
+            parent
+                .as_ref()
+                .and_then(|crumb| crumb.picked_action.clone())
+        };
         Rc::new(Self {
             label: describe(node),
             line: line(node),
@@ -72,6 +89,7 @@ impl Crumb {
             parent,
             sends: moonframe_core::Sends::of(node),
             block: Pickable::of(node),
+            picked_action,
         })
     }
 
@@ -84,6 +102,7 @@ impl Crumb {
             parent,
             sends: None,
             block: None,
+            picked_action: None,
         })
     }
 
@@ -118,6 +137,8 @@ pub(crate) type Sink = Rc<RefCell<Vec<Placed>>>;
 
 #[derive(Default)]
 pub(crate) struct Inspector {
+    /// Mod windows share the workspace, but only its main window owns an agent.
+    pub(crate) capture_main_only: bool,
     /// Picking: the pointer highlights, a click selects.
     pub(crate) picking: bool,
     sink: Sink,
@@ -165,6 +186,10 @@ pub(crate) struct Inspector {
 }
 
 impl Inspector {
+    pub(crate) fn capture_here(&self) -> bool {
+        !self.capture_main_only || self.window.is_none()
+    }
+
     /// Whether it picks in, or shows its selection in, the window `id` (the
     /// main window when `None`): only that one records where it draws.
     pub(crate) fn in_window(&self, id: Option<WindowId>) -> bool {

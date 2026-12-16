@@ -10,11 +10,13 @@
 //! ```
 
 // keep-sorted start
+mod capture;
 mod cause;
 mod context;
 mod diagnose;
 mod explain;
 mod history;
+mod incremental;
 mod load;
 mod messages;
 mod render;
@@ -26,10 +28,15 @@ mod windows;
 
 pub(crate) use scope::read_style;
 pub use {
+    capture::{
+        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, EditPreview, EditUndo,
+        ReplayJob, ReplayResult, ReplayedEdit,
+    },
     cause::ViewCause,
     context::ViewContext,
     diagnose::ViewDiagnostics,
     history::{ViewSample, ViewWork},
+    incremental::{PreparedShell, ShellLoader, ShellReload},
 };
 
 use {
@@ -91,6 +98,7 @@ pub struct Workspace {
     /// was published at.
     shared: Option<(crate::entries::Entries, BTreeMap<String, u64>)>,
     roots: Roots,
+    shell_generation: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     /// The components mods can `use`.
     library: Library,
     /// Each miniapp entry's own components and stylesheet, by mod name.
@@ -104,7 +112,8 @@ pub struct Workspace {
     /// Mod and component instances drawn in the last render, by key
     /// ([`Instance::key`]).
     instances: BTreeMap<String, Mounted>,
-    stylesheet: Stylesheet,
+    capture_picker: Option<CapturePicker>,
+    stylesheet: Rc<Stylesheet>,
     style_error: Option<Error>,
     /// The languages the user prefers, most preferred first, and the
     /// app's words in the best of them.
@@ -390,6 +399,7 @@ impl Workspace {
             strict: false,
             shared: None,
             roots: roots.into(),
+            shell_generation: Default::default(),
             library: Library::default(),
             scopes: BTreeMap::new(),
             components: Vec::new(),
@@ -397,7 +407,8 @@ impl Workspace {
             mods: BTreeMap::new(),
             demos: BTreeMap::new(),
             instances: BTreeMap::new(),
-            stylesheet: Stylesheet::default(),
+            capture_picker: None,
+            stylesheet: Rc::default(),
             style_error: None,
             languages: crate::words::requested(),
             words: crate::words::Words::default(),
@@ -496,6 +507,9 @@ impl Workspace {
     /// Loads the app from `roots` instead, such as when a package is
     /// installed, keeping the state of mods that stay.
     pub fn set_roots(&mut self, roots: Roots) {
+        if roots != self.roots {
+            self.shell_generation = Default::default();
+        }
         self.roots = roots;
         self.reload();
     }

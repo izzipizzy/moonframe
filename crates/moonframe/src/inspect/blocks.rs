@@ -202,6 +202,7 @@ mod tests {
             parent: marker,
             sends: None,
             block,
+            picked_action: None,
         });
         let bounds = Bounds::new(point(px(0.), px(y)), size(px(200.), px(20.)));
         Placed {

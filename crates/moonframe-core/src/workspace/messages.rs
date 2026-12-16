@@ -158,6 +158,15 @@ impl Workspace {
                 }
                 continue;
             }
+            // Only the editor's own controls, host replies and subscribed
+            // topics may drive it. Another mod cannot act through its writer.
+            if to == DEVTOOLS && from != DEVTOOLS && !from.starts_with(TOPIC) {
+                if let Some(slot) = self.slot_mut(&from) {
+                    slot.update_error =
+                        Some(Error::new("only Developer tools can drive its editor"));
+                }
+                continue;
+            }
             // Only `devtools-activity` itself (its own UI controls / host
             // replies) or `devtools` sending `"refresh"` may message
             // `devtools-activity`: prevents arbitrary loaded mods from driving

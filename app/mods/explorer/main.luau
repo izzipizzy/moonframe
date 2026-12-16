@@ -13,6 +13,7 @@ local INDENT = 12
 -- Each row's height: the tree is a `ui.list`, which builds only the rows
 -- that show, so a large project costs what a screenful does.
 local ROW_HEIGHT = 24
+local SIZE_MIN_WIDTH = 240
 
 type State = {
 	-- Open folders, by path from the root.
@@ -27,22 +28,40 @@ type State = {
 	paneWidth: number?,
 }
 
+local function hasRoom(state: { paneWidth: number? }): boolean
+	return (state.paneWidth or 0) >= SIZE_MIN_WIDTH
+end
+
+-- A fixed pane can supply its width or just the result of comparing it
+-- with the minimum published in app.kinds. False is a known decision.
+local function sizeDecision(props: any): boolean?
+	if type(props.paneWidth) == "number" and props.paneWidth >= 0 then
+		return hasRoom(props)
+	end
+	if type(props.showSizes) == "boolean" then
+		return props.showSizes
+	end
+	return nil
+end
+
 -- The explorer's box: a panel in the sidebar; in a tab, which frames it
 -- already (`props.framed`), a bare column, so no second border. The list
 -- in it scrolls itself.
 local function frame(props: any, children: { any })
 	if props and props.framed then
-		-- Include padding, but stop measuring at the size threshold so a
-		-- wider pane can resize without rebuilding rows. Only the empty
-		-- strip needs scroll for measure, so the list keeps the wheel.
-		table.insert(children, ui.row {
-			float = { left = 0, right = 0, top = 0 },
-			height = 0,
-			max_width = 240,
-			scroll = true,
-			scrollbar = false,
-			measure = { pane = true },
-		})
+		if sizeDecision(props) == nil then
+			-- Include padding, but stop measuring at the size threshold so a
+			-- wider pane can resize without rebuilding rows. Only the empty
+			-- strip needs scroll for measure, so the list keeps the wheel.
+			table.insert(children, ui.row {
+				float = { left = 0, right = 0, top = 0 },
+				height = 0,
+				max_width = SIZE_MIN_WIDTH,
+				scroll = true,
+				scrollbar = false,
+				measure = { pane = true },
+			})
+		end
 		return ui.column { grow = true, gap = "none", padding = "small", table.unpack(children) }
 	end
 	return ui.panel {
@@ -193,7 +212,33 @@ local function sizeLabel(bytes: number): string
 	return ""
 end
 
-local function line(state: State, at: Line, root: string, cursor: boolean, framed: boolean, indexed: boolean)
+type SizeColumn = { show: boolean, known: boolean }
+
+local function sizeCell(bytes: number, column: SizeColumn)
+	local label = if column.show then ui.text { sizeLabel(bytes), size = "small", tone = "muted" } else nil
+	if not column.known then
+		return label
+	end
+	-- Keep one full-height slot. Replacing its text with flexible space
+	-- avoids both an outgoing label and a new label growing from zero.
+	return ui.row {
+		self_align = "stretch",
+		align = "stretch",
+		grow = not column.show,
+		shrink = false,
+		label or ui.spacer(),
+	}
+end
+
+local function line(
+	state: State,
+	at: Line,
+	root: string,
+	cursor: boolean,
+	framed: boolean,
+	indexed: boolean,
+	column: SizeColumn?
+)
 	local entry = at.entry
 	if not entry then
 		return ui.row {
@@ -216,8 +261,10 @@ local function line(state: State, at: Line, root: string, cursor: boolean, frame
 		lead = ui.row { width = 14 }
 	end
 	local classes = { "tree-row" }
-	local selected = cursor or (not state.cursor and at.path == state.selected and state.selectedRoot == root)
-	if selected then
+	local selection = if state.cursor
+		then ui.selection("keyboard_cursor", cursor)
+		else ui.selection("selected_item", at.path == state.selected and state.selectedRoot == root)
+	if selection.selected then
 		table.insert(classes, "tree-selected")
 	end
 	if entry.ignored then
@@ -226,10 +273,10 @@ local function line(state: State, at: Line, root: string, cursor: boolean, frame
 	local canOpen = not entry.dir and editable(at.path)
 	local selectFile = not entry.dir and (framed or not canOpen)
 	local action = if entry.dir then (if at.open then "collapse" else "expand") elseif selectFile then "select" else "open"
-	local size = if framed and (state.paneWidth or 0) >= 240 and entry.size then sizeLabel(entry.size) else nil
+	local size = if entry.size and column then sizeCell(entry.size, column) else nil
 	return ui.row {
 		class = classes,
-		selected = selected,
+		selection = selection,
 		accessibility_label = at.path,
 		semantic = { action = "explorer." .. action, id = root .. "/" .. at.path },
 		tooltip = at.path,
@@ -241,7 +288,7 @@ local function line(state: State, at: Line, root: string, cursor: boolean, frame
 		icon,
 		ui.text { if state.query ~= "" then at.path else entry.name, truncate = true },
 		if size then ui.spacer() else nil,
-		if size then ui.text { size, size = "small", tone = "muted" } else nil,
+		size,
 	}
 end
 
@@ -268,7 +315,7 @@ return mod {
 	region = "left",
 	title = "Explorer",
 	-- Offered by tab bars' + menu: each tab is an explorer of its own.
-	tab = { title = "Files", icon = "folder" },
+	tab = { title = "Files", icon = "folder", props = { sizeMinWidth = SIZE_MIN_WIDTH } },
 
 	styles = {
 		[".tree-row"] = { padding = { 2, 6 }, radius = 4, gap = 4 },
@@ -384,6 +431,11 @@ return mod {
 				ui.text { if pending then "Filtering…" elseif state.query == "" then "Empty folder" else "No matching files", tone = "muted" },
 			})
 		end
+		local framed = props and props.framed or false
+		local decision = if framed then sizeDecision(props) else nil
+		local known = decision ~= nil
+		local show = if decision ~= nil then decision else framed and hasRoom(state)
+		local column = if show or known then { show = show, known = known } else nil
 		return frame(props, {
 			root,
 			search,
@@ -393,7 +445,7 @@ return mod {
 				row_height = ROW_HEIGHT,
 				scroll_to = if cursor > 0 then cursor else nil,
 				row = function(index)
-					return line(state, at(index), files.path, index == cursor, props and props.framed or false, files.expanded ~= nil)
+					return line(state, at(index), files.path, index == cursor, framed, files.expanded ~= nil, column)
 				end,
 			},
 		})

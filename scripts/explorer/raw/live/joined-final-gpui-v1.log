@@ -1,0 +1,114 @@
+files-frame,GPUI,cursor,241,241,3cbe342b076bdc0e,keyboard_cursor,true
+files-frame,GPUI,enter,241,241,4a88dd20138ba55f,selected_item,true
+width-first,GPUI,first,239,6,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,6,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,6,12 KB,None
+width-first,GPUI,first,239,6,0 B,None
+files-frame,GPUI,first,239,239,d01c350c24bade56,selected_item,false
+width-first,GPUI,settled,239,10,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,10,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,10,12 KB,None
+width-first,GPUI,settled,239,10,0 B,None
+files-frame,GPUI,settled,239,239,d01c350c24bade56,selected_item,false
+width-first,GPUI,first,240,15,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,240,15,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,240,15,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,240,15,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,240,240,681007c1b5391efc,selected_item,true
+width-first,GPUI,settled,240,19,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,240,19,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,240,19,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,240,19,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,240,240,681007c1b5391efc,selected_item,true
+width-first,GPUI,first,241,24,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,241,24,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,241,24,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,241,24,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,241,241,22325122ac3c7f18,selected_item,true
+width-first,GPUI,settled,241,28,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,241,28,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,241,28,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,241,28,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,241,241,22325122ac3c7f18,selected_item,true
+width-first,GPUI,first,239,33,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,33,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,33,12 KB,None
+width-first,GPUI,first,239,33,0 B,None
+files-frame,GPUI,first,239,239,ab386b90fbcc2245,selected_item,false
+width-first,GPUI,settled,239,37,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,37,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,37,12 KB,None
+width-first,GPUI,settled,239,37,0 B,None
+files-frame,GPUI,settled,239,239,ab386b90fbcc2245,selected_item,false
+width-first,GPUI,first,241,42,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,241,42,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,241,42,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,241,42,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,241,241,44d44a470ef0e716,selected_item,true
+width-first,GPUI,settled,241,46,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,241,46,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,241,46,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,241,46,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,241,241,44d44a470ef0e716,selected_item,true
+files-frame,GPUI,cursor,241,241,972e080d76ec5bec,keyboard_cursor,true
+files-frame,GPUI,enter,241,241,2de3ea756d0b5c64,selected_item,true
+files-frame,GPUI,first,239,239,2de3ea756d0b5c64,selected_item,true
+files-frame,GPUI,settled,239,239,3a1062f92573974f,selected_item,false
+files-frame,GPUI,first,240,240,3a1062f92573974f,selected_item,false
+files-frame,GPUI,settled,240,240,fdc4bbf5c5fc3ac9,selected_item,true
+files-frame,GPUI,first,241,241,fdc4bbf5c5fc3ac9,selected_item,true
+files-frame,GPUI,settled,241,241,fdc4bbf5c5fc3ac9,selected_item,true
+files-frame,GPUI,first,239,239,fdc4bbf5c5fc3ac9,selected_item,true
+files-frame,GPUI,settled,239,239,822eab9e0bddfb27,selected_item,false
+files-frame,GPUI,first,241,241,822eab9e0bddfb27,selected_item,false
+files-frame,GPUI,settled,241,241,867be8ffd49ace2a,selected_item,true
+files_gpui_arm,declarative
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+files_gpui_us,apply,Full,19915,27739,245864,501376,508543,before=17
+files_gpui_frame,apply,18,239,0,76,false,0,0,0,0
+files_gpui_frame,settled,22,239,0,76,false,0,0,0,0
+files_gpui_frame,resize-first,23,240,0,76,false,0,0,0,0
+files_gpui_frame,settled,28,240,0,76,true,194,77.5,36,19.5
+files_gpui_frame,resize-first,29,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,settled,33,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,resize-first,34,239,0,76,true,193,77.5,36,19.5
+files_gpui_frame,settled,39,239,0,76,false,0,0,0,0
+files_gpui_frame,newer,51,239,2,72,false,0,0,0,0
+files_gpui_us,undo,Full,8244,17257,224008,399895,407134,before=51
+files_gpui_frame,undo,52,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,settled,57,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,down,62,239,3,72,true,193,73.5,36,19.5
+files_gpui_arm,ordinary
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+files_gpui_us,apply,Full,12592,19899,239577,492201,498927,before=17
+files_gpui_frame,apply,18,239,0,76,false,0,0,0,0
+files_gpui_frame,settled,22,239,0,76,false,0,0,0,0
+files_gpui_frame,resize-first,23,240,0,76,false,0,0,0,0
+files_gpui_frame,settled,28,240,0,76,true,194,77.5,36,19.5
+files_gpui_frame,resize-first,29,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,settled,33,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,resize-first,34,239,0,76,true,193,77.5,36,19.5
+files_gpui_frame,settled,39,239,0,76,false,0,0,0,0
+files_gpui_frame,newer,51,239,2,72,false,0,0,0,0
+files_gpui_us,undo,Full,6972,17711,224638,454400,461602,before=51
+files_gpui_frame,undo,52,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,settled,57,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,down,62,239,3,72,true,193,73.5,36,19.5
+inbox_native,GPUI,declarative,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[160.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,declarative,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,declarative,Applied,settled,10,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native_us,GPUI,declarative,Apply,47862,237487,445646,451977,456176,450825,Full,before=5
+inbox_native,GPUI,declarative,Newer,settled,15,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,declarative,Undone,first,16,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,declarative,Undone,settled,20,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native_us,GPUI,declarative,Undo,31886,282912,491727,504140,510246,501619,Full,before=15
+inbox_native,GPUI,ordinary,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[160.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,ordinary,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,ordinary,Applied,settled,10,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native_us,GPUI,ordinary,Apply,39979,169538,381008,401938,405520,395392,Full,before=5
+inbox_native,GPUI,ordinary,Newer,settled,15,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,ordinary,Undone,first,16,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,ordinary,Undone,settled,20,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native_us,GPUI,ordinary,Undo,39286,38703,247485,262458,273425,259718,Full,before=15

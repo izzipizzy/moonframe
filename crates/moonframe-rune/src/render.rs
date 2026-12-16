@@ -76,6 +76,8 @@ pub(crate) struct Place<'w> {
     parent: Direction,
     ink: Ink,
     mounts: usize,
+    /// Labels and icons inherit their control, independent controls start afresh.
+    picked_action: Option<std::rc::Rc<(String, moonframe_core::SemanticAction)>>,
 }
 
 impl Place<'_> {
@@ -133,6 +135,7 @@ pub(crate) fn window(ui: &Ui) -> El {
             line_height: None,
         },
         mounts: 0,
+        picked_action: None,
     };
     let shell = if let Some(name) = &ui.shows {
         // As GPUI's mod window: the mod fills it.
@@ -175,6 +178,7 @@ pub(crate) fn window(ui: &Ui) -> El {
     root.child(
         rune::el()
             .key("inspect-layer")
+            .preserve_focus_on_press(true)
             .pin(Some(0.), Some(0.), Some(0.), Some(0.))
             .cursor(Cursor::Crosshair)
             .on_drag(|ui: &mut Ui, drag: &mut Drag, _: &mut rune::Tx| {
@@ -305,6 +309,7 @@ impl<'w> Painter<'w> {
                     owner: name,
                     path: format!("{}>{name}", place.path),
                     mounts: place.mounts + 1,
+                    picked_action: None,
                     parent: Direction::Row,
                     ..place.clone()
                 };
@@ -332,6 +337,7 @@ impl<'w> Painter<'w> {
             owner,
             path: format!("{}>{owner}", place.path),
             mounts: place.mounts + 1,
+            picked_action: None,
             ..place.clone()
         };
         let drawn = self.node(view, &inner);
@@ -383,10 +389,25 @@ impl<'w> Painter<'w> {
     }
 
     pub(crate) fn node(&self, node: &'w Node, place: &Place<'w>) -> El {
-        let drawn = self.drawn(node, place);
         if self.ui.inspecting.asker.is_none() {
-            return drawn;
+            return self.drawn(node, place);
         }
+        let control;
+        let place = if node.blocks_inherited_pick() {
+            control = Place {
+                picked_action: node.semantic_action().and_then(|target| {
+                    Some(std::rc::Rc::new((
+                        self.ws.capture_pick_revision(place.owner)?,
+                        target.clone(),
+                    )))
+                }),
+                ..place.clone()
+            };
+            &control
+        } else {
+            place
+        };
+        let drawn = self.drawn(node, place);
         let Some((element, line)) = named(node) else {
             return drawn;
         };
@@ -397,6 +418,7 @@ impl<'w> Painter<'w> {
                 element,
                 owner: place.owner.to_owned(),
                 line,
+                picked_action: place.picked_action.clone(),
             });
         drawn.key(place.path.clone())
     }

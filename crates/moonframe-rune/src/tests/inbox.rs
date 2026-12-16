@@ -1,6 +1,11 @@
 //! A real headless Rune window. Read the CPU paint instances after each
 //! step of the race, independently of the workspace's latest provider stamp.
+// keep-sorted start
 mod feed;
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+mod review;
+mod window_agent;
+// keep-sorted end
 
 use {
     crate::{
@@ -24,8 +29,8 @@ local topic = "TOPIC"
 return mod {
     init = function() return {} end,
     update = function(state, msg)
-        if msg == "cursor" then state.cursor = state.selected; return state end
-        if msg == "activate" then state.activated = state.cursor; return state end
+        if msg.msg == "cursor" then state.cursor = state.selected; return state end
+        if msg.msg == "activate" then state.activated = state.cursor; return state end
         state.selected = msg.select
         return state, {{to = "provider:" .. topic, msg = {open = msg.select}}}
     end,

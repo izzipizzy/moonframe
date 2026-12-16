@@ -11,14 +11,14 @@ use {
         read::{Cx, Fields, NO_NAMES, Read as _},
         style,
         vm::{self, Meter},
-        words::Words,
+        words::{WordSnapshot, Words},
     },
     mlua::{Function, Lua, Table, Value},
     std::{
         collections::BTreeMap,
         fmt::Write as _,
         path::{Path, PathBuf},
-        rc::Rc,
+        sync::Arc,
     },
 };
 
@@ -26,7 +26,7 @@ use {
 /// app's words, which every state they are loaded into is given too.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Library {
-    sources: Rc<BTreeMap<String, Source>>,
+    sources: Arc<BTreeMap<String, Source>>,
     words: Words,
 }
 
@@ -40,6 +40,14 @@ pub(crate) struct Source {
 /// to catch a component that uses itself.
 const LOADED: &str = "moonframe.components";
 
+/// Single-name membership for review. Do not list unrelated dependencies.
+pub(crate) fn has_loaded(lua: &Lua, name: &str) -> Result<bool, Error> {
+    let Some(loaded) = lua.named_registry_value::<Option<Table>>(LOADED)? else {
+        return Ok(false);
+    };
+    Ok(!matches!(loaded.raw_get::<Value>(name)?, Value::Nil))
+}
+
 /// Read the existing per-state cache on demand, including transitive uses.
 pub(crate) fn loaded_names(lua: &Lua) -> Result<Vec<String>, Error> {
     let mut names = Vec::new();
@@ -52,10 +60,42 @@ pub(crate) fn loaded_names(lua: &Lua) -> Result<Vec<String>, Error> {
     Ok(names)
 }
 
+pub(crate) struct LibrarySnapshot {
+    sources: Arc<BTreeMap<String, Source>>,
+    words: WordSnapshot,
+}
+
 impl Library {
+    pub(crate) fn loaded_source(&self, name: &str) -> Option<(&Path, &str)> {
+        let source = self.sources.get(name)?;
+        Some((&source.path, source.text.as_deref().ok()?))
+    }
+
+    /// Replace just the approved file in an isolated, in-memory review.
+    pub(crate) fn replacing(&self, name: &str, text: &str) -> Option<Self> {
+        self.loaded_source(name)?;
+        let mut library = self.clone();
+        Arc::make_mut(&mut library.sources).get_mut(name)?.text = Ok(text.to_owned());
+        Some(library)
+    }
+
+    pub(crate) fn snapshot(&self) -> LibrarySnapshot {
+        LibrarySnapshot {
+            sources: self.sources.clone(),
+            words: self.words.snapshot(),
+        }
+    }
+
+    pub(crate) fn from_snapshot(snapshot: LibrarySnapshot) -> Self {
+        Self {
+            sources: snapshot.sources,
+            words: Words::from_snapshot(snapshot.words),
+        }
+    }
+
     pub(crate) fn read(files: BTreeMap<String, PathBuf>) -> Self {
         Self {
-            sources: Rc::new(sources(files).collect()),
+            sources: Arc::new(sources(files).collect()),
             words: Words::default(),
         }
     }
@@ -80,7 +120,7 @@ impl Library {
                 .filter(|(_, source)| !left_out(source))
                 .map(|(name, source)| (name.clone(), source.clone()))
                 .collect();
-            self.sources = Rc::new(kept);
+            self.sources = Arc::new(kept);
         }
         self
     }
@@ -100,7 +140,7 @@ impl Library {
         let mut all = (*self.sources).clone();
         all.extend(sources(files));
         Self {
-            sources: Rc::new(all),
+            sources: Arc::new(all),
             words: self.words.clone(),
         }
     }

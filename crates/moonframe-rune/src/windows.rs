@@ -179,6 +179,41 @@ impl Shared {
 }
 
 impl Ui {
+    /// Post to this window's update_if queue so reads and isolated previews
+    /// can finish without requesting a frame.
+    pub(crate) fn install_agent(
+        &mut self,
+        post: impl Fn(fn(&mut Ui, &mut Tx) -> bool) + Send + Sync + 'static,
+    ) {
+        if let Some(agent) = &mut self.window_agent {
+            agent.install(
+                &mut self.shared.workspace_mut(),
+                Arc::new(move || post(Self::drain_agent)),
+            );
+        }
+    }
+
+    fn drain_agent(&mut self, _: &mut Tx) -> bool {
+        let Some(agent) = &mut self.window_agent else {
+            return false;
+        };
+        // Ui::workspace_mut marks every borrow as a change. Wake sibling
+        // windows only when the session dispatches an action or swaps a view.
+        let changed = agent.drain_live(&mut self.shared.workspace_mut());
+        if changed {
+            self.changed_workspace();
+        }
+        changed
+    }
+
+    pub(crate) fn close_agent(&mut self, _: &mut Tx) {
+        if let Some(agent) = self.window_agent.take()
+            && agent.close(&mut self.shared.workspace_mut())
+        {
+            self.changed_workspace();
+        }
+    }
+
     /// The workspace, to read. Never held across a call that changes it.
     pub(crate) fn workspace(&self) -> Ref<'_, Workspace> {
         self.shared.workspace.borrow()

@@ -1,15 +1,15 @@
-//! Live reload: a change in the app's folders loads the mods again, and one
-//! in a provider's folder starts its providers again, as on GPUI, so editing
-//! Luau shows at once and a provider an agent adds runs without a restart.
+//! Live reload. A shell edit can reuse the other mods and component library.
+//! Provider changes restart their providers independently.
 
 use {
     crate::Ui,
+    moonframe_core::{PreparedShell, ShellReload},
     notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher, recommended_watcher},
     rune::Waker,
     std::{
         path::{Path, PathBuf},
         sync::{
-            Arc,
+            Arc, Mutex, PoisonError, TryLockError,
             atomic::{AtomicBool, Ordering},
         },
     },
@@ -18,18 +18,103 @@ use {
 /// What a mod's look, behaviour and words come from, and the app's icons.
 const WATCHED: &[&str] = &["luau", "toml", "ftl", "svg"];
 
+enum Reload {
+    Prepared(PreparedShell),
+    Full,
+}
+
+/// Keep just the newest prepared edit to one destination. Full reload
+/// covers different destinations in the same burst.
+#[derive(Default)]
+struct Modules {
+    single_mod: bool,
+    ready: AtomicBool,
+    pending: Mutex<Option<Reload>>,
+}
+
+impl Modules {
+    fn queue(&self, reload: Reload) {
+        let mut pending = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
+        match (&*pending, &reload) {
+            (Some(Reload::Full), _) => {},
+            (Some(Reload::Prepared(a)), Reload::Prepared(b))
+                if a.module_name() != b.module_name() =>
+            {
+                *pending = Some(Reload::Full);
+            },
+            _ => *pending = Some(reload),
+        }
+        self.ready.store(true, Ordering::Release);
+    }
+
+    fn take(&self) -> Option<Reload> {
+        if !self.ready.load(Ordering::Acquire) {
+            return None;
+        }
+        let mut pending = match self.pending.try_lock() {
+            Ok(slot) => slot,
+            // The writer wakes the window after releasing the slot.
+            Err(TryLockError::WouldBlock) => return None,
+            Err(TryLockError::Poisoned(error)) => error.into_inner(),
+        };
+        self.ready.store(false, Ordering::Release);
+        pending.take()
+    }
+}
+
 pub(crate) struct Watching {
     _watcher: RecommendedWatcher,
-    /// A mod's file changed: load the mods again.
-    modules: Arc<AtomicBool>,
+    modules: Arc<Modules>,
     /// Something in a provider's folder changed: find the providers again
     /// and restart those whose folder changed.
     providers: Arc<AtomicBool>,
 }
 
+#[cfg(all(test, not(feature = "sealed")))]
+impl Watching {
+    /// The first notification may be for a different file, or a second
+    /// event may hold the slot. Wait on actual wakes without advancing a
+    /// frame. Keep the first timestamp for the latency measurements.
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    pub(crate) fn wait_for_full<T>(&self, wakes: &std::sync::mpsc::Receiver<T>) -> T {
+        use std::time::{Duration, Instant};
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let next = || {
+            wakes
+                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                .expect("full component reload did not wake the test window")
+        };
+        let first = next();
+        while !self.full_pending() {
+            assert!(
+                Instant::now() < deadline,
+                "full component reload did not arrive"
+            );
+            next();
+        }
+        first
+    }
+
+    pub(crate) fn full_pending(&self) -> bool {
+        self.modules
+            .pending
+            .try_lock()
+            .is_ok_and(|pending| matches!(*pending, Some(Reload::Full)))
+    }
+}
+
 /// Watches every layer of `ui`'s app; `None`, with a warning, if it can't.
 pub(crate) fn watching(ui: &Ui, wake: Waker) -> Option<Watching> {
-    let modules = Arc::new(AtomicBool::new(false));
+    watch_edits(ui, wake, false)
+}
+
+pub(crate) fn watch_edits(ui: &Ui, wake: Waker, single_mod: bool) -> Option<Watching> {
+    let loader = ui.workspace().shell_loader();
+    let modules = Arc::new(Modules {
+        single_mod,
+        ..Modules::default()
+    });
     let providers = Arc::new(AtomicBool::new(false));
     let (told_modules, told_providers) = (Arc::clone(&modules), Arc::clone(&providers));
     let layers: Vec<PathBuf> = ui
@@ -58,21 +143,34 @@ pub(crate) fn watching(ui: &Ui, wake: Waker) -> Option<Watching> {
         ) {
             return;
         }
-        let (mut module, mut provider) = (false, false);
+        let mut module = None;
+        let (mut mixed, mut provider) = (false, false);
         for path in &event.paths {
             match changed(path, &provider_dirs) {
-                Some(Changed::Module) => module = true,
+                Some(Changed::Module) => {
+                    mixed |= module.replace(path).is_some_and(|other| other != path);
+                },
                 Some(Changed::Provider) => provider = true,
                 None => {},
             }
         }
-        if module {
-            told_modules.store(true, Ordering::Release);
+        if let Some(path) = module {
+            // At most one read per event, on notify's thread, outside the slot.
+            let reload = if mixed {
+                Reload::Full
+            } else if single_mod {
+                loader
+                    .prepare_edit(path)
+                    .map_or(Reload::Full, Reload::Prepared)
+            } else {
+                loader.prepare(path).map_or(Reload::Full, Reload::Prepared)
+            };
+            told_modules.queue(reload);
         }
         if provider {
             told_providers.store(true, Ordering::Release);
         }
-        if module || provider {
+        if module.is_some() || provider {
             wake();
         }
     })
@@ -117,23 +215,59 @@ pub(crate) fn changed(path: &Path, provider_dirs: &[PathBuf]) -> Option<Changed>
 }
 
 impl Ui {
-    /// Loads the mods again if one of their files changed, and restarts the
-    /// providers whose folders changed; says whether anything did.
+    fn reload_modules(&self, modules: &Modules) -> bool {
+        let Some(reload) = modules.take() else {
+            return false;
+        };
+        // The watcher can report the same write several times. Only mark
+        // the workspace touched after a load, so duplicates wake no siblings.
+        let mut workspace = self.shared.workspace_mut();
+        // Keep user requests apart from what init may ask again.
+        self.shared
+            .before_load
+            .borrow_mut()
+            .extend(workspace.take_requests());
+        let mut apply = |reload| match reload {
+            Reload::Prepared(prepared) if prepared.module_name().is_some() => {
+                workspace.apply_module_reload(prepared)
+            },
+            Reload::Prepared(prepared) => workspace.apply_shell_reload(prepared),
+            Reload::Full => ShellReload::Full,
+        };
+        let mut result = apply(reload);
+        // A different destination may have superseded an edit already
+        // taken out of the queue. A full reload covers both in that case.
+        if modules.single_mod && result == ShellReload::Superseded {
+            result = ShellReload::Full;
+        }
+        // The watcher may have replaced the snapshot between take and
+        // apply. Give an already queued successor this frame, at most once.
+        if result == ShellReload::Superseded
+            && let Some(next) = modules.take()
+        {
+            result = apply(next);
+        }
+        match result {
+            ShellReload::Unchanged | ShellReload::Superseded => return false,
+            ShellReload::Full => {
+                workspace.reload();
+                crate::icons::reload_app_folders(workspace.roots().clone(), self.icon_wakers());
+            },
+            ShellReload::Applied => {},
+        }
+        self.touched.set(true);
+        self.shared.loaded.set(true);
+        true
+    }
+
+    /// Applies a prepared shell or reloads all modules, then handles any
+    /// provider changes. Returns whether the window should draw again.
     pub(crate) fn reload_changed(&mut self) -> bool {
         let Some(watching) = &self.watching else {
             return false;
         };
-        let modules = watching.modules.swap(false, Ordering::AcqRel);
+        let changed = self.reload_modules(&watching.modules);
         let providers = watching.providers.swap(false, Ordering::AcqRel);
-        if modules {
-            // What was asked before the reload is the user's, kept apart
-            // from what `init` asks as it runs again.
-            let waiting = self.workspace_mut().take_requests();
-            self.shared.before_load.borrow_mut().extend(waiting);
-            self.workspace_mut().reload();
-            crate::icons::reload_app_folders(self.workspace().roots().clone(), self.icon_wakers());
-            self.shared.loaded.set(true);
-        }
         if providers && let Some(running) = &mut self.providers {
             let before: Vec<String> = running.names().map(str::to_owned).collect();
             running.reload();
@@ -156,6 +290,127 @@ impl Ui {
                 workspace.set_host("providers", states);
             }
         }
-        modules || providers
+        changed || providers
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use {
+        crate::{
+            Ui,
+            watch::{Modules, Reload},
+        },
+        moonframe_core::{SHELL, ShellReload, Workspace},
+        std::fs,
+    };
+
+    #[test]
+    fn duplicate_and_superseded_shell_wakes_leave_siblings_asleep() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("main.luau");
+        fs::write(
+            &path,
+            "return mod {view=function() return ui.text 'original' end}",
+        )
+        .unwrap();
+        let ui = Ui::open(dir.path().to_owned(), None);
+        let loader = ui.workspace().shell_loader();
+        let modules = Modules::default();
+        modules.queue(Reload::Prepared(loader.prepare(&path).unwrap()));
+        assert!(!ui.reload_modules(&modules));
+        assert!(!ui.touched.get());
+
+        fs::write(
+            &path,
+            "return mod {view=function() return ui.text 'next' end}",
+        )
+        .unwrap();
+        modules.queue(Reload::Prepared(loader.prepare(&path).unwrap()));
+        ui.shared.workspace_mut().reload();
+        assert!(!ui.reload_modules(&modules));
+        assert!(!ui.touched.get());
+    }
+
+    #[test]
+    fn mixed_destinations_require_full_reload_even_if_the_next_edit_is_a_duplicate() {
+        let dir = tempfile::tempdir().unwrap();
+        let shell = dir.path().join("main.luau");
+        fs::write(
+            &shell,
+            "return mod { view=function() return ui.mount 'left' end }",
+        )
+        .unwrap();
+        let files = ["left", "right"].map(|name| {
+            let folder = dir.path().join("mods").join(name);
+            fs::create_dir_all(&folder).unwrap();
+            let path = folder.join("main.luau");
+            fs::write(
+                &path,
+                "return mod {view=function() return ui.text 'hello' end}",
+            )
+            .unwrap();
+            path
+        });
+        let ws = Workspace::open(dir.path(), false);
+        let loader = ws.shell_loader();
+        let modules = Modules::default();
+        let queue = |path| modules.queue(Reload::Prepared(loader.prepare_edit(path).unwrap()));
+        queue(&files[0]);
+        queue(&files[0]);
+        assert!(matches!(modules.take(), Some(Reload::Prepared(_))));
+        for other in [&shell, &files[1]] {
+            queue(&files[0]);
+            queue(other);
+            queue(&files[0]);
+            assert!(matches!(modules.take(), Some(Reload::Full)));
+        }
+    }
+
+    #[test]
+    fn newest_shell_wins_but_a_full_reload_cannot_be_downgraded() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("main.luau");
+        let write = |version| {
+            let source = format!(
+                r#"
+                return mod {{
+                    init = function() return {version} end,
+                    view = function() return ui.text 'shell' end,
+                }}
+            "#
+            );
+            fs::write(&path, source).unwrap();
+        };
+        write(1);
+        let mut workspace = Workspace::open(dir.path().to_owned(), true);
+        let loader = workspace.shell_loader();
+        let modules = Modules::default();
+        let enqueue = |version| {
+            write(version);
+            modules.queue(Reload::Prepared(loader.prepare(&path).unwrap()));
+        };
+        enqueue(2);
+        enqueue(3);
+        let Some(Reload::Prepared(prepared)) = modules.take() else {
+            panic!("expected a single shell update");
+        };
+        assert!(matches!(
+            workspace.apply_shell_reload(prepared),
+            ShellReload::Applied
+        ));
+        let current = workspace.slot(SHELL).unwrap().state().unwrap().unwrap();
+        assert_eq!(current.as_i64(), Some(3));
+        assert!(modules.take().is_none());
+
+        enqueue(4);
+        modules.queue(Reload::Full);
+        enqueue(5);
+        let writer = modules.pending.lock().unwrap();
+        assert!(modules.take().is_none());
+        drop(writer);
+        assert!(matches!(modules.take(), Some(Reload::Full)));
+        assert!(modules.take().is_none());
     }
 }

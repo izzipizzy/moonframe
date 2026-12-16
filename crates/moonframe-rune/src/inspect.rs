@@ -16,6 +16,7 @@ pub(crate) struct Crumb {
     pub(crate) element: String,
     pub(crate) owner: String,
     pub(crate) line: Option<u32>,
+    pub(crate) picked_action: Option<std::rc::Rc<(String, moonframe_core::SemanticAction)>>,
 }
 
 /// The pick under way.
@@ -109,6 +110,13 @@ impl Ui {
             return;
         };
         let crumb = picked.and_then(|picked| self.crumb_of(picked));
+        // Mod windows share the workspace, but never the main window's grant.
+        if self.is_main() {
+            self.workspace_mut().finish_capture_pick_with_action(|_| {
+                let node = crumb.as_ref()?;
+                Some((node.owner.clone(), node.picked_action.as_deref().cloned()))
+            });
+        }
         let mut fields = BTreeMap::from([
             ("asker".to_owned(), Data::String(asker.clone())),
             ("picking".to_owned(), Data::Bool(false)),
@@ -145,6 +153,9 @@ impl Ui {
                 },
                 Some(&asker),
             );
+            if asker == moonframe_core::DEVTOOLS {
+                self.select_source(&crumb, &at, &report);
+            }
             fields.insert("element".to_owned(), Data::String(crumb.element));
             fields.insert("mod".to_owned(), Data::String(crumb.owner));
             fields.insert("at".to_owned(), Data::String(at));

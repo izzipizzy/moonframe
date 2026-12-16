@@ -14,7 +14,11 @@ mod carry_modifiers;
 mod chat_toolbar;
 mod click_held;
 mod click_held_bench;
+mod command_palette;
+mod component_capture;
 mod composer_field;
+#[cfg(feature = "studio")]
+pub(crate) mod devtools_save;
 mod divider_keys;
 mod edit_menu;
 mod explorer;
@@ -71,6 +75,8 @@ mod stack_measure;
 mod text_sizes;
 mod text_sizes_bench;
 mod view_access;
+#[cfg(feature = "messaging")]
+mod window_agent;
 mod window_closed;
 mod window_size;
 mod windows;

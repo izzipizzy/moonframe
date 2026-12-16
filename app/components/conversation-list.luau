@@ -60,7 +60,7 @@ type RowProps = { selected: string?, action: string?, event: string?, to: string
 
 local function row(props: RowProps, item: Conversation, key: string?): Element
 	local unread = (item.unread or 0) > 0
-	local selected = props.selected == item.id
+	local selection = ui.selection("open_item", props.selected == item.id)
 	local preview = item.preview
 	if preview and item.draft then
 		preview = "Draft: " .. preview
@@ -71,7 +71,7 @@ local function row(props: RowProps, item: Conversation, key: string?): Element
 		key = key,
 		class = "conversation-list-row",
 		align = "center",
-		selected = selected,
+		selection = selection,
 		semantic = if props.action then { action = props.action, id = item.id } else nil,
 		msg = { [props.event or "select"] = item.id },
 		to = props.to,
