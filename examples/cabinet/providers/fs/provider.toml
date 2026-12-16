@@ -8,4 +8,4 @@ kind     = "native"
 [settings]
 # May toggle only the scoped, read-only MCP snapshot. Not a filesystem writer.
 assistant = "assistant"
-writers = ["browser", "inspector", "sidebar", "statusbar"]
+writers   = ["browser", "inspector", "sidebar", "statusbar"]

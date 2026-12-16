@@ -8307,6 +8307,7 @@ name = "moonframe-fs"
 version = "1.10.0"
 dependencies = [
  "chrono",
+ "getrandom 0.4.3",
  "image",
  "moonframe-core",
  "moonframe-providers",

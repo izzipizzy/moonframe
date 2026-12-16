@@ -5,8 +5,8 @@
 command = ["python3", "-B", "media.py"]
 kind    = "process"
 # Only the newest reading matters: a scrub drag leaves one frame to show.
-publish = "latest"
-restart = "on-failure"
+publish    = "latest"
+restart    = "on-failure"
 stop-grace = 1.0
 # A close goes ahead of everything waiting.
 urgent = ["close"]

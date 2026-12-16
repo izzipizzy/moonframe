@@ -11,6 +11,6 @@ kind     = "native"
 
 [settings]
 agent    = "claude"
-starters = ["assistant"]
-folders  = ["assistant"]
 allow    = { assistant = "ask" }
+folders  = ["assistant"]
+starters = ["assistant"]

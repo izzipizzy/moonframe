@@ -42,6 +42,7 @@ fn device(_: &Path) -> u64 {
     0
 }
 
+#[cfg(unix)]
 fn mix(dev: u64, ino: u64) -> u64 {
     (ino ^ dev.rotate_left(40)).wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1
 }

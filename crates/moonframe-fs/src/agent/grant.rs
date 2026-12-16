@@ -4,7 +4,6 @@
 //! session's end removes it.
 
 use std::{
-    io::Read,
     path::{Path, PathBuf},
     sync::Mutex,
     time::{Duration, SystemTime},
@@ -85,10 +84,7 @@ pub fn valid_token(token: &str) -> bool {
 
 fn random_token() -> Option<String> {
     let mut bytes = [0u8; 16];
-    std::fs::File::open("/dev/urandom")
-        .ok()?
-        .read_exact(&mut bytes)
-        .ok()?;
+    getrandom::fill(&mut bytes).ok()?;
     Some(bytes.iter().map(|b| format!("{b:02x}")).collect())
 }
 

@@ -36,6 +36,8 @@ sealed = ["moonframe-packages/sealed"]
 # Ghostty's emulator for `engine = "ghostty"`, which needs Zig to build (see
 # mise.toml). Without it those terminals run on Alacritty's.
 ghostty = ["moonframe-terminal/ghostty"]
+# Filtered subscriptions for Studio without pulling in the GPUI renderer.
+moondata = ["moonframe-providers/moondata"]
 
 [dependencies]
 markdown.workspace              = true

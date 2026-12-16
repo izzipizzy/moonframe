@@ -20,7 +20,9 @@ cargo test --locked -p moonframe-rune -p moonframe-app \
 
 cargo run --locked "${app[@]}" -- --check --no-user
 
-cargo build --locked "${app[@]}"
+# Studio uses subscribe_where. Enable Moondata for the examples only,
+# keeping the standalone Rune checks above independent of optional features.
+cargo build --locked "${app[@]}" --features moonframe-rune/moondata
 case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*) exe=.exe ;;
     *) exe= ;;
