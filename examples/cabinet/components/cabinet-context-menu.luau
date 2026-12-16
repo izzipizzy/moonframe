@@ -16,6 +16,14 @@ local function finder_items(entry: any, count: number): { any }
 			msg = "open-selected",
 		},
 		{
+			id = "open-with", label = "Open With…", icon = "app-window",
+			disabled = plural, msg = "open-with",
+		},
+		{
+			id = "original", label = "Show Original", icon = "link",
+			disabled = plural, shortcut = "cmd-r", msg = "show-original",
+		},
+		{
 			id = "quicklook",
 			label = "Quick Look",
 			icon = "eye",
@@ -78,6 +86,12 @@ local function finder_items(entry: any, count: number): { any }
 		},
 		"separator",
 	}
+	if entry and entry.package and not plural then
+		table.insert(items, 2, { id = "contents", label = "Show Package Contents", icon = "folder", msg = "package-contents" })
+	end
+	if entry and string.match(entry.path or "", "/%.Trash/[^/]+$") then
+		table.insert(items, 2, { id = "restore", label = "Put Back", icon = "undo", msg = "put-back" })
+	end
 	if is_dir and not plural then
 		table.insert(items, {
 			id = "storage-map",

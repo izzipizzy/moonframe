@@ -84,14 +84,30 @@ fn docs() -> Box<dyn Native> {
 
 #[cfg(all(feature = "fs", target_os = "macos"))]
 mod file_clipboard;
+#[cfg(all(feature = "fs", target_os = "macos"))]
+mod file_services;
+#[cfg(all(feature = "fs", target_os = "macos"))]
+pub(crate) mod quicklook;
+
+#[cfg(feature = "fs")]
+mod file_windows;
 
 #[cfg(feature = "fs")]
 fn fs() -> Box<dyn Native> {
+    Box::new(file_windows::Windows::new())
+}
+
+#[cfg(feature = "fs")]
+fn file_session(moves: moonframe_fs::ClipboardMoves) -> Box<dyn Native> {
     #[cfg(target_os = "macos")]
     let board = Some(Box::new(file_clipboard::System) as Box<dyn moonframe_fs::FileClipboard>);
     #[cfg(not(target_os = "macos"))]
     let board = None;
-    moonframe_fs::with_file_clipboard(crate::paths::images(), board)
+    #[cfg(target_os = "macos")]
+    let desktop = Some(file_services::SERVICES);
+    #[cfg(not(target_os = "macos"))]
+    let desktop = None;
+    moonframe_fs::with_services(crate::paths::images(), board, desktop, moves)
 }
 
 #[cfg(feature = "git")]

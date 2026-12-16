@@ -13,11 +13,15 @@ pub trait FileClipboard: Send {
     fn read(&self) -> Result<(isize, Vec<PathBuf>), String>;
 }
 
+/// Every window reading the same system pasteboard shares its last consumed move.
+#[derive(Clone, Default)]
+pub struct ClipboardMoves(std::sync::Arc<std::sync::Mutex<Option<isize>>>);
+
 #[derive(Default)]
 pub(crate) struct Exchange {
     pub(crate) owner: Option<String>,
     pub(crate) board: Option<Box<dyn FileClipboard>>,
-    moved: Option<isize>,
+    pub(crate) moved: ClipboardMoves,
 }
 
 impl Provider {
@@ -47,7 +51,7 @@ impl Provider {
                     .iter()
                     .map(|item| {
                         let path = item.as_str().map(Path::new).ok_or("Invalid file path")?;
-                        if !path.is_absolute() || path.parent() != Some(&self.active) {
+                        if !path.is_absolute() || !self.visible_source(path) {
                             return Err("Selection changed before copying".to_owned());
                         }
                         std::fs::symlink_metadata(path)
@@ -62,7 +66,9 @@ impl Provider {
                     return Err("Destination changed before pasting".into());
                 }
                 let (generation, paths) = board.read()?;
-                if self.exchange.moved == Some(generation) {
+                let moves = self.exchange.moved.clone();
+                let mut moved = moves.0.lock().map_err(|_| "Clipboard unavailable")?;
+                if *moved == Some(generation) {
                     return Err(
                         "A move was already requested. Copy the files again to paste.".into(),
                     );
@@ -74,7 +80,7 @@ impl Provider {
                 if operation == "move" {
                     self.enqueue(Transfer::Move(paths, dest, None))?;
                     // Never move a replacement subsequently created at an old path.
-                    self.exchange.moved = Some(generation);
+                    *moved = Some(generation);
                 } else {
                     self.enqueue(Transfer::Copy(paths, dest))?;
                 }

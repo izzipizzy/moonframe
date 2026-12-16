@@ -55,6 +55,12 @@ mod tests {
     #[test]
     fn file_drag_follows_live_selection_and_the_configured_owner() -> std::io::Result<()> {
         let dir = tempfile::tempdir()?;
+        let root = if cfg!(windows) {
+            "C:/tmp"
+        } else {
+            "/tmp"
+        };
+        let file = PathBuf::from(root).join("a");
         fs::write(
             dir.path().join("main.luau"),
             r#"
@@ -63,11 +69,11 @@ mod tests {
                 update = function() return { selection = { ["/tmp/b"] = false } } end,
                 view = function() return ui.column {} end,
             }
-        "#,
+        "#.replace("/tmp", root),
         )?;
         let mut app = Workspace::open(dir.path(), false);
         let carry = Data::map([
-            ("move_path", "/tmp/a".into()),
+            ("move_path", format!("{root}/a").into()),
             ("directory", false.into()),
             ("file_drag", true.into()),
         ]);
@@ -81,11 +87,11 @@ mod tests {
             files
         };
         assert_eq!(files(&app).entries(), &[
-            (PathBuf::from("/tmp/a"), false),
-            (PathBuf::from("/tmp/folder"), true)
+            (file.clone(), false),
+            (PathBuf::from(root).join("folder"), true)
         ]);
         app.send(SHELL, SHELL, "clear".into());
-        assert_eq!(files(&app).entries(), &[(PathBuf::from("/tmp/a"), false)]);
+        assert_eq!(files(&app).entries(), &[(file, false)]);
         Ok(())
     }
 }

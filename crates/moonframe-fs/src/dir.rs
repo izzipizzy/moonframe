@@ -57,6 +57,7 @@ pub(crate) struct Entry {
     pub(crate) folded: String,
     pub(crate) path: String,
     pub(crate) dir: bool,
+    pub(crate) package: bool,
     pub(crate) symlink: bool,
     pub(crate) hidden: bool,
     pub(crate) extension: Option<String>,
@@ -68,7 +69,7 @@ pub(crate) struct Entry {
 impl Entry {
     // Format human-readable labels for visible rows only.
     pub(super) fn row(&self) -> Data {
-        Data::map([
+        let mut row = Data::map([
             ("id", format!("{:016x}", self.id).into()),
             ("provisional", self.provisional.into()),
             ("name", self.name.clone().into()),
@@ -99,7 +100,13 @@ impl Entry {
                     .unwrap_or_else(|| "—".into())
                     .into(),
             ),
-        ])
+        ]);
+        if self.package
+            && let Data::Map(fields) = &mut row
+        {
+            fields.insert("package".into(), true.into());
+        }
+        row
     }
 }
 

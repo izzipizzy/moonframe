@@ -3,16 +3,20 @@
 
 // keep-sorted start
 pub(crate) mod history;
+pub(crate) mod jobs;
 #[cfg(target_os = "macos")]
 mod macos;
 mod relocate;
 mod transfer;
 // keep-sorted end
 
-use std::{
-    fs::{self, File, OpenOptions},
-    io,
-    path::{Path, PathBuf},
+use {
+    crate::operations::Meter,
+    std::{
+        fs::{self, File, OpenOptions},
+        io,
+        path::{Path, PathBuf},
+    },
 };
 
 /// Reject empty names, `.`/`..`, or anything containing a path separator.
@@ -91,7 +95,12 @@ pub(crate) fn rename(path: &Path, raw_name: &str) -> Result<PathBuf, String> {
     Ok(target)
 }
 
+#[cfg(test)]
 pub(crate) fn duplicate(path: &Path) -> Result<PathBuf, String> {
+    duplicate_with(path, &mut Meter::default())
+}
+
+fn duplicate_with(path: &Path, meter: &mut Meter) -> Result<PathBuf, String> {
     let meta = fs::symlink_metadata(path).map_err(|_| format!("not found: {}", path.display()))?;
     let parent = path
         .parent()
@@ -110,76 +119,34 @@ pub(crate) fn duplicate(path: &Path) -> Result<PathBuf, String> {
         _ => format!("{file_name} copy"),
     };
     let target = unique_path(parent, &base);
-    transfer::publish_copy(path, &target)
+    transfer::publish_copy(path, &target, meter)
         .map_err(|e| format!("duplicate {}: {e}", path.display()))?;
     Ok(target)
 }
 
-pub(crate) fn copy_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<PathBuf>, String> {
-    let sources = transfer::preflight(sources, dest_dir, "copy")?;
-    let mut created: Vec<PathBuf> = Vec::new();
-    for src in &sources {
-        let name = src
-            .file_name()
-            .and_then(|n| n.to_str())
-            .ok_or_else(|| "invalid source name".to_owned())?;
-        let target = unique_path(dest_dir, name);
-        // Already published targets may have changed hands. Never remove
-        // them by name after a later item fails.
-        transfer::publish_copy(src, &target).map_err(|e| {
-            format!(
-                "copied {} items; copy {}: {e}",
-                created.len(),
-                src.display()
-            )
-        })?;
-        created.push(target);
-    }
-    Ok(created)
+#[cfg(test)]
+pub(crate) fn copy_into(sources: &[PathBuf], dest: &Path) -> Result<(), String> {
+    jobs::test_transfer(sources, dest, false, &mut Vec::new())
 }
 
+#[cfg(test)]
 pub(crate) fn move_into(
     sources: &[PathBuf],
-    dest_dir: &Path,
+    dest: &Path,
     moved: &mut Vec<(PathBuf, PathBuf)>,
 ) -> Result<(), String> {
-    let sources = transfer::preflight(sources, dest_dir, "move")?;
-    for src in &sources {
-        if src.parent() == Some(dest_dir) {
-            continue;
-        }
-        let name = src
-            .file_name()
-            .and_then(|n| n.to_str())
-            .ok_or_else(|| "invalid source name".to_owned())?;
-        let target = unique_path(dest_dir, name);
-        if let Err(problem) = transfer::rename_exclusive(src, &target) {
-            if problem.kind() != io::ErrorKind::CrossesDevices {
-                return Err(format!("move {}: {problem}", src.display()));
-            }
-            relocate::copy_then_remove(src, &target)?;
-        }
-        moved.push((src.clone(), target));
-    }
-    Ok(())
+    jobs::test_transfer(sources, dest, true, moved)
 }
 
-/// Prefer the system Trash service on macOS 15+. Never retry a failed
-/// service call with a manual move, since some items may already be gone.
-pub(crate) fn trash(paths: &[PathBuf], trash_dir: &Path) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    if Path::new("/usr/bin/trash").is_file() {
-        let sources = transfer::normalize_sources(paths)?;
-        for path in &sources {
-            let meta =
-                fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
-            if path.starts_with(trash_dir) || (meta.is_dir() && is_descendant(trash_dir, path)) {
-                return Err(format!("Cannot trash {}", path.display()));
-            }
+fn trash_sources(paths: &[PathBuf], trash_dir: &Path) -> Result<Vec<PathBuf>, String> {
+    let sources = transfer::normalize_sources(paths)?;
+    for path in &sources {
+        let meta = fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        if path.starts_with(trash_dir) || (meta.is_dir() && is_descendant(trash_dir, path)) {
+            return Err(format!("Cannot trash {}", path.display()));
         }
-        return macos::system_trash(&sources);
     }
-    trash_items(paths, trash_dir).map(drop)
+    Ok(sources)
 }
 
 /// Move items to the user's OS Trash folder (never permanently unlinking).
@@ -324,7 +291,13 @@ fn is_descendant(candidate: &Path, ancestor: &Path) -> bool {
     cand.starts_with(&anc)
 }
 
+#[cfg(test)]
 fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
+    copy_tree(src, dst, &mut Meter::default())
+}
+
+fn copy_tree(src: &Path, dst: &Path, meter: &mut Meter) -> io::Result<()> {
+    meter.advance(0)?;
     let meta = fs::symlink_metadata(src)?;
     let ft = meta.file_type();
     if ft.is_symlink() {
@@ -358,7 +331,7 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         let result = (|| {
             for entry in fs::read_dir(src)? {
                 let entry = entry?;
-                copy_recursive(&entry.path(), &dst.join(entry.file_name()))?;
+                copy_tree(&entry.path(), &dst.join(entry.file_name()), meter)?;
             }
             #[cfg(target_os = "macos")]
             return macos::copy_metadata(&File::open(src)?, &File::open(dst)?);
@@ -398,11 +371,22 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
             opts.mode(perms.mode());
         }
         let writer = opts.open(dst)?;
-        #[cfg(target_os = "macos")]
-        let result = macos::copy_file(&reader, &writer);
-        #[cfg(not(target_os = "macos"))]
-        let result =
-            io::copy(&mut &reader, &mut &writer).and_then(|_| writer.set_permissions(perms));
+        let result = (|| {
+            use std::io::{Read as _, Write as _};
+            let mut bytes = vec![0; opened.len().clamp(1, 256 * 1024) as usize];
+            loop {
+                let len = (&reader).read(&mut bytes)?;
+                if len == 0 {
+                    break;
+                }
+                (&writer).write_all(&bytes[..len])?;
+                meter.advance(len)?;
+            }
+            #[cfg(target_os = "macos")]
+            return macos::copy_metadata(&reader, &writer);
+            #[cfg(not(target_os = "macos"))]
+            writer.set_permissions(perms)
+        })();
         if result.is_err() {
             let _ = fs::remove_file(dst);
         }

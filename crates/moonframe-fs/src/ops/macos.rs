@@ -1,31 +1,8 @@
 //! Preserve macOS metadata on the same descriptors used for the copy.
 use {
     rustix::fs::{CopyfileFlags, copyfile_state_alloc, copyfile_state_free, fcopyfile},
-    std::{fs::File, io, path::PathBuf, process::Command},
+    std::{fs::File, io},
 };
-
-pub(super) fn system_trash(sources: &[PathBuf]) -> Result<(), String> {
-    // Paths are absolute. Bound argument bytes even for deep selections.
-    for batch in sources.chunks(64) {
-        let output = Command::new("/usr/bin/trash")
-            .arg("-s")
-            .args(batch)
-            .output()
-            .map_err(|e| format!("Could not start Trash: {e}"))?;
-        if !output.status.success() {
-            return Err(format!(
-                "Trash stopped ({}). {}",
-                output.status,
-                String::from_utf8_lossy(&output.stderr).trim()
-            ));
-        }
-    }
-    Ok(())
-}
-
-pub(super) fn copy_file(source: &File, target: &File) -> io::Result<()> {
-    copy(source, target, CopyfileFlags::ALL)
-}
 
 pub(super) fn copy_metadata(source: &File, target: &File) -> io::Result<()> {
     copy(source, target, CopyfileFlags::METADATA)
@@ -64,7 +41,10 @@ mod tests {
         let keep = root.path().join("keep");
         fs::write(&keep, b"keep").unwrap();
         let trash = root.path().join("Trash");
-        assert!(crate::ops::trash(&[keep.clone(), root.path().join("missing")], &trash).is_err());
+        assert!(
+            crate::ops::trash_sources(&[keep.clone(), root.path().join("missing")], &trash)
+                .is_err()
+        );
         assert!(keep.exists());
     }
 

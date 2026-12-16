@@ -102,7 +102,17 @@ fn read(board: &NSPasteboard) -> Result<(isize, Vec<PathBuf>), String> {
         if !path.is_absolute() || path.as_os_str().as_encoded_bytes().contains(&0) {
             return Err("Invalid clipboard file path".into());
         }
-        paths.push(path);
+        // Finder can publish a reference URL (/.file/id=…) instead of a
+        // pathname. Resolve it at paste time, including after a rename.
+        let native = NSURL::URLWithString(&NSString::from_str(&raw)).ok_or("Invalid file URL")?;
+        paths.push(if native.isFileReferenceURL() {
+            native
+                .filePathURL()
+                .and_then(|url| url.to_file_path())
+                .ok_or("The copied file is no longer available")?
+        } else {
+            path
+        });
     }
     if !paths.is_empty() && paths.len() != items.count() {
         return Err("Select only files to paste".into());
@@ -138,6 +148,32 @@ mod tests {
         );
         assert_ne!(before, after);
         assert!(files.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn file_clipboard_resolves_finder_references_after_rename()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use objc2_foundation::{NSString, NSURL};
+        let dir = tempfile::tempdir()?;
+        let original = dir.path().join("from");
+        let renamed = dir.path().join("to");
+        std::fs::write(&original, "abc")?;
+        let reference = NSURL::from_file_path(&original)
+            .and_then(|url| url.fileReferenceURL())
+            .ok_or("No file reference")?;
+        assert!(reference.isFileReferenceURL());
+        let board = NSPasteboard::pasteboardWithUniqueName();
+        board.clearContents();
+        assert!(board.setString_forType(
+            &*reference.absoluteString().ok_or("No URL")?,
+            &NSString::from_str("public.file-url")
+        ));
+        std::fs::rename(&original, &renamed)?;
+        let (_, paths) = read(&board)?;
+        assert_eq!(paths, [renamed.canonicalize()?]);
+        std::fs::remove_file(renamed)?;
+        assert!(read(&board).is_err());
         Ok(())
     }
 

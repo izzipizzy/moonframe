@@ -98,6 +98,15 @@ pub(super) struct Cache {
 }
 
 impl Cache {
+    pub(crate) fn current(&self, path: &Path) -> Option<Arc<Rows>> {
+        self.recent
+            .iter()
+            .find(|dir| dir.path == path)?
+            .view
+            .as_ref()
+            .map(|v| v.rows.clone())
+    }
+
     // Only complete snapshots can supply metadata to external consumers.
     pub fn raw(&self, path: &Path) -> Option<(Arc<Vec<Entry>>, Option<String>)> {
         let dir = self.recent.iter().find(|d| d.path == path && !d.partial)?;

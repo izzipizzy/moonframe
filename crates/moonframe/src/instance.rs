@@ -146,7 +146,17 @@ pub(crate) fn hand_over(inbox: &Path, links: Vec<String>) -> std::io::Result<()>
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::*;
+    use {
+        crate::{
+            instance::{Claim, HELD, claim, hand_over, lock_file},
+            panes,
+        },
+        moonframe_packages::relaunch::relaunch_note,
+        std::{
+            fs::OpenOptions,
+            time::{Duration, Instant},
+        },
+    };
 
     #[test]
     fn the_first_launch_holds_the_lock_and_a_second_finds_it_held() {
@@ -163,7 +173,8 @@ mod tests {
             .unwrap();
         held.lock().unwrap();
         assert_eq!(claim(&inbox), Claim::Running);
-        drop(held);
+        // A concurrent fork can briefly keep a duplicate descriptor alive.
+        held.unlock().unwrap();
         assert_eq!(claim(&inbox), Claim::First);
     }
 
@@ -183,7 +194,7 @@ mod tests {
         std::fs::write(relaunch_note(&path), "1").unwrap();
         let leaving = std::thread::spawn(move || {
             std::thread::sleep(Duration::from_millis(300));
-            drop(held);
+            held.unlock().unwrap();
         });
         let started = Instant::now();
         assert_eq!(claim(&inbox), Claim::First);

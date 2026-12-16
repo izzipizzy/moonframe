@@ -101,9 +101,9 @@ impl MoonframeApp {
                 _ => None,
             })
         });
-        // Keep clipboard shortcuts in a focused editor, even if it
+        // Keep clipboard and undo shortcuts in a focused editor, even if it
         // leaves Option-Command-V unhandled. Otherwise a paste can move files.
-        if matches!(key, Some("c" | "v"))
+        if matches!(key, Some("c" | "v" | "z"))
             && let Some((Action::Send { to: Some(to), .. }, _)) = &item
             && self
                 .workspace

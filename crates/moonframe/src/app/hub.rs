@@ -80,6 +80,7 @@ pub(crate) struct Hub {
 #[derive(Clone)]
 struct Member {
     id: u64,
+    local_files: bool,
     window: WindowId,
     app: WeakEntity<MoonframeApp>,
 }
@@ -273,6 +274,13 @@ impl Hub {
         cx.on_window_closed(|cx, id| {
             if let Some(hub) = hub_of(cx) {
                 hub.update(cx, |hub, _| {
+                    if let Some(member) =
+                        hub.windows.iter().find(|m| m.window == id && m.local_files)
+                    {
+                        let _ = hub
+                            .providers
+                            .send_for("fs", "@window", member.id, "close".into());
+                    }
                     hub.windows.retain(|member| member.window != id)
                 });
             }
@@ -307,12 +315,24 @@ impl Hub {
         hub.update(cx, |this, _| {
             let id = this.next;
             this.next += 1;
-            this.windows.push(Member { id, window, app });
+            this.windows.push(Member {
+                id,
+                window,
+                app,
+                local_files: false,
+            });
+            let mut latest = this.latest.clone();
+            if id != 0
+                && let Some(data) = latest.get("fs")
+                && this.local_files(data)
+            {
+                latest.remove("fs");
+            }
             Joined {
                 hub: hub.clone(),
                 id,
                 first: id == 0,
-                latest: this.latest.clone(),
+                latest,
                 history: this.history.clone(),
                 activity: this.tailor.as_ref().map(|t| t.log.clone()),
                 look,
@@ -458,6 +478,11 @@ impl Hub {
                 if !found || self.run_states.get(&provider) == Some(&data) {
                     return Vec::new();
                 }
+                if provider == "fs" && state.state == moonframe_providers::RunStage::Starting {
+                    for member in &mut self.windows {
+                        member.local_files = false;
+                    }
+                }
                 self.run_states.insert(provider, data);
                 self.share("providers".to_owned(), Data::Map(self.run_states.clone()))
             },
@@ -475,6 +500,19 @@ impl Hub {
                 msg,
                 origin,
             } => {
+                if provider == "fs" && to == "@window" {
+                    return self
+                        .windows
+                        .iter()
+                        .filter(|member| member.local_files && Some(member.id) == origin)
+                        .map(|member| {
+                            (
+                                member.app.clone(),
+                                Delivery::Share(provider.clone(), msg.clone()),
+                            )
+                        })
+                        .collect();
+                }
                 if provider == "acp" && self.handle_tailor_acp_reply(&to, &msg) {
                     return Vec::new();
                 }
@@ -497,10 +535,39 @@ impl Hub {
         }
     }
 
+    fn local_files(&mut self, data: &Data) -> bool {
+        if data.get("file_exchange").and_then(Data::as_str).is_none() {
+            return false;
+        }
+        for member in &mut self.windows {
+            if member.id != 0 && !member.local_files {
+                let path = data.get("path").cloned().unwrap_or_default();
+                member.local_files = self
+                    .providers
+                    .send_for("fs", "@window", member.id, path)
+                    .is_ok();
+            }
+        }
+        true
+    }
+
     /// Shares `data` as `app.<key>` with every window, and with those that
     /// open later.
     fn share(&mut self, key: String, data: Data) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
         self.latest.insert(key.clone(), data.clone());
+        if key == "fs" && self.local_files(&data) {
+            return self
+                .windows
+                .iter()
+                .filter(|member| !member.local_files)
+                .map(|member| {
+                    (
+                        member.app.clone(),
+                        Delivery::Share(key.clone(), data.clone()),
+                    )
+                })
+                .collect();
+        }
         self.to_each(|| Delivery::Share(key.clone(), data.clone()))
     }
 

@@ -17,13 +17,25 @@ moonframe --profile cabinet
   listing, natural filename ordering, filtering across the full directory,
   hidden-files toggle, live OS directory watching, bounded file previews, and
   opening files with the OS default app (`⌘O` or `⌘↓`). Return renames.
+- **Tabs and windows:** ⌘T opens the same folder in a new tab. Control-Tab
+  and Control-Shift-Tab cycle tabs. ⌘W closes the active tab or the window
+  when it is the last tab. ⌘N opens an independent window. Each tab keeps
+  its history, filter, scroll position and selection. Cabinet drops stale
+  selections when the listing changes. Tabs last for the window session.
+- **Navigation:** type the start of a filename to select it. Use ⇧⌘G to
+  enter a path or choose a folder suggestion. In an unfiltered List,
+  click a disclosure arrow or use → and ← to expand and collapse folders
+  in place (up to 32 open folders). Cabinet remembers view, sort, icon
+  size and hidden-file settings for the last 64 folders you customize.
 - **Four view modes:** Icons (`⌘1`) with thumbnails and icon-size slider,
   List (`⌘2`) with sortable columns, Miller Columns (`⌘3`) with live ancestor
   drill-down and inline preview, and Gallery (`⌘4`) with large preview stage
   and filmstrip.
 - **Quick Look (Space or `⌘Y`):** modal preview overlay for images, text/code, and
   folders with keyboard stepping (`↑`/`↓`, `Esc` to close) and Open / Copy
-  Path actions.
+  Path actions. On macOS with GPUI, system Quick Look also renders PDFs,
+  HEIC, common camera RAW formats, movies and Office documents in this
+  overlay. Rendering depends on the preview support installed on your Mac.
 - **Sidebar & Chrome:** hidden title bar with traffic lights, macOS menus
   (`File`, `View`, `Go`, `Tools`, `Window`), back/forward history (`⌘[`/`⌘]`),
   enclosing folder (`⌘↑`), live folder filter, toggleable Preview/Inspector
@@ -42,28 +54,50 @@ moonframe --profile cabinet
   ⌥⌘C copies full paths as text, one per line. Copying text clears the
   file selection on the clipboard. The Shelf stays private to Cabinet.
 - ⌥⌘V moves the files on the clipboard into the current folder. Once a move
-  is queued, Cabinet won't reuse that clipboard for another paste. Copy
-  the files again to retry a failed move. Hosts without system file
+  is queued, Cabinet won't reuse that clipboard for another paste. Use
+  Retry Unfinished for an interrupted move. Hosts without system file
   clipboard support keep ⌘C, ⌘V and ⌥⌘V local to Cabinet.
 - Drag a file or selection from any view onto a folder or sidebar location.
   On macOS a drop within Cabinet moves on the same volume and copies across
   volumes. Hold Option to copy. Dropping files from another app onto a
   folder or the browser background copies them. Dragging out to another
-  app offers a copy. Only existing files and folders are supported.
+  app offers a copy. Hover over a folder for 650 ms to open it during
+  a drag. The status bar shows the operation and destination. Escape
+  cancels the drag and returns to the starting folder.
+- On macOS with GPUI, drag a promised attachment (for example, from a
+  mail client) onto **Drop attachments** in the status bar. Each promise
+  gets a new private Received Files folder inside the displayed directory.
+  Cabinet reports completion or failure as the sender writes the file.
+  These deliveries are separate from Cabinet’s undo history.
 - ⌥⌘A clears the selection. Use ⇧⌘A for Applications and ⇧⌘U for system
   Utilities on macOS.
-- ⌘Z undoes a rename or a same-volume move, including a batch. ⇧⌘Z redoes it.
-  The worker remembers up to 32 batches for this session. Creating a folder,
-  copying, duplicating, trashing or moving across volumes resets that history.
-  A changed item, missing folder or occupied name can prevent a restore.
+- While copying, moving, duplicating or trashing files, Cabinet shows the
+  current item, item counts and bytes copied. Cancel stops at a safe point
+  and leaves finished items in place. Open Details to see each result.
+  Retry Unfinished rechecks the original files and destination and skips
+  completed and deliberately skipped items. A failed cross-volume cleanup
+  needs manual review of both locations before any further move.
+- On a name conflict, choose Keep Both for a numbered name, Skip to leave
+  that item alone, or Cancel to stop the batch. Replace is available for
+  distinct regular files only and sends the previous file to Trash.
+  Copying into the same folder automatically picks a new name.
 - Copies are assembled in a private directory on the destination volume.
-  Name conflicts keep both entries. A race for the final name fails safely
-  on macOS and Linux. macOS copies use the system metadata APIs for regular
-  files and directories. Cross-volume moves check the source tree before
-  cleanup. A cleanup error leaves the destination in place. Check both
-  locations before retrying.
-- On macOS 15 and later Cabinet uses the system trash utility. Earlier
-  versions use the home Trash folder. Cabinet cannot undo Trash.
+  macOS copies preserve file and directory metadata. Cross-volume moves
+  check the source tree before cleanup.
+- ⌘Z undoes a rename, same-volume move or verified Trash operation. ⇧⌘Z
+  redoes it. Creating a folder, copying, duplicating or moving across
+  volumes resets the undo stack.
+- Choose File > Put Back Last Batch or select items in Trash and use
+  Put Back. Cabinet keeps up to 32 verified Trash batches separately from
+  undo, for this session only. On macOS with GPUI it records the location
+  returned by the system. Changed items, inaccessible Trash locations,
+  missing original folders and occupied names prevent restoration. To
+  recover a replaced file, move the new version aside first.
+- On macOS with GPUI, ⌘O opens applications and packages normally. Use
+  Show Package Contents to browse inside. Open With… lists registered
+  applications for one launch and preserves the default. Open follows
+  Finder aliases and symbolic links. ⌘R selects the original. Copy,
+  rename and Trash act on the link itself. Refresh is in the File menu.
 - Back and Forward restore focus when the same entry still occupies the
   saved position. In Icons, vertical arrows keep the preferred column across
   a short last row. Quick Look retains multi-selection. Rapid arrow presses

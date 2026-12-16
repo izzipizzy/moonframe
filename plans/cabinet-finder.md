@@ -11,10 +11,10 @@ into another app. Do that across two folders without losing your place. The
 four view modes already exist. This round trip exposes the reasons someone
 would still have to switch back, and the cases where they could lose data.
 
-This is a static analysis and a comparator experiment. The priorities and
-trial criteria below are recommendations. No Finder UI, personal preferences,
-clipboard contents or user directories were sampled. No live timing, observed
-menu enablement or claim of behavioral parity is implied.
+The original inspection used static analysis and a comparator experiment.
+Later interoperability trials used Finder in an isolated macOS VM with
+generated files and its own pasteboard. The trials do not establish full
+behavioral parity or compare Finder and Cabinet frame rates.
 
 ## Implementation status
 
@@ -25,11 +25,12 @@ for shortcuts and recovery limits.
 
 | Workflow | Implemented | Remaining gap |
 | --- | --- | --- |
-| Copy and move | Staged copies, macOS metadata preservation, conflict protection and per-item Shelf results | Canceling transfers and reporting partial results |
-| Exchange files | macOS GPUI file URLs, Copy as Pathname, grouped outbound drags, folder and sidebar targets, Option-copy and volume-aware drops | Live Finder handoff trial, operation badges, spring-loaded folders and file promises |
-| Recover a change | Session undo and redo for renames and same-volume moves, with checks for replaced items and occupied targets | Restore from Trash and undo across volumes |
-| Navigate | Finder-style numeric tie breaks, ⌘O, ⌥⌘A, ⇧⌘A and ⇧⌘U, icon column tracking and Back/Forward focus when identity and position match | Independent tabs and restoring the viewport after the listing changes |
-| Review files | Quick Look preserves multi-selection, rapid preview requests coalesce and [unchanged native rows are reused](#native-row-reuse) | Foreground input-to-screen measurements and broader system preview formats |
+| Copy and move | Staged copies, macOS metadata, progress, cancel, Keep Both, Skip, regular-file Replace, per-item results and Retry Unfinished | Recursive folder merges, apply-to-all choices and byte-level resume |
+| Exchange files | macOS GPUI file URLs, Copy as Pathname, grouped outbound drags, folder and sidebar targets, Option-copy, volume-aware drops, drag badges, spring loading and incoming file promises | Outgoing promised files and broader third-party trials |
+| Recover a change | Session undo and redo for renames, same-volume moves and verified Trash batches. Put Back restores selected items or the latest batch | Recovery across launches, external Trash origins and cross-volume undo |
+| Open items | macOS GPUI package detection, Show Package Contents, one-time Open With, alias resolution and Show Original | Set default apps and define multi-open behavior |
+| Navigate | Finder-style numeric tie breaks, ⌘O, ⌥⌘A, ⇧⌘A and ⇧⌘U, tabs, independent windows, per-folder settings, type-to-select, path completion and expandable rows | Reconcile changed row positions without selecting replacements |
+| Review files | System Quick Look for documents, photos and video on macOS GPUI, multi-selection preserved, rapid preview requests coalesce and [unchanged native rows are reused](#native-row-reuse) | Foreground input-to-screen measurements and camera-specific RAW coverage |
 
 The [native clipboard tests](../crates/moonframe/src/natives/file_clipboard.rs)
 use private AppKit pasteboards and temporary files. The filesystem provider
@@ -38,8 +39,31 @@ file URLs or request a paste. Clipboard contents stay out of the listing.
 The [drag resolver](../crates/moonframe/src/render/carry/files.rs) reads the
 live selection when leaving the window so each row stores only its own path
 and kind. The [Cabinet tests](../crates/moonframe-fs/src/ui_tests.rs) check
-the payload and folder targets in all four views. The office handoff below
-still needs a live trial with Finder and a second receiving app.
+the payload and folder targets in all four views.
+
+### macOS handoff trial, December 16
+
+In a separate desktop VM running the GPUI Cabinet profile, compare the
+received files byte for byte. The following checks passed with temporary
+files. The [navigation tests](../crates/moonframe-fs/src/navigation/tests.rs)
+exercise the provider and real Luau modules without driving the desktop.
+
+* Copy from Cabinet and paste in Finder, then reverse directions. Finder
+  supplied a file reference URL. Resolve the reference at paste time. The
+  private pasteboard test also checks rename and deletion before paste.
+* Drag a PDF to the Finder desktop. In the other direction, use ⌘T, then
+  drag from Finder onto a folder without clicking Cabinet first. Hold
+  through the spring delay, drop inside, and verify the copy. Repeat and
+  press Escape. The original folder returns and no copy appears. A keyboard
+  shortcut previously suppressed GPUI hover hit testing until a mouse move.
+* Drag inside Cabinet and hold over a folder. Check the Move indicator
+  and verify that the file ends up in the opened folder.
+* Drop a live AppKit NSFilePromiseProvider onto Drop attachments. Check the
+  contents written by the provider inside the new Received Files folder.
+* Navigate a second window into a subfolder and close it. Check the first
+  window's tabs. Type a filename prefix, press Space and step through
+  PDF, DOCX and HEIC previews. RAW and movie formats have routing tests.
+  The Office round trip with a separate editor remains outstanding.
 
 ## Where I would spend the next releases
 
@@ -413,7 +437,7 @@ rename editor, Quick Look and input methods. Static bindings can overlap.
 | Input | Finder evidence | Cabinet decision |
 | --- | --- | --- |
 | ⌘O, ⌘↓ | 728, 327 | Add ⌘O alongside ⌘↓. Return stays rename. |
-| ⌘R | 622 Show Original | Currently Refresh. Resolve aliases when applicable and keep refresh accessible. |
+| ⌘R | 622 Show Original | Show Original for aliases and symbolic links. Refresh remains in File. |
 | ⌘C, ⌘V, ⌥⌘V, ⌥⌘C | 8, 740, 38, 956 | Use file URLs across apps and separate pathname text. |
 | ⌘Z, ⇧⌘Z | 24, 293 | Undo/redo completed jobs outside text editing. |
 | ⌘N, ⌘T, ⌘W | 653, 862, 721 | Independent windows and tabs. Verify close behavior with one and several tabs. |
@@ -538,6 +562,32 @@ Both retained 62 of 64 rows per step. Median selection time went from
 1.51 to 1.60 ms and p95 went from 2.40 to 2.20 ms. These samples measure
 selection with draggable rows, excluding the drag itself, clipboard access
 and transfer time.
+
+### Selection after adding file operations and desktop actions
+
+The [paired release samples](../scripts/finderbench/cabinet-operations.csv)
+compare the earlier file exchange executable and the Cabinet profile at
+`0018a77c` with the working tree, including concurrent preview and styling
+edits. The same 1,000-file fixture and order yielded 320 steps per build.
+Both retained 62 of 64 rows per step. The median was 1.116 ms before and
+1.113 ms after, with p95 of 1.781 and 1.576 ms. The first snapshot and
+view took 6.80 and 7.15 ms at the median across eight runs each. This
+measures selection with no active jobs. Package scanning, transfer time,
+GPUI layout and presentation are outside the timed region.
+
+### Selection after adding navigation and native previews
+
+[48 paired release runs](../scripts/finderbench/cabinet-navigation.csv)
+compare the operations build (`3133307e08df`) with navigation
+(`9e86b2dc625f`, SHA-256 prefixes), each with its matching Cabinet profile.
+The first 16 runs and 32-run repeat used the same balanced order. Across
+960 selection steps per build the median moved from 0.904 to 0.912 ms and
+p95 from 1.282 to 1.385 ms. The first snapshot and view took 6.06 and
+6.16 ms at the median. Both builds reused 62 of 64 visible rows on every
+step. The p95 increase was concentrated in the first series (1.353 to
+1.562 ms). The repeat measured 1.238 to 1.232 ms. This measures selection
+in a collapsed List, excluding native rendering, drag handling, directory
+scans, and opening a preview. It does not demonstrate a frame-rate gain.
 
 ## Reproduce the evidence
 

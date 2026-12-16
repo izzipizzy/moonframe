@@ -71,7 +71,7 @@ return component {
 			align = "center",
 			border = "bottom",
 			style = { padding = { 2, 12 } },
-			sort_header("Name", "name", sort, desc, nil, "left", true, 30),
+			sort_header("Name", "name", sort, desc, nil, "left", true, 35),
 			sort_header("Date Modified", "modified", sort, desc, 176, "left", true, nil),
 			sort_header("Size", "size", sort, desc, 84, "right", true, nil),
 			sort_header("Kind", "kind", sort, desc, 144, "left", false, nil),
@@ -118,13 +118,14 @@ return component {
 				align = "center",
 				msg = { pick = entry.path, index = i },
 				context = { ctx_open = entry.path, index = i },
-				carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true },
+				carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true or entry.package == true },
+				carry_end = { drag_end = true },
 				carry_label = entry.name,
 				accept = accept,
 				drop = accept,
 				style = {
 					margin = { 1, 10 },
-					padding = { 0, 8 },
+					padding = { 0, 8, 0, (if entry.dir then 2 else 19) + (entry.depth or 0) * 16 },
 					radius = 6,
 					background = if active then "accent" elseif i % 2 == 0 then "muted/70" else nil,
 				},
@@ -132,6 +133,13 @@ return component {
 					grow = true,
 					gap = "small",
 					align = "center",
+					if entry.dir then ui.row {
+						width = 13, height = 21, align = "center",
+						msg = if entry.dir and not entry.symlink then { outline = entry.path, index = i } else nil,
+						if entry.dir and not entry.symlink then ui.icon {
+							if entry.expanded then "chevron-down" else "chevron-right", size = 12, tone = "muted",
+						} else nil,
+					} else nil,
 					if entry.dir then folder { width = 17 } else file_icon { name = entry.name, dir = false },
 					ui.text {
 						entry.name,
@@ -152,6 +160,7 @@ return component {
 			id = "cabinet-list",
 			count = #entries,
 			scroll_to = props.reveal,
+			range = { viewport = "rows" },
 			row_height = 24,
 			row = function(i: number)
 				local entry = entries[i]

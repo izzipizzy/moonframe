@@ -33,11 +33,16 @@ impl Stamp {
     }
 }
 
-fn collect(path: &Path, entries: &mut Vec<(PathBuf, Stamp)>) -> io::Result<()> {
+fn collect(
+    path: &Path,
+    entries: &mut Vec<(PathBuf, Stamp)>,
+    meter: &mut crate::operations::Meter,
+) -> io::Result<()> {
+    meter.advance(0)?;
     let stamp = Stamp::read(path)?;
     if stamp.kind.is_dir() {
         for item in fs::read_dir(path)? {
-            collect(&item?.path(), entries)?;
+            collect(&item?.path(), entries, meter)?;
         }
     }
     entries.push((path.to_owned(), stamp));
@@ -83,9 +88,17 @@ fn cleanup(src: &Path, target: &Path, entries: &[(PathBuf, Stamp)]) -> io::Resul
 }
 
 pub(super) fn copy_then_remove(src: &Path, target: &Path) -> Result<(), String> {
+    relocate(src, target, &mut crate::operations::Meter::default())
+}
+
+pub(super) fn relocate(
+    src: &Path,
+    target: &Path,
+    meter: &mut crate::operations::Meter,
+) -> Result<(), String> {
     let mut entries = Vec::new();
-    collect(src, &mut entries).map_err(|e| format!("inspect {}: {e}", src.display()))?;
-    publish_copy(src, target).map_err(|e| format!("move {}: {e}", src.display()))?;
+    collect(src, &mut entries, meter).map_err(|e| format!("inspect {}: {e}", src.display()))?;
+    publish_copy(src, target, meter).map_err(|e| format!("move {}: {e}", src.display()))?;
     cleanup(src, target, &entries).map_err(|e| {
         format!(
             "Copy kept at {}. Could not finish removing {}: {e}",
@@ -114,7 +127,7 @@ mod tests {
         fs::create_dir(&src).unwrap();
         fs::write(src.join("one"), b"old").unwrap();
         let mut entries = Vec::new();
-        collect(&src, &mut entries).unwrap();
+        collect(&src, &mut entries, &mut crate::operations::Meter::default()).unwrap();
         copy_recursive(&src, &dst).unwrap();
         fs::write(src.join("one"), b"new bytes").unwrap();
         fs::write(src.join("late"), b"arrived").unwrap();

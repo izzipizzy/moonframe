@@ -3,7 +3,7 @@
 //! metadata in place and reports progress at doubling sizes.
 
 use {
-    super::{Entry, has_hidden_flag, kind_label},
+    crate::dir::{Entry, has_hidden_flag, kind_label},
     std::{
         fs,
         path::Path,
@@ -63,6 +63,7 @@ fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
     Entry {
         id: identity(dev, item),
         provisional: true,
+        package: false,
         folded: name.to_lowercase(),
         hidden: name.starts_with('.'),
         kind: kind_label(dir, symlink, extension.as_deref()),
@@ -77,7 +78,7 @@ fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
 }
 
 /// Fill size, date, hidden flag and the resolved kind of a provisional row.
-fn complete(entry: &mut Entry) {
+fn complete(entry: &mut Entry, package: Option<fn(&Path) -> bool>) {
     let path = Path::new(&entry.path);
     let sym_meta = fs::symlink_metadata(path).ok();
     entry.hidden = entry.name.starts_with('.') || has_hidden_flag(sym_meta.as_ref());
@@ -89,6 +90,16 @@ fn complete(entry: &mut Entry) {
     } else {
         sym_meta
     };
+    entry.package = !entry.symlink
+        && meta.as_ref().is_some_and(|m| m.is_dir())
+        && package.is_some_and(|check| check(path));
+    if entry.package {
+        entry.kind = "Package".into();
+        entry.dir = false;
+        entry.modified = meta.as_ref().and_then(|m| m.modified().ok());
+        entry.provisional = false;
+        return;
+    }
     entry.dir = meta.as_ref().is_some_and(|m| m.is_dir());
     entry.size = if entry.dir {
         None
@@ -106,8 +117,17 @@ fn complete(entry: &mut Entry) {
 /// Read `path`. `emit(rows, false)` receives provisional/partial snapshots of
 /// large folders; the complete rows are returned (publish them as the final
 /// listing). Small folders never emit.
+#[cfg(test)]
 pub(crate) fn discover(
     path: &Path,
+    cancelled: impl Fn() -> bool,
+    emit: impl FnMut(Vec<Entry>, bool),
+) -> std::io::Result<(Vec<Entry>, ScanStats)> {
+    scan_with_packages(path, None, cancelled, emit)
+}
+pub(crate) fn scan_with_packages(
+    path: &Path,
+    package: Option<fn(&Path) -> bool>,
     cancelled: impl Fn() -> bool,
     mut emit: impl FnMut(Vec<Entry>, bool),
 ) -> std::io::Result<(Vec<Entry>, ScanStats)> {
@@ -134,7 +154,7 @@ pub(crate) fn discover(
         if cancelled() {
             return Err(std::io::ErrorKind::Interrupted.into());
         }
-        complete(&mut entries[i]);
+        complete(&mut entries[i], package);
         if large && i + 1 == next && i + 1 < entries.len() {
             emit(entries.clone(), false);
             next *= 2;

@@ -7,7 +7,7 @@ use {
     std::{fs, path::Path},
 };
 
-fn cabinet() -> Workspace {
+pub(crate) fn cabinet() -> Workspace {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let roots = Roots::bundled(root.join("app"), vec![], AppLayer {
         path: root.join("examples/cabinet"),
@@ -35,7 +35,7 @@ pub(super) fn selection_times(snapshot: Data) -> (std::time::Duration, std::time
     (samples[20], samples[37])
 }
 
-fn messages(app: &mut Workspace) -> Vec<Data> {
+pub(crate) fn messages(app: &mut Workspace) -> Vec<Data> {
     assert!(app.problems().is_empty(), "{:?}", app.problems());
     app.take_outbox()
         .into_iter()
@@ -275,14 +275,13 @@ fn icon_arrows_hold_the_column_and_quicklook_preserves_multiple_selection() {
     );
     app.send("browser", "browser", "quicklook-close".into());
     app.send("browser", "browser", "duplicate-selected".into());
-    let mut paths: Vec<_> = messages(&mut app)
+    let duplicate = messages(&mut app).pop().unwrap();
+    let Some(Data::List(items)) = duplicate.get("duplicate") else {
+        panic!("expected a duplicate batch")
+    };
+    let mut paths: Vec<_> = items
         .iter()
-        .filter_map(|m| {
-            m.get("duplicate")?
-                .as_str()
-                .map(Path::new)
-                .map(Path::to_owned)
-        })
+        .filter_map(|d| d.as_str().map(Path::new).map(Path::to_owned))
         .collect();
     paths.sort();
     assert_eq!(paths, [path.join("5.txt"), path.join("6.txt")]);

@@ -24,7 +24,9 @@ return component {
 		end
 
 		local stage
-		if preview.preview_kind == "image" then
+		if preview.native then
+			stage = ui.column { height = 380, surface = "muted" }
+		elseif preview.preview_kind == "image" then
 			stage = ui.column {
 				height = 380,
 				justify = "center",
@@ -87,7 +89,7 @@ return component {
 					msg = if preview.dir then { go = preview.path } else { open = preview.path },
 					to = if preview.dir then "browser" else "provider:fs",
 				},
-				icon_button { icon = "x", tooltip = "Close (⌘Y / Esc)", size = "small", msg = "quicklook-close" },
+				icon_button { icon = "x", tooltip = "Close (Space / Esc)", size = "small", msg = "quicklook-close" },
 			},
 			ui.column {
 				padding = "normal",
@@ -98,7 +100,7 @@ return component {
 					align = "center",
 					ui.text { preview.path or "", size = "small", tone = "muted", truncate = true, style = { font = "mono" } },
 					ui.spacer(),
-					ui.text { "⌘Y or Esc to close · ↑ ↓ to step", size = "small", tone = "muted" },
+					ui.text { "Space or Esc to close · ↑ ↓ to step", size = "small", tone = "muted" },
 				},
 			},
 			ui.row {

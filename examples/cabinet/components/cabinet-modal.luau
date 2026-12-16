@@ -37,6 +37,16 @@ return component {
 			ui.button { "/Applications", small = true, variant = "ghost", msg = { modal_quick = "/Applications" } },
 		} or nil
 
+		local suggestions: { Child } = {}
+		if kind == "goto" and props.suggestions and props.suggestions.text == props.value then
+			for _, path in props.suggestions.items do
+				table.insert(suggestions, ui.row {
+					align = "center", class = "cab-nav", padding = "small", msg = { modal_quick = path },
+					ui.icon { "folder", tone = "accent", size = "small" },
+					ui.text { path, truncate = true, size = "small" },
+				})
+			end
+		end
 		local card = ui.column {
 			width = 480,
 			surface = "background",
@@ -73,6 +83,7 @@ return component {
 					keys = { escape = "modal-close" },
 				},
 				quick_jumps,
+				table.unpack(suggestions),
 			},
 			ui.row {
 				gap = "small",

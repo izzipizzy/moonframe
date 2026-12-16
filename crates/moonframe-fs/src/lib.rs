@@ -7,9 +7,12 @@
 // keep-sorted start
 mod agent;
 mod clipboard;
+mod desktop;
 mod dir;
 mod listing;
 mod locations;
+mod navigation;
+mod operations;
 mod ops;
 mod preview;
 #[cfg(test)]
@@ -28,7 +31,6 @@ use {
     locations::{home_dir, locations},
     moonframe_core::Data,
     moonframe_providers::{Handle, Native, from_json},
-    ops::default_trash_dir,
     preview::open_default,
     serde_json::Value,
     std::{
@@ -40,7 +42,10 @@ use {
     workers::{Event, Runtime, Transfer, Workers},
 };
 
-pub use clipboard::FileClipboard;
+pub use {
+    clipboard::{ClipboardMoves, FileClipboard},
+    desktop::FileServices,
+};
 
 pub use agent::{
     Session as AgentSession, serve_stdio as serve_cabinet_stdio, session as agent_session,
@@ -57,7 +62,18 @@ pub fn with_file_clipboard(
     images: PathBuf,
     board: Option<Box<dyn FileClipboard>>,
 ) -> Box<dyn Native> {
+    with_services(images, board, None, ClipboardMoves::default())
+}
+
+pub fn with_services(
+    images: PathBuf,
+    board: Option<Box<dyn FileClipboard>>,
+    services: Option<FileServices>,
+    moves: ClipboardMoves,
+) -> Box<dyn Native> {
     Box::new(Runtime {
+        moves,
+        services,
         images: Some(images),
         board,
         sender: None,
@@ -75,11 +91,14 @@ struct Provider {
     extra_paths: Vec<PathBuf>,
     writers: BTreeSet<String>,
     exchange: clipboard::Exchange,
+    desktop: desktop::Desktop,
     show_hidden: bool,
     sort: SortBy,
     descending: bool,
     query: String,
     cache: Cache,
+    navigation: navigation::Navigation,
+    tab: i64,
     viewport: viewport::Viewport,
     agent: agent::Share,
     assistant: Option<String>,
@@ -94,6 +113,7 @@ struct Provider {
     scanning: Option<u64>,
     rescan: bool,
     transfers: usize,
+    operations: operations::Operations,
     move_receipt: Option<Data>,
     last: Option<Data>,
 }
@@ -126,7 +146,7 @@ impl Provider {
             .map(|raw| expand_path(raw, &self.home))
             .filter(|p| p.is_dir())
             .unwrap_or_else(|| self.home.clone());
-        self.workers = Some(Workers::new(tx));
+        self.workers = Some(Workers::start(tx, self.desktop.services));
         self.watcher = DirWatcher::new(tx.clone()).ok();
         self.navigate();
         self.locations = from_json(&locations(&self.home)).ok();
@@ -135,7 +155,7 @@ impl Provider {
 
     fn watched_paths(&self) -> Vec<PathBuf> {
         let mut paths = vec![self.active.clone()];
-        for p in &self.extra_paths {
+        for p in self.extra_paths.iter().chain(&self.navigation.expanded) {
             if !paths.contains(p) {
                 paths.push(p.clone());
             }
@@ -188,7 +208,17 @@ impl Provider {
             dirs.push((key, data));
             options.query.clear(); // Ancestor columns must still show the route here.
         }
+        if let Some((_, root)) = dirs.first_mut() {
+            self.tree_view(root);
+        }
         Data::map([
+            ("tab", self.tab.into()),
+            ("jump", self.navigation.jump.clone().unwrap_or_default()),
+            (
+                "suggestions",
+                self.navigation.suggestions.clone().unwrap_or_default(),
+            ),
+            ("hover", self.navigation.hover.clone().unwrap_or_default()),
             ("home", self.home.to_string_lossy().into_owned().into()),
             ("path", self.active.to_string_lossy().into_owned().into()),
             ("show_hidden", self.show_hidden.into()),
@@ -204,6 +234,9 @@ impl Provider {
                 "system_clipboard",
                 (self.exchange.owner.is_some() && self.exchange.board.is_some()).into(),
             ),
+            ("desktop", self.desktop.services.is_some().into()),
+            ("chooser", self.desktop.chooser()),
+            ("reveal", self.desktop.reveal.clone().unwrap_or(Data::Nil)),
             ("locations", self.locations.clone().unwrap_or(Data::Nil)),
             ("directories", Data::map(dirs)),
             ("thumbnails", self.viewport.images.clone()),
@@ -214,6 +247,8 @@ impl Provider {
                 "move_receipt",
                 self.move_receipt.clone().unwrap_or(Data::Nil),
             ),
+            ("operation", self.operations.view()),
+            ("trash_count", (self.operations.trash_count as i64).into()),
             ("transfers", (self.transfers as i64).into()),
             (
                 "error",
@@ -291,28 +326,21 @@ impl Provider {
             Event::Preview(id, value) if id == self.preview_id => {
                 self.preview = from_json(&value).ok()
             },
-            Event::Transferred(result, receipt) => {
-                if receipt.is_some() {
-                    self.move_receipt = receipt;
+            Event::Progress(update) => self.operations.update(update),
+            Event::Transferred(mut finished) => {
+                if finished.receipt.is_some() {
+                    self.move_receipt = finished.receipt.take();
                 }
                 self.transfers -= 1;
-                if let Err(e) = result {
-                    self.last_error = Some(e);
+                if let Err(e) = &finished.result {
+                    self.last_error = Some(e.clone());
                 }
+                self.operations.finish(*finished);
                 self.refresh();
             },
             _ => return, // superseded scan/preview
         }
         self.publish(host);
-    }
-
-    fn enqueue(&mut self, job: Transfer) -> Result<(), String> {
-        self.workers
-            .as_ref()
-            .ok_or("filesystem not started")?
-            .enqueue(job)?;
-        self.transfers += 1;
-        Ok(())
     }
 
     fn apply_message(&mut self, from: &str, msg: &Value) -> Result<bool, String> {
@@ -340,6 +368,40 @@ impl Provider {
         {
             return Err(format!("mod `{from}` is not permitted to access files"));
         }
+        if let Some(request) = obj.get("type_select") {
+            return Ok(self.type_select(request));
+        }
+        if let Some(text) = msg["complete"].as_str() {
+            self.navigation.suggestions = Some(navigation::suggest(text, &self.home, &self.active));
+            return Ok(true);
+        }
+        if msg["clear_hover"] == true {
+            self.hover_folder(&Value::Null);
+        }
+        if let Some(hover) = obj.get("hover") {
+            return Ok(self.hover_folder(hover));
+        }
+        if let Some(request) = obj.get("operation") {
+            return self.operation(request);
+        }
+        if let Some(paths) = obj.get("put_back") {
+            if paths == true {
+                self.enqueue(Transfer::PutBack(Vec::new()))?;
+                return Ok(true);
+            }
+            if !paths.is_array() {
+                return Err("Select items to restore".into());
+            }
+            let selected = path_list(Some(paths), &self.home);
+            if selected.is_empty() || paths.as_array().is_some_and(|a| a.len() != selected.len()) {
+                return Err("Invalid restore selection".into());
+            }
+            self.enqueue(Transfer::PutBack(selected))?;
+            return Ok(true);
+        }
+        if let Some(request) = obj.get("desktop") {
+            return self.desktop_message(request);
+        }
         if let Some(request) = obj.get("clipboard") {
             return self.clipboard_message(from, request);
         }
@@ -360,14 +422,27 @@ impl Provider {
         }
         let mut navigate = false;
         if let Some(path) = msg["open_dir"].as_str() {
-            let next = expand_path(path, &self.home);
+            let mut next = expand_path(path, &self.home);
             if !next.is_dir() {
-                return Err(format!("not a folder: {}", next.display()));
+                let error = format!("not a folder: {}", next.display());
+                if !msg["tab"].is_i64() {
+                    return Err(error);
+                }
+                // An inactive tab can outlive its folder. Acknowledge its
+                // id so the user can still navigate or close it.
+                self.last_error = Some(error);
+                next = self.active.clone();
             }
             if self.active != next {
                 self.agent.set_enabled(false);
             }
             self.viewport.clear();
+            self.desktop.close();
+            self.navigation.expanded.clear();
+            self.extra_paths.clear();
+            self.navigation.jump = None;
+            self.navigation.suggestions = None;
+            self.tab = msg["tab"].as_i64().unwrap_or(self.tab);
             self.active = next;
             self.free.clear();
             self.request_preview(None, false);
@@ -385,6 +460,10 @@ impl Provider {
                 self.extra_paths = paths;
                 navigate = true;
             }
+        }
+        if let Some(paths) = obj.get("expanded") {
+            self.expand_rows(paths)?;
+            navigate = true;
         }
         if navigate {
             self.navigate();
@@ -448,7 +527,12 @@ impl Provider {
             self.enqueue(Transfer::Replay(redo))?;
         }
         if let Some(raw) = msg["duplicate"].as_str() {
-            self.enqueue(Transfer::Duplicate(expand_path(raw, &self.home)))?;
+            self.enqueue(Transfer::Duplicate(vec![expand_path(raw, &self.home)]))?;
+        } else if msg["duplicate"].is_array() {
+            self.enqueue(Transfer::Duplicate(path_list(
+                obj.get("duplicate"),
+                &self.home,
+            )))?;
         }
         for key in ["copy", "drop", "move"] {
             if let Some(op) = msg[key].as_object() {
@@ -476,7 +560,7 @@ impl Provider {
         }
         let trash = path_list(obj.get("trash"), &self.home);
         if !trash.is_empty() {
-            self.enqueue(Transfer::Trash(trash, default_trash_dir(&self.home)))?;
+            self.enqueue(Transfer::Trash(trash))?;
         }
         Ok(true)
     }

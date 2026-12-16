@@ -224,14 +224,10 @@ fn cabinet_storage_map_mod_renders_diskmap_snapshot_without_errors() {
     let (snapshot, _) = wait_until_ready(&mut provider, &host, &published);
 
     let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let roots = Roots::bundled(
-        repo_root.join("app"),
-        vec![],
-        AppLayer {
-            path: repo_root.join("examples/cabinet"),
-            keep: vec![],
-        },
-    );
+    let roots = Roots::bundled(repo_root.join("app"), vec![], AppLayer {
+        path: repo_root.join("examples/cabinet"),
+        keep: vec![],
+    });
     let mut app = Workspace::open_with(roots, false, None);
     let canonical = root.canonicalize().unwrap();
     app.set_host(

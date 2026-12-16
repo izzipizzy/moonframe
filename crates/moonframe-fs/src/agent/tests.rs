@@ -22,6 +22,7 @@ fn entry(name: &str, dir: bool, size: u64, secs: u64, hidden: bool) -> Entry {
         folded: name.to_lowercase(),
         path: format!("/x/{name}"),
         dir,
+        package: false,
         symlink: false,
         hidden,
         kind: if dir {

@@ -51,13 +51,14 @@ return component {
 
 		local stage
 		if preview and preview.preview_kind == "image" then
+			local stage_src = (thumbnails and thumbnails[tostring(preview.path)]) or tostring(preview.path)
 			stage = ui.column {
 				grow = true,
 				justify = "center",
 				align = "center",
 				padding = "large",
 				gap = "small",
-				ui.image { src = tostring(preview.path), fit = "contain", height = 400 },
+				ui.image { src = tostring(stage_src), fit = "contain", height = 400 },
 				ui.text {
 					(preview.name or "") .. " · " .. (preview.size_label or ""),
 					size = "small",
@@ -184,7 +185,8 @@ return component {
 				align = "center",
 				border = tile_border,
 				msg = { pick = entry.path, index = i },
-				carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true },
+				carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true or entry.package == true },
+				carry_end = { drag_end = true },
 				carry_label = entry.name,
 				accept = if entry.dir then { drop_into = entry.path } else nil,
 				drop = if entry.dir then { drop_into = entry.path } else nil,
@@ -226,7 +228,7 @@ return component {
 			ui.row {
 				scroll = "x",
 				measure = { strip = true },
-				scroll_to = if props.reveal then { x = math.max(0, (props.reveal - 3) * 108), seq = props.reveal } else nil,
+				scroll_to = if props.scroll then { x = (props.offset or 0) * 108, seq = props.scroll and props.scroll.seq or 0 } elseif props.reveal then { x = math.max(0, (props.reveal - 3) * 108), seq = props.reveal } else nil,
 				gap = "none",
 				style = { gap = 8 },
 				padding = "small",

@@ -33,9 +33,16 @@ end
 
 local MENUS: { { title: string, items: { any } } } = {
 	{ title = "File", items = {
+		{ label = "New Window", command = "new-window", shortcut = "secondary-n" },
+		{ label = "New Tab", msg = "new-tab", to = "tabs", shortcut = "secondary-t" },
+		{ label = "Close Tab", msg = "close-tab", to = "tabs", shortcut = "secondary-w" },
+		"-",
 		{ label = "New Folder…", msg = "new-folder-open", to = "browser", shortcut = "secondary-shift-n" },
 		"-",
 		{ label = "Open", msg = "open-selected", to = "browser", shortcut = "secondary-o" },
+		{ label = "Open With…", msg = "open-with", to = "browser" },
+		{ label = "Show Original", msg = "show-original", to = "browser", shortcut = "secondary-r" },
+		{ label = "Show Package Contents", msg = "package-contents", to = "browser" },
 		{ label = "Quick Look", msg = "quicklook-toggle", to = "browser", shortcut = "space" },
 		{ label = "Get Info", msg = "ctx-get-info", to = "browser", shortcut = "secondary-i" },
 		"-",
@@ -43,11 +50,13 @@ local MENUS: { { title: string, items: { any } } } = {
 		{ label = "Duplicate", msg = "duplicate-selected", to = "browser", shortcut = "secondary-d" },
 		{ label = "Move to Trash", msg = "trash-selected", to = "browser", shortcut = "secondary-backspace" },
 		"-",
-		{ label = "Refresh", msg = "refresh", to = "browser", shortcut = "secondary-r" },
+		{ label = "Put Back", msg = "put-back", to = "browser" },
+		{ label = "Put Back Last Batch", msg = "put-back-last", to = "browser" },
+		{ label = "Refresh", msg = "refresh", to = "browser" },
 	} },
 	{ title = "Edit", items = {
-		{ label = "Undo Move or Rename", msg = "undo-files", to = "browser", shortcut = "secondary-z" },
-		{ label = "Redo Move or Rename", msg = "redo-files", to = "browser", shortcut = "secondary-shift-z" },
+		{ label = "Undo File Operation", msg = "undo-files", to = "browser", shortcut = "secondary-z" },
+		{ label = "Redo File Operation", msg = "redo-files", to = "browser", shortcut = "secondary-shift-z" },
 		"-",
 		{ label = "Copy Item", msg = "copy-selected", to = "browser", shortcut = "secondary-c" },
 		{ label = "Copy as Pathname", msg = "copy-pathnames", to = "browser", shortcut = "secondary-alt-c" },
@@ -88,6 +97,8 @@ local MENUS: { { title: string, items: { any } } } = {
 		{ label = "Utilities", msg = { go = "/System/Applications/Utilities" }, to = "browser", shortcut = "secondary-shift-u" },
 	} },
 	{ title = "Window", items = {
+		{ label = "Show Next Tab", msg = "next-tab", to = "tabs", shortcut = "ctrl-tab" },
+		{ label = "Show Previous Tab", msg = "prev-tab", to = "tabs", shortcut = "ctrl-shift-tab" },
 		{ label = "Minimize", command = "minimize", shortcut = "secondary-m" },
 		{ label = "Zoom", command = "maximize" },
 	} },
@@ -204,6 +215,11 @@ return mod {
 			state.inspector = if msg == "open-inspector" then true else not state.inspector
 			table.insert(sends, { to = "browser", msg = { inspector = state.inspector } })
 			return state, sends
+		elseif type(msg) == "table" and msg.sync_view then
+			state.mode = msg.sync_view
+			state.query = msg.filter or ""
+			state.searching = false
+			return state, switch_tool(state, nil)
 		elseif type(msg) == "table" and msg.mode then
 			local next_mode = tostring(msg.mode)
 			if next_mode == "icons" or next_mode == "list" or next_mode == "columns" or next_mode == "gallery" then
@@ -413,6 +429,7 @@ return mod {
 			grow = true,
 			gap = "none",
 			toolbar,
+			ui.mount "tabs",
 			ui.hsplit {
 				id = "cabinet-content-split",
 				ui.pane {

@@ -11,7 +11,7 @@ local function loose(list: { any }): { any }
 	return list
 end
 
-local function column_pane(col: any, width: number, id: string, reveal: number?, ctx: any)
+local function column_pane(col: any, width: number, id: string, reveal: any, ctx: any)
 	local entries = col.entries or {}
 	local active_child = col.active_child
 	local is_active_col = col.is_active == true
@@ -33,14 +33,14 @@ local function column_pane(col: any, width: number, id: string, reveal: number?,
 			height = 22,
 			gap = "small",
 			align = "center",
-			padding = "none",
 			msg = {
 				col_pick = entry.path,
 				col_dir = col_path,
 				col_index = i,
 				is_dir = entry.dir == true,
 			},
-			carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true },
+			carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true or entry.package == true },
+			carry_end = { drag_end = true },
 			carry_label = entry.name,
 			accept = if entry.dir then { drop_into = entry.path } else nil,
 			drop = if entry.dir then { drop_into = entry.path } else nil,
@@ -50,8 +50,8 @@ local function column_pane(col: any, width: number, id: string, reveal: number?,
 				index = i,
 			},
 			style = {
-				margin = { 1, 4 },
-				padding = { 0, 8 },
+				margin = { 1, 2 },
+				padding = { 0, 8, 0, 10 },
 				radius = 6,
 				background = row_bg,
 			},
@@ -90,8 +90,7 @@ local function column_pane(col: any, width: number, id: string, reveal: number?,
 		class = "cab-col",
 		width = width,
 		border = "right",
-		padding = "none",
-		style = { padding = { 4, 2 } },
+		style = { padding = { 6, 6 } },
 		if col.loading then ui.text { "Loading…", size = "small", tone = "muted", style = { padding = { 6, 10 } } }
 		elseif #entries == 0 then ui.text { "Empty folder", size = "small", tone = "muted", style = { padding = { 6, 10 } } }
 		else ui.list {
@@ -100,6 +99,7 @@ local function column_pane(col: any, width: number, id: string, reveal: number?,
 			row_height = 24,
 			count = #entries,
 			row = row,
+			range = if is_active_col then { viewport = "rows" } else nil,
 			scroll_to = if is_active_col then reveal else nil,
 		},
 	}

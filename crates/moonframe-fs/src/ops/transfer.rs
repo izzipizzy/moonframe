@@ -26,20 +26,35 @@ pub(super) fn rename_exclusive(src: &Path, dst: &Path) -> io::Result<()> {
 
 /// Keep partial files out of the destination namespace. A racing creator
 /// wins the requested name, and we clean up only our private staging tree.
-pub(super) fn publish_copy(src: &Path, dst: &Path) -> io::Result<()> {
+pub(super) fn publish_copy(
+    src: &Path,
+    dst: &Path,
+    meter: &mut crate::operations::Meter,
+) -> io::Result<()> {
+    stage_copy(src, dst, meter, |item| rename_exclusive(item, dst))
+}
+
+pub(super) fn stage_copy(
+    src: &Path,
+    dst: &Path,
+    meter: &mut crate::operations::Meter,
+    publish: impl FnOnce(&Path) -> io::Result<()>,
+) -> io::Result<()> {
     let parent = dst.parent().ok_or(io::ErrorKind::InvalidInput)?;
     let mut random = [0u8; 16];
     getrandom::fill(&mut random).map_err(|e| io::Error::other(e.to_string()))?;
     let stage = parent.join(format!(".cabinet-{:032x}", u128::from_le_bytes(random)));
-    let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::DirBuilderExt as _;
-        builder.mode(0o700);
+        fs::DirBuilder::new().mode(0o700).create(&stage)?;
     }
-    builder.create(&stage)?;
+    #[cfg(not(unix))]
+    fs::create_dir(&stage)?;
     let item = stage.join("item");
-    let result = crate::ops::copy_recursive(src, &item).and_then(|()| rename_exclusive(&item, dst));
+    let result = crate::ops::copy_tree(src, &item, meter)
+        .and_then(|()| meter.advance(0))
+        .and_then(|()| publish(&item));
     if result.is_err() {
         let _ = fs::remove_dir_all(stage);
     } else {
@@ -99,7 +114,7 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
     use {
         crate::ops::{
-            copy_into, copy_recursive, move_into,
+            copy_into, move_into,
             relocate::copy_then_remove,
             transfer::{normalize_sources, rename_exclusive},
         },
@@ -189,9 +204,21 @@ mod tests {
             // A socket cannot be copied, so the copy fails midway.
             let _sock = std::os::unix::net::UnixListener::bind(src.join("sock")).unwrap();
             let target = root.join("out");
-            assert!(copy_recursive(&src, &target).is_err());
+            assert!(crate::ops::copy_recursive(&src, &target).is_err());
             assert!(!target.exists());
         }
         let _ = fs::remove_dir_all(&root);
+    }
+    #[test]
+    fn cancel_discards_private_copy_stage() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("source");
+        fs::write(&file, vec![1u8; 524288]).unwrap();
+        let dst = root.path().join("copy");
+        let mut meter = crate::operations::Meter::default();
+        meter.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        assert!(crate::ops::transfer::publish_copy(&file, &dst, &mut meter).is_err());
+        assert!(file.exists());
+        assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
     }
 }

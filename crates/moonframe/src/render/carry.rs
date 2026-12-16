@@ -217,6 +217,24 @@ impl Render for Ghost {
                 .shadow_lg()
                 .truncate()
                 .child(label.clone());
+            if self.carried.data.get("file_drag").and_then(Data::as_bool) == Some(true)
+                && let Some(app) = self
+                    .carried
+                    .end
+                    .as_ref()
+                    .and_then(|end| end.sender.app.upgrade())
+                && let Some(action) = app
+                    .read(cx)
+                    .workspace
+                    .host_value("fs")
+                    .and_then(|fs| fs.get("hover"))
+                    .and_then(|h| h.get("action"))
+                    .and_then(Data::as_str)
+            {
+                chip = chip
+                    .gap_2()
+                    .child(div().text_color(theme.primary).child(action.to_owned()));
+            }
             if let Some(color) = base.border_color {
                 chip = chip.border_color(color.hsla(theme));
             }
@@ -405,6 +423,27 @@ fn accept(
         app: cx.entity().downgrade(),
         owner: place.owner.to_owned(),
         to: pointer.to.clone(),
+    };
+    #[cfg(all(feature = "fs", target_os = "macos"))]
+    let element = if sender.to.as_deref().unwrap_or(&sender.owner) == "browser"
+        && let Some(folder) = pointer
+            .drop
+            .as_ref()
+            .and_then(|msg| msg.get("drop_into"))
+            .and_then(Data::as_str)
+    {
+        let folder = folder.to_owned();
+        let target = measured.clone();
+        let app = sender.app.clone();
+        element.on_drag_move::<ExternalPaths>(move |_, window, cx| {
+            let over = target
+                .borrow()
+                .as_ref()
+                .is_some_and(|hitbox| hitbox.is_hovered(window));
+            let _ = app.update(cx, |app, cx| app.file_hover(&folder, over, window, cx));
+        })
+    } else {
+        element
     };
     let (moved, moving, mover) = (pointer.clone(), measured.clone(), sender.clone());
     let (path, dropped_path) = (place.path.clone(), place.path.clone());

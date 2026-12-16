@@ -60,6 +60,7 @@ return mod {
 			summary = summary .. ", " .. free_label
 		end
 
+		local hover = fs and fs.hover
 		return ui.column {
 			gap = "none",
 			ui.divider(),
@@ -75,7 +76,16 @@ return mod {
 				align = "center",
 				justify = "center",
 				style = { padding = { 4, 14 } },
-				ui.text { summary, size = "small", tone = "muted" },
+				ui.spacer(),
+				if hover then ui.icon { if hover.action == "Copy" then "copy" else "arrow-right", tone = "accent", size = "small" } else nil,
+				ui.text { if hover then hover.action .. " to " .. hover.path else summary,
+					size = "small", tone = if hover then "accent" else "muted", truncate = true },
+				ui.spacer(),
+				if fs and fs.desktop then ui.row {
+					width = 136, gap = "small", align = "center", justify = "end",
+					ui.icon { "paperclip", size = "small", tone = "accent" },
+					ui.text { "Drop attachments", size = "small", tone = "muted" },
+				} else nil,
 			},
 		}
 	end,

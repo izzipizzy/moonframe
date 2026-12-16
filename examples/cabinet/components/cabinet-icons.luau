@@ -156,7 +156,8 @@ return component {
 					align = "center",
 					msg = { pick = entry.path, index = i + c },
 					context = { ctx_open = entry.path, index = i + c },
-					carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true },
+					carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true or entry.package == true },
+					carry_end = { drag_end = true },
 					carry_label = entry.name,
 					accept = accept_drop,
 					drop = accept_drop,
@@ -193,7 +194,7 @@ return component {
 					-- the visible entries from first/last and cols.
 					range = { viewport = "icons", cols = cols, tile = icon_w },
 					row = grid_row,
-					scroll_to = if props.reveal then math.ceil(props.reveal / cols) else nil,
+					scroll_to = props.scroll or if props.reveal then math.ceil(props.reveal / cols) else nil,
 				},
 			},
 			ui.divider(),

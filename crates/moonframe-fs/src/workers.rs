@@ -3,9 +3,13 @@
 use {
     crate::{
         Provider,
-        dir::{Entry, discover::discover},
+        dir::{Entry, discover::scan_with_packages},
         locations::available_space_label,
-        ops::{copy_into, duplicate, history::History, mkdir, move_into, rename, trash},
+        operations::{Finished, Task, Update},
+        ops::{
+            history::History,
+            jobs::{Retry, execute},
+        },
         preview::read_preview,
     },
     moonframe_core::{Data, ListSource, SharedList},
@@ -26,18 +30,20 @@ use {
 pub(super) enum Transfer {
     Copy(Vec<PathBuf>, PathBuf),
     Drop(Vec<PathBuf>, PathBuf),
-    Duplicate(PathBuf),
+    Duplicate(Vec<PathBuf>),
+    PutBack(Vec<PathBuf>),
+    Retry(Retry),
     MakeFolder(PathBuf, Option<String>),
     Move(Vec<PathBuf>, PathBuf, Option<u64>),
     Rename(PathBuf, String),
     Replay(bool),
-    Trash(Vec<PathBuf>, PathBuf),
+    Trash(Vec<PathBuf>),
 }
 
 impl Transfer {
     // Resolve on the transfer worker. Compare a link's own volume with
     // the destination folder's volume, following a link to that folder.
-    fn for_drop(paths: Vec<PathBuf>, dest: PathBuf) -> Self {
+    pub(crate) fn for_drop(paths: Vec<PathBuf>, dest: PathBuf) -> Self {
         #[cfg(unix)]
         {
             use std::os::unix::fs::MetadataExt as _;
@@ -51,40 +57,6 @@ impl Transfer {
             }
         }
         Self::Copy(paths, dest)
-    }
-
-    fn run(self, history: &mut History) -> Event {
-        if matches!(
-            self,
-            Self::Copy(..) | Self::Duplicate(..) | Self::Trash(..) | Self::MakeFolder(..)
-        ) {
-            *history = History::default();
-        }
-        let mut receipt = None;
-        let result = match self {
-            Self::Drop(paths, dest) => return Self::for_drop(paths, dest).run(history),
-            Self::Replay(redo) => history.replay(redo),
-            Self::Rename(path, name) => rename(&path, &name).map(|target| {
-                if path != target {
-                    history.record(&[(path, target)]);
-                }
-            }),
-            Self::Move(paths, dest, ticket) => {
-                let mut moved = Vec::new();
-                let result = move_into(&paths, &dest, &mut moved);
-                if !moved.is_empty() {
-                    history.record(&moved);
-                }
-                let count = moved.len();
-                receipt = ticket.map(|id| move_receipt(id, moved));
-                result.map_err(|error| format!("Moved {count} items. {error}"))
-            },
-            Self::Copy(paths, dest) => copy_into(&paths, &dest).map(drop),
-            Self::Duplicate(path) => duplicate(&path).map(drop),
-            Self::Trash(paths, dest) => trash(&paths, &dest),
-            Self::MakeFolder(parent, name) => mkdir(&parent, name.as_deref()).map(drop),
-        };
-        Event::Transferred(result, receipt)
     }
 }
 
@@ -139,7 +111,8 @@ pub(super) enum Event {
     Partial(u64, PathBuf, Vec<Entry>),
     Scanned(u64),
     Preview(u64, Value),
-    Transferred(Result<(), String>, Option<Data>),
+    Progress(Update),
+    Transferred(Box<Finished>),
     Stop,
 }
 
@@ -178,15 +151,72 @@ fn next_preview(
     }
 }
 
+fn preview_data(path: &std::path::Path, native: bool) -> Value {
+    let mut item = read_preview(path);
+    if native
+        && path.is_file()
+        && path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|ext| {
+                matches!(
+                    ext.to_ascii_lowercase().as_str(),
+                    "pdf"
+                        | "heic"
+                        | "heif"
+                        | "avif"
+                        | "tif"
+                        | "tiff"
+                        | "dng"
+                        | "raw"
+                        | "cr2"
+                        | "cr3"
+                        | "nef"
+                        | "arw"
+                        | "raf"
+                        | "orf"
+                        | "rw2"
+                        | "mov"
+                        | "mp4"
+                        | "m4v"
+                        | "avi"
+                        | "mp3"
+                        | "wav"
+                        | "m4a"
+                        | "doc"
+                        | "docx"
+                        | "ppt"
+                        | "pptx"
+                        | "xls"
+                        | "xlsx"
+                        | "pages"
+                        | "key"
+                        | "numbers"
+                        | "rtf"
+                        | "psd"
+                        | "svg"
+                )
+            })
+    {
+        item["native"] = true.into();
+    }
+    item
+}
+
 pub(super) struct Workers {
     generation: Arc<AtomicU64>,
     scans: Sender<(u64, Vec<PathBuf>)>,
     previews: Sender<PreviewRequest>,
-    transfers: SyncSender<Transfer>,
+    transfers: SyncSender<Task>,
 }
 
 impl Workers {
+    #[cfg(test)]
     pub fn new(events: &Sender<Event>) -> Self {
+        Self::start(events, None)
+    }
+
+    pub fn start(events: &Sender<Event>, services: Option<crate::FileServices>) -> Self {
         let generation = Arc::new(AtomicU64::new(0));
         let current = generation.clone();
         let (scans, rx) = mpsc::channel::<(u64, Vec<PathBuf>)>();
@@ -200,24 +230,25 @@ impl Workers {
                         break;
                     }
                     let started = Instant::now();
-                    let result = discover(&path, stale, |rows, _| {
-                        if !stale() {
-                            let _ = tx.send(Event::Partial(id, path.clone(), rows));
-                        }
-                    })
-                    .map(|(rows, stats)| {
-                        if std::env::var_os("MOONFRAME_FS_PROFILE").is_some() {
-                            eprintln!(
-                                "fs-scan {} {} first_ms={:.2} total_ms={:.2}",
-                                path.display(),
-                                stats.entries,
-                                stats.first.as_secs_f64() * 1e3,
-                                started.elapsed().as_secs_f64() * 1e3,
-                            );
-                        }
-                        rows
-                    })
-                    .map_err(|e| e.to_string());
+                    let result =
+                        scan_with_packages(&path, services.map(|s| s.package), stale, |rows, _| {
+                            if !stale() {
+                                let _ = tx.send(Event::Partial(id, path.clone(), rows));
+                            }
+                        })
+                        .map(|(rows, stats)| {
+                            if std::env::var_os("MOONFRAME_FS_PROFILE").is_some() {
+                                eprintln!(
+                                    "fs-scan {} {} first_ms={:.2} total_ms={:.2}",
+                                    path.display(),
+                                    stats.entries,
+                                    stats.first.as_secs_f64() * 1e3,
+                                    started.elapsed().as_secs_f64() * 1e3,
+                                );
+                            }
+                            rows
+                        })
+                        .map_err(|e| e.to_string());
                     if stale() {
                         break;
                     }
@@ -242,19 +273,25 @@ impl Workers {
             while let Some(job) = next_preview(&rx, &mut last) {
                 if let Some(path) = job.path
                     && tx
-                        .send(Event::Preview(job.id, read_preview(&path)))
+                        .send(Event::Preview(
+                            job.id,
+                            preview_data(&path, services.is_some()),
+                        ))
                         .is_err()
                 {
                     break;
                 }
             }
         });
-        let (transfers, rx) = mpsc::sync_channel::<Transfer>(32);
+        let (transfers, rx) = mpsc::sync_channel::<Task>(32);
         let tx = events.clone();
         thread::spawn(move || {
             let mut history = History::default();
             for job in rx {
-                if tx.send(job.run(&mut history)).is_err() {
+                if tx
+                    .send(execute(job, &mut history, services, tx.clone()))
+                    .is_err()
+                {
                     break;
                 }
             }
@@ -278,7 +315,7 @@ impl Workers {
         let _ = self.previews.send(PreviewRequest { id, path, step });
     }
 
-    pub fn enqueue(&self, job: Transfer) -> Result<(), String> {
+    pub fn enqueue(&self, job: Task) -> Result<(), String> {
         self.transfers
             .try_send(job)
             .map_err(|_| "File transfer queue unavailable or full".to_owned())
@@ -295,6 +332,8 @@ impl Drop for Workers {
 pub(super) struct Runtime {
     pub(super) sender: Option<Sender<Event>>,
     pub(super) images: Option<PathBuf>,
+    pub(super) services: Option<crate::FileServices>,
+    pub(super) moves: crate::ClipboardMoves,
     pub(super) board: Option<Box<dyn crate::FileClipboard>>,
 }
 
@@ -305,16 +344,35 @@ impl Native for Runtime {
         let host = host.clone();
         let images = self.images.take();
         let board = self.board.take();
+        let moves = self.moves.clone();
+        let services = self.services;
         thread::Builder::new()
             .name("fs-coordinator".into())
             .spawn(move || {
                 let mut provider = Provider::default();
                 provider.exchange.board = board;
+                provider.exchange.moved = moves;
+                provider.desktop.services = services;
                 if let Some(images) = images {
                     provider.viewport.configure(images, tx.clone());
                 }
                 provider.start(&host, &tx);
-                for event in rx {
+                loop {
+                    let event = if let Some(wait) = provider.navigation.waiting() {
+                        match rx.recv_timeout(wait) {
+                            Ok(event) => event,
+                            Err(mpsc::RecvTimeoutError::Timeout) => {
+                                provider.navigation.spring();
+                                provider.publish(&host);
+                                continue;
+                            },
+                            Err(_) => break,
+                        }
+                    } else if let Ok(event) = rx.recv() {
+                        event
+                    } else {
+                        break;
+                    };
                     if matches!(event, Event::Stop) {
                         break;
                     }
@@ -353,6 +411,23 @@ mod tests {
         std::{sync::mpsc, time::Instant},
     };
 
+    #[test]
+    fn file_exchange_native_preview_only_for_supported_files_with_desktop_services()
+    -> std::io::Result<()> {
+        use crate::workers::preview_data;
+        let dir = tempfile::tempdir()?;
+        let folder = dir.path().join("folder.pdf");
+        std::fs::create_dir(&folder)?;
+        assert!(preview_data(&folder, true).get("native").is_none());
+        for ext in ["PDF", "heic", "cr3", "mov", "docx", "xlsx", "pptx", "txt"] {
+            let file = dir.path().join(format!("document.{ext}"));
+            std::fs::write(&file, "body")?;
+            assert_eq!(preview_data(&file, true)["native"] == true, ext != "txt");
+            assert!(preview_data(&file, false).get("native").is_none());
+        }
+        Ok(())
+    }
+
     #[cfg(unix)]
     #[test]
     fn file_exchange_local_drop_moves_and_can_be_undone() -> std::io::Result<()> {
@@ -367,10 +442,20 @@ mod tests {
         std::fs::create_dir(&dest)?;
         let mut history = History::default();
         let job = Transfer::Drop(vec![file.clone()], dest.clone());
-        assert!(matches!(
-            job.run(&mut history),
-            Event::Transferred(Ok(()), None)
-        ));
+        let (tx, _rx) = mpsc::channel();
+        let event = crate::ops::jobs::execute(
+            crate::operations::Task {
+                transfer: job,
+                id: 1,
+                interactive: true,
+                stop: Default::default(),
+                trash: dir.path().join("Trash"),
+            },
+            &mut history,
+            None,
+            tx,
+        );
+        assert!(matches!(event,Event::Transferred(r) if r.result.is_ok()));
         assert!(!file.exists());
         assert_eq!(std::fs::read_to_string(dest.join("file"))?, "local");
         history.replay(false).unwrap();

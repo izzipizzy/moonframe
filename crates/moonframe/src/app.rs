@@ -75,6 +75,8 @@ mod panes;
 mod pdfs;
 mod picking;
 mod problems;
+#[cfg(all(feature = "fs", target_os = "macos"))]
+mod promises;
 mod quick_inspect;
 mod requests;
 mod scratch_windows;
@@ -221,6 +223,8 @@ pub(crate) struct MoonframeApp {
     /// Dropping it stops the events.
     _watcher: Option<RecommendedWatcher>,
     _settings_watcher: Option<RecommendedWatcher>,
+    #[cfg(all(feature = "fs", target_os = "macos"))]
+    file_surface: promises::FileSurface,
     quick_inspect: quick_inspect::Shortcut,
     devtools: devtools::Tools,
     _omarchy: Option<RecommendedWatcher>,
@@ -427,6 +431,8 @@ impl MoonframeApp {
             activity_user_gesture: false,
             _watcher: watcher,
             _settings_watcher: settings_watcher,
+            #[cfg(all(feature = "fs", target_os = "macos"))]
+            file_surface: Default::default(),
             quick_inspect: Default::default(),
             devtools: Default::default(),
             _omarchy: omarchy,

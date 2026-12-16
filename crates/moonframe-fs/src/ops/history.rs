@@ -2,15 +2,15 @@
 use {
     crate::ops::{entry_exists, transfer::rename_exclusive},
     std::{
-        collections::VecDeque,
+        collections::{HashMap, HashSet, VecDeque},
         fs,
         path::{Path, PathBuf},
         time::SystemTime,
     },
 };
 
-#[derive(PartialEq)]
-struct Identity {
+#[derive(Clone, PartialEq)]
+pub(crate) struct Identity {
     #[cfg(unix)]
     dev: u64,
     #[cfg(unix)]
@@ -21,7 +21,7 @@ struct Identity {
 }
 
 impl Identity {
-    fn read(path: &Path) -> Option<Self> {
+    pub(crate) fn read(path: &Path) -> Option<Self> {
         #[cfg(unix)]
         use std::os::unix::fs::MetadataExt as _;
         let meta = fs::symlink_metadata(path).ok()?;
@@ -40,15 +40,15 @@ impl Identity {
     }
 }
 
-#[derive(PartialEq)]
-struct Folder {
+#[derive(Clone, PartialEq)]
+pub(super) struct Folder {
     path: PathBuf,
     #[cfg(unix)]
     id: (u64, u64),
 }
 
 impl Folder {
-    fn of(item: &Path) -> Option<Self> {
+    pub(super) fn of(item: &Path) -> Option<Self> {
         #[cfg(unix)]
         use std::os::unix::fs::MetadataExt as _;
         let path = item.parent()?.canonicalize().ok()?;
@@ -62,7 +62,9 @@ impl Folder {
     }
 }
 
+#[derive(Clone)]
 struct Change {
+    trash: bool,
     current: PathBuf,
     previous: PathBuf,
     identity: Identity,
@@ -97,9 +99,81 @@ impl Change {
 pub(crate) struct History {
     undo: VecDeque<Vec<Change>>,
     redo: VecDeque<Vec<Change>>,
+    trashed: VecDeque<Vec<Change>>,
 }
 
 impl History {
+    pub(crate) fn boundary(&mut self) {
+        self.undo.clear();
+        self.redo.clear();
+    }
+
+    pub(crate) fn trash_count(&self) -> usize {
+        self.trashed.iter().map(Vec::len).sum()
+    }
+
+    pub(crate) fn put_back(&mut self, paths: &[PathBuf]) -> Result<(), String> {
+        let Some(batch) = self.trashed.back() else {
+            return Err("No Trash items from this session".into());
+        };
+        let selected = if paths.is_empty() {
+            batch.clone()
+        } else {
+            let mut available: HashMap<_, _> = self
+                .trashed
+                .iter()
+                .flatten()
+                .map(|item| (&item.current, item))
+                .collect();
+            paths
+                .iter()
+                .map(|path| {
+                    available
+                        .remove(path)
+                        .cloned()
+                        .ok_or_else(|| format!("No original location for {}", path.display()))
+                })
+                .collect::<Result<Vec<_>, _>>()?
+        };
+        for change in &selected {
+            change.validate()?;
+        }
+        let mut restored = HashSet::new();
+        let result = selected.into_iter().try_for_each(|change| {
+            change.validate()?;
+            rename_exclusive(&change.current, &change.previous).map_err(|e| {
+                format!(
+                    "{} restored. {}: {e}",
+                    restored.len(),
+                    change.current.display()
+                )
+            })?;
+            restored.insert(change.current);
+            Ok(())
+        });
+        if !restored.is_empty() {
+            self.boundary();
+            forget(&mut self.trashed, &restored);
+        }
+        result
+    }
+
+    pub(crate) fn record_trash(&mut self, paths: &[(PathBuf, PathBuf)]) -> Result<(), String> {
+        self.record(paths);
+        let batch = self
+            .undo
+            .back_mut()
+            .ok_or("Moved to Trash, but could not verify the recovery location")?;
+        for change in batch.iter_mut() {
+            change.trash = true;
+        }
+        self.trashed.push_back(batch.clone());
+        if self.trashed.len() > 32 {
+            self.trashed.pop_front();
+        }
+        Ok(())
+    }
+
     /// A new write is a history boundary unless we can reverse it safely.
     pub(crate) fn record(&mut self, paths: &[(PathBuf, PathBuf)]) {
         self.redo.clear();
@@ -113,6 +187,7 @@ impl History {
                     return None;
                 }
                 Some(Change {
+                    trash: false,
                     identity: Identity::read(new)?,
                     current_folder,
                     previous_folder,
@@ -146,17 +221,17 @@ impl History {
             change.validate()?;
         }
         let mut done = Vec::new();
+        let mut result = Ok(());
         while let Some(change) = batch.last() {
-            let result = change.validate().and_then(|()| {
+            if let Err(error) = change.validate().and_then(|()| {
                 rename_exclusive(&change.current, &change.previous)
                     .map_err(|e| format!("{}: {e}", change.current.display()))
-            });
-            if let Err(error) = result {
-                let count = done.len();
-                if count > 0 {
-                    to.push_back(done);
-                }
-                return Err(format!("{count} items restored before failure: {error}"));
+            }) {
+                result = Err(format!(
+                    "{} items restored before failure: {error}",
+                    done.len()
+                ));
+                break;
             }
             if let Some(mut change) = batch.pop() {
                 std::mem::swap(&mut change.current, &mut change.previous);
@@ -164,10 +239,32 @@ impl History {
                 done.push(change);
             }
         }
-        from.pop_back();
-        to.push_back(done);
-        Ok(())
+        if batch.is_empty() {
+            from.pop_back();
+        }
+        if done.first().is_some_and(|change| change.trash) {
+            if redo {
+                self.trashed.push_back(done.clone());
+                if self.trashed.len() > 32 {
+                    self.trashed.pop_front();
+                }
+            } else {
+                let restored = done.iter().map(|change| change.previous.clone()).collect();
+                forget(&mut self.trashed, &restored);
+            }
+        }
+        if !done.is_empty() {
+            to.push_back(done);
+        }
+        result
     }
+}
+
+fn forget(batches: &mut VecDeque<Vec<Change>>, paths: &HashSet<PathBuf>) {
+    for batch in batches.iter_mut() {
+        batch.retain(|item| !paths.contains(&item.current));
+    }
+    batches.retain(|batch| !batch.is_empty());
 }
 
 #[cfg(test)]

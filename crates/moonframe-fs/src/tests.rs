@@ -234,12 +234,16 @@ fn write_operations_and_trash_mutate_safely() {
     let (tx, rx) = std::sync::mpsc::channel();
     provider.workers = Some(Workers::new(&tx));
     let wait = || {
-        let Event::Transferred(result, _) =
-            rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap()
-        else {
-            panic!("unexpected worker event")
-        };
-        result.unwrap();
+        loop {
+            match rx.recv_timeout(std::time::Duration::from_secs(5)).unwrap() {
+                Event::Transferred(done) => {
+                    done.result.unwrap();
+                    break;
+                },
+                Event::Progress(_) => {},
+                _ => panic!("unexpected worker event"),
+            }
+        }
     };
     provider
         .apply_message("browser", &json!({ "mkdir": { "name": "Docs" } }))
