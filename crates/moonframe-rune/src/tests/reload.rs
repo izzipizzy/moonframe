@@ -14,6 +14,32 @@ use {
     },
 };
 
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+impl crate::watch::Watching {
+    /// The first notification may be for a different file, or a second
+    /// event may hold the slot. Wait on actual wakes without advancing a
+    /// frame. Keep the first timestamp for the latency measurements.
+    pub(super) fn wait_for_full<T>(&self, wakes: &mpsc::Receiver<T>) -> T {
+        use std::time::Instant;
+
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let next = || {
+            wakes
+                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                .expect("full component reload did not wake the test window")
+        };
+        let first = next();
+        while !self.full_pending() {
+            assert!(
+                Instant::now() < deadline,
+                "full component reload did not arrive"
+            );
+            next();
+        }
+        first
+    }
+}
+
 #[test]
 fn watched_shell_reuses_a_mod_that_manual_reload_reinitializes() {
     let project = tempfile::tempdir().unwrap();

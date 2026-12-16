@@ -72,30 +72,6 @@ pub(crate) struct Watching {
 
 #[cfg(all(test, not(feature = "sealed")))]
 impl Watching {
-    /// The first notification may be for a different file, or a second
-    /// event may hold the slot. Wait on actual wakes without advancing a
-    /// frame. Keep the first timestamp for the latency measurements.
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    pub(crate) fn wait_for_full<T>(&self, wakes: &std::sync::mpsc::Receiver<T>) -> T {
-        use std::time::{Duration, Instant};
-
-        let deadline = Instant::now() + Duration::from_secs(5);
-        let next = || {
-            wakes
-                .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-                .expect("full component reload did not wake the test window")
-        };
-        let first = next();
-        while !self.full_pending() {
-            assert!(
-                Instant::now() < deadline,
-                "full component reload did not arrive"
-            );
-            next();
-        }
-        first
-    }
-
     pub(crate) fn full_pending(&self) -> bool {
         self.modules
             .pending
