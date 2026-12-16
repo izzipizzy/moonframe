@@ -111,12 +111,14 @@ mod tests {
 
     #[test]
     fn normalize_dedupes_and_drops_nested() {
-        let a = PathBuf::from("/x/a");
-        let nested = PathBuf::from("/x/a/b");
+        let base = std::env::temp_dir();
+        let a = base.join("x").join("a");
+        let nested = a.join("b");
         let out = normalize_sources(&[a.clone(), nested, a.clone()]).unwrap();
         assert_eq!(out, vec![a]);
         assert!(normalize_sources(&[PathBuf::from("rel")]).is_err());
-        assert!(normalize_sources(&[PathBuf::from("/")]).is_err());
+        let root = base.ancestors().last().unwrap().to_path_buf();
+        assert!(normalize_sources(&[root]).is_err());
     }
 
     #[test]
