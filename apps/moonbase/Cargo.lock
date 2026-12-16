@@ -6952,6 +6952,7 @@ dependencies = [
  "libc",
  "moonframe-core",
  "moonframe-provider",
+ "rustix",
  "serde",
  "serde_json",
  "sysinfo 0.40.5",
