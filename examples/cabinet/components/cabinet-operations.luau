@@ -45,7 +45,7 @@ local function chooser(choice: any)
 		table.insert(items, ui.row {
 			align = "center", gap = "small", padding = "small",
 			class = "cab-nav", msg = { desktop = { id = choice.id, index = i } },
-			ui.icon { "app-window", tone = "accent" },
+			ui.icon { "layout-grid", tone = "accent" },
 			ui.column {
 				grow = true, gap = "none",
 				ui.text { app.name, weight = "medium" },

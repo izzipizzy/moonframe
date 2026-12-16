@@ -16,7 +16,7 @@ local function finder_items(entry: any, count: number): { any }
 			msg = "open-selected",
 		},
 		{
-			id = "open-with", label = "Open With…", icon = "app-window",
+			id = "open-with", label = "Open With…", icon = "layout-grid",
 			disabled = plural, msg = "open-with",
 		},
 		{
