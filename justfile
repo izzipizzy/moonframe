@@ -114,6 +114,11 @@ finderbench:
 thumbbench *args:
     python3 -B scripts/thumbbench/run.py {{args}}
 
+# Replay Cabinet's spatial trace and measure native thumbnail demand, not display time.
+atlasbench:
+    cargo test --locked --release -p moonframe-fs listing::atlas::
+    cargo test --locked --release -p moonframe-fs atlasbench -- --ignored --nocapture --test-threads=1
+
 # Time switching between ten tabs of live terminals, each frame against
 # 120 Hz (examples/tabbench). The window must be on screen: pass
 # --foreground, or run it in a VM; `-- --help` lists the options.

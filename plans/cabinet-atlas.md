@@ -2,6 +2,8 @@
 
 Design and execution plan · baseline `0445a0e6` · **proposal, not a shipped feature**. [Interactive study and five boards](../design/cabinet/atlas/README.md) · [earlier roadmap](cabinet-next.md) · [current app](../examples/cabinet/README.md) · [thumbnail measurements](../scripts/thumbbench/README.md).
 
+**First cut — [replay and measurements](../scripts/atlasbench/README.md):** `just atlasbench` shares the prototype fixture with native identity and camera tests. List and thumbnail demand now share one typed, revision-checked projection. The camera remains a test model; these results do not cover GPU uploads or displayed pixels. Next: connect a one-folder viewport to the host and run the pixel-sink experiment independently.
+
 ## Product contract
 
 Build the file manager Apple would build starting today. The test isn't how many tools fit in a toolbar. Can someone find a print by appearance, see when it was made, discover how much space it occupies and return to its siblings **without losing it or learning another interface**?

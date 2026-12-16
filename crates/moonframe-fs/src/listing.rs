@@ -1,5 +1,12 @@
 //! Immutable directory snapshots. The provider sorts indices, never the shared
 //! entries: old frames can finish using their own order without taking a lock.
+// keep-sorted start
+#[cfg(test)]
+mod atlas;
+#[cfg(test)]
+mod bench;
+// keep-sorted end
+
 use {
     crate::dir::{Entry, SortBy, compare},
     moonframe_core::{Data, ListSource, SharedList},
@@ -11,10 +18,21 @@ use {
 };
 
 #[derive(Debug)]
-struct Rows {
+pub(super) struct Rows {
     entries: Arc<Vec<Entry>>,
     indices: Arc<Vec<usize>>,
+    // Generation of the backing entry vector, not the filter/sort revision.
+    snapshot: u64,
     revision: u64,
+}
+
+impl Rows {
+    /// Both native projections and Luau rows resolve the very same filtered
+    /// permutation. A slot is an identity only within its snapshot, never an
+    /// authorization to fetch entries excluded by the current projection.
+    pub(super) fn entry(&self, index: usize) -> Option<&Entry> {
+        self.indices.get(index).map(|&slot| &self.entries[slot])
+    }
 }
 
 impl ListSource for Rows {
@@ -27,7 +45,26 @@ impl ListSource for Rows {
     }
 
     fn get(&self, index: usize) -> Option<Data> {
-        Some(self.entries[*self.indices.get(index)?].row())
+        Some(self.entry(index)?.row())
+    }
+}
+
+/// Lazy one-based slots for spatial consumers. Ordinary List rows pay no
+/// per-row map or string allocation for spatial identity.
+#[derive(Debug)]
+struct Slots(Arc<Rows>);
+
+impl ListSource for Slots {
+    fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    fn revision(&self) -> u64 {
+        self.0.revision
+    }
+
+    fn get(&self, index: usize) -> Option<Data> {
+        Some((*self.0.indices.get(index)? as i64 + 1).into())
     }
 }
 
@@ -45,7 +82,13 @@ struct Directory {
     error: Option<String>,
     partial: bool,
     order: Arc<Vec<usize>>,
-    view: Option<(Options, Data)>,
+    view: Option<View>,
+}
+
+struct View {
+    options: Options,
+    rows: Arc<Rows>,
+    data: Data,
 }
 
 #[derive(Default)]
@@ -120,6 +163,15 @@ impl Cache {
         });
     }
 
+    /// Revisions are unique within this provider. Reject a superseded view
+    /// even when the caller still holds its immutable published directory.
+    pub(super) fn projection(&self, revision: u64) -> Option<&Rows> {
+        self.recent
+            .iter()
+            .filter_map(|d| d.view.as_ref())
+            .find_map(|v| (v.rows.revision == revision).then_some(v.rows.as_ref()))
+    }
+
     pub fn view(&mut self, path: &Path, options: &Options) -> Option<Data> {
         let pos = self.recent.iter().position(|d| d.path == path)?;
         if pos != 0 {
@@ -127,15 +179,14 @@ impl Cache {
             self.recent.push_front(dir);
         }
         let d = self.recent.front_mut()?;
-        if let Some((previous, data)) = &d.view
-            && previous == options
+        if let Some(view) = &d.view
+            && &view.options == options
         {
-            return Some(data.clone());
+            return Some(view.data.clone());
         }
-        if d.view
-            .as_ref()
-            .is_none_or(|(o, _)| o.sort != options.sort || o.descending != options.descending)
-        {
+        if d.view.as_ref().is_none_or(|v| {
+            v.options.sort != options.sort || v.options.descending != options.descending
+        }) {
             let mut indices: Vec<_> = (0..d.entries.len()).collect();
             indices.sort_unstable_by(|&a, &b| compare(&d.entries[a], &d.entries[b], options.sort));
             if options.descending {
@@ -159,20 +210,30 @@ impl Cache {
             )
         };
         self.revision += 1;
-        let rows = SharedList::new(Arc::new(Rows {
+        let rows = Arc::new(Rows {
             entries: d.entries.clone(),
             indices,
+            snapshot: d.view.as_ref().map_or(self.revision, |v| v.rows.snapshot),
             revision: self.revision,
-        }));
+        });
         let data = Data::map([
             ("path", path.to_string_lossy().into_owned().into()),
             ("error", d.error.clone().map_or(Data::Nil, Data::String)),
             ("partial", d.partial.into()),
             ("total", (rows.len() as i64).into()),
             ("revision", (self.revision as i64).into()),
-            ("entries", Data::VirtualList(rows)),
+            ("snapshot", (rows.snapshot as i64).into()),
+            (
+                "slots",
+                Data::VirtualList(SharedList::new(Arc::new(Slots(rows.clone())))),
+            ),
+            ("entries", Data::VirtualList(SharedList::new(rows.clone()))),
         ]);
-        d.view = Some((options.clone(), data.clone()));
+        d.view = Some(View {
+            options: options.clone(),
+            rows,
+            data: data.clone(),
+        });
         Some(data)
     }
 }

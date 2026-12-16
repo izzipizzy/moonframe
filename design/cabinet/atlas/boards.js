@@ -23,13 +23,16 @@ const paths = {
 };
 const icon = (name) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 const modes = ["Atlas", "Time", "Similarity", "Space"];
-const groups = ["Kawaguchiko", "Seto Inland Sea", "Miyajima", "Hakone", "Lake Biwa", "Izu Peninsula"];
-const months = ["Apr", "May", "Jun", "Sep", "Oct", "Dec"];
-const names = ["Vermilion", "Still water", "Departure", "Pine ridge", "Salt air", "Afterglow"];
-const files = Array.from({ length: 36 }, (_, i) => i);
-const folder = (i) => Math.floor(i / 6),
-  name = (i) => names[i % 6] + (i >= 6 ? " " + (folder(i) + 1) : "") + ".tif";
-const mb = (i) => [288, 144, 108, 72, 54, 54][i % 6] * [1, 0.75, 1, 0.5, 0.75, 0.5][folder(i)];
+const groups = collection.places.map((p) => p.name);
+const months = collection.places.map((p) =>
+  new Date(collection.year, p.month - 1).toLocaleString("en-US", { month: "short" }),
+);
+const count = collection.prints.length;
+const files = Array.from({ length: groups.length * count }, (_, i) => i);
+const folder = (i) => Math.floor(i / count);
+const printAt = (i) => collection.prints[i % count];
+const name = (i) => printAt(i).title + (i >= count ? " " + (folder(i) + 1) : "") + ".tif";
+const mb = (i) => printAt(i).mb * collection.places[folder(i)].scale;
 const total = files.reduce((s, i) => s + mb(i), 0);
 let selected = 0,
   last = "Atlas",
@@ -101,7 +104,7 @@ function detail() {
   <div class="meta" style="position:absolute;right:211px;top:726px;text-align:right">6,000 × 4,000 px<br>16-bit TIFF · ${mb(i)} MB</div>`;
 }
 function similar() {
-  const labels = ["Snow peaks", "Torii gates", "Sailboats"];
+  const labels = [...new Set(collection.prints.map((p) => p.subject))];
   return (
     intro(
       "Visual families",
@@ -111,10 +114,10 @@ function similar() {
     ) +
     labels
       .map((title, g) => {
-        const ids = files.filter((i) => i % 3 === g),
+        const ids = files.filter((i) => printAt(i).subject === title),
           x = 55 + g * 450;
         return (
-          `<div class="group" style="${box(x, 147, 429, 535)}"><div class="row label ${g === selected % 3 ? "active" : ""}">${title} <small>12</small></div>` +
+          `<div class="group" style="${box(x, 147, 429, 535)}"><div class="row label ${title === printAt(selected).subject ? "active" : ""}">${title} <small>12</small></div>` +
           ids
             .map((i, k) => {
               if (k === 0) return tile(i, 0, 39, 278, 189, name(i));
@@ -163,7 +166,7 @@ function space() {
   const colors = ["#326b65", "#3e5972", "#76503d", "#5d4a64", "#65633f", "#345366"];
   return (
     intro(
-      "3.24 GB",
+      `${total / 1000} GB`,
       "36 files · Each rectangle represents the logical size of a file",
       "Logical bytes",
       "Space",

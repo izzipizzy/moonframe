@@ -6,7 +6,7 @@ use {
         thumbs::{Engine, is_supported_extension as picture},
         workers::Event,
     },
-    moonframe_core::Data,
+    moonframe_core::{Data, ListSource},
     serde_json::Value,
     std::{
         collections::BTreeMap,
@@ -50,10 +50,13 @@ impl Viewport {
     }
 
     pub fn request(&mut self, msg: &Value, dir: &Data, cache: &Cache) -> bool {
-        if msg["revision"].as_i64() != dir.get("revision").and_then(Data::as_i64) {
+        let Some(revision) = msg["revision"].as_u64() else {
+            return false;
+        };
+        if dir.get("revision").and_then(Data::as_i64) != Some(revision as i64) {
             return false;
         }
-        let Some(Data::VirtualList(rows)) = dir.get("entries") else {
+        let Some(rows) = cache.projection(revision) else {
             return false;
         };
         let first = msg["first"].as_u64().unwrap_or_default().saturating_sub(1) as usize;
@@ -65,17 +68,15 @@ impl Viewport {
         let mut sources = Vec::new();
         let mut parents = BTreeMap::new();
         for i in first..last {
-            let Some(row) = rows.get(i) else {
+            // Thumbnail demand needs neither Luau maps nor formatted labels.
+            let Some(entry) = rows.entry(i) else {
                 continue;
             };
-            if row.get("symlink").and_then(Data::as_bool) != Some(false) {
+            if entry.symlink {
                 continue;
             }
-            let Some(name) = row.get("path").and_then(Data::as_str) else {
-                continue;
-            };
-            let path = Path::new(name);
-            if row.get("dir").and_then(Data::as_bool) == Some(true) {
+            let path = Path::new(&entry.path);
+            if entry.dir {
                 // Only derive covers from previously visited folders. Never
                 // recursively open children simply because a tile appeared.
                 if let Some((items, None)) = cache.raw(path) {
@@ -87,7 +88,7 @@ impl Viewport {
                         })
                         .take(3)
                     {
-                        parents.insert(PathBuf::from(&child.path), name.to_owned());
+                        parents.insert(PathBuf::from(&child.path), entry.path.clone());
                     }
                 }
             } else if picture(path) {
