@@ -6,9 +6,11 @@ import json
 from math import ceil
 from pathlib import Path
 import re
+import runpy
 from statistics import median
 
 from authoring import report as files_authoring
+from authoring.controls import campaign
 from desktop import desktop_report
 import inspection_latency
 from presentation import analyze, pixel_report
@@ -301,6 +303,62 @@ def tab_costs(emit):
         emit("stack-keys", "debug", "rune", "after-minus-before", metric, "ns", stats, path)
 
 
+def authoring_costs(emit):
+    record = json.loads(campaign.RAW.read_text())
+    campaign.check(record)
+    for author in record["authors"]:
+        for task, item in author["tasks"].items():
+            arm = "declared" if item["declared"] else "ordinary"
+            for index, case in enumerate(item["cases"]):
+                # The two dialog sequences finish through different paths.
+                condition = task if task != "dialog" else ("dismiss", "complete")[index]
+                emit("owner-reload", "debug", "shared", f"{condition}-{arm}", "reload",
+                     "ns", distribution(case["reload_ns"], 5), campaign.RAW)
+
+    for version in ("pilot", "cost"):
+        source = LIVE / f"explain-inputs-{version}.json"
+        data = json.loads(source.read_text())
+        study = f"guard-{version}"
+        for summary in data["summary"]:
+            enabled, metric = summary["opt_in"], summary["stage"]
+            mode = "opt-in" if enabled else "default"
+            medians = {}
+            for build in ("before", "after"):
+                runs = [r for r in data["runs"] if r["build"] == build]
+                samples = [s[metric] for r in runs for s in r["samples"] if s["opt_in"] == enabled]
+                if [r["pair"] for r in runs] != list(range(6)) or len(samples) != 6:
+                    raise ValueError(f"missing {study} process pairs")
+                stats = distribution([v for batch in samples for v in batch], 384)
+                if stats[2:4] != (summary[build]["p50"], summary[build]["p95"]):
+                    raise ValueError(f"inconsistent {study} {build} summary")
+                medians[build] = list(map(median, samples))
+                emit(study, "debug", "shared", f"{mode}-{build}", metric, "ns", stats, source)
+            changes = [b - a for a, b in zip(medians["before"], medians["after"], strict=True)]
+            if changes != summary["paired_deltas"] or median(changes) != summary["paired_median"]:
+                raise ValueError(f"inconsistent {study} paired changes")
+            emit(study, "debug", "shared", f"{mode}-after-minus-before", metric,
+                 "ns", distribution(changes, 6, signed=True), source)
+        for key, values in data.get("demo_reads", {}).items():
+            emit(study, "debug", "shared", key, "demo-read", "ns", distribution(values, 64), source)
+
+
+def native_launches(emit):
+    directory = HERE / "native-acceptance"
+    startup = runpy.run_path(str(directory / "startup.py"))
+    source = directory / "startup.csv"
+    recorded = list(csv.reader(source.read_text().splitlines()))[1:]
+    if recorded != [list(map(str, row)) for row in startup["campaign"]()]:
+        raise ValueError("native launch summary differs from recordings")
+    for build, metric, count, low, middle, high in recorded:
+        host, _, variant = build.partition("-")
+        # Six fresh processes per build make the nearest-rank p95 the maximum.
+        if count != "6":
+            raise ValueError("unexpected native startup sample count")
+        emit("native-launch", "guest", host, variant or "baseline", metric,
+             "count" if metric.startswith("idle_") else "us",
+             (count, low, middle, high, high), source)
+
+
 def comparisons(exports):
     """Each row is one distribution. Signed changes retain their original unit."""
     verify_reports()
@@ -316,6 +374,8 @@ def comparisons(exports):
     palette_costs(emit)
     desktop_costs(emit, exports)
     tab_costs(emit)
+    authoring_costs(emit)
+    native_launches(emit)
 
     path = HERE / "expansion-ms.csv"
     prior = series(path)[()]

@@ -2,10 +2,10 @@
 //! marker for elements this backend does not draw yet.
 
 use {
-    super::{Painter, Place},
     crate::{
         Ui, icons,
         keys::{chord_name, is_chord, pressed},
+        render::{Painter, Place, prose},
         style::{Ink, looked, pixels, weight},
     },
     moonframe_core::{
@@ -231,7 +231,7 @@ impl<'w> Painter<'w> {
         // Dimmed whole, as GPUI's: its label keeps its own color, white on
         // a primary button, rather than gray on a faded fill.
         let element = if button.disabled {
-            element.opacity(0.5)
+            element.role("button").disabled(true).opacity(0.5)
         } else {
             self.clicked(element, button.action.as_ref(), button.extras.held, place)
         };
@@ -381,7 +381,7 @@ impl<'w> Painter<'w> {
         let line = (pen.size * pen.line_height.unwrap_or(FIELD_LINE)).round();
         let mut font = pen.text_style();
         font.line_height = line;
-        let painted = super::prose::spans(input, &field.edit.text, field.edit.focus, pen.color);
+        let painted = prose::spans(input, &field.edit.text, field.edit.focus, pen.color);
         // Keeping the caret's line in the middle needs a field that scrolls
         // its text under the caret, which Rune's does not yet.
         if input.typewriter {

@@ -3,7 +3,7 @@
 
 use {
     crate::Ui,
-    moonframe_core::{PreparedShell, ShellReload},
+    moonframe_core::{PreparedShell, ShellLoader, ShellReload},
     notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher, recommended_watcher},
     rune::Waker,
     std::{
@@ -21,6 +21,22 @@ const WATCHED: &[&str] = &["luau", "toml", "ftl", "svg"];
 enum Reload {
     Prepared(PreparedShell),
     Full,
+}
+
+impl Reload {
+    // A reviewed save moves main.luau aside to check the displaced bytes.
+    // Linux can deliver that rename before the replacement is published.
+    // Let a missing entry settle on the notify thread before preparing
+    // a revision. A failed prepare invalidates any outstanding snapshot.
+    // A real deletion or ineligible replacement still needs a full reload.
+    fn edit(loader: &ShellLoader, path: &Path, settle: impl FnOnce()) -> Self {
+        if path.file_name().is_some_and(|name| name == "main.luau")
+            && matches!(path.try_exists(), Ok(false))
+        {
+            settle();
+        }
+        loader.prepare_edit(path).map_or(Self::Full, Self::Prepared)
+    }
 }
 
 /// Keep just the newest prepared edit to one destination. Full reload
@@ -131,13 +147,12 @@ pub(crate) fn watch_edits(ui: &Ui, wake: Waker, single_mod: bool) -> Option<Watc
             }
         }
         if let Some(path) = module {
-            // At most one read per event, on notify's thread, outside the slot.
             let reload = if mixed {
                 Reload::Full
             } else if single_mod {
-                loader
-                    .prepare_edit(path)
-                    .map_or(Reload::Full, Reload::Prepared)
+                Reload::edit(&loader, path, || {
+                    std::thread::sleep(std::time::Duration::from_millis(20));
+                })
             } else {
                 loader.prepare(path).map_or(Reload::Full, Reload::Prepared)
             };
@@ -281,6 +296,42 @@ mod tests {
         moonframe_core::{SHELL, ShellReload, Workspace},
         std::fs,
     };
+
+    #[test]
+    fn move_aside_then_publish_keeps_the_edit_local_but_deletion_reloads_all() {
+        let dir = tempfile::tempdir().unwrap();
+        let folder = dir.path().join("mods/left");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(
+            dir.path().join("main.luau"),
+            "return mod {view=function() return ui.mount 'left' end}",
+        )
+        .unwrap();
+        let path = folder.join("main.luau");
+        fs::write(
+            &path,
+            "return mod {view=function() return ui.text 'before' end}",
+        )
+        .unwrap();
+        let mut workspace = Workspace::open(dir.path(), false);
+        let loader = workspace.shell_loader();
+        let staged = folder.join("approved");
+        fs::write(
+            &staged,
+            "return mod {view=function() return ui.text 'after' end}",
+        )
+        .unwrap();
+        fs::rename(&path, folder.join("previous")).unwrap();
+        let Reload::Prepared(edit) =
+            Reload::edit(&loader, &path, || fs::rename(staged, &path).unwrap())
+        else {
+            panic!("replacement should be a local edit");
+        };
+        assert_eq!(edit.module_name(), Some("left"));
+        assert_eq!(workspace.apply_module_reload(edit), ShellReload::Applied);
+        fs::remove_file(&path).unwrap();
+        assert!(matches!(Reload::edit(&loader, &path, || {}), Reload::Full));
+    }
 
     #[test]
     fn duplicate_and_superseded_shell_wakes_leave_siblings_asleep() {

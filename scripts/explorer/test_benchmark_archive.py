@@ -13,10 +13,51 @@ import unittest
 from zipfile import ZipFile
 
 from authoring import report as files_authoring
+from authoring.controls import campaign
+from authoring.tabs import trial as tab_trial
 from benchmark_archive import HERE, ROOT, TABLES, tables
 
 
 class BenchmarkArchive(unittest.TestCase):
+    def test_frozen_client_stops_on_missing_field_then_verifies_both_loads(self):
+        source = (HERE / "authoring/client/client.py").read_bytes()
+        for attempt in ("first", "retry"):
+            record = json.loads((HERE / f"raw/authoring/client-{attempt}.json").read_text())
+            self.assertEqual(record["client_sha256"], hashlib.sha256(source).hexdigest())
+            apply, undo = record["sessions"]
+            self.assertEqual([apply["phase"], undo["phase"]], ["apply", "undo"])
+            offer = undo["exchanges"][0]["reply"]["edit_site"]
+            if attempt == "first":
+                self.assertNotIn("field", offer)
+                self.assertFalse(undo["evidence"]["requested"])
+                self.assertEqual(len(undo["exchanges"]), 1)
+                self.assertNotEqual(record["host_result"], 0)
+            else:
+                self.assertEqual(offer["field"], "label")
+                self.assertEqual(record["host_result"], 0)
+            for session in ([apply] if attempt == "first" else [apply, undo]):
+                wire = session["exchanges"]
+                self.assertLessEqual(len(wire), 12)
+                for private in ("Queue task", "Schedule job"):
+                    self.assertNotIn(private, json.dumps(wire))
+                replies = {r["request"]["method"]: r["reply"] for r in wire}
+                receipt = replies["outcome"]
+                self.assertEqual(receipt["state"], "loaded")
+                self.assertEqual(receipt["revision"], replies["picked"]["revision"])
+                self.assertEqual(receipt["loaded_revision"], replies["query"]["revision"])
+                self.assertEqual(receipt["draw"], "unobserved")
+                self.assertEqual(receipt["presentation"], "unsupported")
+                self.assertFalse(session["evidence"]["label_verified"])
+
+    def test_control_owners_replay_without_the_checkout(self):
+        report = json.loads(campaign.RAW.read_text())
+        campaign.check(report)
+        # A retained checked ID must survive a visual reorder.
+        result = report["authors"][0]["tasks"]["grid"]["cases"][0]
+        result["draws"][7]["state"]["checked"] = {"one": True}
+        with self.assertRaisesRegex(ValueError, "state at step 7"):
+            campaign.check(report)
+
     def test_review_outcomes_match_the_picked_and_reloaded_revisions(self):
         for host, study in (("gpui", "outcomes"), ("rune", "outcomes"),
                             ("gpui", "replay"), ("rune", "replay")):
@@ -74,6 +115,7 @@ class BenchmarkArchive(unittest.TestCase):
         attempts = json.loads(raw)["attempts"]
         for arm in ("ordinary", "declarative"):
             attempt = attempts[arm]
+            self.assertEqual(tab_trial.starter(arm), attempt["starter"])
             for field in ("starter", "submission"):
                 source = attempt[field].encode()
                 self.assertEqual(hashlib.sha256(source).hexdigest(), attempt[field + "_sha256"])

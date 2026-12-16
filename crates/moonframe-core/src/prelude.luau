@@ -137,10 +137,15 @@ function ui.declare_action<T>(spec: {
 	action: string,
 	id: string,
 	available: (T) -> (boolean, string),
+	guard_input: string?,
 	effects: { string },
 })
 	local target = action_target(spec.action, spec.id)
 	local available = spec.available
+	local input = spec.guard_input
+	if input ~= nil and (raw_type(input) ~= "string" or #input > 64 or not string.match(input, "^[A-Za-z_][A-Za-z0-9_]*$")) then
+		error("guard_input must be an ASCII identifier of at most 64 bytes", 2)
+	end
 	local effects = table.freeze(raw_clone(spec.effects))
 	local line = caller_line()
 	local function bind(state: T, control, kind: string)
@@ -148,12 +153,18 @@ function ui.declare_action<T>(spec: {
 		if result.type ~= kind or result.disabled ~= nil or result.declaration ~= nil then
 			error("declared actions need a " .. kind .. " without disabled or declaration", 3)
 		end
+		if input ~= nil and raw_type(state) ~= "boolean" then
+			error("guard_input requires a boolean argument", 3)
+		end
 		local enabled, reason = available(state)
 		if raw_type(enabled) ~= "boolean" then
 			error("action availability must return a boolean and a reason", 3)
 		end
 		local declaration = { enabled = enabled, reason = reason, effects = effects, __line = line }
-		if not enabled then
+		if input ~= nil then
+			table.freeze(declaration)
+			record_guard(declaration, available, { target = target, name = input, value = state })
+		elseif not enabled then
 			record_guard(declaration, available)
 		end
 		result.declaration = declaration

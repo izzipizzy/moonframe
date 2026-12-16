@@ -2,8 +2,8 @@
 //! No provider processes, editor windows or network services.
 use {
     moonframe_core::{
-        ActionPermission, ActionScope, ActionSubscription, AppLayer, Roots, SemanticAction,
-        Workspace,
+        ActionError, ActionPermission, ActionScope, ActionSubscription, AppLayer, Roots,
+        SemanticAction, Workspace,
     },
     moonframe_providers::{from_json, to_json, window_agent::projection_description},
     serde_json::{Value, json},
@@ -98,7 +98,7 @@ fn describe(permission: ActionPermission, session: &Session) -> Value {
             None => json!({"method":"invoke","owner":"explorer","action":"explorer.expand","id":"/sample/src","revision":"copy from actions"}),
         },
         "projection": projection_description(permission),
-        "explain": {"requires":"--inspect and a current revision","returns":"redacted observations, declarations and unknowns"},
+        "explain": {"requires":"--inspect and a current revision","returns":"redacted observations, declarations and unknowns", "guard_input":"optional --guard-input ACTION ID NAME for one --app owner"},
         "invoke": {"requires":"operate","effect":"dispatch a local click, external effects stay offline"},
         "query": {"requires":"read or operate","returns":"owner, permission, revision and one unique item"},
         "subscribe": {
@@ -145,6 +145,7 @@ fn failure(code: &str) -> Value {
 #[derive(Default)]
 struct Session {
     inspect: bool,
+    guard_input: Option<(SemanticAction, String)>,
     captures: capture::Captures,
     // Only authorized owners can enter. No event queue or saved catalogs.
     watches: BTreeMap<String, ActionSubscription>,
@@ -213,13 +214,15 @@ impl Session {
                 if !self.inspect {
                     return failure("inspection_disabled");
                 }
-                match ws.query_action(owner, scope, &target) {
+                let permitted = self
+                    .guard_input
+                    .as_ref()
+                    .filter(|(allowed, _)| allowed == &target)
+                    .map(|(_, name)| name.as_str());
+                match ws.explain_action(owner, scope, &target, revision, permitted) {
+                    Ok(report) => to_json(&report),
+                    Err(ActionError::Unsupported) => failure("unavailable"),
                     Err(error) => failure(error.code()),
-                    Ok(snapshot) if snapshot.revision != revision => failure("stale"),
-                    Ok(_) => ws
-                        .explain_row(owner, &target, false)
-                        .map(|data| to_json(&data))
-                        .unwrap_or_else(|_| failure("unavailable")),
                 }
             },
             (Some("query"), 4, None) => ws
@@ -333,7 +336,7 @@ fn main() -> io::Result<()> {
     let mut args = env::args().skip(1);
     let usage = || {
         io::Error::other(
-            "expected [--operate] [--inspect] [--capture [--app DIR --owner KEY [--input KEY ...] [--once]]]",
+            "expected [--operate] [--inspect [--guard-input ACTION ID NAME]] [--app DIR --owner KEY] [--capture [--input KEY ...] [--once]]",
         )
     };
     while let Some(arg) = args.next() {
@@ -345,6 +348,13 @@ fn main() -> io::Result<()> {
         match arg.as_str() {
             "--operate" => permission = ActionPermission::Operate,
             "--inspect" => session.inspect = true,
+            "--guard-input" if session.guard_input.is_none() => {
+                let target = SemanticAction {
+                    action: value()?,
+                    id: value()?,
+                };
+                session.guard_input = Some((target, value()?));
+            },
             "--once" => once = true,
             "--capture" => session.captures.enabled = true,
             "--app" if app.is_none() => app = Some(value()?),
@@ -359,9 +369,18 @@ fn main() -> io::Result<()> {
             _ => return Err(usage()),
         }
     }
+    if session.guard_input.is_some() && (!session.inspect || app.is_none() || once) {
+        return Err(usage());
+    }
+    if !session.captures.enabled && (once || !session.captures.inputs.is_empty()) {
+        return Err(usage());
+    }
     let unavailable = || io::Error::other("workspace unavailable");
     let (_dir, mut ws) = match app {
-        Some(path) if session.captures.enabled && session.captures.owner.is_some() => {
+        Some(path)
+            if (session.captures.enabled || session.inspect)
+                && session.captures.owner.is_some() =>
+        {
             let path = Path::new(&path);
             if !path.join("main.luau").is_file() {
                 return Err(unavailable());

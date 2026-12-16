@@ -58,6 +58,44 @@ impl Build for Text {
     }
 }
 
+impl ActionDeclaration {
+    pub(super) fn from_fields(fields: &Fields) -> Result<Option<Box<Self>>, Error> {
+        let Some(mut action) = fields.get::<Self>("declaration")? else {
+            return Ok(None);
+        };
+        if let Some((line, input)) = action.guard_site(fields) {
+            action.availability_line = Some(line);
+            action.guard_input = input;
+        }
+        Ok(Some(Box::new(action)))
+    }
+
+    fn guard_site(&self, fields: &Fields) -> Option<(u32, Option<Box<GuardInput>>)> {
+        let declaration = fields.raw("declaration")?;
+        // Ordinary enabled bindings need no registry lookup.
+        if self.enabled && !matches!(declaration, Value::Table(t) if t.is_readonly()) {
+            return None;
+        }
+        match crate::vm::guard_site(declaration)? {
+            Value::Integer(line) => Some((line.try_into().ok()?, None)),
+            Value::Table(site) => {
+                // Require the very same frozen target. Even a copy of its
+                // fields cannot transfer evidence to a different control.
+                let target: Value = site.raw_get("target").ok()?;
+                if fields.raw("semantic")? != &target {
+                    return None;
+                }
+                let input = GuardInput {
+                    name: site.raw_get("name").ok()?,
+                    value: site.raw_get("value").ok()?,
+                };
+                Some((site.raw_get("line").ok()?, Some(Box::new(input))))
+            },
+            _ => None,
+        }
+    }
+}
+
 impl Read for ActionDeclaration {
     fn read(value: &Value, cx: &Cx) -> Result<Self, Error> {
         let fields = Fields::read(value, cx, &[&["enabled", "reason", "effects"]])?;
@@ -85,11 +123,8 @@ impl Read for ActionDeclaration {
             reason,
             effects,
             line: fields.line(),
-            availability_line: if enabled {
-                None
-            } else {
-                crate::vm::availability_line(value)
-            },
+            availability_line: None,
+            guard_input: None,
         })
     }
 }
@@ -105,9 +140,7 @@ impl Build for Button {
     ]];
 
     fn build(_: Element, fields: &Fields, _: &mut Tree<'_>) -> Result<Self, Error> {
-        let declaration = fields
-            .get::<ActionDeclaration>("declaration")?
-            .map(Box::new);
+        let declaration = ActionDeclaration::from_fields(fields)?;
         let disabled = fields.get("disabled")?.unwrap_or(false);
         if let Some(action) = &declaration {
             if fields.raw("semantic").is_none() {

@@ -3,8 +3,8 @@
 [Rune and GPUI benchmark archive](renderer-benchmarks.md) · [Chart data](../scripts/explorer/tables/comparisons.csv)
 
 16 December 2026. Reviewed [PR 440](https://github.com/moonframehq/moonframe/pull/440)
-at [`6df26c21`](https://github.com/moonframehq/moonframe/commit/6df26c2127d72d7da4b499fc355c5e88f9e577b4)
-and tested the three follow-up experiments below.
+through [`e4a2ea22`](https://github.com/moonframehq/moonframe/commit/e4a2ea224f31ee6ccb6dd7cf11b6025b5cb7eed4).
+The latest local experiments build on that revision.
 The [desktop discussion](https://chatgpt.com/share/6b1f9fe1-15c8-83e8-b1d2-3ec56a06a2d2)
 started with the speed and qualities developers valued in earlier frameworks.
 The [follow-up](https://chatgpt.com/s/cx_6b1fa48ceffc819182fdf232d2b162f2)
@@ -27,11 +27,15 @@ now distinguishes queueing, writing, loading and host observation of a draw.
 It checks the loaded revision against the live public action. Only the
 host sees the private text. Physical presentation remains unmeasured.
 
-The main risk is adding a bespoke source rewrite for each demo. Today's
-[rewrite](../crates/moonframe-providers/src/window_agent/proposal/prefix.rs)
-recognizes one literal prefix in one source pattern. The [tab study](tab-actions.md)
-reused action declarations and the existing wire protocol. It leaves
-general source editing and causal explanations open.
+The [job card](authorized-edits.md) replaces the need for a bespoke
+prefix rewrite with a host-selected literal and finite choices. Both
+renderers kept a submitted job through undo. An [independent client](owner-trials.md#could-a-new-client-undo-the-change)
+found a missing field in the undo contract. The unchanged program
+completed both steps after we corrected the offer. It still cannot prove
+which text a person saw. [Guard inputs](explain-inputs.md) expose one
+permitted boolean on a specific pick. [Native controls](native-acceptance.md)
+establish disabled button semantics and identify the next performance
+problem. On both renderers most launch time elapsed before the first build.
 See the [seven recommendations](#seven-recommendations-revisited) and
 [next milestone](#next-milestone).
 
@@ -149,7 +153,10 @@ the test makes the approval decision.
 
 ### What the authoring trials establish
 
-**Eight independent agent sessions completed four paired tasks.** In the
+**All ten task categories now have paired submissions.** Two authors
+each completed [six more controls](owner-trials.md) without corrections.
+Those tasks share authors. The first four pairs used eight separate
+sessions. In the
 [tab trial](#independent-tab-submissions) both authors rechecked the pin
 at dispatch and passed on their first attempt. The
 [palette submissions](seven-7.md#independent-submissions) both passed
@@ -427,8 +434,10 @@ highlight. Invoking open here requests a tab and runs no external editor.
    ambiguous rows. Save identifies its declaration and reason. [Files
    and Inbox](selection-reasons.md) explain which selection rule ran.
    The palette identifies where a disabled reason is drawn. A source line
-   cannot tell us which input failed the guard. Trace an authorized input
-   through the update, predicate, winning style and measured allocation.
+   alone cannot tell us which input failed the guard. A [named argument](explain-inputs.md)
+   now shows the actual boolean bound to a guard with separate host approval.
+   Which inputs determined the result, winning style and measured allocation
+   still need evidence.
    Keep private inputs unknown. A draw also needs a presentation signal.
 4. **Isolation.** [Explorer](live-development.md) and [two inboxes](live-conversation.md)
    now share a driver. It replays the candidate on captured live inputs,
@@ -450,8 +459,10 @@ highlight. Invoking open here requests a tab and runs no external editor.
    independently. A single watch reports changes on invoke or request.
    [Proposals](reviewed-edits.md) have their own grant and a separate
    host-only review channel. The [outcome](review-outcomes.md) is bound
-   to one connection, proposal and revision. These are opt-in examples.
-   A common application interface remains open.
+   to one connection, proposal and revision. The [site offer](authorized-edits.md)
+   describes a label or weight through public choice keys. The client needs
+   a trustworthy mapping from user intent to a permitted choice and a way
+   to check the result. A common application interface remains open.
 6. **Push Luau.** The opt-in helper below connects one semantic target
    to its local update message. Typed actions, selection predicates and
    reason tags give the inspector facts to report. [Tabs](#transfer-check-on-16-december)
@@ -460,11 +471,11 @@ highlight. Invoking open here requests a tab and runs no external editor.
 7. **Language decision.** Stay with Luau. Independent pairs completed
    [Files](files-attempts.md), [Inbox](inbox-attempts.md), the
    [palette](seven-7.md#independent-submissions) and [tabs](#independent-tab-submissions).
-   Six of ten tasks still need independent attempts. Complete the
-   [matched task study](semantic-runtime.md#the-explorer-experiment) before
-   considering a new syntax. Preserve first attempts, diagnostics, corrections,
-   edit and context tokens, allocations, time and human review. A paper
-   language design cannot supply runtime evidence.
+   The [six more pairs](owner-trials.md) complete the task list with
+   prepared owners. The [matched task study](semantic-runtime.md#the-explorer-experiment)
+   still lacks exact tokens, allocation data, independent human review
+   and repeat authors per condition. The current evidence supports
+   improving Luau tooling and keeping the existing syntax.
 
 ### Transfer check on 16 December
 
@@ -492,7 +503,8 @@ the method to `capture` and `replay` in turn. For the palette, add
 The [updated demo](tab-actions.md) deliberately exposes four close targets.
 The selected pinned tab stays in the catalog with reason `unavailable`.
 The other three accept a local close. General clients can see whether
-closing is allowed. They cannot read the private pin through explanation.
+closing is allowed. The pin stays private unless
+the [host grants the named input](explain-inputs.md) for that target.
 
 Two fresh sessions received the same [task](../scripts/explorer/authoring/tabs/task.md)
 in separate directories. We randomized the starter assignment, gave each
@@ -599,6 +611,21 @@ synchronous work in the fixture, excluding layout and display.
 
 ## Next milestone
 
+Prioritize these follow-ups from the round based on `e4a2ea22`.
+
+1. Separate process loading, runtime initialization, workspace creation
+   and window setup before the first build. [Native startup](native-acceptance.md#fresh-process-to-first-guest-marker)
+   already costs 321–463 ms to that point in this VM. Preserve first useful
+   input, idle work and the first visible marker as separate measurements.
+2. Give a new client an unfamiliar permitted change without a descriptive
+   choice key. Test a host-approved public intent and a revision-bound
+   confirmation while keeping the source and rendered strings private.
+3. Join a permitted guard value, native accessibility and clipped visible
+   bounds on one draw. Record composition and event delivery explicitly
+   when Return follows a Japanese conversion quickly.
+
+### Earlier baseline
+
 The three experiments starting at `6df26c21` established the following
 boundaries. Keep the [original seven criteria](#seven-recommendations-revisited)
 when deciding whether to expand the API.
@@ -613,8 +640,8 @@ when deciding whether to expand the API.
 2. **Transfer the design.** The [paired tab task](#independent-tab-submissions)
    exercised the same typed actions without adding a tab-specific protocol.
    The owner rechecks the current pin on every close. A public explanation
-   still cannot tell which input made it unavailable. Trace one permitted
-   input, retaining explicit unknowns for private ones. Native testing found
+   at that point could not identify the input. The [next round](explain-inputs.md)
+   added an authorized guard argument. Native testing found
    that Rune skipped shortcuts on focused stacks. The [adapter fix](tab-actions.md#renderer-routing-on-16-december)
    now exercises the same demo on both renderers.
 3. **Protect desktop responsiveness.** The [release campaign](desktop-responsiveness.md)
@@ -623,8 +650,9 @@ when deciding whether to expand the API.
    guest color change was 41.121 ms for GPUI and 31.923 ms for Rune. Minimal
    fresh-process medians of 431 and 533 ms missed the 100 ms goal in this VM.
    Both accepted dead-key composition. The OS probe could not identify the
-   disabled button on either host. Full IME, disabled accessibility actions,
-   idle renderer frame counts and sustained 120 Hz remain open. In the
+   disabled button on either host. The [repeat scan](native-acceptance.md)
+   found both buttons and exposed a Rune role bug, now fixed. Full IME,
+   GPUI idle submissions and sustained 120 Hz remain open. In the
    [two-window experiment](desktop-peer.md) every one of the 24 foreground
    clicks with a blocked peer completed before the provider was released.
    All four blocked peers acknowledged the update, though the covered
@@ -665,10 +693,10 @@ Keep the following full acceptance criteria for the demonstration.
 
 Count the task as an end-to-end demonstration only if a fresh client can
 complete it without a prepared edit or privileged hints. Keep Files, Inbox,
-palette and tabs as regression cases. The remaining paired tasks are
-the settings form, data table, search field, dialog,
-tree view and document editor. DevTools Save provides a useful editor
-control but still needs a matched authoring trial.
+palette and tabs as regression cases. The [six new pairs](owner-trials.md)
+exercise settings, tables, search, dialogs, trees and editors. The editor
+is a small pending-save control. Generalizing to DevTools Save and a
+running application is still an open test.
 
 ### Regression cases and open experiments
 

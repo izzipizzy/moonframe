@@ -3,7 +3,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
 use {
-    super::*,
+    crate::*,
     rune::{Env, Key, KeyEvent, Mods, Phase, Runtime},
     std::path::Path,
     tempfile::TempDir,
@@ -14,6 +14,7 @@ const FRAME: f64 = 1. / 60.;
 
 // keep-sorted start
 mod borders;
+mod button_access;
 mod carry;
 mod click_held;
 mod command_palette;

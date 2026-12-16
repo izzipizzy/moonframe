@@ -1,9 +1,9 @@
 //! On-demand developer inspection. Never serialize state, messages, labels,
-//! props, input values or the rest of the tree to explain one control.
+//! props, editor contents or the rest of the tree to explain one control.
 
 use crate::{
-    Data, Node, SemanticAction, ViewCause, ViewWork, Workspace, module::Reads,
-    workspace::render::BUILT,
+    ActionError, ActionScope, Data, Node, SemanticAction, ViewCause, ViewWork, Workspace,
+    module::Reads, workspace::render::BUILT,
 };
 
 const MAX_NAMES: usize = 32;
@@ -113,13 +113,47 @@ impl Workspace {
     /// For disabled declarations, availability_line identifies the callback
     /// definition in the owner's chunk. Only a unique explicit reason_display
     /// links the disabled action to a built text. Presentation stays unknown.
-    /// For revision-bound inspection, verify [Workspace::query_action] on
-    /// the same borrow before explaining the control.
+    /// Even private mode omits guard arguments. Use [Workspace::explain_action]
+    /// for a revision-bound inspection.
     pub fn explain_row(
         &self,
         owner: &str,
         target: &SemanticAction,
         include_private: bool,
+    ) -> Result<Data, String> {
+        self.row_report(owner, target, include_private, None)
+    }
+
+    /// Explain one current action. The host must authorize inspection and
+    /// separately grant the exact input name for this owner and target.
+    /// Never take `permitted_input` from the inspection request.
+    pub fn explain_action(
+        &self,
+        owner: &str,
+        scope: ActionScope<'_>,
+        target: &SemanticAction,
+        revision: &str,
+        permitted_input: Option<&str>,
+    ) -> Result<Data, ActionError> {
+        let snapshot = self.query_action(owner, scope, target)?;
+        if snapshot.revision != revision {
+            return Err(ActionError::Stale);
+        }
+        self.row_report(
+            owner,
+            target,
+            false,
+            permitted_input.map(|name| (name, revision)),
+        )
+        .map_err(|_| ActionError::Unsupported)
+    }
+
+    fn row_report(
+        &self,
+        owner: &str,
+        target: &SemanticAction,
+        include_private: bool,
+        grant: Option<(&str, &str)>,
     ) -> Result<Data, String> {
         let node = self.semantic_node(owner, target)?;
         let slot = self.slot(owner).ok_or("missing row owner")?;
@@ -219,8 +253,29 @@ impl Workspace {
             if !current || action.line.is_none() {
                 unknown.push(Data::from("action_source_line"));
             }
-            unknown.extend(["availability_inputs", "effect_outcome"].map(Data::from));
-            let availability_line = action.availability_line.filter(|_| current && disabled);
+            let input = action
+                .guard_input
+                .as_deref()
+                .zip(grant)
+                .filter(|(input, (name, _))| current && input.name == *name);
+            if let Some((input, (_, revision))) = input {
+                declared.push((
+                    "availability_input",
+                    Data::map([
+                        ("name", Data::from(input.name.as_str())),
+                        ("value", Data::Bool(input.value)),
+                        ("source", Data::from("guard_argument")),
+                        ("revision", Data::from(revision)),
+                    ]),
+                ));
+                unknown.push(Data::from("other_availability_inputs"));
+            } else {
+                unknown.push(Data::from("availability_inputs"));
+            }
+            unknown.push(Data::from("effect_outcome"));
+            let availability_line = action
+                .availability_line
+                .filter(|_| current && (disabled || input.is_some()));
             if disabled {
                 if availability_line.is_none() {
                     unknown.push(Data::from("availability_line"));

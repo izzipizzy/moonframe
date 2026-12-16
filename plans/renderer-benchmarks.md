@@ -336,6 +336,32 @@ a simulated frame rose by 1.85 µs and forced tab repaint by 4.69 µs.
 These debug measurements compare two working routes on Rune. They do
 not compare renderers or include display presentation.
 
+### 12. Where does launch time go?
+
+The [native study](native-acceptance.md) uses six release launches per
+build, alternating all six orders in one Mac guest. In `native-launch`,
+`total` measures launch request to the first observed marker and
+`to_build` stops at the first element build. GPUI medians were 430.36
+and 320.94 ms, Rune 532.76 and 459.01 ms, and Rune with the accessibility
+fix 521.78 and 463.31 ms. Six observations make nearest-rank p95 equal to
+the maximum. The fixture contains no button. These figures cannot measure
+the cost of the disabled button fix. The same study retains accessibility
+activation, press receipts, composition and wait controls separately.
+
+### 13. What did better explanations buy?
+
+[Guard inputs](explain-inputs.md) retain both the first implementation
+(`guard-pilot`) and the revised lookup (`guard-cost`). For a draw of 24
+opted-in controls the paired median added cost was 264 µs in the pilot
+and 61 µs in the follow-up. Concurrent builds slowed the pilot baseline.
+The difference cannot isolate the lookup change.
+The [six Luau pairs](owner-trials.md) expose the benefit of a declared
+reason even without access to private state. The `owner-reload` rows
+record debug workspace reloads. Both studies exercise shared code.
+Keep these separate from renderer timings. The [new client](owner-trials.md#could-a-new-client-undo-the-change)
+also left its failed first undo and successful retry in the archive.
+The [job card journeys](authorized-edits.md) show what each host observed.
+
 ## More evidence for the postmortem
 
 | Topic | Studies and controls |

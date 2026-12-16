@@ -310,8 +310,21 @@ pub struct ActionDeclaration {
     pub reason: AvailabilityReason,
     pub effects: Vec<ActionEffect>,
     pub line: Option<u32>,
-    /// Owner-local definition of the callback that returned disabled, if known.
+    /// Owner-local definition of the callback when recorded.
     pub availability_line: Option<u32>,
+    pub(crate) guard_input: Option<Box<GuardInput>>,
+}
+
+#[derive(Clone, PartialEq)]
+pub(crate) struct GuardInput {
+    pub name: String,
+    pub value: bool,
+}
+
+impl std::fmt::Debug for GuardInput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GuardInput(..)")
+    }
 }
 
 tokens! {

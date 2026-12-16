@@ -128,7 +128,7 @@ passed on their first attempt. The [frozen record](../scripts/explorer/raw/autho
 includes both inputs and outputs. There was no correction round.
 
 The [coordinator](../scripts/explorer/authoring/tabs/trial.py)
-derives two broken starters from a hash-checked demo. Both already use
+replays the two frozen starters that came from a hash-checked demo. Both already use
 typed public controls. The ordinary update compares the message ID,
 the declarative update uses the declaration's matches function. Neither
 checks the pin. This isolates a narrow update idiom. It cannot compare

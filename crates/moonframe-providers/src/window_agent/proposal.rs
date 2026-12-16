@@ -4,6 +4,7 @@
 // keep-sorted start
 pub mod module;
 pub mod prefix;
+pub mod site;
 // keep-sorted end
 use {
     crate::window_agent::{

@@ -166,12 +166,14 @@ fn logger(lua: &Lua, name: &str) -> mlua::Result<mlua::Function> {
 
 // Keep the evidence out of mutable Luau fields. A handmade declaration
 // or a clone cannot supply its own line. Weak keys let the VM collect a
-// discarded declaration, and the value retains neither callback nor state.
+// discarded declaration. Only explicit opt-ins carry a named boolean and
+// its original target. Never retain a callback or an arbitrary state table.
 const GUARDS: &str = "moonframe.availability_lines";
 
 fn record_guard(lua: &Lua, name: &str) -> mlua::Result<mlua::Function> {
     let chunk = format!("={name}");
-    lua.create_function(move |lua, (declaration, guard): (mlua::Table, Value)| {
+    type Guard = (mlua::Table, Value, Option<mlua::Table>);
+    lua.create_function(move |lua, (declaration, guard, input): Guard| {
         let Value::Function(function) = guard else {
             return Ok(());
         };
@@ -193,11 +195,16 @@ fn record_guard(lua: &Lua, name: &str) -> mlua::Result<mlua::Function> {
                 sites
             },
         };
-        sites.raw_set(declaration, line)
+        if let Some(input) = input {
+            input.raw_set("line", line)?;
+            sites.raw_set(declaration, input)
+        } else {
+            sites.raw_set(declaration, line)
+        }
     })
 }
 
-pub(crate) fn availability_line(value: &Value) -> Option<u32> {
+pub(crate) fn guard_site(value: &Value) -> Option<Value> {
     let Value::Table(declaration) = value else {
         return None;
     };
@@ -385,10 +392,23 @@ assert(__caller_line == nil and raw_type == nil and raw_isfrozen == nil and raw_
         return pick.row({}, ui.row {}).declaration"#;
         let declaration = vm::text(&lua, source, "actions").eval::<mlua::Value>()?;
         lua.gc_collect()?;
-        assert_eq!(vm::availability_line(&declaration), Some(3));
+        assert_eq!(vm::guard_site(&declaration), Some(mlua::Value::Integer(3)));
         drop(declaration);
         lua.gc_collect()?;
         let sites = lua.named_registry_value::<mlua::Table>(vm::GUARDS)?;
+        assert!(sites.is_empty());
+
+        let opted = source
+            .replace("effects =", "guard_input = \"pinned\", effects =")
+            .replace("pick.row({},", "pick.row(true,");
+        let declaration = vm::text(&lua, &opted, "actions").eval::<mlua::Value>()?;
+        lua.gc_collect()?;
+        assert!(matches!(
+            vm::guard_site(&declaration),
+            Some(mlua::Value::Table(_))
+        ));
+        drop(declaration);
+        lua.gc_collect()?;
         assert!(sites.is_empty());
         Ok(())
     }

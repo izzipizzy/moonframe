@@ -266,3 +266,117 @@ fn pick_to_undo(cx: &mut TestAppContext) {
         eprintln!("journey_gpui_return,focus=same,query=empty,receipts=1,last=a");
     });
 }
+
+#[gpui_kit::test]
+fn authorized_site(cx: &mut TestAppContext) {
+    use driver::site;
+    cx.executor().allow_parking();
+    let dir = site::project(site::SOURCE);
+    let ws = crate::capabilities::open_for_window(dir.path(), false, None);
+    let mut entity = None;
+    let mut w = open_with_root(
+        cx,
+        ws,
+        dir,
+        Registry::default(),
+        Natives::default(),
+        |main, window, cx| {
+            entity = Some(main.clone());
+            Root::new(main, window, cx)
+        },
+    );
+    let main = entity.unwrap();
+    let mut host = Host::job();
+    let root = w._folder.path().to_owned();
+    let path = root.join(site::FILE);
+    let point = |w: &Window<'_>, label: &str| {
+        w.cx.read_entity(&w.app, |app, _| {
+            let sink = app.inspector.recorded();
+            let placed = sink.borrow();
+            let mut hits = placed
+                .iter()
+                .filter(|n| matches!(&n.crumb.block,Some(Pickable::Text(t)) if t==label));
+            let hit = hits.next().unwrap_or_else(|| panic!("missing {label}"));
+            assert!(hits.next().is_none());
+            hit.visible.center()
+        })
+    };
+    w.settle();
+    for (undo, before, after, count) in [
+        (false, "Queue task", "Schedule job", "Pending 0"),
+        (true, "Schedule job", "Queue task", "Pending 1"),
+    ] {
+        let (agent, client) = host.arm();
+        let launch = Moonframe::new("jobs").window_agent(agent);
+        main.update(w.cx, |main, cx| {
+            main.install_capture(launch.capture.unwrap(), cx)
+        });
+        w.app.update(w.cx, |app, cx| app.toggle_inspect(cx));
+        w.settle();
+        let pick = point(&w, before);
+        w.click_at(pick);
+        let ask = |w: &mut Window<'_>, request| {
+            let answer = client.submit(request).unwrap();
+            w.cx.run_until_parked();
+            answer.try_recv().unwrap()
+        };
+        host.propose(undo, |r| ask(&mut w, r));
+        w.app.update(w.cx, |app, cx| app.toggle_inspect(cx));
+        w.settle();
+        let (events, mut reports) = w.app.update(w.cx, |app, cx| {
+            app.watch_source_reload(path.clone(), cx).unwrap()
+        });
+        let start = Instant::now();
+        host.publish(&root, &mut w, undo, |host, w| {
+            host.verify(undo, "queued", false, |r| ask(w, r))
+        });
+        host.verify(undo, "written", false, |r| ask(&mut w, r));
+        let deadline = Instant::now() + Duration::from_secs(5);
+        while events
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+            .unwrap()
+            != path
+        {}
+        let (_, _, _, frame, outcome) =
+            w.cx.foreground_executor()
+                .clone()
+                .block_test(reports.next())
+                .unwrap();
+        assert_eq!(outcome, ShellReload::Full);
+        w.settle();
+        let loaded =
+            w.cx.read_entity(&w.app, |app, _| host.loaded(&app.workspace));
+        host.verify(undo, "loaded", false, |r| ask(&mut w, r));
+        let click = point(&w, after);
+        let _ = point(&w, count);
+        let draw = w.cx.read_entity(&w.app, |app, _| app.inspector.frame());
+        assert!(draw > frame);
+        eprintln!(
+            "site_gpui,undo={undo},pre_reload={frame},checked_draw={draw},review_to_check_us={},state={count}",
+            start.elapsed().as_micros()
+        );
+        loaded.drawn();
+        host.verify(undo, "loaded", true, |r| ask(&mut w, r));
+        w.app.update(w.cx, |app, cx| app.toggle_inspect(cx));
+        w.settle();
+        w.click_at(click);
+        w.cx.read_entity(&w.app, |app, _| {
+            let state = app
+                .workspace
+                .slot(site::OWNER)
+                .unwrap()
+                .state()
+                .unwrap()
+                .unwrap();
+            assert_eq!(
+                state.get("count").and_then(moonframe_core::Data::as_i64),
+                Some(if undo {
+                    2
+                } else {
+                    1
+                })
+            );
+        });
+    }
+    assert_eq!(std::fs::read_to_string(path).unwrap(), site::SOURCE);
+}

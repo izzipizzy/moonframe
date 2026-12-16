@@ -11,9 +11,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-DEMO = ROOT / "app/components/demos/tabs.luau"
+RECORD = HERE.parents[1] / "raw/authoring/tabs-attempts-v1.json"
 RUNNER = ROOT / "target/debug/examples/tab_actions"
-HASH = "27c841d667e67f283868ff1ab65de3278ad2ef66024b7465cccc9e05accfd3c4"
 
 
 def digest(data):
@@ -21,25 +20,17 @@ def digest(data):
 
 
 def starter(arm):
-    template = DEMO.read_bytes()
-    if digest(template) != HASH:
-        raise ValueError("use the tab study revision to reproduce this starter")
-    text = template.decode().replace(
-        '\tif pinned then\n\t\treturn false, "unavailable"\n\tend\n', ""
-    ).replace("can_close(pinned:", "can_close(_pinned:")
-    condition = "tab.id == msg.id"
-    if arm == "declarative":
-        condition = "close_action(tab.id).matches(msg)"
-    return text.replace("tab.id == msg.id and can_close(tab.pinned == true)", condition)
+    # The demo now grants inspection of a named argument. Reproduce the
+    # original author inputs independently of changes to the live demo.
+    attempt = json.loads(RECORD.read_text())["attempts"][arm]
+    if digest(attempt["starter"].encode()) != attempt["starter_sha256"]:
+        raise ValueError("unexpected tab starter")
+    return attempt["starter"]
 
 
 def support():
-    return {
-        "TASK.md": (HERE / "task.md").read_bytes(),
-        "tabs.luau": (ROOT / "app/components/tabs.luau").read_bytes(),
-        "segmented.luau": (ROOT / "app/components/segmented.luau").read_bytes(),
-        ".luaurc": (ROOT / "app/.luaurc").read_bytes(),
-    }
+    files = json.loads(RECORD.read_text())["support"]
+    return {name: files[name].encode() for name in ("TASK.md", "tabs.luau", "segmented.luau", ".luaurc")}
 
 
 def check(directory, before, lsp):

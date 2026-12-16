@@ -1,7 +1,7 @@
 //! One opt-in semantic cursor for the picked instance. Only the workspace
 //! resolves a public action and id to a local click.
 mod prefix;
-pub use prefix::PrefixMode;
+pub use prefix::{PrefixMode, SiteMode};
 
 use {
     crate::{
@@ -58,8 +58,9 @@ pub(super) struct Actions {
     permission: ActionPermission,
     discover: bool,
     inspect: bool,
+    guard_input: Option<(SemanticAction, String)>,
     watch: Option<ActionSubscription>,
-    prefix: Option<Box<prefix::Offer>>,
+    offer: Option<Box<prefix::Offer>>,
     pub(super) receipt: Option<crate::window_agent::outcome::Receipt>,
 }
 
@@ -72,7 +73,7 @@ impl WindowAgent {
             if actions.discover && actions.inspect {
                 return;
             }
-            actions.prefix = None;
+            actions.offer = None;
         }
         self.proposals = None;
     }
@@ -101,6 +102,19 @@ impl WindowAgent {
         }
         self
     }
+
+    /// Permit one named boolean argument on the exact picked action, only
+    /// for its initial draw. The host chooses both values before installation.
+    /// This does not grant inspection or change the client's request shape.
+    #[must_use]
+    pub fn with_guard_input(mut self, target: SemanticAction, name: &str) -> Self {
+        if matches!(*self.state.borrow(), State::New) {
+            self.actions
+                .get_or_insert_with(Default::default)
+                .guard_input = Some((target, name.to_owned()));
+        }
+        self
+    }
 }
 
 impl Default for Actions {
@@ -109,8 +123,9 @@ impl Default for Actions {
             permission: ActionPermission::Read,
             discover: false,
             inspect: false,
+            guard_input: None,
             watch: None,
-            prefix: None,
+            offer: None,
             receipt: None,
         }
     }
@@ -142,8 +157,14 @@ impl<'a> Request<'a> {
             | ("actions" | "changes" | "unsubscribe", 2, Some(_), None, None)
             | ("projection", 3, Some(_), Some(_), None) => None,
             ("query", 4, Some(_), None, None)
-            | ("invoke" | "explain" | "subscribe" | prefix::UNDO, 5, Some(_), Some(_), None)
-            | ("propose" | prefix::APPLY, 6, Some(_), Some(_), Some(_)) => {
+            | (
+                "invoke" | "explain" | "subscribe" | prefix::UNDO | prefix::SITE_UNDO,
+                5,
+                Some(_),
+                Some(_),
+                None,
+            )
+            | ("propose" | prefix::APPLY | prefix::SITE, 6, Some(_), Some(_), Some(_)) => {
                 Some((string("action")?, string("id")?))
             },
             _ => return None,
@@ -164,19 +185,20 @@ impl Actions {
     }
 
     pub(super) fn release(&mut self) {
+        self.guard_input = None;
         self.watch = None;
         self.receipt = None;
-        self.prefix = None;
+        self.offer = None;
     }
 
     pub(super) fn describe(&self, reply: &mut Value, proposals: bool) {
         reply["action_permission"] = json!(self.permission.as_str());
         reply["inspection_enabled"] = json!(self.inspect);
         reply["projection"] = projection_description(self.permission);
-        if self.prefix.is_some() || self.receipt.is_some() {
+        if self.offer.is_some() || self.receipt.is_some() {
             crate::window_agent::outcome::Receipt::describe(reply);
         }
-        if let Some(offer) = &self.prefix {
+        if let Some(offer) = &self.offer {
             offer.describe(reply);
         }
         if self.discover {
@@ -237,11 +259,13 @@ impl Actions {
             revision,
             change,
         } = request;
-        if matches!(method, prefix::APPLY | prefix::UNDO)
-            && !self
-                .prefix
-                .as_ref()
-                .is_some_and(|offer| offer.method() == method)
+        if matches!(
+            method,
+            prefix::APPLY | prefix::UNDO | prefix::SITE | prefix::SITE_UNDO
+        ) && !self
+            .offer
+            .as_ref()
+            .is_some_and(|offer| offer.method() == method)
         {
             return error("unauthorized");
         }
@@ -286,9 +310,11 @@ impl Actions {
             id: id.into(),
         });
         match (method, target, revision) {
-            (prefix::APPLY | prefix::UNDO, Some(target), Some(revision)) => {
-                self.request_prefix(ws, grant, saved, &target, revision, change)
-            },
+            (
+                prefix::APPLY | prefix::UNDO | prefix::SITE | prefix::SITE_UNDO,
+                Some(target),
+                Some(revision),
+            ) => self.request_site(ws, grant, saved, &target, revision, change),
             ("picked", None, None) => {
                 // A filter can remove the original target. Expire the pick
                 // before looking it up, even if the same ID still exists.
@@ -322,8 +348,21 @@ impl Actions {
                     Ok(snapshot) if snapshot.revision != revision => return error("stale"),
                     Ok(snapshot) => snapshot,
                 };
-                let Ok(data) = ws.explain_row(owner, &target, false) else {
-                    return error("unavailable");
+                let data = if method == "explain"
+                    && revision == saved.revision()
+                    && saved.picked_action() == Some(&target)
+                    && let Some((allowed, name)) = &self.guard_input
+                    && *allowed == target
+                {
+                    match ws.explain_action(owner, scope, &target, revision, Some(name)) {
+                        Ok(data) => data,
+                        Err(reason) => return error(reason.code()),
+                    }
+                } else {
+                    let Ok(data) = ws.explain_row(owner, &target, false) else {
+                        return error("unavailable");
+                    };
+                    data
                 };
                 let mut report = to_json(&data);
                 if let Some(proposals) = proposals

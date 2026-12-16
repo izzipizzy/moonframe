@@ -106,9 +106,7 @@ impl Build for Stack {
                 None => None,
             };
             stack.action = Action::from_fields(fields)?;
-            let declaration = fields
-                .get::<ActionDeclaration>("declaration")?
-                .map(Box::new);
+            let declaration = ActionDeclaration::from_fields(fields)?;
             stack.extras = Extras::with_declaration(fields, declaration)?;
             stack.selected = stack.extras.selected(fields)?;
             stack.drag = fields.get("drag")?.unwrap_or(false);

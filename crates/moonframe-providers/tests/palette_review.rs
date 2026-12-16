@@ -2,6 +2,9 @@
 #![cfg(any(target_os = "macos", target_os = "linux"))]
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
+#[path = "palette_review/independent.rs"]
+mod independent;
+
 #[path = "../../moonframe/src/e2e/palette_review.rs"]
 mod palette_review;
 
@@ -230,4 +233,56 @@ fn review_session(disconnect: bool) {
         cursor(&ws, "ru", 1, "b");
     }
     assert_eq!(fs::read(&file).unwrap(), original);
+}
+
+#[test]
+fn authorized_site_preserves_a_newer_job_count_across_fresh_undo() {
+    use {
+        palette_review::{Host, site},
+        std::sync::Arc,
+    };
+    let root = site::project(site::SOURCE);
+    let mut ws = open(root.path());
+    let mut host = Host::job();
+    for undo in [false, true] {
+        let (mut agent, client) = host.arm();
+        agent.install(&mut ws, Arc::new(|| {}));
+        let revision = ws.capture_pick_revision(site::OWNER).unwrap();
+        ws.finish_capture_pick_with_action(|_| {
+            Some((site::OWNER.into(), Some((revision, site::target()))))
+        });
+        let mut ask = |ws: &mut Workspace, input| {
+            let result = client.submit(input).unwrap();
+            assert!(!agent.drain_live(ws));
+            result.try_recv().unwrap()
+        };
+        host.propose(undo, |input| ask(&mut ws, input));
+        host.publish(root.path(), &mut ws, undo, |host, ws| {
+            host.verify(undo, "queued", false, |r| ask(ws, r))
+        });
+        host.verify(undo, "written", false, |r| ask(&mut ws, r));
+        ws.reload();
+        let _loaded = host.loaded(&ws);
+        host.verify(undo, "loaded", false, |r| ask(&mut ws, r));
+        let text = ws.drawn_text(&TextOf::Mod(site::OWNER.into())).unwrap();
+        assert!(text.contains(if undo {
+            "Queue task"
+        } else {
+            "Schedule job"
+        }));
+        assert!(text.contains(if undo {
+            "Pending 1"
+        } else {
+            "Pending 0"
+        }));
+        ws.send(
+            site::OWNER,
+            site::OWNER,
+            Data::map([("action", "jobs.submit".into()), ("id", "build".into())]),
+        );
+    }
+    assert_eq!(
+        fs::read_to_string(root.path().join(site::FILE)).unwrap(),
+        site::SOURCE
+    );
 }

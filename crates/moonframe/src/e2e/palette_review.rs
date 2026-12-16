@@ -5,6 +5,8 @@
 mod client;
 #[path = "palette_fixture.rs"]
 mod fixture;
+#[path = "palette_site.rs"]
+pub(crate) mod site;
 #[path = "palette_sources.rs"]
 mod sources;
 
@@ -17,10 +19,10 @@ use {
     moonframe_providers::{
         source_files::commit_reviewed,
         window_agent::{
-            AgentClient, PrefixMode, WindowAgent,
+            AgentClient, PrefixMode, SiteMode, WindowAgent,
             proposal::{
                 module::ComponentReview,
-                prefix::{PrefixEdit, PrefixUndo, WrittenPrefix},
+                site::{SiteEdit, SiteField, SiteGrant, SiteUndo, WrittenSite},
             },
         },
     },
@@ -124,15 +126,17 @@ impl ReviewWindow for Workspace {
 }
 
 pub(crate) struct Host {
-    approval: Option<Receiver<PrefixEdit>>,
-    undo: Option<PrefixUndo>,
+    job: bool,
+    approval: Option<Receiver<SiteEdit>>,
+    undo: Option<SiteUndo>,
     receipt: Option<client::Receipt>,
-    written: Option<WrittenPrefix>,
+    written: Option<WrittenSite>,
 }
 
 impl Host {
     pub(crate) fn new() -> Self {
         Self {
+            job: false,
             approval: None,
             undo: None,
             receipt: None,
@@ -140,13 +144,41 @@ impl Host {
         }
     }
 
+    pub(crate) fn job() -> Self {
+        Self {
+            job: true,
+            ..Self::new()
+        }
+    }
+
+    fn owner(&self) -> &'static str {
+        if self.job {
+            site::OWNER
+        } else {
+            CHILD
+        }
+    }
+
     pub(crate) fn arm(&mut self) -> (WindowAgent, AgentClient) {
         let (agent, client) = WindowAgent::new(CaptureGrant {
-            owner: CHILD,
+            owner: self.owner(),
             inputs: &[],
         });
         let agent = agent.with_actions(ActionPermission::Read).with_inspection();
         let (agent, queue) = match self.undo.take() {
+            None if self.job => agent.with_site_proposals(SiteMode::Apply(
+                SiteGrant::new(
+                    site::NAME,
+                    site::SOURCE,
+                    site::target(),
+                    "submit_label",
+                    SiteField::Label,
+                    site::LINE,
+                    &[("schedule", "Schedule job"), ("launch", "Launch build")],
+                )
+                .unwrap(),
+            )),
+            Some(undo) if self.job => agent.with_site_proposals(SiteMode::Undo(undo)),
             None => agent.with_prefix_proposals(NAME, SOURCE, PrefixMode::Apply),
             Some(undo) => {
                 let source = undo.source().to_owned();
@@ -159,7 +191,11 @@ impl Host {
 
     pub(crate) fn propose(&mut self, undo: bool, ask: impl FnMut(Value) -> Value) {
         self.receipt = Some(client::request(
-            (!undo).then_some(REQUESTED),
+            (!undo).then_some(if self.job {
+                "schedule"
+            } else {
+                REQUESTED
+            }),
             Self::wire(undo, ask),
         ));
     }
@@ -169,6 +205,11 @@ impl Host {
             let reply = ask(request.clone());
             let wire = reply.to_string();
             for private in [
+                "Queue task",
+                "Schedule job",
+                "Launch build",
+                "Private project",
+                "Pending ",
                 "Save first",
                 "Needs sync",
                 "Hors ligne",
@@ -202,7 +243,7 @@ impl Host {
     }
 
     pub(crate) fn loaded(&mut self, ws: &Workspace) -> moonframe_providers::window_agent::Loaded {
-        let grants = [SHELL, CHILD].map(|owner| CaptureGrant { owner, inputs: &[] });
+        let grants = [SHELL, self.owner()].map(|owner| CaptureGrant { owner, inputs: &[] });
         self.written.take().unwrap().loaded(ws, &grants).unwrap()
     }
 
@@ -216,16 +257,25 @@ impl Host {
         let queue = self.approval.take().unwrap();
         let edit = queue.try_recv().unwrap();
         assert!(queue.try_recv().is_err());
-        assert_eq!(edit.name(), NAME);
-        assert_eq!(edit.owner(), CHILD);
-        assert_eq!(edit.target().action, "demo.choose");
-        assert_eq!(edit.target().id, "b");
-        let grants = [SHELL, CHILD].map(|owner| CaptureGrant { owner, inputs: &[] });
+        let (name, file, source) = if self.job {
+            (site::NAME, site::FILE, site::SOURCE)
+        } else {
+            (NAME, FILE, SOURCE)
+        };
+        assert_eq!(edit.name(), name);
+        assert_eq!(edit.owner(), self.owner());
+        if self.job {
+            assert_eq!(edit.target(), &site::target());
+        } else {
+            assert_eq!(edit.target().action, "demo.choose");
+            assert_eq!(edit.target().id, "b");
+        }
+        let grants = [SHELL, self.owner()].map(|owner| CaptureGrant { owner, inputs: &[] });
         let start = std::time::Instant::now();
         let captured = window.read_review(|ws| edit.capture(ws, &grants).unwrap());
         let (pending, job) = window.read_review(|ws| captured.prepare(ws).unwrap());
         let prepared = start.elapsed();
-        let file = root.join(FILE);
+        let file = root.join(file);
         let baseline = file.clone();
         // This deterministic test driver waits. Live hosts can return to
         // the event loop and finish on a worker completion wake.
@@ -248,14 +298,31 @@ impl Host {
             replay.as_micros()
         );
 
-        let (query, reason) = if undo {
-            assert_eq!(edit.after(), SOURCE);
-            ("ru", "Needs sync")
+        assert_eq!(
+            if undo {
+                edit.after()
+            } else {
+                edit.before()
+            },
+            source
+        );
+        if self.job {
+            assert_eq!(
+                if undo {
+                    edit.before()
+                } else {
+                    edit.after()
+                },
+                source.replace("Queue task", "Schedule job")
+            );
         } else {
-            assert_eq!(edit.before(), SOURCE);
-            ("run", "Unavailable: Save first")
-        };
-        check_candidate(preview.view(CHILD).unwrap(), query, reason);
+            let (query, reason) = if undo {
+                ("ru", "Needs sync")
+            } else {
+                ("run", "Unavailable: Save first")
+            };
+            check_candidate(preview.view(CHILD).unwrap(), query, reason);
+        }
         assert_eq!(current, edit.before());
         let validation = std::time::Instant::now();
         let (patch, next) = window.read_review(|ws| {
@@ -268,7 +335,7 @@ impl Host {
         );
         let receipt = commit_reviewed(
             root.canonicalize().unwrap(),
-            "component:command-palette",
+            &format!("component:{name}"),
             patch,
             || {},
         )

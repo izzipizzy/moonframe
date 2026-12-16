@@ -452,3 +452,87 @@ fn first_frame_pick() {
     }
     panic!("inspector did not resolve the first-frame click")
 }
+
+#[test]
+fn authorized_site() {
+    use {
+        crate::tests::{click_at, rect_of},
+        driver::site,
+    };
+    let root = site::project(site::SOURCE);
+    let ui = Ui::open(root.path().to_owned(), None);
+    let mut window = Runtime::new(ui, view, (800., 600.), Env::new(true, 1.));
+    window.poll = Some(poll);
+    let mut host = Host::job();
+    settle(&mut window);
+    for (undo, before, after, count) in [
+        (false, "Queue task", "Schedule job", "Pending 0"),
+        (true, "Schedule job", "Queue task", "Pending 1"),
+    ] {
+        let (agent, client) = host.arm();
+        Moonframe::new("jobs")
+            .window_agent(agent)
+            .configure_capture(&mut window.state);
+        let (post, wakes) = mpsc::channel();
+        window.state.install_agent(move |drain| {
+            let _ = post.send(drain);
+        });
+        window.update(|ui, _| ui.inspect_for(SHELL));
+        settle(&mut window);
+        let hit = rect_of(&window, |el| el.text.as_deref() == Some(before));
+        click_at(&mut window, hit);
+        let ask = |window: &mut Runtime<Ui>, request| {
+            let answer = client.submit(request).unwrap();
+            assert!(!window.update_if(wakes.try_recv().unwrap()));
+            answer.try_recv().unwrap()
+        };
+        host.propose(undo, |r| ask(&mut window, r));
+        let start = std::time::Instant::now();
+        first_frame(
+            &mut window,
+            root.path(),
+            &mut host,
+            undo,
+            |host, w, state| host.verify(undo, state, false, |r| ask(w, r)),
+        );
+        let loaded = host.loaded(&window.state.workspace());
+        host.verify(undo, "loaded", false, |r| ask(&mut window, r));
+        let _ = rect_of(&window, |el| {
+            el.text.as_deref() == Some(count) && !el.exiting
+        });
+        let click = rect_of(&window, |el| {
+            el.text.as_deref() == Some(after) && !el.exiting && el.opacity > 0.
+        });
+        eprintln!(
+            "site_rune,undo={undo},checked_commit={},review_to_check_us={},state={count}",
+            window.stats.commits,
+            start.elapsed().as_micros()
+        );
+        loaded.drawn();
+        host.verify(undo, "loaded", true, |r| ask(&mut window, r));
+        window.state.watching = None;
+        window.update(Ui::close_agent);
+        settle(&mut window);
+        click_at(&mut window, click);
+        let state = window
+            .state
+            .workspace()
+            .slot(site::OWNER)
+            .unwrap()
+            .state()
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            state.get("count").and_then(moonframe_core::Data::as_i64),
+            Some(if undo {
+                2
+            } else {
+                1
+            })
+        );
+    }
+    assert_eq!(
+        std::fs::read_to_string(root.path().join(site::FILE)).unwrap(),
+        site::SOURCE
+    );
+}

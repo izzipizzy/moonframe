@@ -283,6 +283,9 @@ export type ActionSpec<T> = {
 	action: string,
 	id: string,
 	available: ActionAvailability<T>,
+	-- Name the boolean passed to available for an explicitly authorized explanation.
+	-- Omit for private arguments. ASCII identifier, at most 64 bytes.
+	guard_input: string?,
 	effects: { "reload" | "send" | "write" },
 }
 export type DeclaredAction<T> = {

@@ -34,6 +34,7 @@ local function close_action(id: string): DeclaredAction<boolean>
 		action = CLOSE,
 		id = id,
 		available = can_close,
+		guard_input = "pinned",
 		effects = {},
 	}
 end
