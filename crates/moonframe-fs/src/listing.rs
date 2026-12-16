@@ -43,6 +43,7 @@ struct Directory {
     path: PathBuf,
     entries: Arc<Vec<Entry>>,
     error: Option<String>,
+    partial: bool,
     order: Arc<Vec<usize>>,
     view: Option<(Options, Data)>,
 }
@@ -54,6 +55,12 @@ pub(super) struct Cache {
 }
 
 impl Cache {
+    // Only complete snapshots can supply metadata to external consumers.
+    pub fn raw(&self, path: &Path) -> Option<(Arc<Vec<Entry>>, Option<String>)> {
+        let dir = self.recent.iter().find(|d| d.path == path && !d.partial)?;
+        Some((dir.entries.clone(), dir.error.clone()))
+    }
+
     pub fn store(&mut self, path: PathBuf, result: Result<Vec<Entry>, String>) -> bool {
         let (entries, error) = match result {
             Ok(rows) => (rows, None),
@@ -61,7 +68,7 @@ impl Cache {
         };
         if let Some(pos) = self.recent.iter().position(|d| d.path == path) {
             let old = &self.recent[pos];
-            if old.entries.as_ref() == &entries && old.error == error {
+            if !old.partial && old.entries.as_ref() == &entries && old.error == error {
                 return false;
             }
             self.recent.remove(pos);
@@ -70,6 +77,25 @@ impl Cache {
             path,
             entries: Arc::new(entries),
             error,
+            partial: false,
+            order: Arc::default(),
+            view: None,
+        });
+        true
+    }
+
+    /// Provisional rows of a scan in progress. A complete listing already on
+    /// screen is kept until the final one replaces it.
+    pub fn store_partial(&mut self, path: PathBuf, entries: Vec<Entry>) -> bool {
+        if self.recent.iter().any(|d| d.path == path && !d.partial) {
+            return false;
+        }
+        self.recent.retain(|d| d.path != path);
+        self.recent.push_front(Directory {
+            path,
+            entries: Arc::new(entries),
+            error: None,
+            partial: true,
             order: Arc::default(),
             view: None,
         });
@@ -141,6 +167,7 @@ impl Cache {
         let data = Data::map([
             ("path", path.to_string_lossy().into_owned().into()),
             ("error", d.error.clone().map_or(Data::Nil, Data::String)),
+            ("partial", d.partial.into()),
             ("total", (rows.len() as i64).into()),
             ("revision", (self.revision as i64).into()),
             ("entries", Data::VirtualList(rows)),

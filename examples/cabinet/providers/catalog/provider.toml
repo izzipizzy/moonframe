@@ -1,0 +1,28 @@
+# Cabinet's opt-in local catalog, shared as `app.catalog`: one private index of
+# the folders the user adds, behind three views (typed recursive search, storage
+# map, recent changes). A process provider on the Python 3 standard library: it
+# reads your files with your access, but only inside folders added with
+# `send "provider:catalog" { add_root = "/abs/folder" }` by the `catalog` mod,
+# one scan at a time on a background thread, never following directory
+# symlinks or crossing devices, stopping at an entry/time/depth limit
+# (500,000 entries, 10 minutes, depth 40 by default) and pausing under load.
+# Nothing is needed to browse, nothing scans until a folder is added, and
+# nothing is watched: a rescan is explicit ({ rescan = path }).
+#
+# Messages (add/remove/rescan/cancel/clear_history/seen only from `catalog`):
+#   { add_root = path, max_entries? = n, excludes? = { "rel/dir", ... } }
+#   { rescan = path }   { cancel = true }   { remove_root = path } purges the
+#   root's entries, history and scans.   { clear_history = path }
+#   { seen = path } marks "last visit" for the changes view.
+#   { search = { id, query, scope?, limit? } } streams the newest query and
+#   cancels the older; `{ search = false }` clears it. { storage = { path } },
+#   { history = { path, since? = "visit" | epoch, limit? } }.
+# The catalog mod (or `python3 -B catalog.py --query "pdf modified yesterday" --scope
+# DIR` from an agent) may query: answers come from the index only.
+# Data lives in ~/.cache/moonframe/cabinet-catalog.db (MOONFRAME_CATALOG_DB
+# overrides); deleting it, or a root's "Remove", clears it. History keeps 30
+# days or 100,000 changes per root. Tests: python3 -B -m unittest test_catalog
+command = ["python3", "-B", "catalog.py"]
+kind    = "process"
+latest  = ["search", "storage", "history"]
+publish = "latest"

@@ -52,11 +52,12 @@ local function nav_row(label: string, icon: string?, active: boolean, path: stri
 		msg = { go = path },
 		accept = accept_drop,
 		to = "browser",
+		class = "cab-nav",
+		state = if active then "active" else "idle",
 		style = {
 			gap = 10,
 			padding = { 0, 12 },
 			radius = 10,
-			background = active and "secondary" or nil,
 		},
 		leading,
 		ui.text {

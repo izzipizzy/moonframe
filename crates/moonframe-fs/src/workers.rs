@@ -3,7 +3,7 @@
 use {
     crate::{
         Provider,
-        dir::{Entry, scan},
+        dir::{Entry, discover::discover},
         locations::available_space_label,
         ops::{copy_into, duplicate, move_into, trash_items},
         preview::read_preview,
@@ -43,7 +43,10 @@ impl Transfer {
 pub(super) enum Event {
     Message(String, Value),
     Changed,
+    Thumbnails,
     Listing(u64, PathBuf, Result<Vec<Entry>, String>, String),
+    /// Provisional rows of a large folder still being read.
+    Partial(u64, PathBuf, Vec<Entry>),
     Scanned(u64),
     Preview(u64, Value),
     Transferred(Result<(), String>),
@@ -71,7 +74,25 @@ impl Workers {
                     if stale() {
                         break;
                     }
-                    let result = scan(&path, stale).map_err(|e| e.to_string());
+                    let started = std::time::Instant::now();
+                    let result = discover(&path, stale, |rows, _| {
+                        if !stale() {
+                            let _ = tx.send(Event::Partial(id, path.clone(), rows));
+                        }
+                    })
+                    .map(|(rows, stats)| {
+                        if std::env::var_os("MOONFRAME_FS_PROFILE").is_some() {
+                            eprintln!(
+                                "fs-scan {} {} first_ms={:.2} total_ms={:.2}",
+                                path.display(),
+                                stats.entries,
+                                stats.first.as_secs_f64() * 1e3,
+                                started.elapsed().as_secs_f64() * 1e3,
+                            );
+                        }
+                        rows
+                    })
+                    .map_err(|e| e.to_string());
                     if stale() {
                         break;
                     }
@@ -142,17 +163,21 @@ impl Drop for Workers {
 }
 
 #[derive(Default)]
-pub(super) struct Runtime(Option<Sender<Event>>);
+pub(super) struct Runtime(Option<Sender<Event>>, pub Option<PathBuf>);
 
 impl Native for Runtime {
     fn start(&mut self, host: &Handle) -> Result<(), String> {
         let (tx, rx) = mpsc::channel();
         self.0 = Some(tx.clone());
         let host = host.clone();
+        let images = self.1.take();
         thread::Builder::new()
             .name("fs-coordinator".into())
             .spawn(move || {
                 let mut provider = Provider::default();
+                if let Some(images) = images {
+                    provider.viewport.configure(images, tx.clone());
+                }
                 provider.start(&host, &tx);
                 for event in rx {
                     if matches!(event, Event::Stop) {

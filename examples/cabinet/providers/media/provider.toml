@@ -1,0 +1,18 @@
+# Cabinet's on-demand rich previews, speaking JSON lines (see media.py). It
+# reads only the one file the browser selected, shows what it learned, and
+# runs nothing but fixed `ffprobe`/`ffmpeg`/`sips` argument lists, when they
+# exist, never a shell or a command from a file. No playback, ever.
+command = ["python3", "-B", "media.py"]
+kind    = "process"
+# Only the newest reading matters: a scrub drag leaves one frame to show.
+publish = "latest"
+restart = "on-failure"
+stop-grace = 1.0
+# A close goes ahead of everything waiting.
+urgent = ["close"]
+# A drag leaves one scrub position in the queue, not one per pixel.
+latest = ["scrub"]
+
+[settings]
+# The mod allowed to ask it (mods/media).
+writers = ["media"]

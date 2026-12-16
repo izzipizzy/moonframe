@@ -78,7 +78,7 @@ fn docs() -> Box<dyn Native> {
 
 #[cfg(feature = "fs")]
 fn fs() -> Box<dyn Native> {
-    moonframe_fs::native()
+    moonframe_fs::with_images(crate::paths::images())
 }
 
 #[cfg(feature = "git")]

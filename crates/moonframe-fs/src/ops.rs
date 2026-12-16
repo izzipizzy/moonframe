@@ -1,6 +1,8 @@
 //! Safe filesystem write operations for `moonframe-fs`: mkdir, rename,
 //! duplicate, copy, move, and move-to-Trash.
 
+mod transfer;
+
 use std::{
     fs::{self, File, OpenOptions},
     io,
@@ -106,46 +108,36 @@ pub(crate) fn duplicate(path: &Path) -> Result<PathBuf, String> {
 }
 
 pub(crate) fn copy_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<PathBuf>, String> {
-    if !dest_dir.is_dir() {
-        return Err(format!(
-            "destination is not a folder: {}",
-            dest_dir.display()
-        ));
-    }
-    let mut created = Vec::new();
-    for src in sources {
-        let meta =
-            fs::symlink_metadata(src).map_err(|_| format!("not found: {}", src.display()))?;
-        if meta.is_dir() && is_descendant(dest_dir, src) {
-            return Err(format!("cannot copy {} into itself", src.display()));
-        }
+    let sources = transfer::preflight(sources, dest_dir, "copy")?;
+    let mut created: Vec<PathBuf> = Vec::new();
+    for src in &sources {
         let name = src
             .file_name()
             .and_then(|n| n.to_str())
             .ok_or_else(|| "invalid source name".to_owned())?;
         let target = unique_path(dest_dir, name);
-        copy_recursive(src, &target).map_err(|e| format!("copy {}: {e}", src.display()))?;
+        // Already published targets may have changed hands. Never remove
+        // them by name after a later item fails.
+        copy_recursive(src, &target).map_err(|e| {
+            format!(
+                "copied {} items; copy {}: {e}",
+                created.len(),
+                src.display()
+            )
+        })?;
         created.push(target);
     }
     Ok(created)
 }
 
 pub(crate) fn move_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<PathBuf>, String> {
-    if !dest_dir.is_dir() {
-        return Err(format!(
-            "destination is not a folder: {}",
-            dest_dir.display()
-        ));
-    }
+    let sources = transfer::preflight(sources, dest_dir, "move")?;
     let mut moved = Vec::new();
-    for src in sources {
+    for src in &sources {
         let meta =
             fs::symlink_metadata(src).map_err(|_| format!("not found: {}", src.display()))?;
         if src.parent() == Some(dest_dir) {
             continue;
-        }
-        if meta.is_dir() && is_descendant(dest_dir, src) {
-            return Err(format!("cannot move {} into itself", src.display()));
         }
         let name = src
             .file_name()
@@ -156,13 +148,7 @@ pub(crate) fn move_into(sources: &[PathBuf], dest_dir: &Path) -> Result<Vec<Path
             if problem.kind() != io::ErrorKind::CrossesDevices {
                 return Err(format!("move {}: {problem}", src.display()));
             }
-            // Cross-device move fallback: copy (preserving symlinks) then remove source.
-            copy_recursive(src, &target).map_err(|e| format!("move {}: {e}", src.display()))?;
-            if meta.is_dir() {
-                fs::remove_dir_all(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;
-            } else {
-                fs::remove_file(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;
-            }
+            transfer::copy_then_remove(src, &target, meta.is_dir())?;
         }
         moved.push(target);
     }
@@ -184,8 +170,9 @@ pub(crate) fn trash_items(paths: &[PathBuf], trash_dir: &Path) -> Result<Vec<Pat
     fs::create_dir_all(&info_dir)
         .map_err(|e| format!("prepare Trash info {}: {e}", info_dir.display()))?;
 
+    let paths = transfer::normalize_sources(paths)?;
     let mut trashed = Vec::new();
-    for src in paths {
+    for src in &paths {
         let src_meta =
             fs::symlink_metadata(src).map_err(|_| format!("not found: {}", src.display()))?;
         if src.parent() == Some(trash_dir) {
@@ -210,12 +197,7 @@ pub(crate) fn trash_items(paths: &[PathBuf], trash_dir: &Path) -> Result<Vec<Pat
             if problem.kind() != io::ErrorKind::CrossesDevices {
                 return Err(format!("trash {}: {problem}", src.display()));
             }
-            copy_recursive(src, &dest).map_err(|e| format!("trash {}: {e}", src.display()))?;
-            if src_meta.is_dir() {
-                fs::remove_dir_all(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;
-            } else {
-                fs::remove_file(src).map_err(|e| format!("cleanup {}: {e}", src.display()))?;
-            }
+            transfer::copy_then_remove(src, &dest, src_meta.is_dir())?;
         }
         #[cfg(target_os = "linux")]
         write_trashinfo(&info_dir, src, &dest)?;
@@ -346,12 +328,18 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         }
         #[cfg(not(unix))]
         fs::create_dir(dst)?;
-        for entry in fs::read_dir(src)? {
-            let entry = entry?;
-            copy_recursive(&entry.path(), &dst.join(entry.file_name()))?;
+        // Only clean up after our exclusive create succeeded.
+        let result = (|| {
+            for entry in fs::read_dir(src)? {
+                let entry = entry?;
+                copy_recursive(&entry.path(), &dst.join(entry.file_name()))?;
+            }
+            fs::set_permissions(dst, perms)
+        })();
+        if result.is_err() {
+            let _ = fs::remove_dir_all(dst);
         }
-        fs::set_permissions(dst, perms)?;
-        Ok(())
+        result
     } else if ft.is_file() {
         // Use O_EXCL (`create_new`) so a symlink planted at `dst` can never be
         // written through, and preserve the source file's permissions at
@@ -367,9 +355,11 @@ fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
             opts.mode(perms.mode());
         }
         let mut writer = opts.open(dst)?;
-        io::copy(&mut reader, &mut writer)?;
-        writer.set_permissions(perms)?;
-        Ok(())
+        let result = io::copy(&mut reader, &mut writer).and_then(|_| writer.set_permissions(perms));
+        if result.is_err() {
+            let _ = fs::remove_file(dst);
+        }
+        result
     } else {
         Err(io::Error::new(
             io::ErrorKind::Unsupported,

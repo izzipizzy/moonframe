@@ -10,10 +10,10 @@ local function loose(list: { any }): { any }
 	return list
 end
 
-local function column_pane(entries: { any }, active_child: string?, is_leaf: boolean, width: number, id: string, reveal: number?)
+local function column_pane(entries: { any }, active_child: string?, is_leaf: boolean, width: number, id: string, reveal: number?, selection: any?)
 	local function row(i: number)
 		local entry = entries[i]
-		local is_active = active_child == entry.path
+		local is_active = active_child == entry.path or (selection ~= nil and selection[entry.path] == true)
 		local is_blue = is_active and is_leaf
 		local row_bg = if is_blue then "accent" elseif is_active then "secondary" else nil
 		local fg_style: Style? = if is_blue then { color = "#ffffff" } else nil
@@ -51,7 +51,11 @@ local function column_pane(entries: { any }, active_child: string?, is_leaf: boo
 		}
 	end
 
+	-- Keyed by depth: a column grows in as you open a folder and shrinks
+	-- away as you go back (the `cab-col` rule in style.luau).
 	return ui.column {
+		key = "c" .. id,
+		class = "cab-col",
 		width = width,
 		border = "right",
 		padding = "small",
@@ -174,13 +178,14 @@ return component {
 	props = {
 		chain = "ordered list of { path, active_child, entries }",
 		preview = "selected file preview table",
+		selection = "optional map of selected paths to true",
 	},
 	example = { chain = {} },
 	build = function(props: any)
 		local chain = props.chain or {}
 		local panes: { Child } = {}
 		for i, col in chain do
-			table.insert(panes, column_pane(col.entries or {}, col.active_child, i == #chain, 224, tostring(i), props.reveal))
+			table.insert(panes, column_pane(col.entries or {}, col.active_child, i == #chain, 224, tostring(i), props.reveal, props.selection))
 		end
 		table.insert(panes, inline_preview(props.preview))
 

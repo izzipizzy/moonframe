@@ -42,6 +42,7 @@ return component {
 	props = {
 		entries = "list of directory entries",
 		selected = "selected entry path",
+		selection = "optional map of selected paths to true (multi-select)",
 		sort = "active sort column",
 		descending = "boolean sort direction",
 		empty = "empty-folder message",
@@ -50,6 +51,7 @@ return component {
 	build = function(props: any)
 		local entries = props.entries or {}
 		local selected = props.selected
+		local selection = props.selection
 		local sort = props.sort or "name"
 		local desc = props.descending == true
 
@@ -98,7 +100,7 @@ return component {
 
 		local function build_row(i: number)
 			local entry = entries[i]
-			local active = selected == entry.path
+			local active = selected == entry.path or (selection ~= nil and selection[entry.path] == true)
 			local tone: Tone? = if active then nil else "muted"
 			local color = if active then "#ffffffcc" else nil
 			local accept: Data = if entry.dir then { drop_into = entry.path } else nil
@@ -144,7 +146,8 @@ return component {
 			scroll_to = props.reveal,
 			row_height = 24,
 			row = function(i: number)
-				return ui.memo(`cabinet-row-{i % 128}`, { props.listing or entries, i, props.index == i }, function()
+				local active = props.index == i or (selection ~= nil and selection[entries[i].path] == true)
+				return ui.memo(`cabinet-row-{i % 128}`, { props.listing or entries, i, active }, function()
 					return build_row(i)
 				end)
 			end,

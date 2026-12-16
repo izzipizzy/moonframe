@@ -17,6 +17,16 @@ return style {
 	},
 
 	rules = {
+		-- Quick Look and the prompts fade and slide in, and out again; a
+		-- reopen mid-close turns back from where it is. Reduce motion makes
+		-- every transition a jump.
+		overlay = { transition = "slide-fade fast ease-out" },
+		["overlay-backdrop"] = { background = "#000000/24", transition = "fade fast ease-out" },
+		-- Sidebar rows ease between their idle and active looks.
+		[".cab-nav:active"] = { background = "secondary", transition = "fade fast ease-out" },
+		[".cab-nav:idle"] = { background = "secondary/0", transition = "fade fast ease-out" },
+		-- Miller columns grow in and shrink away as folders open and close.
+		[".cab-col"] = { transition = "slide-fade fast ease-out" },
 		pane = { transition = "slide-fade fast ease-out" },
 		["input-caret"] = { background = "accent" },
 		["input-selection"] = { background = "accent/24" },

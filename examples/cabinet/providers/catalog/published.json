@@ -1,0 +1,29 @@
+{
+  "available": true,
+  "version": 1,
+  "roots": [],
+  "busy": {
+    "root": "/Users/me/Documents",
+    "entries": 0
+  },
+  "error": null,
+  "limits": {
+    "max_entries": 500000,
+    "max_seconds": 600,
+    "max_depth": 40
+  },
+  "excludes": [
+    "Library/Caches",
+    "Library/Logs",
+    ".cache",
+    ".Trash",
+    ".Spotlight-V100",
+    ".fseventsd",
+    ".DocumentRevisions-V100",
+    ".TemporaryItems",
+    ".npm/_cacache"
+  ],
+  "search": null,
+  "storage": null,
+  "history": null
+}

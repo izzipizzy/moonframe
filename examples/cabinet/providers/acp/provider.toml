@@ -1,0 +1,16 @@
+# Cabinet's optional side assistant (mods/assistant) over the built-in `acp`
+# provider. Nothing starts until the user sends a message in the panel.
+#
+# `allow = "ask"`: every tool the agent wants waits on the user's answer in
+# the panel; Cabinet never answers for them. Agents run with the user's own
+# access: this is a prompt gate, not a sandbox, and the assistant is only
+# *asked* not to change anything. `folders` lets the panel start the agent
+# in the folder the user chose to share.
+interval = 0.25
+kind     = "native"
+
+[settings]
+agent    = "claude"
+starters = ["assistant"]
+folders  = ["assistant"]
+allow    = { assistant = "ask" }

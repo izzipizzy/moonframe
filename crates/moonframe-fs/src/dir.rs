@@ -41,8 +41,18 @@ impl SortBy {
     }
 }
 
+#[path = "discover.rs"]
+pub(crate) mod discover;
+#[cfg(test)]
+use discover::discover as discover_dir;
+
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Entry {
+    /// Stable identity (device + inode mixed); survives rename and metadata
+    /// changes, and is the same for the provisional and the complete row. 0 = unknown.
+    pub(crate) id: u64,
+    /// Name and file type are known; size, date and hidden flags are not yet.
+    pub(crate) provisional: bool,
     pub(crate) name: String,
     pub(crate) folded: String,
     pub(crate) path: String,
@@ -59,6 +69,8 @@ impl Entry {
     // Format human-readable labels for visible rows only.
     pub(super) fn row(&self) -> Data {
         Data::map([
+            ("id", format!("{:016x}", self.id).into()),
+            ("provisional", self.provisional.into()),
             ("name", self.name.clone().into()),
             ("path", self.path.clone().into()),
             ("dir", self.dir.into()),
@@ -92,68 +104,21 @@ impl Entry {
 }
 
 #[cfg(target_os = "macos")]
-fn has_hidden_flag(meta: Option<&fs::Metadata>) -> bool {
+pub(super) fn has_hidden_flag(meta: Option<&fs::Metadata>) -> bool {
     use std::os::macos::fs::MetadataExt as _;
     const UF_HIDDEN: u32 = 0x8000;
     meta.is_some_and(|m| m.st_flags() & UF_HIDDEN != 0)
 }
 
 #[cfg(not(target_os = "macos"))]
-fn has_hidden_flag(_meta: Option<&fs::Metadata>) -> bool {
+pub(super) fn has_hidden_flag(_meta: Option<&fs::Metadata>) -> bool {
     false
 }
 
 /// Scan once, retaining hidden entries for instant changes of display options.
+#[cfg(test)]
 pub(super) fn scan(path: &Path, cancelled: impl Fn() -> bool) -> std::io::Result<Vec<Entry>> {
-    let mut entries = Vec::new();
-    for item in fs::read_dir(path)? {
-        if cancelled() {
-            return Err(std::io::ErrorKind::Interrupted.into());
-        }
-        let item = item?;
-        let name = item.file_name().to_string_lossy().into_owned();
-        let dot_hidden = name.starts_with('.');
-        let item_path = item.path();
-        let sym_meta = fs::symlink_metadata(&item_path).ok();
-        let hidden = dot_hidden || has_hidden_flag(sym_meta.as_ref());
-        let symlink = sym_meta
-            .as_ref()
-            .is_some_and(|meta| meta.file_type().is_symlink());
-        let meta = if symlink {
-            fs::metadata(&item_path).ok().or(sym_meta)
-        } else {
-            sym_meta
-        };
-        let dir = meta.as_ref().is_some_and(|m| m.is_dir());
-        let size = if dir {
-            None
-        } else {
-            meta.as_ref().map(|m| m.len())
-        };
-        let extension = if dir {
-            None
-        } else {
-            item_path
-                .extension()
-                .and_then(|ext| ext.to_str())
-                .map(str::to_ascii_lowercase)
-        };
-        let modified_time = meta.as_ref().and_then(|m| m.modified().ok());
-        let kind = kind_label(dir, symlink, extension.as_deref());
-        entries.push(Entry {
-            folded: name.to_lowercase(),
-            name,
-            path: item_path.to_string_lossy().into_owned(),
-            dir,
-            symlink,
-            hidden,
-            extension,
-            kind,
-            size,
-            modified: modified_time,
-        });
-    }
-    Ok(entries)
+    discover_dir(path, cancelled, |_, _| {}).map(|(entries, _)| entries)
 }
 
 pub(super) fn compare(a: &Entry, b: &Entry, sort: SortBy) -> Ordering {

@@ -42,12 +42,15 @@ return mod {
 		local free_label = fs and fs.free_label or ""
 
 		local summary = if dir and dir.loading then "Loading…" else tostring(total) .. (if total == 1 then " item" else " items")
+		if dir and dir.partial then summary ..= " · Loading details…" end
 		if fs and fs.transfers and fs.transfers > 0 then
 			summary ..= " · File operations: " .. tostring(fs.transfers)
 		end
 		if state.selected then
 			local sel_size = state.selected.size_label
-			if sel_size and sel_size ~= "--" and sel_size ~= "—" then
+			if (state.selected.count or 1) > 1 then
+				summary ..= `, {state.selected.count} selected`
+			elseif sel_size and sel_size ~= "--" and sel_size ~= "—" then
 				summary = summary .. ", 1 selected (" .. sel_size .. ")"
 			else
 				summary = summary .. ", 1 selected"

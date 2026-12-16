@@ -40,13 +40,21 @@ return component {
 		selected = "selected entry path",
 		tile_size = "number (96..180) controlling tile width",
 		pane_width = "available browser pane width in pixels",
+		thumbnails = "path -> ready absolute thumbnail cache path (optional)",
+		covers = "folder path -> array of ready cover cache paths (optional)",
+		selection = "path -> true multi-selection map (optional)",
+		scrub = "{ path, frac } folder cover scrub under the pointer (optional)",
 		empty = "message when folder has no items",
 	},
 	example = { entries = {}, tile_size = 128, pane_width = 960 },
 	build = function(props: any)
 		local entries = props.entries or {}
 		local selected = props.selected
-		local tile_w = math.max(96, math.min(180, props.tile_size or 128))
+		local selection = props.selection
+		local thumbnails = props.thumbnails
+		local covers = props.covers
+		local scrub = props.scrub
+		local tile_w = math.floor(math.max(96, math.min(180, props.tile_size or 128)))
 		local icon_w = math.floor(tile_w * 0.62)
 		local icon_h = math.floor(icon_w * 0.78)
 		local avail_w = math.max(tile_w + 32, (props.pane_width or 920) - 48)
@@ -72,11 +80,23 @@ return component {
 				if not entry then
 					break
 				end
-				local is_sel = selected == entry.path
+				local is_sel = selected == entry.path or (selection ~= nil and selection[entry.path] == true)
 				local visual: Child
 				if entry.dir then
-					visual = folder { width = icon_w }
-				elseif is_image(entry) then
+					local cover = if covers then covers[entry.path] else nil
+					local frac = if scrub and scrub.path == entry.path then scrub.frac else nil
+					visual = folder { width = icon_w, covers = cover, frac = frac }
+					if cover and #cover > 1 then
+						-- Only folders with several covers listen, and only while hovered.
+						visual = ui.column {
+							pointer = { scrub = entry.path },
+							hover = true,
+							visual,
+						}
+					end
+				elseif is_image(entry) and (thumbnails == nil or thumbnails[entry.path] ~= nil) then
+					-- A ready cache thumbnail; the original only when no cache is wired.
+					local src = if thumbnails then thumbnails[entry.path] else entry.path
 					visual = ui.column {
 						width = icon_w,
 						height = icon_h,
@@ -85,7 +105,7 @@ return component {
 							radius = 5,
 							shadow = { color = "#000000/18", y = 2, blur = 6 },
 						},
-						ui.image { src = tostring(entry.path), fit = "cover", width = icon_w, height = icon_h },
+						ui.image { src = tostring(src), fit = "cover", width = icon_w, height = icon_h },
 					}
 				else
 					visual = doc_tile(entry, icon_h)
@@ -150,11 +170,16 @@ return component {
 			ui.column {
 				grow = true,
 				padding = "large",
+				-- A pinch over the grid zooms the tiles; scrolls send nothing.
+				wheel = { zoom_tiles = true, pinch_only = true },
 				ui.list {
 					id = "cabinet-icons",
 					grow = true,
 					count = math.ceil(#entries / cols),
 					row_height = icon_h + 76,
+					-- Told only when the visible rows change: the browser derives
+					-- the visible entries from first/last and cols.
+					range = { viewport = "icons", cols = cols, tile = icon_w },
 					row = grid_row,
 					scroll_to = if props.reveal then math.ceil(props.reveal / cols) else nil,
 				},

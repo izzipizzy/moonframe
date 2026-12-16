@@ -5,6 +5,7 @@
 //! and `trash`. All publication happens on one coordinator, never a UI thread.
 
 // keep-sorted start
+mod agent;
 mod dir;
 mod listing;
 mod locations;
@@ -12,8 +13,10 @@ mod ops;
 mod preview;
 #[cfg(test)]
 mod tests;
+pub mod thumbs;
 #[cfg(test)]
 mod ui_tests;
+mod viewport;
 mod watch;
 mod workers;
 // keep-sorted end
@@ -36,6 +39,17 @@ use {
     workers::{Event, Runtime, Transfer, Workers},
 };
 
+pub use agent::{
+    Session as AgentSession, serve_stdio as serve_cabinet_stdio, session as agent_session,
+};
+
+/// The host supplies the same private image root that the renderer accepts.
+pub fn with_images(images: PathBuf) -> Box<dyn Native> {
+    let mut runtime = Runtime::default();
+    runtime.1 = Some(images);
+    Box::new(runtime)
+}
+
 pub fn native() -> Box<dyn Native> {
     Box::new(Runtime::default())
 }
@@ -51,6 +65,9 @@ struct Provider {
     descending: bool,
     query: String,
     cache: Cache,
+    viewport: viewport::Viewport,
+    agent: agent::Share,
+    assistant: Option<String>,
     locations: Option<Data>,
     free: String,
     preview_path: Option<PathBuf>,
@@ -68,6 +85,11 @@ struct Provider {
 impl Provider {
     fn start(&mut self, host: &Handle, tx: &Sender<Event>) {
         self.home = home_dir();
+        self.assistant = host
+            .settings()
+            .get("assistant")
+            .and_then(Data::as_str)
+            .map(str::to_owned);
         if let Some(Data::List(list)) = host.settings().get("writers") {
             self.writers = list
                 .iter()
@@ -154,6 +176,9 @@ impl Provider {
             ("free_label", self.free.clone().into()),
             ("locations", self.locations.clone().unwrap_or(Data::Nil)),
             ("directories", Data::map(dirs)),
+            ("thumbnails", self.viewport.images.clone()),
+            ("covers", self.viewport.covers.clone()),
+            ("agent_mcp", self.agent.enabled().into()),
             ("preview", self.preview.clone().unwrap_or(Data::Nil)),
             ("transfers", (self.transfers as i64).into()),
             (
@@ -161,6 +186,24 @@ impl Provider {
                 self.last_error.clone().map_or(Data::Nil, Data::String),
             ),
         ])
+    }
+
+    fn share_listing(&self) {
+        if !self.agent.enabled() {
+            return;
+        }
+        // Never include the user's home or other ancestor columns just because
+        // they are visible in Miller view. Only share the opted-in folder.
+        let raw = self.cache.raw(&self.active);
+        self.agent.publish(agent::Input {
+            active: self.active.clone(),
+            show_hidden: false,
+            dirs: vec![agent::DirInput {
+                path: self.active.clone(),
+                entries: raw.as_ref().map(|r| r.0.clone()),
+                error: raw.and_then(|r| r.1),
+            }],
+        });
     }
 
     fn publish(&mut self, host: &Handle) {
@@ -185,13 +228,23 @@ impl Provider {
                 self.refresh();
                 return;
             },
+            Event::Thumbnails => self.viewport.collect(),
+            Event::Partial(id, path, rows) if self.scanning == Some(id) => {
+                if !self.cache.store_partial(path, rows) {
+                    return;
+                }
+            },
             Event::Listing(id, path, rows, free) if self.scanning == Some(id) => {
                 if path == self.active {
                     self.free = free;
                 }
                 let active = path == self.active;
-                if self.cache.store(path, rows) && active && self.preview_path.is_some() {
-                    self.request_preview(self.preview_path.clone());
+                if self.cache.store(path, rows) && active {
+                    self.viewport.clear();
+                    self.share_listing();
+                    if self.preview_path.is_some() {
+                        self.request_preview(self.preview_path.clone());
+                    }
                 }
             },
             Event::Scanned(id) if self.scanning == Some(id) => {
@@ -229,6 +282,17 @@ impl Provider {
         let Some(obj) = msg.as_object() else {
             return Ok(false);
         };
+        if let Some(enabled) = msg["agent_mcp"].as_bool() {
+            if self.assistant.as_deref() != Some(from) {
+                return Err("not an authorized assistant".into());
+            }
+            if enabled && msg["scope"].as_str().map(Path::new) != Some(self.active.as_path()) {
+                return Err("folder changed before sharing".into());
+            }
+            self.agent.set_enabled(enabled);
+            self.share_listing();
+            return Ok(true);
+        }
         if !self.writers.contains(from)
             && obj.keys().any(|k| {
                 !matches!(
@@ -239,6 +303,18 @@ impl Provider {
         {
             return Err(format!("mod `{from}` is not permitted to access files"));
         }
+        if let Some(request) = obj.get("thumbs") {
+            if request == false {
+                self.viewport.clear();
+                return Ok(true);
+            }
+            let dir = self
+                .last
+                .as_ref()
+                .and_then(|fs| fs.get("directories"))
+                .and_then(|dirs| dirs.get(self.active.to_str()?));
+            return Ok(dir.is_some_and(|dir| self.viewport.request(request, dir, &self.cache)));
+        }
         if obj.get("clear_error").and_then(Value::as_bool) == Some(true) {
             self.last_error = None;
         }
@@ -248,6 +324,10 @@ impl Provider {
             if !next.is_dir() {
                 return Err(format!("not a folder: {}", next.display()));
             }
+            if self.active != next {
+                self.agent.set_enabled(false);
+            }
+            self.viewport.clear();
             self.active = next;
             self.free.clear();
             self.request_preview(None);

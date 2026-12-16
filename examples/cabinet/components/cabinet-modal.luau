@@ -13,6 +13,7 @@ return component {
 		kind = "'goto' | 'mkdir' | 'rename'",
 		value = "current input text",
 		target_name = "optional original filename for rename",
+		open = "optional boolean; false plays the close transition (default true)",
 	},
 	example = { kind = "goto", value = "~/Documents" },
 	build = function(props: any)
@@ -85,12 +86,12 @@ return component {
 			},
 		}
 
-		return ui.column {
-			float = "fill",
-			align = "center",
-			justify = "center",
-			style = { background = "#000000/24" },
-			card,
+		return ui.overlay {
+			open = props.open ~= false,
+			dismiss = "modal-close",
+			place = "center",
+			keys = { escape = "modal-close" },
+			content = card,
 		}
 	end,
 }

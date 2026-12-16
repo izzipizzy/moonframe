@@ -8,6 +8,7 @@ use {
 
 impl Render for MoonframeApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        crate::motion::set_reduced(cx.reduce_motion());
         #[cfg(feature = "capture")]
         crate::capture::schedule(window, cx);
         #[cfg(feature = "profiler")]

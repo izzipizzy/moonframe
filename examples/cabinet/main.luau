@@ -12,6 +12,25 @@ local VIEW_MODES: { { id: string, icon: string, tooltip: string } } = {
 	{ id = "gallery", icon = "gallery-horizontal", tooltip = "as Gallery (⌘4)" },
 }
 
+-- Only one auxiliary view owns the right pane. Navigation closes its scope;
+-- in particular, a chat must not silently follow the user into another folder.
+type Tool = { id: string, title: string, icon: string, target: string }
+local TOOLS: { Tool } = {
+	{ id = "assistant", title = "Ask Cabinet", icon = "sparkles", target = "assistant" },
+	{ id = "search", title = "Search Folder", icon = "search", target = "catalog" },
+	{ id = "storage", title = "Storage Map", icon = "chart-pie", target = "catalog" },
+	{ id = "history", title = "Recent Changes", icon = "history", target = "catalog" },
+	{ id = "media", title = "Media Preview", icon = "film", target = "media" },
+	{ id = "developer", title = "Developer", icon = "git-branch", target = "developer" },
+}
+
+local function tool_for(id: string?): Tool?
+	for _, tool in TOOLS do
+		if tool.id == id then return tool end
+	end
+	return nil
+end
+
 local MENUS: { { title: string, items: { any } } } = {
 	{ title = "File", items = {
 		{ label = "New Folder…", msg = "new-folder-open", to = "browser", shortcut = "secondary-shift-n" },
@@ -64,12 +83,44 @@ local MENUS: { { title: string, items: { any } } } = {
 	} },
 }
 
+local tools_menu: { any } = {}
+for _, tool in TOOLS do
+	table.insert(tools_menu, { label = tool.title, msg = { tool = tool.id } })
+end
+table.insert(MENUS, { title = "Tools", items = tools_menu })
+
 type State = {
+	path: string,
+	tool: string?,
+	picker: boolean,
 	mode: string,
 	sidebar: boolean,
 	inspector: boolean,
 	query: string,
 }
+
+local function switch_tool(state: State, id: string?)
+	local sends: { any } = {}
+	local prior = tool_for(state.tool)
+	local next_tool = if id ~= state.tool then tool_for(id) else nil
+	state.picker = false
+	if prior then
+		table.insert(sends, { to = prior.target, msg = "close" })
+		table.insert(sends, { to = "browser", msg = { tool = false } })
+	end
+	state.tool = if next_tool then next_tool.id else nil
+	if next_tool then
+		if state.inspector then
+			state.inspector = false
+			table.insert(sends, { to = "browser", msg = { inspector = false } })
+		end
+		if next_tool.id ~= "media" then
+			table.insert(sends, { to = next_tool.target, msg = { view = next_tool.id, path = state.path, mcp = next_tool.id == "assistant" } })
+		end
+		table.insert(sends, { to = "browser", msg = { tool = next_tool.id } })
+	end
+	return sends
+end
 
 local function folder_title(path: string?): string
 	if not path or path == "" then
@@ -96,6 +147,7 @@ return mod {
 	},
 
 	menus = MENUS,
+	subscribe = { "provider/fs" },
 
 	init = function(previous: State?): State
 		return {
@@ -103,16 +155,34 @@ return mod {
 			sidebar = if previous and previous.sidebar ~= nil then previous.sidebar else true,
 			inspector = if previous and previous.inspector ~= nil then previous.inspector else false,
 			query = "",
+			path = "",
+			picker = false,
 		}
 	end,
 
 	update = function(state: State, msg: any)
-		if msg == "toggle-sidebar" then
+		if type(msg) == "table" and msg.topic == "provider/fs" then
+			local path = if msg.value then msg.value.path or "" else ""
+			if path ~= state.path then
+				state.path = path
+				return state, switch_tool(state, nil)
+			end
+			return state
+		elseif msg == "tools" or msg == "dismiss-tools" then
+			state.picker = msg == "tools" and not state.picker
+			return state
+		elseif msg == "close-tool" then
+			return state, switch_tool(state, nil)
+		elseif type(msg) == "table" and msg.tool then
+			return state, switch_tool(state, msg.tool)
+		elseif msg == "toggle-sidebar" then
 			state.sidebar = not state.sidebar
 			return state
 		elseif msg == "toggle-inspector" then
+			local sends = switch_tool(state, nil)
 			state.inspector = not state.inspector
-			return state, { { to = "browser", msg = { inspector = state.inspector } } }
+			table.insert(sends, { to = "browser", msg = { inspector = state.inspector } })
+			return state, sends
 		elseif type(msg) == "table" and msg.mode then
 			local next_mode = tostring(msg.mode)
 			if next_mode == "icons" or next_mode == "list" or next_mode == "columns" or next_mode == "gallery" then
@@ -178,6 +248,18 @@ return mod {
 		end
 		local view_capsule = ui.row(view_capsule_props)
 
+		local tool = tool_for(state.tool)
+		local choices: { [any]: any } = {
+			gap = "small", surface = "background", border = "all",
+			style = { padding = 8, radius = 12, shadow = { color = "#000000/20", blur = 18, y = 4 } },
+		}
+		if state.picker then
+			for _, option in TOOLS do
+				table.insert(choices, ui.button {
+					option.title, icon = option.icon :: any, variant = "ghost", msg = { tool = option.id },
+				})
+			end
+		end
 		local actions_capsule = ui.row {
 			height = 32,
 			gap = "none",
@@ -201,6 +283,11 @@ return mod {
 				size = "normal",
 				active = show_inspector,
 				msg = "toggle-inspector",
+			},
+			ui.popover {
+				open = state.picker, dismiss = "dismiss-tools", side = "bottom", align = "end", gap = 6, width = 196,
+				content = ui.column(choices),
+				icon_button { icon = "sparkles", tooltip = "Cabinet Tools", active = tool ~= nil, msg = "tools" },
 			},
 		}
 
@@ -245,13 +332,21 @@ return mod {
 					ui.mount "browser",
 				},
 				ui.pane {
-					size = 280,
-					min = 220,
-					max = 420,
+					size = if tool then 380 else 280,
+					min = if tool then 310 else 220,
+					max = 560,
 					fixed = true,
-					visible = show_inspector,
+					visible = show_inspector or tool ~= nil,
 					surface = "sidebar",
-					ui.mount "inspector",
+					if tool then ui.column {
+						grow = true, gap = "none",
+						ui.row {
+							align = "center", style = { padding = { 6, 12 } },
+							ui.text { tool.title, weight = "semibold" }, ui.spacer(),
+							icon_button { icon = "x", tooltip = "Close", msg = "close-tool" },
+						},
+						ui.mount(tool.target),
+					} else ui.mount "inspector",
 				},
 			},
 			ui.mount "statusbar",

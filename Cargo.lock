@@ -8307,11 +8307,13 @@ name = "moonframe-fs"
 version = "1.10.0"
 dependencies = [
  "chrono",
+ "image",
  "moonframe-core",
  "moonframe-providers",
  "notify",
  "rustix 1.1.6",
  "serde_json",
+ "sha2 0.11.1",
  "tempfile",
 ]
 

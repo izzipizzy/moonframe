@@ -19,6 +19,9 @@ return component {
 	props = {
 		entries = "list of directory entries",
 		selected = "selected entry path",
+		thumbnails = "path -> ready absolute thumbnail cache path (optional)",
+		covers = "folder path -> array of ready cover cache paths (optional)",
+		selection = "path -> true multi-selection map (optional)",
 		preview = "active preview object from app.fs.preview",
 		empty = "message when folder has no items",
 	},
@@ -27,6 +30,9 @@ return component {
 		local entries = props.entries or {}
 		local selected = props.selected
 		local preview = props.preview
+		local selection = props.selection
+		local thumbnails = props.thumbnails
+		local covers = props.covers
 
 		if #entries == 0 then
 			return ui.column {
@@ -129,7 +135,7 @@ return component {
 		pad(first - 1)
 		for i = first, last do
 			local entry = entries[i]
-			local is_sel = selected == entry.path or (not selected and i == 1)
+			local is_sel = selected == entry.path or (selection ~= nil and selection[entry.path] == true) or (not selected and i == 1)
 			local thumb: Child
 			if entry.dir then
 				thumb = ui.column {
@@ -137,14 +143,15 @@ return component {
 					height = 60,
 					justify = "center",
 					align = "center",
-					folder { width = 52 },
+					folder { width = 52, covers = if covers then covers[entry.path] else nil },
 				}
-			elseif is_image(entry) then
+			elseif is_image(entry) and (thumbnails == nil or thumbnails[entry.path] ~= nil) then
+				local src = if thumbnails then thumbnails[entry.path] else entry.path
 				thumb = ui.column {
 					width = 88,
 					height = 60,
 					style = { radius = 5 },
-					ui.image { src = tostring(entry.path), fit = "cover", width = 88, height = 60 },
+					ui.image { src = tostring(src), fit = "cover", width = 88, height = 60 },
 				}
 			else
 				thumb = ui.column {

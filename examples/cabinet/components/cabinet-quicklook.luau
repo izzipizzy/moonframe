@@ -14,6 +14,7 @@ return component {
 	props = {
 		preview = "active preview object from app.fs.preview",
 		position = "string such as '5 of 12'",
+		open = "optional boolean; false plays the close transition while preview is still given (default: open when preview is set)",
 	},
 	example = {},
 	build = function(props: any)
@@ -115,12 +116,23 @@ return component {
 			},
 		}
 
-		return ui.column {
-			float = "fill",
-			align = "center",
-			justify = "center",
-			style = { background = "#000000/24" },
-			card,
+		-- An overlay animates in and out through the `overlay` and
+		-- `overlay-backdrop` rules (and holds still under reduce motion).
+		-- Keys act while it is open: stepping with the arrows, closing.
+		return ui.overlay {
+			open = props.open ~= false,
+			dismiss = "quicklook-close",
+			place = "center",
+			keys = {
+				escape = "quicklook-close",
+				space = "quicklook-close",
+				["secondary-y"] = "quicklook-toggle",
+				up = "move-up",
+				left = "move-up",
+				down = "move-down",
+				right = "move-down",
+			},
+			content = card,
 		}
 	end,
 }

@@ -25,9 +25,37 @@ moonframe --profile cabinet
   folders with keyboard stepping (`↑`/`↓`, `Esc` to close) and Open / Copy
   Path actions.
 - **Sidebar & Chrome:** hidden title bar with traffic lights, macOS menus
-  (`File`, `View`, `Go`, `Window`), back/forward history (`⌘[`/`⌘]`),
+  (`File`, `View`, `Go`, `Tools`, `Window`), back/forward history (`⌘[`/`⌘]`),
   enclosing folder (`⌘↑`), live folder filter, toggleable Preview/Inspector
   pane (`⇧⌘P`), clickable breadcrumb path bar, and status bar.
+
+- **Shelf:** extend a selection with Shift+↑/↓, stage it with ⇧⌘E, then browse
+  to another folder and choose Copy Here or Move Here. ⇧⌘S toggles the shelf.
+- **Icons:** pinch or use the slider to resize tiles. Returning from an image
+  folder can put a stack of up to three thumbnails on its icon. Move across
+  the cover to scrub. Cabinet doesn't scan unseen folders for artwork.
+
+## Tools
+
+**Ask Cabinet** uses an installed ACP agent. Nothing starts until you send a
+prompt. Folder path (also the working directory), listing, selection and live
+MCP access are separate choices. Check the sharing controls before sending.
+The agent is an external program with your OS permissions, not a sandbox.
+Cabinet does not grant it filesystem writes or auto-approve permission requests.
+
+The read-only MCP server offers `cabinet_folders`, `cabinet_list`,
+`cabinet_summary`, `cabinet_select` (a query, not a UI action) and
+`cabinet_compare`. Filter, page or aggregate metadata without sending every
+entry to the model. The app shares only the active folder, excluding hidden
+entries; comparing two different roots is not currently possible. Leaving the
+folder or closing the assistant revokes live access, not previously sent data.
+
+The other tools use Python 3. **Search Folder**, **Storage Map** and **Recent
+Changes** share an opt-in local SQLite index. Index a root explicitly and
+rescan to see changes; this is not a filesystem journal or a backup. **Media
+Preview** uses available tools such as ffprobe, ffmpeg and sips for metadata,
+waveforms and frames, not playback. **Developer** uses Git for repository
+status, worktrees and diffs and can inspect dependency sizes.
 
 ## How browsing works
 
@@ -35,16 +63,23 @@ moonframe --profile cabinet
 `#entries` and `entries[i]` inside a row builder; don't copy the collection into
 a Luau table. The provider keeps the active columns plus up to 12 recent
 folders (100,000 inactive entries total). Back/forward can reuse the old
-listing while a worker checks the disk. A cold listing waits for enumeration
-and sorting; the UI shows a loading state rather than an incomplete result.
+listing while a worker checks the disk. Cold discovery still enumerates names
+first. Large folders can show provisional rows while metadata is filled in.
 
 Sorting, filtering, and toggling hidden files reuse the scanned entries.
-Selection stays local unless the inspector, Quick Look, Columns or Gallery
-needs a preview. Previews and directory scans skip superseded requests;
+Selection stays local unless a preview or active tool needs it. Previews and directory scans skip superseded requests;
 transfers run on a separate FIFO worker. The status bar shows pending file
 operations. The filter searches filenames in the current folder, not subfolders.
 
 ## Performance checks
+
+`just thumbbench compare` measures one worker versus a bounded Rust worker
+pool. `just thumbbench live` draws both competing for the same CPU;
+`just thumbbench replay` plays recorded timings. These terminal grids measure
+cache readiness, **not** displayed pixels. See [methodology](../../scripts/thumbbench/README.md).
+The app requests bounded ranges by listing revision. Workers downsample images
+and write private PNG cache files; Moonframe still loads them via `ui.image`.
+A decoded texture cache and GPU upload budget remain future work.
 
 [Cabinet vs macOS Finder](https://moonframe.dev/benchmarks/finder/) compares
 click-to-highlight latency in a macOS VM. See the [timing probe and method](../../scripts/finderbench/)
