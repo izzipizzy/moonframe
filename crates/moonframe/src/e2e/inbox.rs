@@ -258,14 +258,6 @@ fn check_avatars(
 
 #[gpui_kit::test]
 fn independent_inbox_frames(cx: &mut TestAppContext) {
-    let _trace = tracing::subscriber::set_default(
-        tracing_subscriber::fmt()
-            .with_env_filter("moonframe::interaction=info")
-            .without_time()
-            .with_ansi(false)
-            .with_test_writer()
-            .finish(),
-    );
     exercise(cx, None);
 }
 
@@ -275,6 +267,18 @@ fn traced_delivery_to_build(cx: &mut TestAppContext) {
 }
 
 fn exercise(cx: &mut TestAppContext, trace: Option<trace::Trace>) {
+    // Keep the scene subscriber alive underneath the optional trace. With
+    // only one dispatcher, tracing-core caches interest from whichever
+    // thread first hits a callsite, including unrelated test workers.
+    let _scenes = tracing::subscriber::set_default(
+        tracing_subscriber::fmt()
+            .with_env_filter("moonframe::interaction=info")
+            .without_time()
+            .with_ansi(false)
+            .with_test_writer()
+            .finish(),
+    );
+    let _capture = trace.as_ref().map(trace::Trace::install);
     let dir = folder(SHELL);
     for owner in OWNER {
         let path = dir.path().join("mods").join(owner);
@@ -382,7 +386,9 @@ fn exercise(cx: &mut TestAppContext, trace: Option<trace::Trace>) {
     );
     let frame = scenes.borrow().frame;
     let reads_left = left.reads();
-    let _capture = trace.as_ref().map(trace::Trace::install);
+    if let Some(trace) = &trace {
+        trace.take();
+    }
     drain(&mut window, stale);
     assert_eq!(scenes.borrow().frame, frame);
     check(&mut window, &scenes.borrow(), [1, 1], [0, 0]);

@@ -35,8 +35,6 @@ impl<S: Subscriber> Layer<S> for Trace {
 }
 
 impl Trace {
-    // Subscribe after the first worker publications so tracing refreshes
-    // interest in the shared revision callsite on this thread.
     pub(super) fn install(&self) -> tracing::subscriber::DefaultGuard {
         tracing::subscriber::set_default(
             tracing_subscriber::fmt()
