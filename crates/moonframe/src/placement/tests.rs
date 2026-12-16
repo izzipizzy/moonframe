@@ -177,3 +177,49 @@ fn each_profile_keeps_its_own_place() {
     );
     assert_eq!(file(None).parent(), crate::paths::state(None).parent());
 }
+
+#[test]
+fn a_window_said_maximized_that_does_not_fill_its_screen_is_kept_as_it_is() {
+    // Hyprland marks a floating 2045x1122 window maximized on a 2560x1440
+    // screen; GPUI reports the full-screen frame it opened at.
+    let screen = frame(0., 0., 2560., 1440.).bounds();
+    let stale = WindowBounds::Maximized(screen);
+    let live = frame(0., 0., 2045., 1122.).bounds();
+    assert_eq!(
+        kept(stale, true, live, Some((screen, screen))),
+        (State::Windowed, live)
+    );
+    let windowed = WindowBounds::Windowed(screen);
+    assert_eq!(
+        kept(windowed, true, live, Some((screen, screen))),
+        (State::Windowed, live)
+    );
+}
+
+#[test]
+fn a_window_that_fills_its_screen_stays_maximized_or_fullscreen() {
+    let whole = frame(0., 0., 2560., 1440.).bounds();
+    let visible = frame(0., 30., 2560., 1410.).bounds();
+    let restore = frame(200., 150., 1200., 780.).bounds();
+    // Compositor gaps leave a maximized window a little short of the screen.
+    let live = frame(0., 30., 2520., 1380.).bounds();
+    let screens = Some((visible, whole));
+    assert_eq!(
+        kept(WindowBounds::Maximized(restore), true, live, screens),
+        (State::Maximized, restore)
+    );
+    assert_eq!(
+        kept(WindowBounds::Fullscreen(restore), false, whole, screens),
+        (State::Fullscreen, restore)
+    );
+    // Without a screen to compare with, the window is taken at its word.
+    assert_eq!(
+        kept(WindowBounds::Maximized(restore), true, live, None),
+        (State::Maximized, restore)
+    );
+    let windowed = WindowBounds::Windowed(restore);
+    assert_eq!(
+        kept(windowed, false, restore, screens),
+        (State::Windowed, restore)
+    );
+}
