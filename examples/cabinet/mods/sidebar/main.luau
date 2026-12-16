@@ -76,8 +76,25 @@ return mod {
 		local locs = fs and fs.locations
 
 		local items: { any } = {
-			-- Room for macOS traffic lights at top-left, draggable to move window.
-			ui.row { height = 42, drag = true },
+			-- Room for macOS traffic lights at top-left, plus Finder's Hide Sidebar toggle on the right.
+			ui.row {
+				height = 44,
+				align = "center",
+				drag = true,
+				style = { padding = { 4, 8, 0, 74 } },
+				ui.spacer(),
+				ui.row {
+					class = "cab-pill-btn",
+					width = 28,
+					height = 28,
+					justify = "center",
+					align = "center",
+					tooltip = "Hide Sidebar (⌥⌘S)",
+					msg = "toggle-sidebar",
+					to = "shell",
+					ui.icon { "panel-left", size = 15, tone = "muted" },
+				},
+			},
 		}
 
 		if locs and locs.favorites and #locs.favorites > 0 then

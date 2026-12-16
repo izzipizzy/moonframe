@@ -337,7 +337,7 @@ impl Provider {
             let paths: Vec<_> = paths
                 .iter()
                 .filter_map(Value::as_str)
-                .take(4)
+                .take(6)
                 .map(|s| expand_path(s, &self.home))
                 .filter(|p| p.is_dir())
                 .collect();

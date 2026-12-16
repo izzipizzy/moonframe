@@ -24,6 +24,7 @@ pub(crate) fn natives() -> Natives {
         #[cfg(feature = "studio")]
         ("demos", crate::demos::native),
         ("diagrams", diagrams),
+        ("diskmap", diskmap),
         ("docs", docs),
         ("edit", edit),
         ("fs", fs),
@@ -69,6 +70,11 @@ fn audio() -> Box<dyn Native> {
 #[cfg(feature = "chat")]
 fn chat() -> Box<dyn Native> {
     moonframe_chat::native()
+}
+
+#[cfg(feature = "diskmap")]
+fn diskmap() -> Box<dyn Native> {
+    moonframe_diskmap::native()
 }
 
 #[cfg(feature = "docs")]
@@ -211,6 +217,11 @@ fn diagrams() -> Box<dyn Native> {
     Box::new(LeftOut)
 }
 
+#[cfg(not(feature = "diskmap"))]
+fn diskmap() -> Box<dyn Native> {
+    Box::new(LeftOut)
+}
+
 #[cfg(not(feature = "docs"))]
 fn docs() -> Box<dyn Native> {
     Box::new(LeftOut)
@@ -314,6 +325,7 @@ fn words() -> Box<dyn Native> {
         feature = "audio",
         feature = "chat",
         feature = "diagram",
+        feature = "diskmap",
         feature = "docs",
         feature = "documents",
         feature = "forge",
@@ -386,6 +398,7 @@ mod tests {
             "audio",
             "chat",
             "diagrams",
+            "diskmap",
             "docs",
             "edit",
             "git",

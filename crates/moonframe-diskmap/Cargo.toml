@@ -1,0 +1,22 @@
+[package]
+description            = "Native Storage Map provider backed by disktree-scanner and disktree-core"
+edition.workspace      = true
+license.workspace      = true
+name                   = "moonframe-diskmap"
+publish.workspace      = true
+repository.workspace   = true
+rust-version.workspace = true
+version.workspace      = true
+
+[lints]
+workspace = true
+
+[dependencies]
+disktree-core.workspace       = true
+disktree-scanner.workspace    = true
+moonframe-core.workspace      = true
+moonframe-providers.workspace = true
+serde_json.workspace          = true
+
+[dev-dependencies]
+tempfile.workspace = true

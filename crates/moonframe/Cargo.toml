@@ -101,6 +101,10 @@ crash = []
 # `ui.diagram`: diagrams drawn, laid out and edited by moonframe-diagram.
 # Off by default; the starter turns it on.
 diagram = ["dep:image", "dep:moonframe-diagram", "dep:moonframe-diagrams", "moonframe-diagram/view"]
+# The `diskmap` native provider (`app.diskmap`): fast local disk-usage
+# scanning, squarified treemap layout and reclaimable findings on disktree.
+# Off by default; the starter turns it on.
+diskmap = ["dep:moonframe-diskmap"]
 # `app.displays`, and a mod's window placed with `display` and `fullscreen`.
 # Off by default; the starter turns it on.
 displays = []
@@ -326,6 +330,7 @@ moonframe-chat                = { optional = true, workspace = true }
 moonframe-core.workspace      = true
 moonframe-diagram             = { optional = true, workspace = true }
 moonframe-diagrams            = { optional = true, workspace = true }
+moonframe-diskmap             = { optional = true, workspace = true }
 moonframe-docs                = { optional = true, workspace = true }
 moonframe-documents           = { optional = true, workspace = true }
 moonframe-edit                = { optional = true, workspace = true }

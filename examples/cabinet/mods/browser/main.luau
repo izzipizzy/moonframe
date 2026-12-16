@@ -34,7 +34,6 @@ type State = {
 	sort: string,
 	descending: boolean,
 	show_hidden: boolean,
-	entries: any,
 	listing: {},
 	revision: number?,
 	index: number?,
@@ -46,7 +45,13 @@ type State = {
 	tool: string?,
 	requested: string?,
 	pending: boolean,
+	pending_select: string?,
+	pending_select_first: boolean?,
 }
+
+-- Current folder's virtual list from `provider/fs`: kept outside persisted
+-- `state` because `VirtualList` is a native userdata that cannot be serialized.
+local entries: any = {}
 
 local function parent_dir(path: string): string
 	if path == "" or path == "/" then
@@ -60,14 +65,15 @@ local function parent_dir(path: string): string
 	return parent
 end
 
--- Up to 3 ancestor directories leading down to `current`, for Miller columns.
+-- Up to 4 ancestor directories leading down to `current`, for Miller columns.
+-- Stops at `home` so opening your home folder starts cleanly in column 1.
 local function ancestor_paths(current: string, home: string): { string }
-	if current == "" or current == "/" then
+	if current == "" or current == "/" or (home ~= "" and current == home) then
 		return {}
 	end
 	local chain = {}
 	local cursor = current
-	for _ = 1, 2 do
+	for _ = 1, 4 do
 		local p = parent_dir(cursor)
 		if p == cursor then
 			break
@@ -120,7 +126,8 @@ end
 
 -- Selection is local. Only a visible preview consumer needs filesystem work.
 local function preview_sends(state: State): { any }
-	local visible = state.inspector or state.quicklook or state.mode == "columns" or state.mode == "gallery"
+	local col_dir = state.mode == "columns" and state.selected_entry ~= nil and state.selected_entry.dir == true
+	local visible = state.inspector or state.quicklook or (state.mode == "columns" and not col_dir) or state.mode == "gallery"
 	local path = if visible then state.selected else nil
 	local sends = tool_sends(state)
 	if path == state.requested then return sends end
@@ -186,7 +193,11 @@ end
 
 local function watch_payload(state: State, path: string): { string }
 	if state.mode == "columns" then
-		return ancestor_paths(path, state.home)
+		local paths = ancestor_paths(path, state.home)
+		if state.selected_entry and state.selected_entry.dir and state.selected and state.selected ~= path then
+			table.insert(paths, state.selected)
+		end
+		return paths
 	end
 	return {}
 end
@@ -207,7 +218,7 @@ local function navigate_to(state: State, path: string, push_history: boolean)
 		state.history_idx = #state.history
 	end
 	state.current = path
-	state.entries = {}
+	entries = {}
 	state.strip = 0
 	state.pending = true
 	local sends = clear_selection(state)
@@ -223,7 +234,7 @@ end
 -- `mode`: nil replaces the selection; "toggle" flips one item; "range"
 -- selects from the anchor through `index`.
 local function select_entry(state: State, index: number, reveal: boolean, mode: string?): { any }
-	local entry = state.entries[index]
+	local entry = entries[index]
 	if not entry or state.pending then
 		return {}
 	end
@@ -237,7 +248,7 @@ local function select_entry(state: State, index: number, reveal: boolean, mode: 
 				-- Hand the primary item to the last remaining selected row.
 				local rest = selected_paths(state)
 				local last = rest[#rest]
-				for i, e in state.entries do
+				for i, e in entries do
 					if e.path == last then
 						index = i
 						entry = e
@@ -257,7 +268,7 @@ local function select_entry(state: State, index: number, reveal: boolean, mode: 
 		local lo, hi = math.min(from, index), math.max(from, index)
 		state.selection = {}
 		for i = lo, hi do
-			state.selection[state.entries[i].path] = true
+			state.selection[entries[i].path] = true
 		end
 		state.anchor = from
 	else
@@ -269,6 +280,9 @@ local function select_entry(state: State, index: number, reveal: boolean, mode: 
 	state.selected = entry.path
 	state.selected_entry = entry
 	local sends = preview_sends(state)
+	if state.mode == "columns" then
+		table.insert(sends, { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } })
+	end
 	table.insert(sends, status_send(state, entry))
 	return sends
 end
@@ -327,7 +341,6 @@ return mod {
 			sort = "name",
 			descending = false,
 			show_hidden = false,
-			entries = {},
 			listing = {},
 			inspector = previous ~= nil and previous.inspector == true,
 			strip = 0,
@@ -356,7 +369,7 @@ return mod {
 			state.show_hidden = fs.show_hidden == true
 			local dir = fs.directories and fs.directories[state.current]
 			state.pending = not dir or dir.loading == true or (fs.filter or "") ~= state.filter
-			state.entries = if not state.pending and dir then dir.entries or {} else {}
+			entries = if not state.pending and dir then dir.entries or {} else {}
 			-- Tiny identity token: memoized rows must not pin entire old listings.
 			local revision = dir and dir.revision
 			local changed = revision ~= state.revision
@@ -374,8 +387,23 @@ return mod {
 				end
 				state.last_move = nil
 			end
+			if not state.pending and state.pending_select then
+				local target = state.pending_select
+				state.pending_select = nil
+				state.pending_select_first = nil
+				for i, e in entries do
+					if e.path == target then
+						return state, demand(state, select_entry(state, i, true))
+					end
+				end
+			elseif not state.pending and state.pending_select_first then
+				state.pending_select_first = nil
+				if #entries > 0 then
+					return state, demand(state, select_entry(state, 1, true))
+				end
+			end
 			if state.selected and state.index then
-				local found = state.entries[state.index]
+				local found = entries[state.index]
 				-- Don't silently retain a replaced file or unverified secondary
 				-- selection across revisions. Never scan the directory in Luau.
 				if not found or found.path ~= state.selected or (state.selected_entry and found.id ~= state.selected_entry.id)
@@ -383,7 +411,7 @@ return mod {
 					return state, demand(state, clear_selection(state))
 				end
 				state.selected_entry = found
-			elseif state.mode == "gallery" and #state.entries > 0 then
+			elseif state.mode == "gallery" and #entries > 0 then
 				return state, demand(state, select_entry(state, 1, true))
 			end
 			if changed then return state, demand(state, {}) end
@@ -502,23 +530,23 @@ return mod {
 			end
 			return
 		elseif msg == "select-all" then
-			if state.pending or #state.entries == 0 then
+			if state.pending or #entries == 0 then
 				return
 			end
 			local sends = if state.selected then {} else select_entry(state, 1, true)
-			for _, e in state.entries do
+			for _, e in entries do
 				state.selection[e.path] = true
 			end
 			state.anchor = 1
 			for _, send in tool_sends(state) do table.insert(sends, send) end
-			table.insert(sends, status_send(state, state.selected_entry or state.entries[1]))
+			table.insert(sends, status_send(state, state.selected_entry or entries[1]))
 			return state, sends
 		elseif msg == "extend-up" or msg == "extend-down" then
-			if #state.entries == 0 then
+			if #entries == 0 then
 				return
 			end
 			local idx = state.index
-			local next_idx = if not idx then 1 elseif msg == "extend-down" then math.min(#state.entries, idx + 1) else math.max(1, idx - 1)
+			local next_idx = if not idx then 1 elseif msg == "extend-down" then math.min(#entries, idx + 1) else math.max(1, idx - 1)
 			return state, select_entry(state, next_idx, true, "range")
 		elseif msg == "shelf-add" then
 			local paths = selected_paths(state)
@@ -551,16 +579,27 @@ return mod {
 				state.quicklook = false
 				return state, preview_sends(state)
 			end
-			if #state.entries == 0 then
+			if #entries == 0 then
 				return
 			end
 			state.quicklook = true
 			return state, select_entry(state, state.index or 1, true)
 		elseif msg == "move-up" or msg == "move-down" or msg == "step-prev" or msg == "step-next" then
+			if (msg == "step-prev" or msg == "step-next") and state.mode == "columns" and not state.quicklook then
+				if msg == "step-next" and state.selected_entry and state.selected_entry.dir and state.selected then
+					state.pending_select_first = true
+					return state, navigate_to(state, state.selected, true)
+				elseif msg == "step-prev" and state.current ~= "" and state.current ~= "/" and state.current ~= state.home then
+					local prev_dir = state.current
+					state.pending_select = prev_dir
+					return state, navigate_to(state, parent_dir(prev_dir), true)
+				end
+				return
+			end
 			if (msg == "step-prev" or msg == "step-next") and not state.quicklook and state.mode ~= "gallery" and state.mode ~= "icons" then
 				return
 			end
-			local visible = state.entries
+			local visible = entries
 			if #visible == 0 then
 				return
 			end
@@ -635,7 +674,7 @@ return mod {
 				local was_columns = state.mode == "columns"
 				state.mode = tostring(msg.mode)
 				state.reveal = state.index
-				local sends = if state.mode == "gallery" and not state.selected and #state.entries > 0 then select_entry(state, 1, true) else preview_sends(state)
+				local sends = if state.mode == "gallery" and not state.selected and #entries > 0 then select_entry(state, 1, true) else preview_sends(state)
 				if was_columns ~= (state.mode == "columns") then
 					table.insert(sends, { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } })
 				end
@@ -654,14 +693,28 @@ return mod {
 				state.filter = query
 				state.strip = 0
 				state.pending = true
-				state.entries = {}
+				entries = {}
 				local sends = clear_selection(state)
 				table.insert(sends, { to = "provider:fs", msg = { filter = query } })
 				return state, sends
+			elseif msg.col_pick then
+				local target = tostring(msg.col_pick)
+				local col_dir = tostring(msg.col_dir or "")
+				local index = tonumber(msg.col_index) or 0
+				if col_dir == state.current then
+					local entry = entries[index]
+					if not entry or entry.path ~= target then
+						return
+					end
+					return state, select_entry(state, index, false)
+				elseif col_dir ~= "" then
+					state.pending_select = target
+					return state, navigate_to(state, col_dir, true)
+				end
 			elseif msg.pick then
 				local id = tostring(msg.pick)
 				local index = tonumber(msg.index) or 0
-				local entry = state.entries[index]
+				local entry = entries[index]
 				if not entry or entry.path ~= id then
 					return
 				end
@@ -676,7 +729,7 @@ return mod {
 			elseif msg.select_toggle or msg.select_range then
 				local id = tostring(msg.select_toggle or msg.select_range)
 				local index = tonumber(msg.index) or 0
-				local entry = state.entries[index]
+				local entry = entries[index]
 				if not entry or entry.path ~= id then
 					return
 				end
@@ -716,7 +769,10 @@ return mod {
 			}
 		end
 
-		local visible = state.entries
+		if not state.pending and dir and dir.entries then
+			entries = dir.entries
+		end
+		local visible = if not state.pending and dir then dir.entries or {} else entries
 		local empty_msg = if state.pending then "Loading…" elseif state.filter ~= "" then "No matching items" else "Empty folder"
 		local content
 
@@ -743,19 +799,34 @@ return mod {
 				table.insert(chain, {
 					path = anc,
 					active_child = next_child,
+					is_active = false,
+					loading = anc_dir == nil or anc_dir.loading == true,
 					entries = (anc_dir and anc_dir.entries) or {},
 				})
 			end
 			table.insert(chain, {
 				path = current,
 				active_child = state.selected,
+				is_active = true,
+				loading = state.pending,
 				selection = state.selection,
 				entries = visible,
 			})
+			local selected_is_dir = state.selected_entry ~= nil and state.selected_entry.dir == true and state.selected ~= nil and state.selected ~= current
+			if selected_is_dir and state.selected then
+				local child_dir = dirs[state.selected]
+				table.insert(chain, {
+					path = state.selected,
+					active_child = nil,
+					is_active = false,
+					loading = child_dir == nil or child_dir.loading == true,
+					entries = (child_dir and child_dir.entries) or {},
+				})
+			end
 			content = cabinet_columns {
 				chain = chain,
 				reveal = state.reveal,
-				preview = preview,
+				preview = if selected_is_dir then nil else preview,
 			}
 		elseif state.mode == "gallery" then
 			content = cabinet_gallery {

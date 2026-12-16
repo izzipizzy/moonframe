@@ -17,6 +17,7 @@ members = [
   "crates/moonframe-core",
   "crates/moonframe-diagram",
   "crates/moonframe-diagrams",
+  "crates/moonframe-diskmap",
   "crates/moonframe-docs",
   "crates/moonframe-documents",
   "crates/moonframe-edit",
@@ -101,7 +102,10 @@ core-graphics-types = "0.2"
 cxx       = "1"
 cxx-build = "1"
 # Running a provider's page render on the main thread, where WebKit lives.
-dispatch2 = { default-features = false, features = ["block2", "objc2", "std"], version = "0.3" }
+dispatch2        = { default-features = false, features = ["block2", "objc2", "std"], version = "0.3" }
+# Headless filesystem scanner and squarified treemap layout (moonframe-diskmap).
+disktree-core    = { git = "https://github.com/tobi/disktree", rev = "8bc10da969955e42c5196f79d77853237c7fe22d" }
+disktree-scanner = { git = "https://github.com/tobi/disktree", rev = "8bc10da969955e42c5196f79d77853237c7fe22d" }
 # Session IDs for the Web API Riptide serves (moonframe-torrent).
 getrandom           = "0.4"
 herdr-chat-protocol = { git = "https://github.com/penso/herdr-gpui", package = "sheprd-chat-protocol", rev = "d68e0cc74f2d54a6e6db43b9f1f5640718e70942" }
@@ -144,6 +148,7 @@ moonframe-chat-view = { path = "crates/moonframe-chat-view" }
 moonframe-core      = { path = "crates/moonframe-core" }
 moonframe-diagram   = { default-features = false, path = "crates/moonframe-diagram" }
 moonframe-diagrams  = { path = "crates/moonframe-diagrams" }
+moonframe-diskmap   = { path = "crates/moonframe-diskmap" }
 moonframe-docs      = { path = "crates/moonframe-docs" }
 moonframe-documents = { path = "crates/moonframe-documents" }
 moonframe-edit      = { default-features = false, path = "crates/moonframe-edit" }

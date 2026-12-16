@@ -1,6 +1,6 @@
--- Miller Columns view for Cabinet: dense macOS columns with gradient blue
--- folders, neutral ancestor highlights, blue active selection, and an inline
--- preview column on the right.
+-- Miller Columns view for Cabinet: dense macOS Finder columns with blue
+-- folders, neutral ancestor highlights, blue active selection, immediate
+-- child-folder columns on selection, and an inline file preview column.
 
 local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
@@ -10,25 +10,38 @@ local function loose(list: { any }): { any }
 	return list
 end
 
-local function column_pane(entries: { any }, active_child: string?, is_leaf: boolean, width: number, id: string, reveal: number?, selection: any?)
+local function column_pane(col: any, width: number, id: string, reveal: number?)
+	local entries = col.entries or {}
+	local active_child = col.active_child
+	local is_active_col = col.is_active == true
+	local selection = if is_active_col then col.selection else nil
+	local col_path = col.path or ""
+
 	local function row(i: number)
 		local entry = entries[i]
-		local is_active = active_child == entry.path or (selection ~= nil and selection[entry.path] == true)
-		local is_blue = is_active and is_leaf
-		local row_bg = if is_blue then "accent" elseif is_active then "secondary" else nil
+		local is_selected = active_child == entry.path or (selection ~= nil and selection[entry.path] == true)
+		local is_blue = is_selected and is_active_col
+		local row_bg = if is_blue then "accent" elseif is_selected then "secondary" else nil
 		local fg_style: Style? = if is_blue then { color = "#ffffff" } else nil
 		local chev_style: Style? = if is_blue then { color = "#ffffffcc" } else nil
-		local item_weight: Weight? = if is_active then "medium" else nil
+		local item_weight: Weight? = if is_selected then "medium" else nil
 		local item_tone: Tone? = if not is_blue and entry.hidden then "muted" else nil
 		local chev_tone: Tone? = if is_blue then nil else "muted"
 
 		return ui.row {
+			height = 22,
 			gap = "small",
 			align = "center",
 			padding = "none",
-			msg = if entry.dir then { go = entry.path } else { pick = entry.path, index = i },
+			msg = {
+				col_pick = entry.path,
+				col_dir = col_path,
+				col_index = i,
+				is_dir = entry.dir == true,
+			},
 			style = {
-				padding = { 5, 8 },
+				margin = { 1, 4 },
+				padding = { 0, 8 },
 				radius = 6,
 				background = row_bg,
 			},
@@ -58,30 +71,24 @@ local function column_pane(entries: { any }, active_child: string?, is_leaf: boo
 		class = "cab-col",
 		width = width,
 		border = "right",
-		padding = "small",
-		if #entries == 0 then ui.text { "Empty folder", size = "small", tone = "muted" }
+		padding = "none",
+		style = { padding = { 4, 2 } },
+		if col.loading then ui.text { "Loading…", size = "small", tone = "muted", style = { padding = { 6, 10 } } }
+		elseif #entries == 0 then ui.text { "Empty folder", size = "small", tone = "muted", style = { padding = { 6, 10 } } }
 		else ui.list {
 			id = "column-" .. id,
 			grow = true,
-			row_height = 30,
+			row_height = 24,
 			count = #entries,
 			row = row,
-			scroll_to = if is_leaf then reveal else nil,
+			scroll_to = if is_active_col then reveal else nil,
 		},
 	}
 end
 
 local function inline_preview(preview: any)
-	if not preview then
-		return ui.column {
-			grow = true,
-			justify = "center",
-			align = "center",
-			padding = "large",
-			gap = "small",
-			ui.icon { "columns-3", size = "large", tone = "muted" },
-			ui.text { "Select an item to preview", size = "normal", tone = "muted" },
-		}
+	if not preview or preview.dir then
+		return ui.column { grow = true }
 	end
 
 	local stage
@@ -101,13 +108,6 @@ local function inline_preview(preview: any)
 			border = "all",
 			style = { radius = 8 },
 			ui.text { string.sub(preview.text, 1, 1400), size = "small", style = { font = "mono" } },
-		}
-	elseif preview.dir then
-		stage = ui.column {
-			height = 140,
-			justify = "center",
-			align = "center",
-			folder { width = 96 },
 		}
 	else
 		stage = ui.column {
@@ -132,12 +132,7 @@ local function inline_preview(preview: any)
 		{ "Modified", preview.modified_label or "--" },
 		{ "Where", preview.parent or "--" },
 	}
-	if preview.item_count ~= nil then
-		local n = preview.item_count
-		table.insert(rows, 1, { "Contains", tostring(n) .. (if n == 1 then " item" else " items") })
-	end
-
-	local subtitle = if preview.dir then (preview.kind or "Folder") else ((preview.kind or "Item") .. " — " .. (preview.size_label or "--"))
+	local subtitle = (preview.kind or "Item") .. " — " .. (preview.size_label or "--")
 
 	return ui.column {
 		grow = true,
@@ -156,12 +151,12 @@ local function inline_preview(preview: any)
 		ui.row {
 			gap = "small",
 			ui.button {
-				if preview.dir then "Open Folder" else "Open",
+				"Open",
 				icon = "external-link",
 				small = true,
 				variant = "primary",
-				msg = if preview.dir then { go = preview.path } else { open = preview.path },
-				to = if preview.dir then "browser" else "provider:fs",
+				msg = { open = preview.path },
+				to = "provider:fs",
 			},
 			ui.button { "Quick Look", icon = "eye", small = true, variant = "outline", msg = "quicklook-toggle" },
 			ui.button { "Copy Path", icon = "copy", small = true, variant = "ghost", copy = preview.path },
@@ -173,19 +168,19 @@ return component {
 	title = "Cabinet Miller Columns",
 	category = "Data",
 	icon = "columns-3",
-	description = "Side-by-side macOS Miller columns with live folder drill-down and an inline preview column.",
+	description = "Side-by-side macOS Miller columns with live child folder columns and an inline file preview column.",
 	when = "Cabinet's Columns view.",
 	props = {
-		chain = "ordered list of { path, active_child, entries }",
+		chain = "ordered list of { path, active_child, is_active, loading?, entries, selection? }",
 		preview = "selected file preview table",
-		selection = "optional map of selected paths to true",
+		reveal = "optional row index to scroll into view in the active column",
 	},
 	example = { chain = {} },
 	build = function(props: any)
 		local chain = props.chain or {}
 		local panes: { Child } = {}
 		for i, col in chain do
-			table.insert(panes, column_pane(col.entries or {}, col.active_child, i == #chain, 224, tostring(i), props.reveal, props.selection))
+			table.insert(panes, column_pane(col, 224, tostring(i), props.reveal))
 		end
 		table.insert(panes, inline_preview(props.preview))
 

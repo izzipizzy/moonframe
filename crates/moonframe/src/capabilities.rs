@@ -31,6 +31,7 @@ fn compiled() -> std::collections::BTreeMap<String, bool> {
         "chat-ui-voice",
         "crash",
         "diagram",
+        "diskmap",
         "displays",
         "dock",
         "docs",

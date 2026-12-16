@@ -3,7 +3,7 @@
 -- and compact bottom path + status bar).
 
 local icon_button = use "icon-button"
-local search = use "search-field"
+local menu = use "menu"
 
 local VIEW_MODES: { { id: string, icon: string, tooltip: string } } = {
 	{ id = "icons", icon = "layout-grid", tooltip = "as Icons (⌘1)" },
@@ -16,12 +16,12 @@ local VIEW_MODES: { { id: string, icon: string, tooltip: string } } = {
 -- in particular, a chat must not silently follow the user into another folder.
 type Tool = { id: string, title: string, icon: string, target: string }
 local TOOLS: { Tool } = {
-	{ id = "assistant", title = "Ask Cabinet", icon = "sparkles", target = "assistant" },
+	{ id = "storage", title = "Storage Map", icon = "chart-pie", target = "diskmap" },
 	{ id = "search", title = "Search Folder", icon = "search", target = "catalog" },
-	{ id = "storage", title = "Storage Map", icon = "chart-pie", target = "catalog" },
 	{ id = "history", title = "Recent Changes", icon = "history", target = "catalog" },
 	{ id = "media", title = "Media Preview", icon = "film", target = "media" },
 	{ id = "developer", title = "Developer", icon = "git-branch", target = "developer" },
+	{ id = "assistant", title = "Ask Cabinet", icon = "message-square", target = "assistant" },
 }
 
 local function tool_for(id: string?): Tool?
@@ -96,6 +96,7 @@ type State = {
 	mode: string,
 	sidebar: boolean,
 	inspector: boolean,
+	searching: boolean,
 	query: string,
 }
 
@@ -149,11 +150,16 @@ return mod {
 	menus = MENUS,
 	subscribe = { "provider/fs" },
 
+	keys = {
+		["secondary-f"] = "open-search",
+	},
+
 	init = function(previous: State?): State
 		return {
 			mode = if previous and previous.mode then previous.mode else "list",
 			sidebar = if previous and previous.sidebar ~= nil then previous.sidebar else true,
 			inspector = if previous and previous.inspector ~= nil then previous.inspector else false,
+			searching = false,
 			query = "",
 			path = "",
 			picker = false,
@@ -171,6 +177,9 @@ return mod {
 		elseif msg == "tools" or msg == "dismiss-tools" then
 			state.picker = msg == "tools" and not state.picker
 			return state
+		elseif msg == "toggle-hidden-menu" then
+			state.picker = false
+			return state, { { to = "browser", msg = "toggle-hidden" } }
 		elseif msg == "close-tool" then
 			return state, switch_tool(state, nil)
 		elseif type(msg) == "table" and msg.tool then
@@ -189,11 +198,15 @@ return mod {
 				state.mode = next_mode
 				return state, { { to = "browser", msg = { mode = next_mode } } }
 			end
+		elseif msg == "open-search" then
+			state.searching = true
+			return state
 		elseif type(msg) == "table" and msg.query ~= nil then
 			state.query = tostring(msg.value or msg.query)
 			return state, { { to = "browser", msg = { filter = state.query } } }
 		elseif msg == "clear-search" then
 			state.query = ""
+			state.searching = false
 			return state, { { to = "browser", msg = { filter = "" } } }
 		end
 	end,
@@ -204,120 +217,183 @@ return mod {
 		local show_hidden = fs and fs.show_hidden == true
 		local show_inspector = state.inspector and state.mode ~= "columns"
 
+		local function pill_btn(icon: string, tooltip: string, msg: any, to: string?, active: boolean?)
+			return ui.row {
+				class = "cab-pill-btn",
+				width = 32,
+				height = 28,
+				justify = "center",
+				align = "center",
+				selected = active == true,
+				tooltip = tooltip,
+				msg = msg,
+				to = to,
+				ui.icon { icon, size = 16 },
+			}
+		end
+
 		local nav_capsule = ui.row {
-			height = 32,
-			gap = "none",
+			class = "cab-pill",
+			height = 34,
 			align = "center",
 			hug = true,
-			surface = "muted",
-			border = "all",
-			style = { radius = 999, padding = { 0, 4 } },
-			icon_button { icon = "chevron-left", tooltip = "Back (⌘[)", size = "normal", msg = "back", to = "browser" },
-			ui.column { width = 1, height = 16, style = { background = "border" } },
-			icon_button { icon = "chevron-right", tooltip = "Forward (⌘])", size = "normal", msg = "forward", to = "browser" },
+			style = { padding = { 3, 4 }, gap = 2 },
+			pill_btn("chevron-left", "Back (⌘[)", "back", "browser"),
+			pill_btn("chevron-right", "Forward (⌘])", "forward", "browser"),
 		}
 
 		local view_capsule_props: { [any]: any } = {
-			height = 32,
-			gap = "none",
+			class = "cab-pill",
+			height = 34,
 			align = "center",
 			hug = true,
-			surface = "muted",
-			border = "all",
-			style = { radius = 999, padding = { 2, 3 }, gap = 2 },
+			style = { padding = { 3, 3 }, gap = 2 },
 		}
 		for _, opt in VIEW_MODES do
 			local active = state.mode == opt.id
 			table.insert(view_capsule_props, ui.row {
-				width = 30,
-				height = 26,
+				class = if active then "cab-seg-active" else "cab-seg",
+				width = 34,
+				height = 28,
 				justify = "center",
 				align = "center",
 				tooltip = opt.tooltip,
 				msg = { mode = opt.id },
-				style = {
-					radius = 999,
-					background = active and "background" or nil,
-				},
-				ui.icon {
-					opt.icon,
-					size = "normal",
-					tone = if active then "normal" else "muted",
-				},
+				ui.icon { opt.icon, size = 15 },
 			})
 		end
 		local view_capsule = ui.row(view_capsule_props)
 
 		local tool = tool_for(state.tool)
-		local choices: { [any]: any } = {
-			gap = "small", surface = "background", border = "all",
-			style = { padding = 8, radius = 12, shadow = { color = "#000000/20", blur = 18, y = 4 } },
-		}
+		local tool_items: { any } = {}
 		if state.picker then
-			for _, option in TOOLS do
-				table.insert(choices, ui.button {
-					option.title, icon = option.icon :: any, variant = "ghost", msg = { tool = option.id },
+			for i, option in TOOLS do
+				if i == 4 then
+					table.insert(tool_items, "separator")
+				end
+				table.insert(tool_items, {
+					id = option.id,
+					label = option.title,
+					icon = option.icon,
+					checked = state.tool == option.id,
+					msg = { tool = option.id },
 				})
 			end
+			table.insert(tool_items, "separator")
+			table.insert(tool_items, {
+				id = "hidden",
+				label = "Show Hidden Files",
+				icon = if show_hidden then "eye" else "eye-off",
+				checked = show_hidden,
+				shortcut = "shift-cmd-.",
+				msg = "toggle-hidden-menu",
+			})
 		end
 		local actions_capsule = ui.row {
-			height = 32,
-			gap = "none",
+			class = "cab-pill",
+			height = 34,
 			align = "center",
 			hug = true,
-			surface = "muted",
-			border = "all",
-			style = { radius = 999, padding = { 0, 4 }, gap = 2 },
-			icon_button { icon = "folder-plus", tooltip = "New Folder (⇧⌘N)", size = "normal", msg = "new-folder-open", to = "browser" },
-			icon_button {
-				icon = if show_hidden then "eye" else "eye-off",
-				tooltip = if show_hidden then "Hide Hidden Files (⇧⌘.)" else "Show Hidden Files (⇧⌘.)",
-				size = "normal",
-				active = show_hidden,
-				msg = "toggle-hidden",
-				to = "browser",
-			},
-			icon_button {
-				icon = "panel-right",
-				tooltip = "Show or Hide Preview (⇧⌘P)",
-				size = "normal",
-				active = show_inspector,
-				msg = "toggle-inspector",
-			},
+			style = { padding = { 3, 4 }, gap = 2 },
+			pill_btn("folder-plus", "New Folder (⇧⌘N)", "new-folder-open", "browser"),
+			pill_btn("panel-right", "Show or Hide Preview (⇧⌘P)", "toggle-inspector", nil, show_inspector),
 			ui.popover {
-				open = state.picker, dismiss = "dismiss-tools", side = "bottom", align = "end", gap = 6, width = 196,
-				content = ui.column(choices),
-				icon_button { icon = "sparkles", tooltip = "Cabinet Tools", active = tool ~= nil, msg = "tools" },
+				open = state.picker,
+				dismiss = "dismiss-tools",
+				side = "bottom",
+				align = "end",
+				gap = 6,
+				width = 216,
+				keys = { escape = "dismiss-tools" },
+				style = { padding = 0, radius = 10 },
+				content = menu { items = tool_items },
+				pill_btn("ellipsis", "Actions & Tools", "tools", nil, tool ~= nil or state.picker),
 			},
 		}
 
+		local search_open = state.searching or state.query ~= ""
+		local search_control = if search_open
+			then ui.row {
+				class = "cab-pill",
+				width = 200,
+				height = 34,
+				align = "center",
+				style = { padding = { 0, 10 }, gap = 8 },
+				ui.icon { "search", size = 15, tone = "muted" },
+				ui.input {
+					id = "cabinet-filter",
+					value = state.query,
+					placeholder = "Search",
+					focus = true,
+					grow = true,
+					change = { query = "" },
+					keys = { escape = "clear-search" },
+					style = { background = "#00000000", border = "none", shadow = "none", padding = { 4, 0 } },
+				},
+				ui.row {
+					class = "cab-pill-btn",
+					width = 20,
+					height = 20,
+					justify = "center",
+					align = "center",
+					tooltip = "Clear Search (Esc)",
+					msg = "clear-search",
+					ui.icon { "x", size = 12, tone = "muted" },
+				},
+			}
+			else ui.row {
+				class = "cab-pill",
+				width = 34,
+				height = 34,
+				justify = "center",
+				align = "center",
+				tooltip = "Search (⌘F)",
+				msg = "open-search",
+				ui.row {
+					class = "cab-pill-btn",
+					width = 28,
+					height = 28,
+					justify = "center",
+					align = "center",
+					ui.icon { "search", size = 15 },
+				},
+			}
+
 		local toolbar = ui.row {
 			height = 52,
-			gap = "normal",
 			align = "center",
 			drag = true,
 			style = {
-				padding = { 8, 14, 8, if state.sidebar then 14 else 82 },
+				padding = { 8, 16, 8, if state.sidebar then 16 else 84 },
+				gap = 12,
 			},
-			not state.sidebar and icon_button {
-				icon = "panel-left-open",
-				tooltip = "Show Sidebar",
-				size = "normal",
+			not state.sidebar and ui.row {
+				class = "cab-pill",
+				width = 34,
+				height = 34,
+				justify = "center",
+				align = "center",
+				tooltip = "Show Sidebar (⌥⌘S)",
 				msg = "toggle-sidebar",
+				ui.row {
+					class = "cab-pill-btn",
+					width = 28,
+					height = 28,
+					justify = "center",
+					align = "center",
+					ui.icon { "panel-left", size = 16 },
+				},
 			} or nil,
 			nav_capsule,
-			ui.text { folder_title(current), weight = "semibold", size = "large" },
+			ui.text { folder_title(current), size = 16, weight = "semibold", truncate = true },
 			ui.spacer(),
-			view_capsule,
-			actions_capsule,
-			search {
-				id = "cabinet-filter",
-				value = state.query,
-				placeholder = "Search",
-				icon = true,
-				width = 172,
-				change = { query = "" },
-				cancel = "clear-search",
+			ui.row {
+				align = "center",
+				hug = true,
+				style = { gap = 10 },
+				view_capsule,
+				actions_capsule,
+				search_control,
 			},
 		}
 

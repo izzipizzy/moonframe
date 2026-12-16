@@ -34,6 +34,7 @@ default = [
   "chat-ui",
   "crash",
   "diagram",
+  "diskmap",
   "displays",
   "dock",
   "docs",
@@ -103,6 +104,7 @@ chat-ui-primitives = ["moonframe/chat-ui-primitives"]
 chat-ui-voice      = ["moonframe-rune?/chat-ui-voice", "moonframe/chat-ui-voice"]
 crash              = ["moonframe/crash"]
 diagram            = ["moonframe/diagram"]
+diskmap            = ["moonframe/diskmap"]
 displays           = ["moonframe/displays"]
 dock               = ["moonframe/dock"]
 docs               = ["moonframe/docs"]

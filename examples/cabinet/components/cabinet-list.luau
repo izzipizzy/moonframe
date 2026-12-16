@@ -60,7 +60,7 @@ return component {
 			align = "center",
 			border = "bottom",
 			style = { padding = { 2, 12 } },
-			sort_header("Name", "name", sort, desc, nil, "left", true, 46),
+			sort_header("Name", "name", sort, desc, nil, "left", true, 30),
 			sort_header("Date Modified", "modified", sort, desc, 176, "left", true, nil),
 			sort_header("Size", "size", sort, desc, 84, "right", true, nil),
 			sort_header("Kind", "kind", sort, desc, 144, "left", false, nil),
@@ -102,7 +102,6 @@ return component {
 			local entry = entries[i]
 			local active = selected == entry.path or (selection ~= nil and selection[entry.path] == true)
 			local tone: Tone? = if active then nil else "muted"
-			local color = if active then "#ffffffcc" else nil
 			local accept: Data = if entry.dir then { drop_into = entry.path } else nil
 			return ui.row {
 				height = 22,
@@ -122,8 +121,6 @@ return component {
 					grow = true,
 					gap = "small",
 					align = "center",
-					style = if entry.dir then nil else { padding = { 0, 0, 0, 16 } },
-					entry.dir and ui.icon { "chevron-right", size = "small", tone = tone, style = { color = color } } or nil,
 					if entry.dir then folder { width = 17 } else file_icon { name = entry.name, dir = false },
 					ui.text {
 						entry.name,
