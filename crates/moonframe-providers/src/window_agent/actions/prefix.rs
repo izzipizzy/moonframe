@@ -133,14 +133,21 @@ impl Actions {
             (Policy::Undo(undo), None) => undo.propose(ws, saved, grant),
             _ => return error("unsupported"),
         };
-        let edit = match candidate {
+        let mut edit = match candidate {
             Ok(edit) => edit,
             Err(reason) => return error(reason.code()),
         };
+        let (receipt, reporter) =
+            crate::window_agent::outcome::Receipt::new(revision, edit.before(), edit.after());
+        edit.reporter = Some(reporter);
         let sent = offer.sender.try_send(edit);
         self.prefix = None;
         match sent {
-            Ok(()) => json!({"proposed":true}),
+            Ok(()) => {
+                let reply = receipt.ack();
+                self.receipt = Some(receipt);
+                reply
+            },
             Err(_) => error("revoked"),
         }
     }

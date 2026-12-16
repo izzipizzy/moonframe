@@ -1,9 +1,9 @@
 //! Stacks, panels, splits, regions and lists.
 
 use {
-    super::{Painter, Place},
     crate::{
         Ui, Watched,
+        render::{Painter, Place},
         style::{framed, looked},
     },
     moonframe_core::{
@@ -255,6 +255,18 @@ impl<'w> Painter<'w> {
                 self.named(element, stack.accessible_name())
             },
             None => element,
+        };
+        // Rune routes focused ancestors innermost first and skips text
+        // editors. Focus on click without inserting a new Tab stop.
+        let element = if stack.keys.is_empty() {
+            element
+        } else {
+            let owner = place.owner.to_owned();
+            let keys = stack.keys.clone();
+            element
+                .focusable(true)
+                .tab_index(-1)
+                .on_key(move |ui: &mut Ui, event, tx| ui.stack_key(&owner, &keys, event, tx))
         };
         self.extras(element, &stack.extras, place)
     }

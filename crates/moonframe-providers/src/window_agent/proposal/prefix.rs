@@ -7,10 +7,10 @@ use {
         module::{ComponentPreview, ComponentReview},
     },
     moonframe_core::{
-        CaptureError, CaptureGrant, ComponentCapture, Data, MAX_SOURCE, Node, ReasonDisplay,
-        SemanticAction, Workspace,
+        CaptureError, CaptureGrant, ComponentCapture, ComponentReplay, Data, MAX_SOURCE, Node,
+        ReasonDisplay, SemanticAction, Workspace,
     },
-    std::path::PathBuf,
+    std::{path::PathBuf, sync::Arc},
 };
 
 const MARKER: &str = r#"local DISABLED_REASON_PREFIX = """#;
@@ -107,6 +107,7 @@ impl Pick {
 /// Exact, unapproved candidate for the trusted host. No path or code comes
 /// from the client. The name and baseline are an independent host policy.
 pub struct PrefixEdit {
+    pub(in crate::window_agent) reporter: Option<crate::window_agent::outcome::Reporter>,
     pick: Pick,
     before: String,
     after: String,
@@ -126,6 +127,7 @@ impl PrefixEdit {
         let pick = Pick::check(ws, saved, grant, name, before)?;
         let after = rewrite(before, prefix)?;
         Ok(Self {
+            reporter: None,
             pick,
             before: before.into(),
             after,
@@ -162,6 +164,26 @@ impl PrefixEdit {
         (!self.undo).then_some(&self.literal)
     }
 
+    /// Dropping a queued proposal declines it. Use these alternatives for
+    /// a failed baseline check or replacement by a different proposal.
+    pub fn conflict(self) {
+        if let Some(reporter) = self.reporter {
+            reporter.conflict();
+        }
+    }
+
+    pub fn superseded(self) {
+        if let Some(reporter) = self.reporter {
+            reporter.superseded();
+        }
+    }
+
+    /// Host only, after successful publication of this exact candidate.
+    pub fn written(mut self) -> Option<WrittenPrefix> {
+        let report = self.reporter.take()?.written();
+        Some(WrittenPrefix { edit: self, report })
+    }
+
     /// Resolve the same draw and all loaded peers under independent grants.
     pub fn capture<'a>(
         &'a self,
@@ -176,6 +198,55 @@ impl PrefixEdit {
             draws.push((capture, grant));
         }
         Ok(PrefixCaptures { edit: self, draws })
+    }
+}
+
+/// A write receipt alone says nothing about what the running window loaded.
+pub struct WrittenPrefix {
+    edit: PrefixEdit,
+    report: crate::window_agent::outcome::Written,
+}
+
+impl WrittenPrefix {
+    /// A host-observed failure loading the published source.
+    pub fn load_failed(self) {
+        self.report.failed();
+    }
+
+    /// Verify the new draw, every current consumer, and the exact loaded
+    /// path and candidate bytes before reporting success.
+    pub fn loaded(
+        self,
+        ws: &Workspace,
+        grants: &[CaptureGrant<'_>],
+    ) -> Result<crate::window_agent::Loaded, CaptureError> {
+        let edit = self.edit;
+        let grant = grants
+            .iter()
+            .find(|g| g.owner == edit.owner())
+            .ok_or(CaptureError::Denied)?;
+        let revision = ws.component_revision(edit.owner(), *grant)?;
+        if revision == edit.revision() {
+            return Err(CaptureError::Stale);
+        }
+        let consumers = ws.component_consumers(edit.name(), edit.owner(), &revision, grants)?;
+        let draws = consumers
+            .into_iter()
+            .map(|(grant, rev)| Ok((ws.capture_component(grant.owner, &rev, grant)?, grant)))
+            .collect::<Result<Vec<_>, CaptureError>>()?;
+        let evidence = draws
+            .iter()
+            .map(|(draw, grant)| (draw, *grant))
+            .collect::<Vec<_>>();
+        match ws.checked_component_path(edit.name(), edit.after(), &evidence) {
+            Ok(path) if path == edit.pick.path => {},
+            Ok(_) | Err(CaptureError::Stale) => {
+                self.report.displaced(revision);
+                return Err(CaptureError::Stale);
+            },
+            Err(error) => return Err(error),
+        }
+        Ok(self.report.loaded(revision))
     }
 }
 
@@ -214,6 +285,7 @@ impl PrefixUndo {
             return Err(CaptureError::Stale);
         }
         Ok(PrefixEdit {
+            reporter: None,
             pick,
             before: self.applied.clone(),
             after: self.original.clone(),
@@ -229,32 +301,100 @@ pub struct PrefixCaptures<'a> {
 }
 
 impl PrefixCaptures<'_> {
-    /// Rebuild the baseline and proposed views in isolated VMs. Synchronous
-    /// host review only. No renderer, provider or filesystem calls.
+    /// Synchronous convenience for headless hosts.
     pub fn preview(&self, ws: &Workspace) -> Result<PrefixPreview<'_>, CaptureError> {
+        let (pending, job) = self.prepare(ws)?;
+        pending.finish(job.run()?)
+    }
+
+    /// Freeze all approved consumers. Keep the pending review on the host
+    /// and run both isolated VMs and tree comparisons on a worker.
+    pub fn prepare(&self, ws: &Workspace) -> Result<(PendingPrefix<'_>, PrefixJob), CaptureError> {
         let edit = self.edit;
         let evidence: Vec<_> = self
             .draws
             .iter()
             .map(|(draw, grant)| (draw, *grant))
             .collect();
-        let review = ComponentReview::new(edit.name(), edit.before(), edit.after())?
-            .preview(ws, &evidence)?;
-        for (draw, _) in &self.draws {
-            let owner = draw.owner();
-            let mut old = ws
-                .slot(owner)
-                .and_then(|s| s.view())
-                .ok_or(CaptureError::Stale)?
-                .clone();
-            let new = review.view(owner).ok_or(CaptureError::Missing)?;
-            let picked = owner == edit.owner();
-            let changed = edit.normalize(&mut old, new, Row::Private);
-            if old != *new || (picked && changed != 1) {
+        let review = ComponentReview::new(edit.name(), edit.before(), edit.after())?;
+        let replay =
+            ws.prepare_component_change(edit.name(), edit.before(), edit.after(), &evidence)?;
+        let picked = evidence
+            .iter()
+            .position(|(draw, _)| draw.owner() == edit.owner())
+            .ok_or(CaptureError::Denied)?;
+        let ticket = Arc::new(());
+        let job = PrefixJob {
+            ticket: ticket.clone(),
+            replay,
+            picked,
+            rule: Rule {
+                target: edit.target().clone(),
+                line: edit.pick.line,
+                literal: edit.literal.clone(),
+                undo: edit.undo,
+            },
+        };
+        Ok((
+            PendingPrefix {
+                ticket,
+                edit,
+                review,
+                evidence,
+            },
+            job,
+        ))
+    }
+}
+
+/// Stay on the host. No patch can be approved until the matching job passes.
+pub struct PendingPrefix<'a> {
+    ticket: Arc<()>,
+    edit: &'a PrefixEdit,
+    review: ComponentReview<'a>,
+    evidence: Vec<(&'a ComponentCapture, CaptureGrant<'a>)>,
+}
+
+pub struct PrefixJob {
+    ticket: Arc<()>,
+    replay: ComponentReplay,
+    picked: usize,
+    rule: Rule,
+}
+
+pub struct CheckedPrefix {
+    ticket: Arc<()>,
+    views: Vec<Node>,
+}
+
+impl PrefixJob {
+    pub fn run(self) -> Result<CheckedPrefix, CaptureError> {
+        let pairs = self.replay.run()?;
+        let mut views = Vec::with_capacity(pairs.len());
+        for (index, (mut old, new)) in pairs.into_iter().enumerate() {
+            let changed = self.rule.normalize(&mut old, &new, Row::Private);
+            if old != new || (index == self.picked && changed != 1) {
                 return Err(CaptureError::Unsupported);
             }
+            views.push(new);
         }
-        Ok(PrefixPreview { edit, review })
+        Ok(CheckedPrefix {
+            ticket: self.ticket,
+            views,
+        })
+    }
+}
+
+impl<'a> PendingPrefix<'a> {
+    /// Approval still rechecks every original consumer and the disk bytes.
+    pub fn finish(self, checked: CheckedPrefix) -> Result<PrefixPreview<'a>, CaptureError> {
+        if !Arc::ptr_eq(&self.ticket, &checked.ticket) {
+            return Err(CaptureError::Stale);
+        }
+        Ok(PrefixPreview {
+            edit: self.edit,
+            review: self.review.bind(self.evidence, checked.views),
+        })
     }
 }
 
@@ -296,13 +436,20 @@ enum Row {
     OtherPublic,
 }
 
-impl PrefixEdit {
+struct Rule {
+    line: u32,
+    target: SemanticAction,
+    literal: String,
+    undo: bool,
+}
+
+impl Rule {
     // Normalize a disposable copy only for exact prefix changes at the
     // recorded text site. Private rows use that site without public metadata.
     // Whole-node equality above protects actions, messages and every other field.
     fn normalize(&self, old: &mut Node, new: &Node, row: Row) -> usize {
         let row = match old.semantic_action() {
-            Some(target) if target == self.target() => Row::Picked,
+            Some(target) if target == &self.target => Row::Picked,
             Some(_) => Row::OtherPublic,
             None => row,
         };
@@ -323,7 +470,7 @@ impl PrefixEdit {
                 .zip(&b.children)
                 .map(|(x, y)| self.normalize(x, y, row))
                 .sum(),
-            (Node::Text(a), Node::Text(b)) if a.look.line == Some(self.pick.line) => {
+            (Node::Text(a), Node::Text(b)) if a.look.line == Some(self.line) => {
                 let tagged = a.reason_display == Some(ReasonDisplay::DisabledReasonPrefix);
                 if row != Row::Private && !tagged {
                     return 0;

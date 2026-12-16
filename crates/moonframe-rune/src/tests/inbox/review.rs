@@ -8,7 +8,7 @@ use {
         tests::{FRAME, click_at, rect_of, settle},
         view, watch,
     },
-    inbox_review::{Change, Phase, Trial, effects, newer, populate, project},
+    inbox_review::{Change, Phase, Trial, effects, populate, project},
     rune::{Env, Runtime},
     std::{
         path::Path,
@@ -140,9 +140,11 @@ fn run(trial: Trial) {
         click_at(&mut window, rect);
     }
     assert_eq!(window.state.workspace_mut().take_outbox(), effects());
+    window.update(|ui, _| trial.reject_stale(dir.path(), &mut ui.workspace_mut(), Change::Apply));
+    settle(&mut window);
     observe(&window, &trial, Phase::Initial, "settled");
     publish(&mut window, dir.path(), &trial, Change::Apply);
-    window.update(|ui, _| newer(&mut ui.workspace_mut()));
+    window.update(|ui, _| trial.reject_stale(dir.path(), &mut ui.workspace_mut(), Change::Undo));
     settle(&mut window);
     observe(&window, &trial, Phase::Newer, "settled");
     publish(&mut window, dir.path(), &trial, Change::Undo);

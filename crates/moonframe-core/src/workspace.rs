@@ -29,8 +29,8 @@ mod windows;
 pub(crate) use scope::read_style;
 pub use {
     capture::{
-        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, EditPreview, EditUndo,
-        ReplayJob, ReplayResult, ReplayedEdit,
+        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, ComponentReplay, EditPreview,
+        EditUndo, ReplayJob, ReplayResult, ReplayedEdit,
     },
     cause::ViewCause,
     context::ViewContext,

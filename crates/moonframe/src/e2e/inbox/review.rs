@@ -14,7 +14,7 @@ use {
         AppContext as _, Bounds, Context, Entity, IntoElement, ParentElement as _, Render,
         Styled as _, canvas, div, point, px, size,
     },
-    inbox_review::{Change, FILE, PICKS, Phase, Trial, effects, newer, populate, project},
+    inbox_review::{Change, FILE, PICKS, Phase, Trial, effects, populate, project},
     moonframe_core::{Data, SHELL},
     moonframe_providers::{Handle, Native, Natives, native::Factory},
     std::{
@@ -228,10 +228,14 @@ fn run(cx: &mut TestAppContext, trial: Trial) {
         assert_eq!(requests.recv_timeout(WAIT).unwrap(), expected);
     }
     w.cx.dispatch_action(crate::actions::Inspect);
+    w.app.update(w.cx, |app, cx| {
+        trial.reject_stale(w._folder.path(), &mut app.workspace, Change::Apply);
+        cx.notify();
+    });
     settled(&mut w, &trial, Phase::Initial);
     publish(&mut w, &trial, Change::Apply, &paints);
     w.app.update(w.cx, |app, cx| {
-        newer(&mut app.workspace);
+        trial.reject_stale(w._folder.path(), &mut app.workspace, Change::Undo);
         cx.notify();
     });
     settled(&mut w, &trial, Phase::Newer);

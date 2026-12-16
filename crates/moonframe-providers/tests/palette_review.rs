@@ -172,6 +172,15 @@ fn unchanged_pick_does_not_authorize_a_changed_peer_or_allow_preview_bypass() {
 
 #[test]
 fn only_the_host_can_publish_after_the_client_disconnects() {
+    review_session(true);
+}
+
+#[test]
+fn connected_client_verifies_publication_and_load_without_renderer_claims() {
+    review_session(false);
+}
+
+fn review_session(disconnect: bool) {
     use {moonframe_core::SemanticAction, std::sync::Arc};
 
     let dir = palette_review::production_project();
@@ -192,17 +201,28 @@ fn only_the_host_can_publish_after_the_client_disconnects() {
             id: "b".into(),
         };
         ws.finish_capture_pick_with_action(|_| Some((CHILD.into(), Some((revision, target)))));
-        host.propose(undo, |request| {
+        let mut ask = move |ws: &mut Workspace, request| {
             let answer = client.submit(request).unwrap();
-            assert!(!agent.drain_live(&mut ws));
+            assert!(!agent.drain_live(ws));
             answer.try_recv().unwrap()
-        });
-        drop(client);
-        drop(agent);
+        };
+        host.propose(undo, |request| ask(&mut ws, request));
+        let mut connected = (!disconnect).then_some(ask);
         assert_eq!(fs::read(&file).unwrap(), before);
-        host.publish(dir.path(), &ws, undo);
+        host.publish(dir.path(), &mut ws, undo, |host, ws| {
+            if let Some(ask) = &mut connected {
+                host.verify(undo, "queued", false, |request| ask(ws, request));
+            }
+        });
         assert_ne!(fs::read(&file).unwrap(), before);
+        if let Some(ask) = &mut connected {
+            host.verify(undo, "written", false, |request| ask(&mut ws, request));
+        }
         ws.reload();
+        if let Some(ask) = &mut connected {
+            let _loaded = host.loaded(&ws);
+            host.verify(undo, "loaded", false, |request| ask(&mut ws, request));
+        }
         if !undo {
             flip(&mut ws);
             ws.send(CHILD, CHILD, field(&ws, CHILD, "ru"));

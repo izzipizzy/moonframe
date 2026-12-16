@@ -291,7 +291,10 @@ fn validate(input: Value) -> Result<Value, &'static str> {
     {
         return Err("invalid_request");
     }
-    if targeted && crate::window_agent::actions::Request::parse(&input).is_none() {
+    if targeted
+        && !crate::window_agent::outcome::valid(&input)
+        && crate::window_agent::actions::Request::parse(&input).is_none()
+    {
         return Err("invalid_request");
     }
     Ok(input)

@@ -151,6 +151,16 @@ impl WindowAgent {
         let reply = self.endpoint.answer_with_replay(|input, replay| {
             let mut state = self.state.borrow_mut();
             let method = input["method"].as_str();
+            if crate::window_agent::outcome::valid(&input) {
+                return self
+                    .actions
+                    .as_mut()
+                    .and_then(|a| a.receipt.as_mut())
+                    .map_or_else(
+                        || error("stale"),
+                        |receipt| receipt.read(ws, grant, &state, &input),
+                    );
+            }
             if let Some(request) = actions::Request::parse(&input) {
                 let Some(actions) = &mut self.actions else {
                     return error("unauthorized");

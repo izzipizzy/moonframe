@@ -2,3 +2,4 @@
 *.patch whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
 # Preserve the test runner's closing newline in the checksummed capture.
 raw/live/seven-1-projection.txt whitespace=-blank-at-eof
+raw/live/review-outcomes-*.txt whitespace=-blank-at-eof

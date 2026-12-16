@@ -1,13 +1,9 @@
 //! Shared source checks run only at an explicit host review.
+mod job;
+pub use job::ComponentReplay;
+
 use {
-    crate::{
-        CaptureError, CaptureGrant, ComponentCapture, Node, SHELL, Workspace,
-        module::{Module, Program},
-        workspace::capture::{
-            collect::{MAX_BYTES, check_view_budget},
-            edit::same_data,
-        },
-    },
+    crate::{CaptureError, CaptureGrant, ComponentCapture, Node, SHELL, Workspace},
     std::{
         collections::{BTreeMap, BTreeSet},
         path::Path,
@@ -123,53 +119,12 @@ impl Workspace {
         after: &str,
         draws: &[(&ComponentCapture, CaptureGrant<'_>)],
     ) -> Result<Vec<Node>, CaptureError> {
-        self.checked_component_path(name, before, draws)?;
-        if after.len() > MAX_BYTES {
-            return Err(CaptureError::Limit);
-        }
-        if after.is_empty() || before == after {
-            return Err(CaptureError::Unsupported);
-        }
-        let library = self
-            .library
-            .replacing(name, after)
-            .ok_or(CaptureError::Missing)?;
-        let mut views = Vec::with_capacity(draws.len());
-        for (draw, _) in draws {
-            if !draw.replay()?.matches {
-                return Err(CaptureError::Replay);
-            }
-            let program = match (draw.source.as_deref(), draw.component.as_deref()) {
-                (Some(source), None) => Program::Mod(source),
-                (None, Some(component)) => Program::Component(component),
-                _ => return Err(CaptureError::Unsupported),
-            };
-            let mut candidate =
-                Module::replay(draw.owner(), program, &draw.state, &draw.props, &library)
-                    .map_err(|_| CaptureError::Replay)?;
-            let live = self
-                .slot(draw.owner())
-                .and_then(|slot| slot.module.as_ref())
-                .ok_or(CaptureError::Missing)?;
-            if !candidate.same_interface(live) {
-                return Err(CaptureError::Unsupported);
-            }
-            candidate
-                .rules(&draw.sheet)
-                .map_err(|_| CaptureError::Replay)?;
-            let (view, problems, reads) = candidate
-                .render_view(&draw.app, &draw.sheet, &draw.lists, draw.strict, None)
-                .map_err(|_| CaptureError::Replay)?;
-            if !problems.is_empty() {
-                return Err(CaptureError::Replay);
-            }
-            if reads != draw.reads || !same_data(&candidate, &draw.state, &draw.props)? {
-                return Err(CaptureError::Unsupported);
-            }
-            check_view_budget(&view)?;
-            views.push(view);
-        }
-        Ok(views)
+        Ok(self
+            .prepare_component_change(name, before, after, draws)?
+            .run()?
+            .into_iter()
+            .map(|(_, candidate)| candidate)
+            .collect())
     }
 
     fn visit_consumers(

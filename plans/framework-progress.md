@@ -2,10 +2,9 @@
 
 [Rune and GPUI benchmark archive](renderer-benchmarks.md) · [Chart data](../scripts/explorer/tables/comparisons.csv)
 
-15 December 2026. This review covers [PR 440](https://github.com/moonframehq/moonframe/pull/440)
-and later local work. At review time the PR ended at `ed2b3f44`.
-The general capture, picked-window client, reviewed writes, incremental
-shell reload and publication archive were still in the worktree.
+16 December 2026. Reviewed [PR 440](https://github.com/moonframehq/moonframe/pull/440)
+at [`6df26c21`](https://github.com/moonframehq/moonframe/commit/6df26c2127d72d7da4b499fc355c5e88f9e577b4)
+and tested the three follow-up experiments below.
 The [desktop discussion](https://chatgpt.com/share/6b1f9fe1-15c8-83e8-b1d2-3ec56a06a2d2)
 started with the speed and qualities developers valued in earlier frameworks.
 The [follow-up](https://chatgpt.com/s/cx_6b1fa48ceffc819182fdf232d2b162f2)
@@ -15,12 +14,26 @@ kept Luau and both renderers. Explorer provides a repeatable workload.
 
 ## Architecture verdict
 
-**A scoped client can now turn a click into a reviewed change on both
-hosts.** The first supported change adds a literal prefix to disabled
-reasons. Luau declares the action and display site. Rust verifies the
-picked instance, checks the host's source grant and previews every loaded
-consumer. GPUI and Rune reload the approved file in the same window.
-The [next milestone](#next-milestone) is independent use and verification.
+**Keep Luau and both renderers.** The person pointing at a running app should
+be able to ask why, try a change on real inputs and keep or undo it without
+losing their work. The same path should work when the agent knows nothing
+about the project beforehand.
+
+The architecture holds up in the palette test. Luau declares the action
+and display site. Rust verifies the picked instance, checks the host's
+source grant and previews every loaded consumer. GPUI and Rune reload the
+approved file in the same window. The [client](../crates/moonframe/src/e2e/palette_client.rs)
+now distinguishes queueing, writing, loading and host observation of a draw.
+It checks the loaded revision against the live public action. Only the
+host sees the private text. Physical presentation remains unmeasured.
+
+The main risk is adding a bespoke source rewrite for each demo. Today's
+[rewrite](../crates/moonframe-providers/src/window_agent/proposal/prefix.rs)
+recognizes one literal prefix in one source pattern. The [tab study](tab-actions.md)
+reused action declarations and the existing wire protocol. It leaves
+general source editing and causal explanations open.
+See the [seven recommendations](#seven-recommendations-revisited) and
+[next milestone](#next-milestone).
 
 ### One session from a click through undo
 
@@ -49,11 +62,12 @@ byte for byte. Both windows kept `ru`, focus and command B, and displayed
 | [6. Rune](journey-6.md) | All 21 first-draw glyph centers identified B, including 12 hits on ancestors. A real simulated click on the middle one resolved to B four frame calls later. |
 | [7. Cost](journey-7.md) | Inspection added a median paired 0.180 ms on GPUI and 0.108 ms on Rune. No extra idle work appeared in these counters. Keep Luau. |
 
-The [recorded exchanges](../scripts/explorer/raw/live/journey-protocol.jsonl)
-match across hosts for all ten steps after checking each revision against
-its own session. See the [parity check](../scripts/explorer/test_benchmark_archive.py).
-The two hosts verify the visible result in their test drivers. The client
-receives a queue acknowledgement only. This is a scripted protocol test.
+The [original exchanges](../scripts/explorer/raw/live/journey-protocol.jsonl)
+match across hosts for all ten steps and end at a queue acknowledgement.
+The [follow-up](review-outcomes.md) keeps the connection open to verify
+the result. [Archive tests](../scripts/explorer/test_benchmark_archive.py)
+check proposal IDs, original and loaded revisions, the sequence of outcomes
+and absence of private labels on the wire. Both exercises used scripted approval.
 The host supplied the allowed component and approved its entire baseline.
 No independent author or general source editor was involved.
 
@@ -135,7 +149,9 @@ the test makes the approval decision.
 
 ### What the authoring trials establish
 
-**Six independent agent sessions completed three paired tasks.** The
+**Eight independent agent sessions completed four paired tasks.** In the
+[tab trial](#independent-tab-submissions) both authors rechecked the pin
+at dispatch and passed on their first attempt. The
 [palette submissions](seven-7.md#independent-submissions) both passed
 on their first try in all four looks. Each started with a prepared project.
 [Two Inbox authors](inbox-attempts.md) changed a shared component.
@@ -308,8 +324,8 @@ question than a feature available to any application.
 | What can I do? | [Scoped actions](live-actions.md) expose identity, selection, disabled state and click support. | Use one typed declaration across controls, shortcuts, menus, accessibility and clients. |
 | What will happen? | Save declares possible effects. A temporary workspace verifies the write and reload separately. | Describe potential effects before dispatch, intercept them in isolation and observe completion separately. |
 | What changed? | Watches report selection changes. Revisions invalidate old commands. | Follow an input through the update, state change and resulting frame. A recent message alone proves no causal relationship. |
-| How can I change it? | The host can [retain a reviewed hint patch](reviewed-edits.md) or stage an approved source pair and [recover after input](window-recovery.md). | Discover an edit site and preview structural changes. Extend the [temporary write](patch-commit.md) to a persistent project with recovery. |
-| How do I prove it? | [Replay](capture-replay.md) checks one owner's built tree and reads. Both hosts have native tests. | Reproduce outside the process across sizes, themes, locales and input sequences. Include accessibility and time to presentation. |
+| How can I change it? | A [picked reason](#one-session-from-a-click-through-undo) leads to a reviewed prefix edit and fresh undo in a disposable project. | Generalize beyond a fixed text site. Preview structural changes and handle conflicts in a persistent project. |
+| How do I prove it? | [Portable replay](seven-4.md) verifies 16 palette cases after process exit with approved fixtures. A scoped client checks the [loaded revision](review-outcomes.md) on both hosts. | Replay longer input sequences and verify the requested visible change, native accessibility and time to presentation. |
 
 ## Cross-check on 15 December
 
@@ -396,8 +412,9 @@ highlight. Invoking open here requests a tab and runs no external editor.
 1. **Semantic representation.** The shared tree covers roles, accessible
    names, actions and virtual-list coverage. Owner and instance IDs distinguish
    controls with the same ID. The public catalog omits the raw click payload.
-   A versioned graph joining layout, state, effects and source across native
-   hosts remains open.
+   [Picked source verification](../crates/moonframe-core/src/workspace/capture/edit/picked.rs)
+   connects one instance to loaded code. Join that revision to a specific
+   native frame, bounds, clipping and accessibility on demand.
 2. **Identity and actions.** [Scoped dispatch](live-actions.md) checks the
    host grant, owner, target, availability and current draw. A remount expires
    its subscription. An unchanged draw can invalidate a token without
@@ -409,10 +426,10 @@ highlight. Invoking open here requests a tab and runs no external editor.
    declarations and unknowns. It handles reads, traces, errors and missing or
    ambiguous rows. Save identifies its declaration and reason. [Files
    and Inbox](selection-reasons.md) explain which selection rule ran.
-   The palette now reports the declaration and constructed row separately.
-   We need provenance through
-   reused components, the winning style and measured allocation. A draw
-   also needs a separate presentation signal.
+   The palette identifies where a disabled reason is drawn. A source line
+   cannot tell us which input failed the guard. Trace an authorized input
+   through the update, predicate, winning style and measured allocation.
+   Keep private inputs unknown. A draw also needs a presentation signal.
 4. **Isolation.** [Explorer](live-development.md) and [two inboxes](live-conversation.md)
    now share a driver. It replays the candidate on captured live inputs,
    checks the source before replacement and attempts undo even after a bad
@@ -432,18 +449,71 @@ highlight. Invoking open here requests a tab and runs no external editor.
    [scoped dispatch](window-actions.md) and allow redacted explanation
    independently. A single watch reports changes on invoke or request.
    [Proposals](reviewed-edits.md) have their own grant and a separate
-   host-only review channel.
-6. **Push Luau.** The new opt-in helper below connects one semantic target
-   to its local update message. It shortens ten small examples. It does
-   not cover external effects, bindings or general component authoring.
+   host-only review channel. The [outcome](review-outcomes.md) is bound
+   to one connection, proposal and revision. These are opt-in examples.
+   A common application interface remains open.
+6. **Push Luau.** The opt-in helper below connects one semantic target
+   to its local update message. Typed actions, selection predicates and
+   reason tags give the inspector facts to report. [Tabs](#transfer-check-on-16-december)
+   use the same action API. Explicit bindings and external
+   effect completion still need evidence.
 7. **Language decision.** Stay with Luau. Independent pairs completed
-   [Files](files-attempts.md), [Inbox](inbox-attempts.md) and the
-   [palette](seven-7.md#independent-submissions). Seven of ten
-   tasks still need independent attempts. Complete the
+   [Files](files-attempts.md), [Inbox](inbox-attempts.md), the
+   [palette](seven-7.md#independent-submissions) and [tabs](#independent-tab-submissions).
+   Six of ten tasks still need independent attempts. Complete the
    [matched task study](semantic-runtime.md#the-explorer-experiment) before
    considering a new syntax. Preserve first attempts, diagnostics, corrections,
    edit and context tokens, allocations, time and human review. A paper
    language design cannot supply runtime evidence.
+
+### Transfer check on 16 December
+
+At `6df26c21` I ran the same headless client against two unmodified demos.
+Both returned `captured: true`, then `current: true` and `matches: true`.
+This checks reproduction of the built view. It says nothing about which
+controls the author chose to expose or which pixels reached the display.
+
+| Demo and queried owner | Public actions and observed behavior |
+| --- | --- |
+| [Palette](../app/components/demos/command-palette.luau), `shell/command-palette#demo` | Two `demo.choose` targets. Theme was enabled. Reload returned `disabled` on invoke. Explanation reported the display site and left availability inputs, winning style, allocated bounds, presentation and effect outcome unknown. |
+| [Tabs](../app/components/demos/tabs.luau), `shell` | Both the catalog and projection returned `actions: []`. Four keyed tabs use ordinary [click messages](../app/components/tabs.luau#L236). Keep them private until the author opts in. |
+
+To reproduce the baseline, use the demos and library at `6df26c21`.
+Copy each demo alone to a separate temporary directory as
+`main.luau`. Run `just actions --app DIR --owner OWNER --inspect --operate --capture`
+from the repository root. Send `{"method":"actions","owner":"OWNER"}`
+with the owner above. Reuse its returned revision in
+`{"method":"projection","owner":"OWNER","revision":"REV"}`, then change
+the method to `capture` and `replay` in turn. For the palette, add
+`"action":"demo.choose","id":"reload"` and try `explain` then `invoke`.
+
+### Independent tab submissions
+
+The [updated demo](tab-actions.md) deliberately exposes four close targets.
+The selected pinned tab stays in the catalog with reason `unavailable`.
+The other three accept a local close. General clients can see whether
+closing is allowed. They cannot read the private pin through explanation.
+
+Two fresh sessions received the same [task](../scripts/explorer/authoring/tabs/task.md)
+in separate directories. We randomized the starter assignment, gave each
+four minutes and froze both submissions before running either checker.
+Isolation was by instruction. The [record](../scripts/explorer/raw/authoring/tabs-attempts-v1.json)
+includes support files, exact starters and submissions, notes, diffs,
+timestamps and checker output. Times include launch and observation of
+idle, reported in whole seconds. Both sessions reported 27 seconds of work.
+Exact context and edit token counts and human scores are unavailable.
+
+| Update style | Bytes before → after | Elapsed | First attempt |
+| --- | ---: | ---: | --- |
+| Ordinary ID match | 4,031 → 4,115 | 28 s | Passed, no diagnostics |
+| Declaration match | 4,048 → 4,132 | 29 s | Passed, no diagnostics |
+
+Both authors made the same substantive change. They used one guard for
+availability and rechecked the current pin before removal. Each kept the
+starter's ID matching style. Both knew the task, had the same public
+declarations and worked without running the checker. This demonstrates
+transfer of the guard. One attempt per style cannot rank authoring speed
+or tell us how hard it is to discover the edit site in a running app.
 
 ## Measuring the Luau helper
 
@@ -529,21 +599,45 @@ synchronous work in the fixture, excluding layout and display.
 
 ## Next milestone
 
-**Give an independent author the session.** Start with a user pick and
+The three experiments starting at `6df26c21` established the following
+boundaries. Keep the [original seven criteria](#seven-recommendations-revisited)
+when deciding whether to expand the API.
+
+1. **Verify a reviewed change.** The [receipt](review-outcomes.md) distinguishes
+   a denial, conflict, supersession, write, load failure and verified load.
+   Private approvals remain with the host. In five debug observations, preparing
+   the host snapshot took 0.491–1.134 ms. Worker replay and comparison took
+   6.291–12.540 ms, and approval checks took 0.121–0.270 ms. The test driver
+   waits for the worker. Measure a real application resuming on completion
+   before claiming a frame-time improvement.
+2. **Transfer the design.** The [paired tab task](#independent-tab-submissions)
+   exercised the same typed actions without adding a tab-specific protocol.
+   The owner rechecks the current pin on every close. A public explanation
+   still cannot tell which input made it unavailable. Trace one permitted
+   input, retaining explicit unknowns for private ones. Native testing found
+   that Rune skipped shortcuts on focused stacks. The [adapter fix](tab-actions.md#renderer-routing-on-16-december)
+   now exercises the same demo on both renderers.
+3. **Protect desktop responsiveness.** The [release campaign](desktop-responsiveness.md)
+   measured 288 clicks and 12 minimal process launches on pinned builds.
+   While the provider was blocked and inspection active, median time to first
+   guest color change was 41.121 ms for GPUI and 31.923 ms for Rune. Minimal
+   fresh-process medians of 431 and 533 ms missed the 100 ms goal in this VM.
+   Both accepted dead-key composition. The OS probe could not identify the
+   disabled button on either host. Full IME, disabled accessibility actions,
+   idle renderer frame counts and sustained 120 Hz remain open. In the
+   [two-window experiment](desktop-peer.md) every one of the 24 foreground
+   clicks with a blocked peer completed before the provider was released.
+   All four blocked peers acknowledged the update, though the covered
+   window sample still showed its previous color after 700 ms. In a
+   [fresh reveal test](desktop-reveal.md) both hosts showed completion
+   in both display samples after raising that same window. The first
+   visible frame and recovery latency remain unknown.
+
+**Acceptance test.** Give an independent author a user pick and
 a description of a change, then withhold the prepared project, component
 name, command ID and edit site. Record corrections, time, missing context
 and interventions. Keep the [scripted journey](#one-session-from-a-click-through-undo)
 as a control. Preserve Luau and both hosts.
-
-| Track | Next acceptance check |
-| --- | --- |
-| 1 | Reuse the trusted source proof on another stateful component with two visible consumers. |
-| 2 | Check disabled state, focus and keyboard behavior with an OS accessibility client on both hosts. |
-| 3 | Trace the availability rule to an authorized input, with explicit unknowns when it stays private. |
-| 4 | Move isolated preview work off the UI thread before offering live review in the application. Keep approval and fresh undo host-only. |
-| 5 | Return a redacted, revision-bound outcome after approval, denial, conflict or reload so the client can verify the result. |
-| 6 | Repeat animated hit checks with clipping and measure presentation separately from inspector resolution. |
-| 7 | Run the independent trial and measure release input tails under active requests and a stalled peer. |
 
 Keep the following full acceptance criteria for the demonstration.
 
@@ -553,7 +647,8 @@ Keep the following full acceptance criteria for the demonstration.
    command never runs, a permitted one reaches its parent once, and
    private commands stay private. Include a native accessibility check.
    Report the rule, inputs, source and measured visibility for the same
-   draw, or identify exactly what is unknown.
+   draw, or identify exactly what is unknown. Repeat animated hit checks
+   with clipping and time inspector resolution separately from presentation.
 2. **Reproduce and review.** Replay the picked component in a second
    process after the first exits. Require a redacted, versioned capture
    with intercepted effects. Check two widths, themes and locales.
@@ -569,9 +664,9 @@ Keep the following full acceptance criteria for the demonstration.
    input latency tails, idle work and inspection overhead with the outcome.
 
 Count the task as an end-to-end demonstration only if a fresh client can
-complete it without a prepared edit or privileged hints. Keep the two
-earlier components as regression cases. After the palette, the remaining
-tasks are the tab strip, settings form, data table, search field, dialog,
+complete it without a prepared edit or privileged hints. Keep Files, Inbox,
+palette and tabs as regression cases. The remaining paired tasks are
+the settings form, data table, search field, dialog,
 tree view and document editor. DevTools Save provides a useful editor
 control but still needs a matched authoring trial.
 
@@ -591,9 +686,15 @@ component name and per-owner grants. The framework finds all loaded
 consumers within the workspace, verifies their current draws and
 checks membership again at approval.
 
-Repeat the palette's source lookup on a shared Inbox row. Show authorized
-consumers only after all required grants pass. Exercise a stale peer
-during real review and undo.
+The [shared test](../crates/moonframe/src/e2e/inbox_review.rs) now changes
+the right feed during apply and the left feed during undo. Only the peer
+revision changes. All eight stale approvals failed across [GPUI](../scripts/explorer/raw/live/inbox-peer-gpui-v1.txt)
+and [Rune](../scripts/explorer/raw/live/inbox-peer-rune-v1.txt), two authored
+solutions and two directions. Each fresh review then succeeded. Undo
+restored the newer draft. Run the `inbox::review::` library tests on both
+hosts with `--nocapture --test-threads=1`. The host still selects the
+trusted source. Repeat the palette's source lookup on a shared Inbox row,
+revealing consumers only after all required grants pass.
 
 The [responsive layout trial](width-band.md) sends a boolean when the
 parent knows the width and the component publishes its threshold.

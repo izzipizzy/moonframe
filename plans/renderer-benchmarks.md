@@ -1,6 +1,6 @@
 # Rune and GPUI benchmark archive
 
-14–15 December 2026 · Moonframe framework experiments
+14–16 December 2026 · Moonframe framework experiments
 
 Start with [comparison data](../scripts/explorer/tables/comparisons.csv) for charts,
 [the evidence manifest](../scripts/explorer/tables/evidence.sha256) for file
@@ -277,6 +277,64 @@ painted twice per simulated second. Rune committed once in the [first
 second](../scripts/explorer/raw/live/journey-7-tail.csv) and zero times in
 the second. The two clocks stop at different stages, before presentation.
 Neither benchmark sends requests while typing. Keep the pilots separate.
+
+### 10. What happens when a provider stalls?
+
+[Method and controls](desktop-responsiveness.md) · [Full statistics](../scripts/explorer/desktop/summary.csv) · [Release traces](../scripts/explorer/raw/desktop/)
+
+Use the `desktop-provider` rows. With inspection traffic and an outstanding
+provider request, the following are guest compositor times in ms, median /
+nearest-rank p95. Each cell contains 32 warm clicks in four launches.
+
+| Host | First change | Within 20 RGB levels through the last sample |
+| --- | ---: | ---: |
+| GPUI | 41.121 / 53.058 | 41.121 / 53.058 |
+| Rune | 31.923 / 43.125 | 352.991 / 373.945 |
+
+All 16 blocked launches responded before release and acknowledged the
+eventual completion. Of 432 query/explain pairs, five returned stale.
+The `traffic_*` rows subtract quiet from active and `stall_*` subtract
+done from blocked for the same host, block and click. Keep first clicks
+and six fresh-process minimal launches per host separate. The `complete`
+metric counts captured samples during idle. App frame counts and physical
+scanout remain unknown. Raw CPU deltas have unspecified units and stay
+outside the chart table.
+
+The [second-window study](desktop-peer.md) puts the provider in a peer
+window in the same process. Use `desktop-peer` rows and the
+[48 individual clicks](../scripts/explorer/tables/desktop-peer.csv).
+Keep this separate from the single-window campaign. Drop the first click
+per launch and pair blocked and done by block, host and click index.
+Median first change during a stall was 56.838 ms for GPUI and 31.7085 ms
+for Rune. The GPUI control includes a 390.110 ms outlier. Two launches
+per condition cannot establish a reliable tail or a speedup.
+
+The [reveal check](desktop-reveal.md) used a fresh four-launch block
+and 24 clicks. Both hosts showed completion when the observer raised
+the covered window. The observer took its first sample over 250 ms
+after confirming window order. Keep those observations separate from
+the latency distributions.
+
+### 11. What can a client verify after an edit?
+
+The [outcome records](review-outcomes.md) distinguish writing the file,
+loading the expected revision and host observation of a draw. The original
+ten-step recording above stopped at queueing. Keep these new traces separate.
+For a changed peer during review, the [GPUI](../scripts/explorer/raw/live/inbox-peer-gpui-v1.txt)
+and [Rune](../scripts/explorer/raw/live/inbox-peer-rune-v1.txt) recordings
+pair each rejection with fresh review and watcher results. They use the
+debug fixtures and host-specific timing boundaries from the [Inbox study](inbox-native-review.md).
+
+For [tabs](tab-actions.md), `private-tabs` measures 32 alternating pairs
+of ordinary private redraws. The [two independent submissions](framework-progress.md#independent-tab-submissions)
+measure a different question about maintaining an explicitly public action.
+Both authors added 84 bytes. Do not infer a speed advantage from one pair.
+
+The [Rune shortcut benchmark](tab-actions.md#rune-key-routing-and-repaint-cost)
+uses `stack-keys` rows. The paired median cost of handling a key through
+a simulated frame rose by 1.85 µs and forced tab repaint by 4.69 µs.
+These debug measurements compare two working routes on Rune. They do
+not compare renderers or include display presentation.
 
 ## More evidence for the postmortem
 

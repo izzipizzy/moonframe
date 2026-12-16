@@ -12,6 +12,7 @@ mod replay;
 pub use {
     edit::{
         EditPreview, EditUndo,
+        library::ComponentReplay,
         worker::{ReplayJob, ReplayedEdit},
     },
     picker::CapturePicker,

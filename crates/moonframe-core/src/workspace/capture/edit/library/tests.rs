@@ -396,9 +396,23 @@ fn stateful_consumers_replay_distinct_inputs_and_recheck_every_draw() {
     dir.close().unwrap();
     let after = COUNTER.replace("props.id ..", r#""new " .. props.id .."#);
     let runs = ws.views_run();
+    let prepare =
+        |candidate: &str| ws.prepare_component_change("counter", COUNTER, candidate, &evidence);
+    let job = prepare(&after).unwrap();
+    let invalid = prepare("invalid !").unwrap();
+    let worker = std::thread::spawn(move || {
+        assert_eq!(invalid.run().err(), Some(CaptureError::Replay));
+        job.run().unwrap()
+    });
     let views = ws
         .preview_component_change("counter", COUNTER, &after, &evidence)
         .unwrap();
+    let replayed = worker.join().unwrap();
+    assert_eq!(replayed.len(), evidence.len());
+    for (((draw, _), (old, new)), view) in evidence.iter().zip(&replayed).zip(&views) {
+        assert_eq!(Some(old), ws.slot(draw.owner()).unwrap().view());
+        assert_eq!(new, view);
+    }
     for ((draw, grant), view) in evidence.iter().zip(&views) {
         if grant.owner == SHELL {
             assert_eq!(Some(view), ws.slot(SHELL).unwrap().view());
@@ -419,6 +433,11 @@ fn stateful_consumers_replay_distinct_inputs_and_recheck_every_draw() {
     assert_eq!(ws.views_run(), runs);
     assert!(!ws.has_outgoing());
     for bad in [
+        COUNTER.replace("init = function() return { n = 0 } end,", ""),
+        COUNTER.replace(
+            "update = function",
+            r#"subscribe = { "extra" }, update = function"#,
+        ),
         COUNTER.replace("return label", "state.n += 1; return label"),
         COUNTER.replace("return label", "props.id = 'changed'; return label"),
         COUNTER.replace("return label", "local hidden = app.secret; return label"),
@@ -444,4 +463,59 @@ fn stateful_consumers_replay_distinct_inputs_and_recheck_every_draw() {
         ws.checked_component_path("counter", COUNTER, &evidence),
         Err(CaptureError::Stale)
     );
+}
+
+#[test]
+fn replay_outlives_workspace_and_cannot_approve_new_consumers() {
+    let job = {
+        let mut ws = pair();
+        let consumers = discover(&ws, LEFT, &[LEFT, RIGHT]).unwrap();
+        let captures: Vec<_> = consumers
+            .into_iter()
+            .map(|pair| capture(&ws, pair))
+            .collect();
+        let evidence: Vec<_> = captures
+            .iter()
+            .map(|(draw, grant)| (draw, *grant))
+            .collect();
+        let after = LEAF.replace("ui.text(", r#"ui.text("new " .. "#);
+        let job = ws
+            .prepare_component_change("leaf", LEAF, &after, &evidence)
+            .unwrap();
+        ws.set_host("which", Data::from("leaf"));
+        assert_eq!(
+            ws.checked_component_path("leaf", LEAF, &evidence),
+            Err(CaptureError::Denied)
+        );
+        job
+    };
+    let result = std::thread::spawn(move || job.run())
+        .join()
+        .unwrap()
+        .unwrap();
+    assert!(result.iter().any(|(old, new)| {
+        matches!((old,new),(crate::Node::Text(a),crate::Node::Text(b))
+            if a.text=="one" && b.text=="new one")
+    }));
+}
+
+#[test]
+fn worker_rejects_a_baseline_that_depends_on_a_live_closure() {
+    let (_dir, mut ws) = open(
+        r#"local leaf=use "leaf"
+        local hidden = "before"
+        return mod {
+            update = function() hidden = "after" end,
+            view = function() return leaf { value = hidden } end,
+        }"#,
+        &[],
+    );
+    ws.send(SHELL, SHELL, Data::Nil);
+    let rev = ws.component_revision(SHELL, SHELL_GRANT).unwrap();
+    let draw = ws.capture_component(SHELL, &rev, SHELL_GRANT).unwrap();
+    let job = ws
+        .prepare_component_change("leaf", LEAF, &format!("{LEAF}\n"), &[(&draw, SHELL_GRANT)])
+        .unwrap();
+    let result = std::thread::spawn(move || job.run()).join().unwrap();
+    assert_eq!(result.err(), Some(CaptureError::Replay));
 }

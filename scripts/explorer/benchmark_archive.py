@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-from comparisons import HERE, ROOT, comparisons, headless_data
+from comparisons import HERE, ROOT, comparisons, headless_data, peer_clicks
 
 TABLES = HERE / "tables"
 HASHES = TABLES / "evidence.sha256"
@@ -29,6 +29,7 @@ def checksum(data, name):
 
 def tables():
     exports = headless_data()
+    exports["desktop-peer"] = peer_clicks()
     result = {TABLES / f"{name}.csv": text for name, text in exports.items()}
     result[HASHES] = "".join(
         checksum(path.read_bytes(), path.relative_to(ROOT)) for path in samples()

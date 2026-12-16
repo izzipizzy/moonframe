@@ -9,6 +9,7 @@ import re
 from statistics import median
 
 from authoring import report as files_authoring
+from desktop import desktop_report
 import inspection_latency
 from presentation import analyze, pixel_report
 from report import series
@@ -124,6 +125,24 @@ def module_watch(series):
     return output.getvalue()
 
 
+def peer_clicks():
+    """Use only the two complete blocks. Preserve the pairing key and first clicks."""
+    output = StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["source", "block", "host", "arm", "click", "first_us", "near_us"])
+    for block, name in ((1, "second"), (0, "first")):
+        path = HERE / f"raw/desktop-peer/{name}.jsonl"
+        for line in path.read_text().splitlines():
+            row = json.loads(line)
+            if row["block"] != block or len(row["traces"]) != 6:
+                raise ValueError(f"incomplete two-window trial in {name}")
+            arm = "blocked" if row["blocked"] else "done"
+            for i, trace in enumerate(row["traces"]):
+                at = pixel_report.crossing(trace, green=i % 2 == 0, picked=True)
+                writer.writerow([path.name, block, row["host"], arm, i + 1, at["first"], at["near"]])
+    return output.getvalue()
+
+
 def headless_data():
     """Export the original clocks without conversion, including warmups."""
     files = {
@@ -212,6 +231,76 @@ def palette_costs(emit):
              "ns", distribution(deltas, 240, signed=True), path)
 
 
+def desktop_costs(emit, exports):
+    """Recompute the recorded guest percentiles before exporting any chart rows."""
+    path = HERE / "desktop/summary.csv"
+    rows = list(desktop_report.report(desktop_report.RAW))
+    if [list(map(str, row)) for row in rows] != list(csv.reader(path.read_text().splitlines()))[1:]:
+        raise ValueError("desktop summary disagrees with the guest traces")
+    counts = {"complete", "interrupt", "package", "stale", "before_first"}
+    for arm, metric, n, low, middle, p95, _, high in rows:
+        if metric == "cpu_raw":
+            continue  # The probe did not establish the units for these deltas.
+        host, _, condition = arm.partition("-")
+        emit("desktop-provider", "guest", host, condition or "minimal", metric,
+             "count" if metric in counts else "ms", (n, low, middle, p95, high), path)
+
+    path = HERE / "tables/desktop-peer.csv"
+    clicks = read_csv(exports["desktop-peer"])
+    for host in HOSTS:
+        for metric in ("first", "near"):
+            groups = {}
+            for arm in ("done", "blocked"):
+                sample = [r for r in clicks if r["host"] == host and r["arm"] == arm]
+                if [(int(r["block"]), int(r["click"])) for r in sample] != [
+                        (b, i) for b in (1, 0) for i in range(1, 7)]:
+                    raise ValueError(f"incomplete {host} {arm} peer pairs")
+                values = [int(r[metric + "_us"]) for r in sample if r["click"] != "1"]
+                groups[arm] = values
+                emit("desktop-peer", "guest", host, arm, metric, "us",
+                     distribution(values, 10), path)
+            delta = [b - a for a, b in zip(groups["done"], groups["blocked"], strict=True)]
+            emit("desktop-peer", "guest", host, "blocked-minus-done", metric, "us",
+                 distribution(delta, 10, signed=True), path)
+
+
+def tab_costs(emit):
+    path = LIVE / "tab-actions.json"
+    pairs = json.loads(path.read_text())["workspace"]["private_send_ns_before_after"]
+    before, after = zip(*pairs, strict=True)
+    for arm, values in (("before", before), ("after", after)):
+        emit("private-tabs", "core", "shared", arm, "send", "ns",
+             distribution(values, 32), path)
+    emit("private-tabs", "core", "shared", "after-minus-before", "send", "ns",
+         distribution([b - a for a, b in pairs], 32, signed=True), path)
+
+    path = LIVE / "rune-stack-keys.json"
+    record = json.loads(path.read_text())
+    samples = {"before": [], "after": []}
+    for index, pair in enumerate(record["pairs"]):
+        order = ["before", "after"] if index % 2 == 0 else ["after", "before"]
+        if list(pair) != order:
+            raise ValueError("unexpected Rune process pair order")
+        for arm, route in (("before", "mod"), ("after", "stack")):
+            rows = pair[arm]["samples"]
+            if (pair[arm]["route"] != route or len(rows) != 32
+                    or any(row[2:] != [2, 1] for row in rows)):
+                raise ValueError(f"inconsistent Rune {arm} dispatch or commit count")
+            samples[arm].extend(rows)
+    for column, metric in enumerate(record["columns"][:2]):
+        summary = record["summary_ns"][metric]
+        for arm, rows in samples.items():
+            stats = distribution([row[column] for row in rows], 192)
+            if stats[2:4] != (summary[arm]["median"], summary[arm]["p95"]):
+                raise ValueError(f"unexpected Rune {arm} {metric} summary")
+            emit("stack-keys", "debug", "rune", arm, metric, "ns", stats, path)
+        deltas = [b[column] - a[column] for a, b in zip(samples["before"], samples["after"], strict=True)]
+        stats = distribution(deltas, 192, signed=True)
+        if stats[2] != summary["paired_median_delta"]:
+            raise ValueError(f"unexpected paired Rune {metric} median")
+        emit("stack-keys", "debug", "rune", "after-minus-before", metric, "ns", stats, path)
+
+
 def comparisons(exports):
     """Each row is one distribution. Signed changes retain their original unit."""
     verify_reports()
@@ -225,6 +314,8 @@ def comparisons(exports):
                          *stats, path.relative_to(ROOT).as_posix()])
 
     palette_costs(emit)
+    desktop_costs(emit, exports)
+    tab_costs(emit)
 
     path = HERE / "expansion-ms.csv"
     prior = series(path)[()]

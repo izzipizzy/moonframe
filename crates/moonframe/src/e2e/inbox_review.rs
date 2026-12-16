@@ -75,13 +75,51 @@ impl Trial {
         }
     }
 
+    fn sources(&self, change: Change) -> (&str, &str, (&str, &str)) {
+        match change {
+            Change::Apply => (&self.starter, &self.candidate, PICKS[0]),
+            Change::Undo => (&self.candidate, &self.starter, PICKS[1]),
+        }
+    }
+
+    /// Race approval with a real feed update in the *other* pane. The
+    /// caller will start over from the still-selected row before writing.
+    pub(crate) fn reject_stale(&self, root: &Path, ws: &mut Workspace, change: Change) {
+        let (before, after, (picked, _)) = self.sources(change);
+        let draws = GRANTS.map(|grant| {
+            let revision = ws.component_revision(grant.owner, grant).unwrap();
+            let capture = ws.capture_component(grant.owner, &revision, grant).unwrap();
+            (capture, grant)
+        });
+        let evidence = draws.each_ref().map(|(draw, grant)| (draw, *grant));
+        let preview = ComponentReview::new("conversation-list", before, after)
+            .unwrap()
+            .preview(ws, &evidence)
+            .unwrap();
+        match change {
+            Change::Apply => refresh_right(ws),
+            Change::Undo => newer(ws),
+        }
+        for (draw, grant) in evidence {
+            let current = ws.component_revision(grant.owner, grant).unwrap();
+            assert_eq!(current == draw.revision(), grant.owner == picked);
+        }
+        let fresh = fs::read_to_string(root.join(FILE)).unwrap();
+        assert_eq!(fresh, before);
+        assert!(matches!(
+            preview.approve(ws, &fresh),
+            Err(CaptureError::Stale)
+        ));
+        eprintln!(
+            "inbox_stale,{},{change:?},picked={picked},peer_changed=true",
+            self.arm
+        );
+    }
+
     pub(crate) fn publish(&self, root: &Path, ws: &Workspace, change: Change) {
         // Start from one selected row. Undo starts from the other pane
         // and must discover the peer with the newer draft.
-        let (before, after, (owner, id)) = match change {
-            Change::Apply => (&self.starter, &self.candidate, PICKS[0]),
-            Change::Undo => (&self.candidate, &self.starter, PICKS[1]),
-        };
+        let (before, after, (owner, id)) = self.sources(change);
         let picked = ws
             .query_action(
                 owner,
@@ -112,6 +150,7 @@ impl Trial {
             [("messaging".to_owned(), true)].into(),
         );
         populate(&mut preview);
+        refresh_right(&mut preview);
         if matches!(change, Change::Undo) {
             newer(&mut preview);
         }
@@ -150,7 +189,7 @@ impl Trial {
             receipt.recv_timeout(Duration::from_secs(5)).unwrap(),
             Ok(())
         );
-        assert_eq!(fs::read_to_string(file).unwrap(), *after);
+        assert_eq!(fs::read_to_string(file).unwrap(), after);
     }
 }
 
@@ -234,12 +273,23 @@ pub(crate) fn populate(ws: &mut Workspace) {
     );
     ws.set_host_revision(
         "right",
-        feed("Bring lunch", "Private right", false),
-        Some(stamp(7)),
+        feed("Bring lunch", "Earlier right", false),
+        Some(stamp(6)),
     );
 }
 
-pub(crate) fn newer(ws: &mut Workspace) {
+fn refresh_right(ws: &mut Workspace) {
+    assert_eq!(
+        ws.set_host_revision(
+            "right",
+            feed("Bring lunch", "Private right", false),
+            Some(stamp(7))
+        ),
+        1
+    );
+}
+
+fn newer(ws: &mut Workspace) {
     assert_eq!(
         ws.set_host_revision(
             "left",

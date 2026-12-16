@@ -96,11 +96,20 @@ impl<'a> ComponentReview<'a> {
         draws: &[(&'d ComponentCapture, CaptureGrant<'d>)],
     ) -> Result<ComponentPreview<'a, 'd>, CaptureError> {
         let views = ws.preview_component_change(self.name, self.before, self.after, draws)?;
-        Ok(ComponentPreview {
+        Ok(self.bind(draws.to_vec(), views))
+    }
+
+    /// Called only after synchronous replay or the matching worker ticket.
+    pub(in crate::window_agent::proposal) fn bind<'d>(
+        self,
+        draws: Vec<(&'d ComponentCapture, CaptureGrant<'d>)>,
+        views: Vec<Node>,
+    ) -> ComponentPreview<'a, 'd> {
+        ComponentPreview {
             review: self,
-            draws: draws.to_vec(),
+            draws,
             views,
-        })
+        }
     }
 
     /// For previously supported mod-only reviews with independent previews.

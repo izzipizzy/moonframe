@@ -98,8 +98,8 @@ pub use {
         WindowState,
     },
     workspace::{
-        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, DEMO, DEVTOOLS,
-        DEVTOOLS_ACTIVITY, EditPreview, EditUndo, FEEDBACK, FEEDBACK_WINDOW, PROVIDER,
+        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, ComponentReplay, DEMO,
+        DEVTOOLS, DEVTOOLS_ACTIVITY, EditPreview, EditUndo, FEEDBACK, FEEDBACK_WINDOW, PROVIDER,
         PreparedShell, ReplayJob, ReplayResult, ReplayedEdit, SHELL, ShellLoader, ShellReload,
         Slot, TOPIC, ViewCause, ViewContext, ViewDiagnostics, ViewSample, ViewWork, Workspace,
     },

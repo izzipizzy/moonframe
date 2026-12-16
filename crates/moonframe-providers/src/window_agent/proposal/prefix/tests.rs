@@ -171,8 +171,16 @@ fn review_checks_every_peer_and_undo_requires_exact_bytes_and_new_pick() {
         Some(CaptureError::Denied)
     );
     let captures = edit.capture(&ws, GRANTS).unwrap();
-    let preview = captures.preview(&ws).unwrap();
+    let (pending, job) = captures.prepare(&ws).unwrap();
+    let (_, foreign) = captures.prepare(&ws).unwrap();
+    let (other, _) = captures.prepare(&ws).unwrap();
+    assert_eq!(
+        other.finish(foreign.run().unwrap()).err(),
+        Some(CaptureError::Stale)
+    );
+    let worker = std::thread::spawn(move || job.run());
     ws.send(B.owner, B.owner, Data::from("New peer"));
+    let preview = pending.finish(worker.join().unwrap().unwrap()).unwrap();
     assert_eq!(ws.component_revision(A.owner, A).unwrap(), draw.revision());
     assert_eq!(
         preview.approve(&ws, SOURCE).err(),

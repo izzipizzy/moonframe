@@ -2,7 +2,7 @@
 //! identity and display provenance must come from this one connection.
 use serde_json::{Value, json};
 
-pub(crate) fn request(prefix: Option<&str>, mut send: impl FnMut(Value) -> Value) {
+pub(crate) fn request(prefix: Option<&str>, mut send: impl FnMut(Value) -> Value) -> Receipt {
     let schema = send(json!({"method":"describe"}));
     let advertised = |method: &str| {
         schema["requests"]
@@ -22,7 +22,9 @@ pub(crate) fn request(prefix: Option<&str>, mut send: impl FnMut(Value) -> Value
         let mut request = advertised(method).clone();
         for key in ["owner", "revision"] {
             assert!(pick[key].is_string());
-            request[key] = pick[key].clone();
+            if request.get(key).is_some() {
+                request[key] = pick[key].clone();
+            }
         }
         for key in ["action", "id"] {
             assert!(pick["item"][key].is_string());
@@ -50,5 +52,55 @@ pub(crate) fn request(prefix: Option<&str>, mut send: impl FnMut(Value) -> Value
         assert_eq!(proposal["prefix"], "string");
         proposal["prefix"] = json!(prefix);
     }
-    assert_eq!(send(proposal), json!({"proposed":true}));
+    let ack = send(proposal);
+    assert_eq!(ack["proposed"], true);
+    assert_eq!(ack["revision"], pick["revision"]);
+    assert!(ack["proposal"].is_string());
+    let mut request = advertised("outcome").clone();
+    for key in ["revision", "proposal"] {
+        assert_eq!(request[key], "string");
+        request[key] = ack[key].clone();
+    }
+    let receipt = Receipt {
+        request,
+        query: targeted("query"),
+    };
+    receipt.verify("queued", false, send);
+    receipt
+}
+
+pub(crate) struct Receipt {
+    request: Value,
+    query: Value,
+}
+
+impl Receipt {
+    pub(crate) fn verify(&self, state: &str, drawn: bool, mut send: impl FnMut(Value) -> Value) {
+        let reply = send(self.request.clone());
+        let loaded = &reply["loaded_revision"];
+        if state == "loaded" {
+            assert!(loaded.is_string(), "{reply}");
+            assert_ne!(loaded, &self.request["revision"]);
+            // Cross-check the host report against the current public projection.
+            let live = send(self.query.clone());
+            assert_eq!(&live["revision"], loaded, "{live}");
+            assert_eq!(live["owner"], self.query["owner"]);
+            for key in ["id", "action"] {
+                assert_eq!(live["item"][key], self.query[key]);
+            }
+            assert_eq!(live["item"]["disabled"], true);
+        } else {
+            assert!(loaded.is_null(), "{reply}");
+        }
+        assert_eq!(
+            reply,
+            json!({
+                "proposal":self.request["proposal"],"revision":self.request["revision"],
+                "state":state,"written":matches!(state,"written"|"loaded"|"load_failed"),
+                "loaded_revision":loaded,
+                "draw":if drawn {"observed"} else {"unobserved"},
+                "presentation":"unsupported"
+            })
+        );
+    }
 }

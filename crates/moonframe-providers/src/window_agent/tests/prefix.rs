@@ -52,6 +52,7 @@ impl Session {
 
     fn ask(&mut self, ws: &mut Workspace, request: Value) -> Value {
         let views = ws.views_run();
+        let outcome = request["method"] == "outcome";
         let reply = self.client.submit(request).unwrap();
         assert!(!self.agent.drain_live(ws));
         assert_eq!(ws.views_run(), views);
@@ -67,6 +68,9 @@ impl Session {
             ".luau",
         ] {
             assert!(!text.contains(secret), "{text}");
+        }
+        if outcome {
+            eprintln!("review-outcome {reply}");
         }
         reply
     }
@@ -119,7 +123,7 @@ fn fresh_client_queues_one_edit_then_requires_a_new_host_grant_for_undo() {
             session.ask(&mut ws, opposite),
             json!({"error":{"code":"unauthorized"}})
         );
-        client::request(prefix, |input| session.ask(&mut ws, input));
+        let receipt = client::request(prefix, |input| session.ask(&mut ws, input));
         assert_eq!(fs::read_to_string(&file).unwrap(), source);
         assert!(
             session
@@ -146,7 +150,11 @@ fn fresh_client_queues_one_edit_then_requires_a_new_host_grant_for_undo() {
         let (patch, undo) = preview.approve(&ws, &source).unwrap();
         // Only this disposable test host writes the approved bytes.
         fs::write(&file, patch.apply_to(&source).unwrap()).unwrap();
+        let written = edit.written().unwrap();
+        receipt.verify("written", false, |input| session.ask(&mut ws, input));
         ws.reload();
+        let _loaded = written.loaded(&ws, &peers).unwrap();
+        receipt.verify("loaded", false, |input| session.ask(&mut ws, input));
         check_candidate(ws.slot(CHILD).unwrap().view().unwrap(), query, reason);
         let Some(undo) = undo else {
             assert!(prefix.is_none());
@@ -322,5 +330,142 @@ fn missing_policy_late_opt_in_and_dropped_host_cannot_queue_a_proposal() {
     assert_eq!(
         response.try_recv().unwrap(),
         json!({"error":{"code":"revoked"}})
+    );
+}
+
+fn queued(ws: &mut Workspace, source: &str) -> (Session, Value, PrefixEdit) {
+    let mut session = Session::new(ws, source, PrefixMode::Apply, grants);
+    pick(ws, "b");
+    let proposal = proposal(ws, "b");
+    let ack = session.ask(ws, proposal);
+    let request = json!({"method":"outcome","proposal":ack["proposal"],"revision":ack["revision"]});
+    assert_eq!(session.ask(ws, request.clone())["state"], "queued");
+    let edit = session.queue.try_recv().unwrap();
+    (session, request, edit)
+}
+
+#[test]
+fn outcome_is_private_even_for_identical_picks_and_expires_on_release_or_new_input() {
+    let dir = project(SOURCE);
+    let mut ws = Workspace::open(dir.path(), false);
+    let (mut first, request, edit) = queued(&mut ws, SOURCE);
+    let (mut second, other, replacement) = queued(&mut ws, SOURCE);
+    assert_eq!(request["revision"], other["revision"]);
+    assert_ne!(request["proposal"], other["proposal"]);
+    let stale = json!({"error":{"code":"stale"}});
+    for key in ["revision", "proposal"] {
+        let mut bad = request.clone();
+        bad[key] = json!("wrong");
+        assert_eq!(first.ask(&mut ws, bad), stale);
+    }
+    for key in ["approve", "owner", "path", "undo", "state"] {
+        let mut bad = request.clone();
+        bad[key] = json!("yes");
+        assert_eq!(first.client.submit(bad).unwrap_err(), "invalid_request");
+    }
+    edit.superseded();
+    drop(replacement);
+    assert_eq!(second.ask(&mut ws, request.clone()), stale);
+    assert_eq!(first.ask(&mut ws, other.clone()), stale);
+    assert_eq!(first.ask(&mut ws, request.clone())["state"], "superseded");
+    assert_eq!(second.ask(&mut ws, other.clone())["state"], "denied");
+    assert_eq!(
+        first.ask(
+            &mut ws,
+            json!({"method":"release","revision":request["revision"]})
+        ),
+        json!({"released":true})
+    );
+    assert_eq!(first.ask(&mut ws, request), stale);
+    flip(&mut ws);
+    assert_eq!(second.ask(&mut ws, other), stale);
+    assert_eq!(fs::read_to_string(dir.path().join(FILE)).unwrap(), SOURCE);
+}
+
+#[test]
+fn changed_file_is_a_conflict_without_write_authority() {
+    let dir = project(SOURCE);
+    let file = dir.path().join(FILE);
+    let mut ws = Workspace::open(dir.path(), false);
+    let (mut session, request, edit) = queued(&mut ws, SOURCE);
+    let peers = [SHELL, CHILD].map(|owner| CaptureGrant { owner, inputs: &[] });
+    let captured = edit.capture(&ws, &peers).unwrap();
+    let preview = captured.preview(&ws).unwrap();
+    fs::write(&file, "independent edit").unwrap();
+    assert_eq!(
+        preview
+            .approve(&ws, &fs::read_to_string(&file).unwrap())
+            .err(),
+        Some(moonframe_core::CaptureError::Stale)
+    );
+    edit.conflict();
+    let result = session.ask(&mut ws, request);
+    assert_eq!(result["state"], "conflict");
+    assert_eq!(result["written"], false);
+    assert_eq!(fs::read_to_string(file).unwrap(), "independent edit");
+}
+
+#[test]
+fn approved_source_can_fail_during_real_reload_after_a_successful_write() {
+    // Isolated preview deliberately skips initialization.
+    let source = SOURCE.replace(
+        "init = function(previous: State?)",
+        r#"init = function(previous: State?)
+        if previous then error("private initializer failure") end"#,
+    );
+    let dir = project(&source);
+    let mut ws = Workspace::open(dir.path(), false);
+    let (mut session, request, edit) = queued(&mut ws, &source);
+    let peers = [SHELL, CHILD].map(|owner| CaptureGrant { owner, inputs: &[] });
+    let captured = edit.capture(&ws, &peers).unwrap();
+    let preview = captured.preview(&ws).unwrap();
+    let (patch, _) = preview.approve(&ws, &source).unwrap();
+    fs::write(dir.path().join(FILE), patch.apply_to(&source).unwrap()).unwrap();
+    let written = edit.written().unwrap();
+    assert_eq!(session.ask(&mut ws, request.clone())["state"], "written");
+    ws.reload();
+    assert!(ws.slot(CHILD).unwrap().error().is_some());
+    written.load_failed();
+    let result = session.ask(&mut ws, request.clone());
+    assert_eq!(result["state"], "load_failed", "{result}");
+    assert_eq!(result["written"], true);
+    assert_eq!(result["draw"], "unobserved");
+    assert!(!result.to_string().contains("private"));
+    fs::write(dir.path().join(FILE), SOURCE).unwrap();
+    ws.reload();
+    assert!(ws.slot(CHILD).unwrap().error().is_none());
+    assert_eq!(
+        session.ask(&mut ws, request),
+        json!({"error":{"code":"stale"}})
+    );
+}
+
+#[test]
+fn intervening_source_after_write_never_gets_credit_for_the_reviewed_load() {
+    let dir = project(SOURCE);
+    let mut ws = Workspace::open(dir.path(), false);
+    let (mut session, request, edit) = queued(&mut ws, SOURCE);
+    let peers = [SHELL, CHILD].map(|owner| CaptureGrant { owner, inputs: &[] });
+    let captured = edit.capture(&ws, &peers).unwrap();
+    let (patch, _) = captured.preview(&ws).unwrap().approve(&ws, SOURCE).unwrap();
+    let file = dir.path().join(FILE);
+    let approved = patch.apply_to(SOURCE).unwrap();
+    fs::write(&file, &approved).unwrap();
+    let written = edit.written().unwrap();
+    // Same rendered result, different bytes.
+    fs::write(&file, format!("{approved}\n")).unwrap();
+    ws.reload();
+    assert_eq!(
+        written.loaded(&ws, &peers).err(),
+        Some(moonframe_core::CaptureError::Stale)
+    );
+    let reply = session.ask(&mut ws, request.clone());
+    assert_eq!(reply["state"], "superseded");
+    assert_eq!(reply["written"], true);
+    assert_eq!(reply["loaded_revision"], Value::Null);
+    flip(&mut ws);
+    assert_eq!(
+        session.ask(&mut ws, request),
+        json!({"error":{"code":"stale"}})
     );
 }

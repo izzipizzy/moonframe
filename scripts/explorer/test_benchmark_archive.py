@@ -17,6 +17,90 @@ from benchmark_archive import HERE, ROOT, TABLES, tables
 
 
 class BenchmarkArchive(unittest.TestCase):
+    def test_review_outcomes_match_the_picked_and_reloaded_revisions(self):
+        for host, study in (("gpui", "outcomes"), ("rune", "outcomes"),
+                            ("gpui", "replay"), ("rune", "replay")):
+            lines = (HERE / f"raw/live/review-{study}-{host}.txt").read_text().splitlines()
+            records = [json.loads(line.split("journey-wire ", 1)[1])
+                       for line in lines if "journey-wire " in line]
+            proposals = {}
+            outcomes = {}
+            for record in records:
+                request, reply = record["request"], record["reply"]
+                method = request["method"]
+                if method in ("propose_prefix", "propose_prefix_undo"):
+                    self.assertTrue(reply["proposed"])
+                    self.assertEqual(reply["revision"], request["revision"])
+                    proposal = reply["proposal"]
+                    self.assertNotIn(proposal, proposals)
+                    proposals[proposal] = request
+                    outcomes[proposal] = []
+                elif method == "outcome":
+                    proposal = request["proposal"]
+                    self.assertEqual(request["revision"], proposals[proposal]["revision"])
+                    self.assertEqual(reply["proposal"], proposal)
+                    self.assertEqual(reply["revision"], request["revision"])
+                    self.assertEqual(reply["presentation"], "unsupported")
+                    self.assertEqual(reply["written"], reply["state"] != "queued")
+                    outcomes[proposal].append(reply)
+            completed = set()
+            for proposal, sequence in outcomes.items():
+                if len(sequence) == 1:  # Rune additionally ran the first-frame pick alone.
+                    self.assertEqual(sequence[0]["state"], "queued")
+                    continue
+                # The second campaign reads again while the worker owns the snapshot.
+                queued = [("queued", "unobserved")] * (2 if study == "replay" else 1)
+                self.assertEqual([(r["state"], r["draw"]) for r in sequence], queued + [
+                    ("written", "unobserved"),
+                    ("loaded", "unobserved"), ("loaded", "observed")])
+                loaded = sequence[-1]["loaded_revision"]
+                self.assertTrue(loaded and loaded != proposals[proposal]["revision"])
+                self.assertEqual(sequence[-2]["loaded_revision"], loaded)
+                queries = [r["reply"] for r in records if r["request"]["method"] == "query"
+                           and r["reply"]["revision"] == loaded]
+                self.assertTrue(queries)
+                for live in queries:
+                    self.assertEqual(live["owner"], proposals[proposal]["owner"])
+                    self.assertTrue(live["item"]["disabled"])
+                    for key in ("action", "id"):
+                        self.assertEqual(live["item"][key], proposals[proposal][key])
+                completed.add(proposals[proposal]["method"])
+            self.assertEqual(completed, {"propose_prefix", "propose_prefix_undo"})
+            for private in ("Save first", "Needs sync", "Run B", ".luau"):
+                self.assertNotIn(private, json.dumps(records))
+
+    def test_tab_submissions_kept_the_guard_after_reordering(self):
+        raw = (HERE / "raw/authoring/tabs-attempts-v1.json").read_text()
+        attempts = json.loads(raw)["attempts"]
+        for arm in ("ordinary", "declarative"):
+            attempt = attempts[arm]
+            for field in ("starter", "submission"):
+                source = attempt[field].encode()
+                self.assertEqual(hashlib.sha256(source).hexdigest(), attempt[field + "_sha256"])
+            self.assertTrue(attempt["passed"])
+            self.assertFalse(attempt["diagnostics"])
+            result = attempt["runtime"]
+            self.assertEqual(result["stale_invoke"], "stale")
+            self.assertEqual(result["remaining_selected"], "api")
+            for case in ("pinned", "unpinned"):
+                public = result[case]["public"]
+                self.assertEqual(public["observed"]["disabled"], case == "pinned")
+                self.assertIn("availability_inputs", public["unknown"])
+
+    def test_inbox_peer_invalidates_both_decisions_before_fresh_review(self):
+        for host in ("gpui", "rune"):
+            rows = (HERE / f"raw/live/inbox-peer-{host}-v1.txt").read_text().splitlines()
+            for arm in files_authoring.ARMS:
+                events = [r.split(",") for r in rows if f",{arm}," in r]
+                self.assertEqual([r[2:] for r in events if r[0] == "inbox_stale"], [
+                    ["Apply", "picked=left", "peer_changed=true"],
+                    ["Undo", "picked=right", "peer_changed=true"],
+                ])
+                frames = [r for r in events if r[0] == "inbox_native" and r[4] == "first"]
+                self.assertEqual([r[3] for r in frames], ["Applied", "Undone"])
+                self.assertIn('"Unsent draft"', frames[0][6])
+                self.assertIn('"Draft: Newer left"', frames[1][6])
+
     def test_inspection_delta_pairs_the_same_keystroke(self):
         exported = tables()[TABLES / "comparisons.csv"]
         rows = {r["host"]: r for r in csv.DictReader(io.StringIO(exported))
@@ -167,6 +251,24 @@ class BenchmarkArchive(unittest.TestCase):
                 self.assertEqual(float(row["p95"]) / 1000, report[key][arm]["p95"])
             delta = rows[metric, "declarative-minus-ordinary"]
             self.assertEqual(float(delta["center"]) / 1000, report[key]["paired_median_delta"])
+
+    def test_peer_deltas_match_block_host_and_warm_click(self):
+        files = tables()
+        clicks = list(csv.DictReader(io.StringIO(files[TABLES / "desktop-peer.csv"])))
+        self.assertEqual(len(clicks), 48)
+        charts = csv.DictReader(io.StringIO(files[TABLES / "comparisons.csv"]))
+        deltas = {(r["host"], r["metric"]): r for r in charts
+                  if r["study"] == "desktop-peer" and r["condition"] == "blocked-minus-done"}
+        for host in ("gpui", "rune"):
+            for metric in ("first", "near"):
+                values = {(r["block"], r["click"], r["arm"]): int(r[metric + "_us"])
+                          for r in clicks if r["host"] == host}
+                paired = [values[block, str(i), "blocked"] - values[block, str(i), "done"]
+                          for block in ("0", "1") for i in range(2, 7)]
+                row = deltas[host, metric]
+                self.assertEqual(int(row["n"]), len(paired))
+                self.assertEqual(float(row["center"]), median(paired))
+                self.assertEqual(int(row["max"]), max(paired))
 
     def test_all_distributions_have_sources_and_consistent_order_statistics(self):
         files = tables()

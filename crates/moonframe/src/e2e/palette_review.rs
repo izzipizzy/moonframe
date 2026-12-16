@@ -20,7 +20,7 @@ use {
             AgentClient, PrefixMode, WindowAgent,
             proposal::{
                 module::ComponentReview,
-                prefix::{PrefixEdit, PrefixUndo},
+                prefix::{PrefixEdit, PrefixUndo, WrittenPrefix},
             },
         },
     },
@@ -112,9 +112,22 @@ pub(crate) fn production_project() -> TempDir {
     project(SOURCE)
 }
 
+/// Only borrow the live window for snapshotting and final validation.
+pub(crate) trait ReviewWindow {
+    fn read_review<R>(&mut self, read: impl FnOnce(&Workspace) -> R) -> R;
+}
+
+impl ReviewWindow for Workspace {
+    fn read_review<R>(&mut self, read: impl FnOnce(&Workspace) -> R) -> R {
+        read(self)
+    }
+}
+
 pub(crate) struct Host {
     approval: Option<Receiver<PrefixEdit>>,
     undo: Option<PrefixUndo>,
+    receipt: Option<client::Receipt>,
+    written: Option<WrittenPrefix>,
 }
 
 impl Host {
@@ -122,6 +135,8 @@ impl Host {
         Self {
             approval: None,
             undo: None,
+            receipt: None,
+            written: None,
         }
     }
 
@@ -142,8 +157,15 @@ impl Host {
         (agent, client)
     }
 
-    pub(crate) fn propose(&self, undo: bool, mut ask: impl FnMut(Value) -> Value) {
-        client::request((!undo).then_some(REQUESTED), |request| {
+    pub(crate) fn propose(&mut self, undo: bool, ask: impl FnMut(Value) -> Value) {
+        self.receipt = Some(client::request(
+            (!undo).then_some(REQUESTED),
+            Self::wire(undo, ask),
+        ));
+    }
+
+    fn wire(undo: bool, mut ask: impl FnMut(Value) -> Value) -> impl FnMut(Value) -> Value {
+        move |request: Value| {
             let reply = ask(request.clone());
             let wire = reply.to_string();
             for private in [
@@ -163,10 +185,34 @@ impl Host {
                 json!({"undo":undo,"request":request,"reply":reply})
             );
             reply
-        });
+        }
     }
 
-    pub(crate) fn publish(&mut self, root: &Path, ws: &Workspace, undo: bool) {
+    pub(crate) fn verify(
+        &self,
+        undo: bool,
+        state: &str,
+        drawn: bool,
+        ask: impl FnMut(Value) -> Value,
+    ) {
+        self.receipt
+            .as_ref()
+            .unwrap()
+            .verify(state, drawn, Self::wire(undo, ask));
+    }
+
+    pub(crate) fn loaded(&mut self, ws: &Workspace) -> moonframe_providers::window_agent::Loaded {
+        let grants = [SHELL, CHILD].map(|owner| CaptureGrant { owner, inputs: &[] });
+        self.written.take().unwrap().loaded(ws, &grants).unwrap()
+    }
+
+    pub(crate) fn publish<W: ReviewWindow>(
+        &mut self,
+        root: &Path,
+        window: &mut W,
+        undo: bool,
+        pending_read: impl FnOnce(&Self, &mut W),
+    ) {
         let queue = self.approval.take().unwrap();
         let edit = queue.try_recv().unwrap();
         assert!(queue.try_recv().is_err());
@@ -175,9 +221,33 @@ impl Host {
         assert_eq!(edit.target().action, "demo.choose");
         assert_eq!(edit.target().id, "b");
         let grants = [SHELL, CHILD].map(|owner| CaptureGrant { owner, inputs: &[] });
-        let captured = edit.capture(ws, &grants).unwrap();
-        let preview = captured.preview(ws).unwrap();
-        assert_eq!(preview.view(SHELL), ws.slot(SHELL).unwrap().view());
+        let start = std::time::Instant::now();
+        let captured = window.read_review(|ws| edit.capture(ws, &grants).unwrap());
+        let (pending, job) = window.read_review(|ws| captured.prepare(ws).unwrap());
+        let prepared = start.elapsed();
+        let file = root.join(FILE);
+        let baseline = file.clone();
+        // This deterministic test driver waits. Live hosts can return to
+        // the event loop and finish on a worker completion wake.
+        let host_thread = std::thread::current().id();
+        let (send, done) = std::sync::mpsc::sync_channel(1);
+        std::thread::spawn(move || {
+            assert_ne!(std::thread::current().id(), host_thread);
+            let started = std::time::Instant::now();
+            let checked = job.run().unwrap();
+            let replay = started.elapsed();
+            send.send((checked, replay, fs::read_to_string(baseline).unwrap()))
+                .unwrap();
+        });
+        pending_read(self, window);
+        let (checked, replay, current) = done.recv_timeout(Duration::from_secs(5)).unwrap();
+        let preview = pending.finish(checked).unwrap();
+        eprintln!(
+            "review_replay_us,undo={undo},capture_and_snapshot={},worker_replay_and_compare={}",
+            prepared.as_micros(),
+            replay.as_micros()
+        );
+
         let (query, reason) = if undo {
             assert_eq!(edit.after(), SOURCE);
             ("ru", "Needs sync")
@@ -186,10 +256,16 @@ impl Host {
             ("run", "Unavailable: Save first")
         };
         check_candidate(preview.view(CHILD).unwrap(), query, reason);
-        let file = root.join(FILE);
-        let current = fs::read_to_string(&file).unwrap();
         assert_eq!(current, edit.before());
-        let (patch, next) = preview.approve(ws, &current).unwrap();
+        let validation = std::time::Instant::now();
+        let (patch, next) = window.read_review(|ws| {
+            assert_eq!(preview.view(SHELL), ws.slot(SHELL).unwrap().view());
+            preview.approve(ws, &current).unwrap()
+        });
+        eprintln!(
+            "review_approval_us,undo={undo},revalidate={}",
+            validation.elapsed().as_micros()
+        );
         let receipt = commit_reviewed(
             root.canonicalize().unwrap(),
             "component:command-palette",
@@ -204,5 +280,6 @@ impl Host {
         assert_eq!(fs::read_to_string(file).unwrap(), edit.after());
         assert_eq!(next.is_some(), !undo);
         self.undo = next;
+        self.written = Some(edit.written().unwrap());
     }
 }

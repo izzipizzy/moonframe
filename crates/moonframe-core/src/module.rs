@@ -112,6 +112,22 @@ impl Lens {
     }
 }
 
+/// The observable module contract without any VM handles or closures.
+#[derive(PartialEq)]
+pub(crate) struct Interface {
+    init: bool,
+    update: bool,
+    subscribe: Vec<String>,
+    #[cfg(feature = "moondata")]
+    subscribe_where: BTreeMap<String, BTreeMap<String, String>>,
+    window: Option<Chrome>,
+    menus: Option<Menus>,
+    about: Option<About>,
+    keys: Keys,
+    paste: Option<Data>,
+    meta: Meta,
+}
+
 /// Where a mod asks to be placed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Meta {
@@ -384,18 +400,21 @@ impl Module {
         )
     }
 
-    pub(crate) fn same_interface(&self, other: &Self) -> bool {
-        let a = &self.definition;
-        let b = &other.definition;
-        a.init.is_some() == b.init.is_some()
-            && a.update.is_some() == b.update.is_some()
-            && a.subscribe == b.subscribe
-            && a.window == b.window
-            && a.menus == b.menus
-            && a.about == b.about
-            && a.keys == b.keys
-            && a.paste == b.paste
-            && a.meta == b.meta
+    pub(crate) fn interface(&self) -> Interface {
+        let d = &self.definition;
+        Interface {
+            init: d.init.is_some(),
+            update: d.update.is_some(),
+            subscribe: d.subscribe.clone(),
+            #[cfg(feature = "moondata")]
+            subscribe_where: d.subscribe_where.clone(),
+            window: d.window,
+            menus: d.menus.clone(),
+            about: d.about.clone(),
+            keys: d.keys.clone(),
+            paste: d.paste.clone(),
+            meta: d.meta.clone(),
+        }
     }
 
     /// A new VM with plain data installed directly. Running init here could

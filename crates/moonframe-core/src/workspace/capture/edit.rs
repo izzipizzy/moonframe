@@ -2,7 +2,7 @@
 //! file loader, persistence, topic catch-up or the message queue.
 
 // keep-sorted start
-mod library;
+pub(super) mod library;
 mod picked;
 mod presentation;
 mod recovery;
@@ -172,7 +172,7 @@ impl ComponentCapture {
         let mut module = Module::stage(&self.owner, after, &self.state, &self.props, &self.library)
             .map_err(|_| CaptureError::Replay)?;
         if !module.take_pending().is_empty()
-            || !module.same_interface(live)
+            || module.interface() != live.interface()
             || !same_data(&module, &self.state, &self.props)?
         {
             return Err(CaptureError::Unsupported);

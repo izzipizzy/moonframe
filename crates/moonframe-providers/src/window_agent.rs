@@ -5,6 +5,7 @@
 // keep-sorted start
 mod actions;
 mod edit;
+mod outcome;
 pub mod proposal;
 mod transport;
 // keep-sorted end
@@ -12,6 +13,7 @@ mod transport;
 pub use {
     actions::{PrefixMode, projection_description},
     edit::EditPermission,
+    outcome::Loaded,
     transport::AgentClient,
 };
 

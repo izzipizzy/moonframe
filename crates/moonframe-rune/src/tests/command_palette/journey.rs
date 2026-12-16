@@ -175,7 +175,11 @@ fn glyph_centers(window: &Runtime<Ui>, [x, y, _, height]: [f32; 4]) -> Vec<(f32,
     points
 }
 
-fn propose(window: &mut Runtime<Ui>, host: &mut Host, undo: bool) {
+fn propose(
+    window: &mut Runtime<Ui>,
+    host: &mut Host,
+    undo: bool,
+) -> impl FnMut(&mut Runtime<Ui>, serde_json::Value) -> serde_json::Value + use<> {
     let expected = if undo {
         EDITED
     } else {
@@ -210,17 +214,31 @@ fn propose(window: &mut Runtime<Ui>, host: &mut Host, undo: bool) {
     check(window, expected);
     let commits = window.stats.commits;
     let views = window.state.workspace().views_run();
-    host.propose(undo, |request| {
+    let ask = move |window: &mut Runtime<Ui>, request| {
         let reply = client.submit(request).unwrap();
         assert!(!window.update_if(wakes.try_recv().unwrap()));
         reply.try_recv().unwrap()
-    });
+    };
+    host.propose(undo, |request| ask(window, request));
     assert_eq!(window.stats.commits, commits);
     assert_eq!(window.state.workspace().views_run(), views);
     check(window, expected);
+    ask
 }
 
-fn first_frame(window: &mut Runtime<Ui>, root: &Path, host: &mut Host, undo: bool) {
+impl driver::ReviewWindow for Runtime<Ui> {
+    fn read_review<R>(&mut self, read: impl FnOnce(&moonframe_core::Workspace) -> R) -> R {
+        read(&self.state.workspace())
+    }
+}
+
+fn first_frame(
+    window: &mut Runtime<Ui>,
+    root: &Path,
+    host: &mut Host,
+    undo: bool,
+    mut verify: impl FnMut(&Host, &mut Runtime<Ui>, &str),
+) {
     let (post, wakes) = mpsc::channel();
     window.state.watching = Some(
         watch::watching(
@@ -231,7 +249,10 @@ fn first_frame(window: &mut Runtime<Ui>, root: &Path, host: &mut Host, undo: boo
         )
         .unwrap(),
     );
-    host.publish(root, &window.state.workspace(), undo);
+    host.publish(root, window, undo, |host, window| {
+        verify(host, window, "queued")
+    });
+    verify(host, window, "written");
     window
         .state
         .watching
@@ -244,14 +265,20 @@ fn first_frame(window: &mut Runtime<Ui>, root: &Path, host: &mut Host, undo: boo
 }
 
 fn pick_and_review(window: &mut Runtime<Ui>, root: &Path, host: &mut Host, undo: bool) {
-    propose(window, host, undo);
-    first_frame(window, root, host, undo);
+    let mut ask = propose(window, host, undo);
+    first_frame(window, root, host, undo, |host, window, state| {
+        host.verify(undo, state, false, |r| ask(window, r))
+    });
+    let loaded = host.loaded(&window.state.workspace());
+    host.verify(undo, "loaded", false, |r| ask(window, r));
     let (stage, expected) = if undo {
         ("undo", UNDONE)
     } else {
         ("apply", APPLIED)
     };
     let first = observe(window, stage, expected, true);
+    loaded.drawn();
+    host.verify(undo, "loaded", true, |r| ask(window, r));
     settle(window);
     let settled = observe(window, stage, expected, false);
     assert_eq!(
@@ -389,7 +416,7 @@ fn first_frame_pick() {
     let root = driver::production_project();
     let mut host = Host::new();
     let mut window = open_b(root.path());
-    propose(&mut window, &mut host, false);
+    drop(propose(&mut window, &mut host, false));
     window.update(Ui::close_agent);
     let (agent, client) = WindowAgent::new(CaptureGrant {
         owner: OWNER,
@@ -404,7 +431,7 @@ fn first_frame_pick() {
     });
     window.update(|ui, _| ui.inspect_for(SHELL));
     settle(&mut window);
-    first_frame(&mut window, root.path(), &mut host, false);
+    first_frame(&mut window, root.path(), &mut host, false, |_, _, _| {});
     let (x, y) = armed_middle(&window, OWNER);
     window.pointer_down(x, y);
     window.pointer_up(x, y);

@@ -8222,6 +8222,7 @@ type UseTabsProps = {
 	read add_drop_over: boolean?,
 	read event: string?,
 	read close: string?,
+	read close_actions: { [string]: DeclaredAction<boolean> }?,
 	read context: string?,
 	read closable: boolean?,
 	read grow: boolean?,

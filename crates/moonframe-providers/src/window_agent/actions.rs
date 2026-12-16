@@ -60,6 +60,7 @@ pub(super) struct Actions {
     inspect: bool,
     watch: Option<ActionSubscription>,
     prefix: Option<Box<prefix::Offer>>,
+    pub(super) receipt: Option<crate::window_agent::outcome::Receipt>,
 }
 
 impl WindowAgent {
@@ -110,6 +111,7 @@ impl Default for Actions {
             inspect: false,
             watch: None,
             prefix: None,
+            receipt: None,
         }
     }
 }
@@ -163,6 +165,7 @@ impl Actions {
 
     pub(super) fn release(&mut self) {
         self.watch = None;
+        self.receipt = None;
         self.prefix = None;
     }
 
@@ -170,6 +173,9 @@ impl Actions {
         reply["action_permission"] = json!(self.permission.as_str());
         reply["inspection_enabled"] = json!(self.inspect);
         reply["projection"] = projection_description(self.permission);
+        if self.prefix.is_some() || self.receipt.is_some() {
+            crate::window_agent::outcome::Receipt::describe(reply);
+        }
         if let Some(offer) = &self.prefix {
             offer.describe(reply);
         }

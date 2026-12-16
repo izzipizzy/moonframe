@@ -71,6 +71,13 @@ fn accessibility(w: &mut Window<'_>, stage: &str, detail: &str) {
     });
 }
 
+impl driver::ReviewWindow for Window<'_> {
+    fn read_review<R>(&mut self, read: impl FnOnce(&moonframe_core::Workspace) -> R) -> R {
+        self.cx
+            .read_entity(&self.app, |app, _| read(&app.workspace))
+    }
+}
+
 struct Session {
     main: Entity<MainWindow>,
     focus: FocusHandle,
@@ -117,11 +124,12 @@ impl Session {
             assert!(!app.inspector.picking);
             app.inspector.frame()
         });
-        self.host.propose(undo, |request| {
+        let ask = |w: &mut Window<'_>, request| {
             let reply = client.submit(request).unwrap();
             w.cx.run_until_parked();
             reply.try_recv().unwrap()
-        });
+        };
+        self.host.propose(undo, |request| ask(w, request));
         w.cx.read_entity(&w.app, |app, _| {
             assert_eq!(picked, app.inspector.frame(), "proposal caused a redraw");
             review::receipts(&app.workspace, 0, "");
@@ -133,17 +141,19 @@ impl Session {
             settled(w, &self.focus, ARM, &format!("{stage}-proposed"), before),
             previous
         );
-        let root = w._folder.path();
+        let root = w._folder.path().to_owned();
         let path = root.join("components/command-palette.luau");
         let (events, mut reports) = w.app.update(w.cx, |app, cx| {
             app.watch_source_reload(path.clone(), cx).unwrap()
         });
         self.paints.borrow_mut().focus = Some(self.focus.clone());
         let start = Instant::now();
-        w.cx.read_entity(&w.app, |app, _| {
-            self.host.publish(root, &app.workspace, undo)
+        self.host.publish(&root, w, undo, |host, w| {
+            host.verify(undo, "queued", false, |request| ask(w, request));
         });
         let receipt = Instant::now();
+        self.host
+            .verify(undo, "written", false, |request| ask(w, request));
         let deadline = receipt + Duration::from_secs(5);
         while events
             .recv_timeout(deadline.saturating_duration_since(Instant::now()))
@@ -167,7 +177,14 @@ impl Session {
                 && begin <= end
                 && end <= *observed
         );
+        let loaded =
+            w.cx.read_entity(&w.app, |app, _| self.host.loaded(&app.workspace));
+        self.host
+            .verify(undo, "loaded", false, |request| ask(w, request));
         first.check(ARM, &format!("{stage}-first"), after);
+        loaded.drawn();
+        self.host
+            .verify(undo, "loaded", true, |request| ask(w, request));
         let current = settled(w, &self.focus, ARM, &format!("{stage}-settled"), after);
         assert_ne!(current, previous);
         let us = |at: Instant| (at - start).as_micros();
