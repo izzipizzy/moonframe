@@ -2,7 +2,7 @@
 
 use {
     crate::app::*,
-    moonframe_core::{PreparedShell, ShellReload},
+    moonframe_core::{PreparedShell, ShellLoader, ShellReload},
     std::sync::Mutex,
 };
 
@@ -44,19 +44,38 @@ impl ReloadScope<'_> {
 enum Modules {
     #[default]
     Unchanged,
+    Edit(PathBuf),
     Prepared(PreparedShell),
     All,
 }
 
 impl Modules {
+    fn changed(loader: &ShellLoader, path: &Path, single_mod: bool) -> Self {
+        if single_mod {
+            Self::Edit(path.to_owned())
+        } else {
+            loader.prepare(path).map_or(Self::All, Self::Prepared)
+        }
+    }
+
     /// Only edits to the same file may replace a queued revision.
     fn merge(&mut self, newer: Self) {
         match (&*self, &newer) {
             (Self::All, _) | (_, Self::Unchanged) => {},
-            (Self::Prepared(a), Self::Prepared(b)) if a.module_name() != b.module_name() => {
-                *self = Self::All;
+            (Self::Unchanged, _) => *self = newer,
+            (Self::Edit(a), Self::Edit(b)) if a == b => {},
+            (Self::Prepared(a), Self::Prepared(b)) if a.module_name() == b.module_name() => {
+                *self = newer;
             },
-            _ => *self = newer,
+            _ => *self = Self::All,
+        }
+    }
+
+    // Reviewed writes move the original aside before publishing the replacement.
+    // Read the final path once the burst settles, outside the queue lock.
+    fn settle_edit(&mut self, loader: &ShellLoader) {
+        if let Self::Edit(path) = self {
+            *self = loader.prepare_edit(path).map_or(Self::All, Self::Prepared);
         }
     }
 }
@@ -222,7 +241,8 @@ fn watch(
 ) -> notify::Result<RecommendedWatcher> {
     #[cfg(test)]
     let report = probe.as_ref().map(|probe| probe.report.clone());
-    let loader = workspace.shell_loader();
+    let loader = Arc::new(workspace.shell_loader());
+    let shells = loader.clone();
     // One wake per burst and one pending source even if the window is busy.
     // Only the watcher and a background task ever lock the pending changes.
     let pending = Arc::new(Mutex::new(Changes::default()));
@@ -309,14 +329,9 @@ fn watch(
                     ["luau", "ftl", "svg"].iter().any(|kind| extension == *kind)
                 }) || (path.is_dir() && !(single_mod && reviewed_staging_dir(path)))
                 {
-                    let prepared = if single_mod {
-                        loader.prepare_edit(path)
-                    } else {
-                        loader.prepare(path)
-                    };
                     found
                         .modules
-                        .merge(prepared.map_or(Modules::All, Modules::Prepared));
+                        .merge(Modules::changed(&shells, path, single_mod));
                 }
             }
         }
@@ -349,12 +364,16 @@ fn watch(
     cx.spawn(async move |this, cx| {
         while changes.next().await.is_some() {
             let pending = pending.clone();
+            let loader = loader.clone();
             let settle = cx.background_executor().timer(SETTLE);
             let burst = cx
                 .background_executor()
                 .spawn(async move {
                     settle.await;
-                    std::mem::take(&mut *pending.lock().unwrap_or_else(|e| e.into_inner()))
+                    let mut burst =
+                        std::mem::take(&mut *pending.lock().unwrap_or_else(|e| e.into_inner()));
+                    burst.modules.settle_edit(&loader);
+                    burst
                 })
                 .await;
             let reloaded = this.update(cx, |this, cx| {
@@ -434,6 +453,55 @@ mod tests {
         ] {
             assert!(!staging(path.as_ref()));
         }
+    }
+
+    #[test]
+    fn reviewed_move_aside_reads_the_replacement_after_the_burst() {
+        let root = tempfile::tempdir().unwrap();
+        let shell = root.path().join("main.luau");
+        let folder = root.path().join("mods/example");
+        fs::create_dir_all(&folder).unwrap();
+        let path = folder.join("main.luau");
+        fs::write(
+            &shell,
+            "return mod {view=function() return ui.mount 'example' end}",
+        )
+        .unwrap();
+        fs::write(
+            &path,
+            "return mod {view=function() return ui.text 'before' end}",
+        )
+        .unwrap();
+        let mut ws = Workspace::open(root.path(), false);
+        let loader = ws.shell_loader();
+        fs::rename(&path, folder.join("previous")).unwrap();
+        let changed = |path| Modules::changed(&loader, path, true);
+        let mut pending = changed(&path);
+        fs::write(
+            &path,
+            "return mod {view=function() return ui.text 'after' end}",
+        )
+        .unwrap();
+        pending.merge(changed(&path));
+        pending.settle_edit(&loader);
+        let Modules::Prepared(edit) = pending else {
+            panic!("the replacement should be a single mod edit");
+        };
+        assert_eq!(
+            ws.apply_module_reload(edit),
+            moonframe_core::ShellReload::Applied
+        );
+
+        let mut mixed = changed(&path);
+        mixed.merge(changed(&shell));
+        mixed.merge(changed(&path));
+        mixed.settle_edit(&loader);
+        assert!(matches!(mixed, Modules::All));
+
+        fs::remove_file(&path).unwrap();
+        let mut deleted = changed(&path);
+        deleted.settle_edit(&loader);
+        assert!(matches!(deleted, Modules::All));
     }
 
     #[test]

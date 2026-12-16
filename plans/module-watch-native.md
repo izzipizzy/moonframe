@@ -61,6 +61,15 @@ The opted-in path now recognizes the worker's particular directory
 shape inside a mod and still processes other paths in the event.
 Directory names in this diagnostic have their random suffix masked.
 
+On [Linux CI](https://github.com/moonframehq/moonframe/actions/runs/49728930325/job/153190607104),
+the first matching event arrived 30,822 µs after submission, before
+the worker receipt at 32,127 µs. The load took the full path. A reviewed
+write moves the old file aside before publishing the new one, so reading
+at the first event can see an absent file. The GPUI opt-in now groups
+paths first and reads once on the background executor after the existing
+settle interval. A deletion or a second destination still forces a full
+reload. The timings above predate this change.
+
 Both queues coalesce only equal destinations. Different mods or a
 shell and mod together force a full reload. A superseding event can
 also arrive after the window has taken the first ticket. The opt-in
