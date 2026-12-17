@@ -79,6 +79,8 @@ struct Provider {
     scanner: Option<Scanner>,
     state: State,
     freshness: &'static str,
+    // Preserve the browser's spelling (e.g. /tmp vs /private/tmp) for selection comparisons.
+    requested_root: Option<PathBuf>,
     root: Option<PathBuf>,
     focus: Option<PathBuf>,
     tree: Option<Tree>,
@@ -317,6 +319,7 @@ impl Provider {
         self.error_samples.clear();
         self.elapsed_ms = None;
         let Some(canonical) = validate_dir(&raw_path) else {
+            self.requested_root = None;
             self.root = None;
             self.focus = None;
             self.volume = None;
@@ -327,6 +330,9 @@ impl Provider {
         };
 
         self.error = None;
+        if !force_refresh || self.root.as_ref() != Some(&canonical) {
+            self.requested_root = Some(raw_path);
+        }
         self.root = Some(canonical.clone());
         self.focus = Some(canonical.clone());
         self.volume = space_info(&canonical).ok();
@@ -613,6 +619,7 @@ impl Provider {
             "freshness": self.freshness,
             "scanning": self.state == State::Scanning,
             "root": root_str,
+            "requested_root": self.requested_root.as_deref().map(Path::to_string_lossy),
             "root_name": root_name,
             "focus": focus_path.as_ref().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
             "metric": self.config.metric.as_str(),

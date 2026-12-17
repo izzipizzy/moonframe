@@ -120,9 +120,9 @@ entries; comparing two different roots is not currently possible. Leaving the
 folder or closing the assistant revokes live access, not previously sent data.
 
 **Storage Map** scans the single folder selected in the browser, or the
-current folder if you select a file, several items or nothing. While the map
-is open, select another folder to map it. Selecting files or clearing the
-selection leaves the map in place.
+current folder if you select a file, a symlink, several items or nothing. While the map
+is open, select another folder to map it. Selecting files or symlinks, or
+clearing the selection, leaves the map in place.
 
 Click the **pin** beside the map’s close button to keep the current map while
 you browse other folders or tabs. You can still drill into the map.

@@ -305,7 +305,7 @@ local function select_entry(state: State, index: number, reveal: boolean, mode: 
 	state.selected = entry.path
 	state.selected_entry = entry
 	local sends = preview_sends(state, stepping)
-	if state.tool == "storage" and not mode and entry.dir then
+	if state.tool == "storage" and not mode and entry.dir and not entry.symlink then
 		table.insert(sends, { to = "diskmap", msg = { view = "storage", path = entry.path } })
 	end
 	if state.mode == "columns" then
@@ -715,7 +715,8 @@ return mod {
 		elseif msg == "ctx-storage-map" then
 			local path, folder = next(state.selection)
 			local single = folder and next(state.selection, path) == nil
-			local target = if single and state.selected_entry and state.selected_entry.dir then path else state.current
+			local entry = state.selected_entry
+			local target = if single and entry and entry.dir and not entry.symlink then path else state.current
 			return state, { { to = "shell", msg = { tool = "storage", path = target } } }
 		elseif msg == "move-up" or msg == "move-down" or msg == "step-prev" or msg == "step-next" then
 			if (msg == "step-prev" or msg == "step-next") and state.mode == "columns" and not state.quicklook then

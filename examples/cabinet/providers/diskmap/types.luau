@@ -111,6 +111,7 @@ export type Published = {
 	freshness: string,
 	scanning: boolean,
 	root: string,
+	requested_root: string?,
 	root_name: string,
 	focus: string,
 	-- "allocated", "apparent" or "files".

@@ -301,10 +301,11 @@ fn cabinet_storage_map_tracks_single_folder_selections() {
     let mut app = cabinet();
     let listing = json!({
         "path": "/photos",
-        "directories": { "/photos": { "revision": 1, "total": 3, "entries": [
+        "directories": { "/photos": { "revision": 1, "total": 4, "entries": [
             {"name":"A", "path":"/photos/A", "dir":true},
             {"name":"B", "path":"/photos/B", "dir":true},
-            {"name":"notes", "path":"/photos/notes", "dir":false}
+            {"name":"notes", "path":"/photos/notes", "dir":false},
+            {"name":"link", "path":"/photos/link", "dir":true, "symlink":true}
         ]}}
     });
     app.set_host("fs", moonframe_providers::from_json(&listing).unwrap());
@@ -332,6 +333,7 @@ fn cabinet_storage_map_tracks_single_folder_selections() {
     );
     check(&mut app, "shell", open(), Some("/photos/A"));
     check(&mut app, "browser", json!("move-down"), Some("/photos/B"));
+    check(&mut app, "browser", json!("move-down"), None);
     check(&mut app, "browser", json!("move-down"), None);
     check(&mut app, "shell", open(), None);
     check(&mut app, "shell", open(), Some("/photos"));
@@ -526,4 +528,58 @@ fn cabinet_storage_map_pin_survives_navigation_until_unpinned_or_closed() {
             .unwrap()
             .1
     );
+}
+
+#[test]
+fn unpin_keeps_zoom_but_restores_the_browser_root_after_refresh() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Photos");
+    let child = root.join("Exports");
+    fs::create_dir_all(&child).unwrap();
+    fs::write(child.join("cover.png"), [1; 4096]).unwrap();
+    let (mut provider, host, published) =
+        make_provider_and_log(Data::map([("in_memory", Data::Bool(true))]));
+    let mut app = cabinet();
+    app.set_host("fs", Data::map([("path", root.to_str().unwrap().into())]));
+    let mut deliver = |app: &mut Workspace| {
+        let requests = app
+            .take_outbox()
+            .into_iter()
+            .filter(|(name, ..)| name == "diskmap")
+            .collect::<Vec<_>>();
+        assert_eq!(requests.len(), 1);
+        for (_, sender, msg) in requests {
+            provider.receive(&host, &sender, msg);
+        }
+        let (snapshot, ready) = wait_until_ready(&mut provider, &host, &published);
+        app.set_host("diskmap", snapshot);
+        ready
+    };
+    let toggle = |app: &mut Workspace| app.send("shell", "shell", "toggle-storage-pin".into());
+    app.send("shell", "shell", Data::map([("tool", "storage".into())]));
+    let opened = deliver(&mut app);
+    let nested = child.canonicalize().unwrap();
+    app.send(
+        "diskmap",
+        "diskmap",
+        Data::map([("diskmap_focus", nested.to_str().unwrap().into())]),
+    );
+    let zoomed = deliver(&mut app);
+    assert_eq!(zoomed["focus"].as_str(), nested.to_str());
+    assert_eq!(zoomed["root"], opened["root"]);
+    toggle(&mut app);
+    toggle(&mut app);
+    assert!(!app.take_outbox().iter().any(|(name, ..)| name == "diskmap"));
+    app.send(
+        "diskmap",
+        "diskmap",
+        Data::map([("diskmap_rescan", true.into())]),
+    );
+    let refreshed = deliver(&mut app);
+    assert_eq!(refreshed["root"], zoomed["focus"]);
+    toggle(&mut app);
+    toggle(&mut app);
+    let restored = deliver(&mut app);
+    assert_eq!(restored["root"], opened["root"]);
+    assert!(app.problems().is_empty(), "{:?}", app.problems());
 }

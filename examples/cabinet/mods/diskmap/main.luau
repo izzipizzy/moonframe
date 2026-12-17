@@ -239,7 +239,10 @@ return mod {
 				state.active = false
 				return state, { { to = PROVIDER, msg = "close" } }
 			end
-			if state.active and state.path == path then return end
+			-- Refreshing a zoomed folder makes it the new root. Only focus changes keep the old root.
+			local same_root = snapshot.root == nil or snapshot.root == path or snapshot.requested_root == path
+			if state.active and state.path == path and same_root
+				and snapshot.state ~= "error" and snapshot.state ~= "canceled" then return end
 			snapshot = {}
 			state.active = true
 			state.path = path
@@ -292,6 +295,9 @@ return mod {
 			return state, { { to = PROVIDER, msg = { max_depth = tonumber(msg.diskmap_depth) or 2 } } }
 		elseif msg.diskmap_rescan then
 			state.sel = nil
+			if snapshot.focus and snapshot.focus ~= "" and snapshot.focus ~= snapshot.root then
+				state.path = snapshot.focus
+			end
 			return state, { { to = PROVIDER, msg = { rescan = true } } }
 		elseif msg.diskmap_cancel then
 			return state, { { to = PROVIDER, msg = { cancel = true } } }

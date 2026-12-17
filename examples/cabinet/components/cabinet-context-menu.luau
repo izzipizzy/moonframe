@@ -92,7 +92,7 @@ local function finder_items(entry: any, count: number): { any }
 	if entry and string.match(entry.path or "", "/%.Trash/[^/]+$") then
 		table.insert(items, 2, { id = "restore", label = "Put Back", icon = "undo", msg = "put-back" })
 	end
-	if is_dir and not plural then
+	if is_dir and not entry.symlink and not plural then
 		table.insert(items, {
 			id = "storage-map",
 			label = "Storage Map",
