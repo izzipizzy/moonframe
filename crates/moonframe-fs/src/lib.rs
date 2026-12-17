@@ -185,6 +185,7 @@ impl Provider {
 
     fn request_preview(&mut self, path: Option<PathBuf>, stepping: bool) {
         self.preview_id += 1;
+        self.viewport.preview(None);
         self.preview = None;
         self.preview_path = path;
         if let Some(w) = &self.workers {
@@ -323,7 +324,8 @@ impl Provider {
                 }
                 return;
             },
-            Event::Preview(id, value) if id == self.preview_id => {
+            Event::Preview(id, value, image) if id == self.preview_id => {
+                self.viewport.preview(self.preview_path.clone().zip(image));
                 self.preview = from_json(&value).ok()
             },
             Event::Progress(update) => self.operations.update(update),
@@ -407,7 +409,7 @@ impl Provider {
         }
         if let Some(request) = obj.get("thumbs") {
             if request == false {
-                self.viewport.clear();
+                self.viewport.clear_tiles();
                 return Ok(true);
             }
             let dir = self

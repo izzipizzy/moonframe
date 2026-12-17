@@ -22,10 +22,10 @@ return component {
 			ui.icon { "database", size = "large", tone = "muted" },
 			ui.text { "Index “" .. name .. "”?", weight = "semibold", size = "large" },
 			ui.text {
-				"Search, the storage map and recent changes need a private index of this folder's file names, sizes and dates. "
-					.. "Nothing is read until you choose, only this folder is scanned (not symlinked folders or other disks), "
-					.. "it stops at " .. tostring(props.limit or 500000) .. " items, and the index stays on this Mac. "
-					.. "Browsing never needs it, and you can remove it any time.",
+				"Search Folder and Recent Changes use a private index of file names, sizes and dates on this Mac. "
+					.. "Cabinet scans up to " .. tostring(props.limit or 500000) .. " items in this folder and its subfolders, "
+					.. "skipping linked folders and other disks. You can remove the index at any time. "
+					.. "Browsing and Storage Map work without it.",
 				size = "small",
 				tone = "muted",
 				wrap = true,

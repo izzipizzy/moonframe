@@ -8,7 +8,6 @@ import json
 import os
 import shutil
 import subprocess
-import tempfile
 
 TIMEOUT = 15
 SEARCH = ("/opt/homebrew/bin", "/usr/local/bin", "/usr/bin")
@@ -37,7 +36,8 @@ def run(argv, limit=1 << 20):
 
 def cache_dir():
     profile = "".join(c for c in os.environ.get("MOONFRAME_PROFILE", "cabinet") if c.isalnum() or c in "-_")
-    path = os.path.join(tempfile.gettempdir(), f"moonframe-media-{profile}-{os.getuid()}")
+    base = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
+    path = os.path.join(base, "moonframe", "images", "cabinet-media-" + profile)
     os.makedirs(path, mode=0o700, exist_ok=True)
     return path
 

@@ -25,11 +25,11 @@ local function basename(path: string): string
 	return string.match(path, "([^/]+)$") or path
 end
 
--- The provider answers with the real path (symlinks resolved), so match on
--- the name: it is the one thing a resolved path keeps.
+-- A link can have a different name from its target. Files in different
+-- directories can also have the same name.
 local function current(state: State): any
 	local reading = state.reading
-	if reading and reading.name and reading.name == basename(state.path) then
+	if reading and (reading.requested_path or reading.path) == state.path then
 		return reading
 	end
 	return nil
@@ -77,6 +77,7 @@ return mod<<State>> {
 			return state
 		elseif msg.view == "media" and type(msg.path) == "string" then
 			if msg.path == "" then
+				state.path, state.reading = "", nil
 				return state, loose { { to = "provider:media", msg = "close" } }
 			elseif msg.path ~= state.path then
 				state.path, state.reading, state.at, state.bucket = msg.path, nil, 0, -1
@@ -130,10 +131,10 @@ return mod<<State>> {
 				gap = "small",
 				align = "center",
 				ui.row { grow = true, ui.text { reading.name or basename(state.path), weight = "semibold", truncate = true } },
-				ui.button { "Close", small = true, variant = "ghost", msg = "close" },
+				ui.button { "Close", small = true, variant = "ghost", to = "shell", msg = "close-tool" },
 			},
 			body,
-			info { reading = reading },
+			info { reading = reading, image = app.fs and app.fs.thumbnails and app.fs.thumbnails[state.path] },
 		}
 	end,
 }

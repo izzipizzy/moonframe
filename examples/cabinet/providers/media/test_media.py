@@ -120,6 +120,21 @@ class TestSafety(Base):
         for bad in ("relative.txt", "", None, 5, "/a\0b", self.tmp.name, "/nonexistent/x"):
             self.assertIsNone(media.valid_path(bad))
 
+    def test_preview_tracks_the_selected_link_and_its_target(self):
+        target = self.write("target.txt", b"preview")
+        link = os.path.join(self.tmp.name, "different-name")
+        os.symlink(target, link)
+        readings = []
+        state = media.State(readings.append)
+        state.handle({"open": link})
+        self.assertEqual(readings[-1]["requested_path"], link)
+        self.assertEqual(readings[-1]["path"], target)
+        self.assertEqual(readings[-1]["text"], "preview")
+        os.unlink(target)
+        state.handle({"open": link})
+        self.assertEqual(readings[-1]["state"], "error")
+        self.assertEqual(readings[-1]["path"], link)
+
     def test_fifo_refused(self):
         fifo = os.path.join(self.tmp.name, "pipe")
         os.mkfifo(fifo)

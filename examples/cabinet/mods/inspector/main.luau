@@ -36,7 +36,8 @@ return mod {
 		end
 
 		local stage
-		if preview.preview_kind == "image" then
+		local image = fs and fs.thumbnails and fs.thumbnails[preview.path]
+		if preview.preview_kind == "image" and image then
 			stage = ui.column {
 				height = 180,
 				justify = "center",
@@ -44,7 +45,7 @@ return mod {
 				surface = "muted",
 				border = "all",
 				style = { radius = 8 },
-				ui.image { src = tostring(preview.path), fit = "contain", height = 172 },
+				ui.image { src = tostring(image), fit = "contain", height = 172 },
 			}
 		elseif preview.preview_kind == "text" and preview.text then
 			local snippet = string.sub(preview.text, 1, 800)

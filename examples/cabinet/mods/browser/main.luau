@@ -62,34 +62,22 @@ type State = {
 local entries: any = {}
 
 local function parent_dir(path: string): string
-	if path == "" or path == "/" then
-		return "/"
-	end
 	local trimmed = string.gsub(path, "/+$", "")
 	local parent = string.match(trimmed, "^(.*)/[^/]+$")
-	if not parent or parent == "" then
-		return "/"
-	end
-	return parent
+	return if parent and parent ~= "" then parent else "/"
 end
 
 -- Up to 4 ancestor directories leading down to `current`, for Miller columns.
 -- Stops at `home` so opening your home folder starts cleanly in column 1.
 local function ancestor_paths(current: string, home: string): { string }
-	if current == "" or current == "/" or (home ~= "" and current == home) then
-		return {}
-	end
+	if current == "" or current == "/" or current == home then return {} end
 	local chain = {}
 	local cursor = current
 	for _ = 1, 4 do
 		local p = parent_dir(cursor)
-		if p == cursor then
-			break
-		end
+		if p == cursor then break end
 		table.insert(chain, 1, p)
-		if p == home or p == "/" then
-			break
-		end
+		if p == home or p == "/" then break end
 		cursor = p
 	end
 	return chain
@@ -97,6 +85,15 @@ end
 
 -- Request indices in this exact listing revision. Native code resolves paths;
 -- a recycled row can never direct the decoder to a different file.
+local function selection_demand(state: State, sends: { any })
+	if state.requested and state.index and state.revision and not state.pending then
+		table.insert(sends, { to = "provider:fs", msg = { thumbs = {
+			selected = state.index, revision = state.revision,
+		} } })
+	end
+	return sends
+end
+
 local function demand(state: State, sends: { any })
 	if state.pending or not state.revision then return sends end
 	local first, last, size = 1, 0, 96
@@ -136,10 +133,12 @@ end
 local function preview_sends(state: State, stepping: boolean?): { any }
 	local col_dir = state.mode == "columns" and state.selected_entry ~= nil and state.selected_entry.dir == true
 	local visible = state.inspector or state.quicklook or (state.mode == "columns" and not col_dir) or state.mode == "gallery"
+		or (state.tool == "media" and state.selected_entry ~= nil and not state.selected_entry.dir)
 	local path = if visible then state.selected else nil
 	local sends = tool_sends(state)
 	if path == state.requested then return sends end
 	state.requested = path
+	selection_demand(state, sends)
 	table.insert(sends, { to = "provider:fs", msg = { preview = path or false, stepping = stepping == true and not state.quicklook } })
 	if state.inspector then
 		table.insert(sends, { to = "inspector", msg = { expected = path or false } })
@@ -153,9 +152,7 @@ local function selected_paths(state: State): { string }
 	for path in state.selection do
 		table.insert(out, path)
 	end
-	if #out == 0 and state.selected then
-		out = { state.selected }
-	end
+	if #out == 0 and state.selected then return { state.selected } end
 	return out
 end
 
@@ -179,9 +176,7 @@ local function remove_paths(list: { string }, gone: { string }): { string }
 	end
 	local out = {}
 	for _, p in list do
-		if not drop[p] then
-			table.insert(out, p)
-		end
+		if not drop[p] then table.insert(out, p) end
 	end
 	return out
 end
@@ -211,9 +206,7 @@ local function watch_payload(state: State, path: string): { string }
 end
 
 local function navigate_to(state: State, path: string, position: number?): { any }
-	if path == "" then
-		return {}
-	end
+	if path == "" then return {} end
 	-- Reopening the current folder can legitimately publish no change.
 	if path == state.current then
 		return { { to = "provider:fs", msg = { refresh = true } } }
@@ -247,18 +240,36 @@ local function navigate_to(state: State, path: string, position: number?): { any
 	return sends
 end
 
+local function reveal_file(state: State, folder: string, path: string): { any }
+	state.pending_select = path
+	-- open_dir resets the native preview even if the selected path is unchanged.
+	if folder == state.current then state.requested = nil end
+	local sends: { any } = if folder == state.current
+		then { { to = "provider:fs", msg = { open_dir = folder, watch = watch_payload(state, folder) } } }
+		else navigate_to(state, folder)
+	if state.filter ~= "" then
+		state.filter = ""
+		table.insert(sends, { to = "shell", msg = "clear-search" })
+		table.insert(sends, { to = "provider:fs", msg = { filter = "" } })
+	end
+	return sends
+end
+
 local function status_send(state: State, entry: any): any
 	local count = #selected_paths(state)
 	return { to = "statusbar", msg = { selected = { size_label = entry.size_label, count = count } } }
+end
+
+local function selection_mode(msg: any): string?
+	if msg.toggle or msg.secondary or msg.cmd or msg.meta or msg.ctrl then return "toggle" end
+	return if msg.range or msg.shift then "range" else nil
 end
 
 -- Only a plain selection follows a folder in Storage Map. "all" seeds
 -- Select All, "toggle" flips one item and "range" extends from the anchor.
 local function select_entry(state: State, index: number, reveal: boolean, mode: string?, stepping: boolean?): { any }
 	local entry = entries[index]
-	if not entry or state.pending then
-		return {}
-	end
+	if not entry or state.pending then return {} end
 	if mode == "toggle" then
 		if state.selection[entry.path] ~= nil then
 			state.selection[entry.path] = nil
@@ -427,15 +438,7 @@ return mod {
 				state.reveal_id = reveal.id
 				if state.selected == reveal.source then
 					if not reveal.select then return state, navigate_to(state, reveal.path) end
-					state.pending_select = reveal.path
-					local parent = parent_dir(reveal.path)
-					local sends: { any } = if parent == state.current then { { to = "provider:fs", msg = { open_dir = parent } } } else navigate_to(state, parent)
-					if state.filter ~= "" then
-						state.filter = ""
-						table.insert(sends, { to = "shell", msg = "clear-search" })
-						table.insert(sends, { to = "provider:fs", msg = { filter = "" } })
-					end
-					return state, sends
+					return state, reveal_file(state, parent_dir(reveal.path), reveal.path)
 				end
 			end
 			local dir = fs.directories and fs.directories[state.current]
@@ -513,7 +516,7 @@ return mod {
 			elseif state.mode == "gallery" and not state.restore and #entries > 0 then
 				return state, demand(state, select_entry(state, 1, true))
 			end
-			if changed then return state, demand(state, {}) end
+			if changed then return state, demand(state, selection_demand(state, {})) end
 			return state
 		end
 
@@ -694,16 +697,12 @@ return mod {
 			if #state.shelf == 0 or state.current == "" then return end
 			return state, { { to = "provider:fs", msg = { copy = { sources = state.shelf, dest_dir = state.current } } } }
 		elseif msg == "quicklook-toggle" then
-			if state.modal ~= nil then
-				return
-			end
+			if state.modal ~= nil then return end
 			if state.quicklook then
 				state.quicklook = false
 				return state, preview_sends(state)
 			end
-			if #entries == 0 then
-				return
-			end
+			if #entries == 0 then return end
 			state.quicklook = true
 			state.requested = nil
 			if state.index then return state, preview_sends(state) end
@@ -853,7 +852,7 @@ return mod {
 				return state, { { to = "provider:fs", msg = { clear_hover = true, copy = { sources = msg.paths, dest_dir = msg.drop_into or state.current } } } }
 			elseif msg.tool ~= nil then
 				state.tool = msg.tool or nil
-				return state, tool_sends(state)
+				return state, preview_sends(state)
 			elseif msg.viewport == "icons" and state.mode == "icons" then
 				if not state.viewport or state.viewport.cols ~= msg.cols then state.preferred_col = nil end
 				state.offset = msg.y or 0
@@ -874,8 +873,9 @@ return mod {
 				return
 			elseif msg.inspector ~= nil then
 				state.inspector = msg.inspector == true
+				local unchanged = state.requested == state.selected
 				local sends = preview_sends(state)
-				if state.inspector and #sends == 0 then
+				if state.inspector and unchanged then
 					table.insert(sends, { to = "inspector", msg = { expected = state.selected or false } })
 				end
 				return state, sends
@@ -903,6 +903,7 @@ return mod {
 				state.tile_size = tonumber(msg.value) or state.tile_size
 				return state, { remember(state) }
 			elseif msg.go then
+				if msg.select then return state, reveal_file(state, tostring(msg.go), tostring(msg.select)) end
 				return state, navigate_to(state, tostring(msg.go))
 			elseif msg.filter ~= nil then
 				local query = tostring(msg.filter)
@@ -940,10 +941,8 @@ return mod {
 				local index = tonumber(msg.col_index) or 0
 				if col_dir == state.current then
 					local entry = entries[index]
-					if not entry or entry.path ~= target then
-						return
-					end
-					return state, select_entry(state, index, false)
+					if not entry or entry.path ~= target then return end
+					return state, select_entry(state, index, false, selection_mode(msg))
 				elseif col_dir ~= "" then
 					state.pending_select = target
 					return state, navigate_to(state, col_dir)
@@ -953,10 +952,8 @@ return mod {
 				local id = tostring(msg.pick)
 				local index = tonumber(msg.index) or 0
 				local entry = entries[index]
-				if not entry or entry.path ~= id then
-					return
-				end
-				local mode = if msg.toggle or msg.secondary or msg.meta or msg.ctrl then "toggle" elseif msg.range or msg.shift then "range" else nil
+				if not entry or entry.path ~= id then return end
+				local mode = selection_mode(msg)
 				if mode then
 					return state, select_entry(state, index, false, mode)
 				end
@@ -971,9 +968,7 @@ return mod {
 				local id = tostring(msg.select_toggle or msg.select_range)
 				local index = tonumber(msg.index) or 0
 				local entry = entries[index]
-				if not entry or entry.path ~= id then
-					return
-				end
+				if not entry or entry.path ~= id then return end
 				return state, select_entry(state, index, false, if msg.select_toggle then "toggle" else "range")
 			elseif msg.sort then
 				local col = tostring(msg.sort)

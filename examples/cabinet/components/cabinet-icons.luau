@@ -47,7 +47,16 @@ return component {
 		scrub = "{ path, frac } folder cover scrub under the pointer (optional)",
 		empty = "message when folder has no items",
 	},
-	example = { entries = {}, tile_size = 128, pane_width = 960 },
+	example = {
+		entries = {
+			{ path = "/Annual financial statements", name = "Annual financial statements", dir = true },
+			{ path = "/Quarterly budget estimates.xlsx", name = "Quarterly budget estimates.xlsx", dir = false },
+			{ path = "/Notes.txt", name = "Notes.txt", dir = false },
+		},
+		selected = "/Quarterly budget estimates.xlsx",
+		tile_size = 128,
+		pane_width = 960,
+	},
 	build = function(props: any)
 		local entries = props.entries or {}
 		local selected = props.selected
@@ -130,9 +139,10 @@ return component {
 				local accept_drop: Data = if entry.dir then { drop_into = entry.path } else nil
 
 				local label_pill = ui.row {
+					self_align = "stretch",
 					justify = "center",
 					ui.row {
-						hug = true,
+						shrink = true,
 						style = {
 							padding = { 2, 7 },
 							radius = 5,
@@ -144,6 +154,7 @@ return component {
 							weight = label_weight,
 							tone = label_tone,
 							truncate = true,
+							tooltip = entry.name,
 							style = label_style,
 						},
 					},
@@ -154,6 +165,7 @@ return component {
 					padding = "small",
 					gap = "small",
 					align = "center",
+					held = true,
 					msg = { pick = entry.path, index = i + c },
 					context = { ctx_open = entry.path, index = i + c },
 					carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true or entry.package == true },

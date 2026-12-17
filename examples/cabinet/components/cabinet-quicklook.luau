@@ -13,6 +13,7 @@ return component {
 	when = "Quick Look modal over the Cabinet browser.",
 	props = {
 		preview = "active preview object from app.fs.preview",
+		image = "cached preview image path",
 		position = "string such as '5 of 12'",
 		open = "optional boolean; false plays the close transition while preview is still given (default: open when preview is set)",
 	},
@@ -26,14 +27,14 @@ return component {
 		local stage
 		if preview.native then
 			stage = ui.column { height = 380, surface = "muted" }
-		elseif preview.preview_kind == "image" then
+		elseif preview.preview_kind == "image" and props.image then
 			stage = ui.column {
 				height = 380,
 				justify = "center",
 				align = "center",
 				surface = "muted",
 				style = { radius = 8 },
-				ui.image { src = tostring(preview.path), fit = "contain", height = 368 },
+				ui.image { src = props.image, fit = "contain", height = 368 },
 			}
 		elseif preview.preview_kind == "text" and preview.text then
 			stage = ui.column {

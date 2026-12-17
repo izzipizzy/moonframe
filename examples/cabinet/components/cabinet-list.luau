@@ -116,6 +116,7 @@ return component {
 				height = 22,
 				gap = "none",
 				align = "center",
+				held = true,
 				msg = { pick = entry.path, index = i },
 				context = { ctx_open = entry.path, index = i },
 				carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true or entry.package == true },

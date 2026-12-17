@@ -72,6 +72,7 @@ return component {
 			end
 			content = cabinet_columns {
 				chain = chain,
+				image = preview and fs and fs.thumbnails and fs.thumbnails[preview.path],
 				reveal = state.scroll or state.reveal,
 				context_path = state.context_path,
 				selection_count = sel_count,

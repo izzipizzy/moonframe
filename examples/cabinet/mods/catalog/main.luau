@@ -95,18 +95,16 @@ local function drill(state: State, path: string): (State, { any })
 	return state, request(state)
 end
 
--- Folders open as themselves; files open their enclosing folder.
-local function go_target(state: State, path: string): string
-	for _, n in state.nodes do
-		if n.path == path then return if n.dir then path else parent(path) end
+local function go_target(state: State, path: string): { any }
+	local rows = if state.view == "search" then (state.search and state.search.results) or {}
+		elseif state.view == "history" then state.items else state.nodes
+	for _, row in rows do
+		if row.path == path and row.kind ~= "removed" then
+			local target = if row.dir then { go = path } else { go = parent(path), select = path }
+			return { { to = "browser", msg = target } }
+		end
 	end
-	for _, r in (state.search and state.search.results) or {} do
-		if r.path == path then return if r.dir then path else parent(path) end
-	end
-	for _, c in state.items do
-		if c.path == path then return if c.dir then path else parent(path) end
-	end
-	return path
+	return {}
 end
 
 -- One compact line about the covering root, with its actions.
@@ -192,6 +190,7 @@ local function search_view(state: State, app: any, cat: any, root: any): any
 				placeholder = if state.everywhere then "Search all indexed folders" else "Search in " .. base(state.path) .. " and subfolders",
 				focus = true,
 				change = { query_text = "" },
+				submit = { catalog_submit = true },
 				keys = { escape = { catalog_clear = true } },
 			},
 			ui.row { gap = "small", align = "center",
@@ -374,7 +373,7 @@ return mod {
 					if n.path == state.sel and n.dir then return drill(state, n.path) end
 				end
 			elseif msg == "catalog-reveal" and state.sel then
-				return state, { { to = "browser", msg = { go = go_target(state, state.sel) } } }
+				return state, go_target(state, state.sel)
 			end
 			return
 		end
@@ -384,6 +383,11 @@ return mod {
 			state.sel = nil
 			state.limit = PAGE
 			return state, request(state)
+		elseif msg.catalog_submit and state.view == "search" then
+			local search = state.search
+			if search and search.request and search.request.query == msg.value and state.query == msg.value and search.results and search.results[1] then
+				return state, go_target(state, search.results[1].path)
+			end
 		elseif msg.catalog_clear then
 			state.query = ""
 			return state, request(state)
@@ -407,12 +411,12 @@ return mod {
 			-- Search and history rows open at once; storage selects first, then opens.
 			if state.view ~= "storage" then
 				state.sel = path
-				return state, { { to = "browser", msg = { go = go_target(state, path) } } }
+				return state, go_target(state, path)
 			end
 			state.sel = path
 			return state
 		elseif msg.catalog_open ~= nil then
-			return state, { { to = "browser", msg = { go = go_target(state, tostring(msg.catalog_open)) } } }
+			return state, go_target(state, tostring(msg.catalog_open))
 		elseif msg.catalog_drill ~= nil then
 			return drill(state, tostring(msg.catalog_drill))
 		elseif msg.catalog_focus ~= nil then

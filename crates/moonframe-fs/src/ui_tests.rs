@@ -127,6 +127,167 @@ fn cabinet_tools_open_without_running_an_agent_or_granting_file_writes() {
 }
 
 #[test]
+fn cabinet_reveals_a_file_and_requests_only_its_preview_row() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path();
+    let file = path.join("photo.png");
+    fs::write(path.join("a.txt"), "other").unwrap();
+    image::RgbImage::new(40, 20).save(&file).unwrap();
+    let mut provider = Provider {
+        active: path.into(),
+        home: path.into(),
+        ..Provider::default()
+    };
+    provider
+        .cache
+        .store(path.into(), Ok(scan(path, || false).unwrap()));
+    let snapshot = provider.snapshot();
+    let mut app = cabinet();
+    app.set_host("fs", snapshot.clone());
+    messages(&mut app);
+    app.send("shell", "shell", "toggle-inspector".into());
+    let reveal = Data::map([
+        ("go", path.to_str().unwrap().into()),
+        ("select", file.to_str().unwrap().into()),
+    ]);
+    for _ in 0..2 {
+        app.send("browser", "browser", reveal.clone());
+        let open = messages(&mut app);
+        assert!(
+            open.iter()
+                .any(|m| m.get("open_dir").and_then(Data::as_str) == path.to_str())
+        );
+        app.set_host("fs", snapshot.clone());
+        let requests = messages(&mut app);
+        assert!(
+            requests
+                .iter()
+                .any(|m| m.get("preview").and_then(Data::as_str) == file.to_str()),
+            "{requests:?}"
+        );
+        let mut ranges = requests.iter().filter_map(|m| m.get("thumbs"));
+        let thumbs = ranges.next().unwrap();
+        assert!(ranges.next().is_none());
+        assert_eq!(thumbs.get("selected").and_then(Data::as_i64), Some(2));
+        assert!(thumbs.get("revision").is_some());
+    }
+}
+
+#[test]
+fn cabinet_keeps_selected_images_while_scrolling_and_releases_them_on_close() {
+    use {
+        crate::workers::{Event, Workers},
+        moonframe_providers::Handle,
+        std::{
+            sync::{Arc, mpsc},
+            time::Duration,
+        },
+    };
+    for link in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("listing");
+        fs::create_dir(&path).unwrap();
+        let target = if link {
+            dir.path().join("target.png")
+        } else {
+            path.join("photo.png")
+        };
+        image::RgbImage::new(40, 20).save(&target).unwrap();
+        let selected = if link {
+            #[cfg(unix)]
+            {
+                let alias = path.join("Different name");
+                std::os::unix::fs::symlink(&target, &alias).unwrap();
+                alias
+            }
+            #[cfg(not(unix))]
+            continue;
+        } else {
+            target.clone()
+        };
+        fs::write(path.join("z.txt"), "other").unwrap();
+        let (tx, rx) = mpsc::channel();
+        let host = Handle::new("fs", &path, Data::Nil, Arc::new(|_| {}));
+        let mut provider = Provider {
+            active: path.clone(),
+            home: path.clone(),
+            workers: Some(Workers::start(&tx, None)),
+            ..Provider::default()
+        };
+        provider.writers.insert("browser".to_owned());
+        let cache = dir.path().join("cache");
+        provider.viewport.configure(cache.clone(), tx);
+        provider
+            .cache
+            .store(path.clone(), Ok(scan(&path, || false).unwrap()));
+        let mut app = cabinet();
+        provider.publish(&host);
+        app.set_host("fs", provider.last.clone().unwrap());
+        messages(&mut app);
+        app.send("shell", "shell", Data::map([("mode", "icons".into())]));
+        let scroll = |first: i64| {
+            Data::map([
+                ("viewport", "icons".into()),
+                ("cols", 1_i64.into()),
+                ("tile", 96_i64.into()),
+                ("first", first.into()),
+                ("last", first.into()),
+            ])
+        };
+        app.send("browser", "browser", scroll(1));
+        app.send("browser", "browser", "move-down".into());
+        app.send("shell", "shell", Data::map([("tool", "media".into())]));
+        let apply = |provider: &mut Provider, app: &mut Workspace| {
+            for msg in messages(app) {
+                provider.handle(
+                    &host,
+                    Event::Message("browser".into(), moonframe_providers::to_json(&msg)),
+                );
+            }
+        };
+        apply(&mut provider, &mut app);
+        let key = selected.to_str().unwrap();
+        let image = |p: &Provider| {
+            p.viewport
+                .images
+                .get(key)
+                .and_then(Data::as_str)
+                .map(std::path::PathBuf::from)
+        };
+        while provider.preview.is_none() || image(&provider).is_none() {
+            provider.handle(&host, rx.recv_timeout(Duration::from_secs(5)).unwrap());
+        }
+        assert_eq!(
+            provider
+                .preview
+                .as_ref()
+                .unwrap()
+                .get("preview_kind")
+                .and_then(Data::as_str),
+            Some("image")
+        );
+        let output = image(&provider).unwrap();
+        assert!(output.starts_with(&cache));
+        assert_eq!(image::open(&output).unwrap().width(), 40);
+        if link {
+            assert!(
+                provider
+                    .viewport
+                    .images
+                    .get(target.to_str().unwrap())
+                    .is_none()
+            );
+        }
+        app.send("browser", "browser", scroll(2));
+        apply(&mut provider, &mut app);
+        assert_eq!(image(&provider), Some(output));
+        app.send("shell", "shell", "close-tool".into());
+        apply(&mut provider, &mut app);
+        assert!(image(&provider).is_none());
+    }
+}
+
+#[test]
 fn icons_request_only_rows_in_the_current_revision() {
     use std::{sync::mpsc, time::Duration};
     let dir = tempfile::tempdir().unwrap();
@@ -388,7 +549,7 @@ fn row_storage(row: &moonframe_core::Node) -> *const moonframe_core::Node {
 
 #[test]
 fn cabinet_reuses_unchanged_rows_and_updates_selection_menus_and_actions() {
-    use moonframe_core::{Action, Node, Paint, Token};
+    use moonframe_core::{Action, Held, Node, Paint, Token};
 
     fn rows(app: &Workspace) -> &[Node] {
         assert!(app.problems().is_empty(), "{:?}", app.problems());
@@ -404,14 +565,18 @@ fn cabinet_reuses_unchanged_rows_and_updates_selection_menus_and_actions() {
             .background
             .is_some_and(|c| c.paint == Paint::Token(Token::Accent))
     }
-    fn target(row: &Node) -> &str {
+    fn click(row: &Node) -> &Data {
         let Node::Stack(stack) = row else {
             panic!("expected a stack")
         };
+        assert!(stack.extras.held, "selection needs the click modifiers");
         let Some(Action::Send { msg, .. }) = &stack.action else {
             panic!("expected a click action")
         };
-        msg.get("pick").and_then(Data::as_str).unwrap()
+        msg
+    }
+    fn target(row: &Node) -> &str {
+        click(row).get("pick").and_then(Data::as_str).unwrap()
     }
 
     let dir = tempfile::tempdir().unwrap();
@@ -439,15 +604,21 @@ fn cabinet_reuses_unchanged_rows_and_updates_selection_menus_and_actions() {
     assert!(!selected(&second[0]) && selected(&second[1]));
     assert_eq!(row_storage(&second[3]), unaffected);
     let third = Data::from(target(&second[2]));
-    app.send(
-        "browser",
-        "browser",
-        Data::map([
-            ("pick", third.clone()),
-            ("index", 3_i64.into()),
-            ("shift", true.into()),
-        ]),
-    );
+    let shift = Held {
+        shift: true,
+        ..Held::default()
+    };
+    let range = shift.added_to(click(&second[2]));
+    app.send("browser", "browser", range);
+    assert!(selected(&rows(&app)[1]) && selected(&rows(&app)[2]));
+    let toggle = Held {
+        secondary: true,
+        ..Held::default()
+    }
+    .added_to(click(&rows(&app)[1]));
+    app.send("browser", "browser", toggle.clone());
+    assert!(!selected(&rows(&app)[1]) && selected(&rows(&app)[2]));
+    app.send("browser", "browser", toggle);
     assert!(selected(&rows(&app)[1]) && selected(&rows(&app)[2]));
     app.send(
         "browser",

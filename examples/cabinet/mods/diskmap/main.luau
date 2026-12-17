@@ -171,7 +171,7 @@ local function reveal(state: State, path: string): (State, { any })
 	local entry = find_selected(snapshot, path)
 	if not entry then return state, {} end
 	local folder = if entry.dir then path else parent(path)
-	return state, { { to = "browser", msg = { go = folder } } }
+	return state, { { to = "browser", msg = { go = folder, select = if entry.dir then nil else path } } }
 end
 
 local function findings_section(findings: { any }): any
