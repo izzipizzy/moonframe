@@ -6,7 +6,7 @@ use {
     std::{
         fs::{self, File},
         io::Read,
-        path::Path,
+        path::{Path, PathBuf},
         process::{Command, Stdio},
     },
 };
@@ -14,7 +14,7 @@ use {
 /// Maximum bytes read for a text preview so payloads remain small and snappy.
 const MAX_PREVIEW_BYTES: usize = 32 * 1024;
 
-pub(crate) fn read_preview(path: &Path) -> Value {
+pub(crate) fn read_preview(path: &Path) -> (Value, Option<PathBuf>) {
     let canonical = path.to_string_lossy().into_owned();
     let name = path
         .file_name()
@@ -26,11 +26,14 @@ pub(crate) fn read_preview(path: &Path) -> Value {
         .as_ref()
         .is_some_and(|meta| meta.file_type().is_symlink());
     let Some(meta) = fs::metadata(path).ok().or(sym_meta) else {
-        return json!({
-            "path": canonical,
-            "name": name,
-            "error": "Item no longer exists",
-        });
+        return (
+            json!({
+                "path": canonical,
+                "name": name,
+                "error": "Item no longer exists",
+            }),
+            None,
+        );
     };
 
     let dir = meta.is_dir();
@@ -65,11 +68,19 @@ pub(crate) fn read_preview(path: &Path) -> Value {
         .unwrap_or_else(|| "/".to_owned());
 
     let is_regular = meta.file_type().is_file();
-    let is_image = is_regular
-        && matches!(
-            ext.as_deref(),
-            Some("png" | "jpg" | "jpeg" | "gif" | "webp")
-        );
+    // Only the selected item may resolve a link. Keep the original path for
+    // display and send the target privately to the no-follow thumbnail decoder.
+    let image = if is_regular && symlink {
+        path.canonicalize().ok().filter(|target| {
+            crate::thumbs::is_supported_extension(target)
+                || crate::thumbs::is_supported_extension(path)
+        })
+    } else if is_regular && crate::thumbs::is_supported_extension(path) {
+        Some(path.to_owned())
+    } else {
+        None
+    };
+    let is_image = image.is_some();
     // Only open regular files so FIFOs/named pipes, sockets, and device nodes
     // can never block the provider worker.
     let text = if is_regular && !is_image {
@@ -100,21 +111,24 @@ pub(crate) fn read_preview(path: &Path) -> Value {
         None
     };
 
-    json!({
-        "path": canonical,
-        "name": name,
-        "parent": parent,
-        "dir": dir,
-        "symlink": symlink,
-        "kind": kind,
-        "preview_kind": preview_kind,
-        "size": size,
-        "size_label": size_label,
-        "modified_label": modified_label,
-        "created_label": created_label,
-        "item_count": item_count,
-        "text": text,
-    })
+    (
+        json!({
+            "path": canonical,
+            "name": name,
+            "parent": parent,
+            "dir": dir,
+            "symlink": symlink,
+            "kind": kind,
+            "preview_kind": preview_kind,
+            "size": size,
+            "size_label": size_label,
+            "modified_label": modified_label,
+            "created_label": created_label,
+            "item_count": item_count,
+            "text": text,
+        }),
+        image,
+    )
 }
 
 fn read_text_snippet(path: &Path) -> Option<String> {

@@ -146,33 +146,145 @@ fn cabinet_reveals_a_file_and_requests_only_its_preview_row() {
     app.set_host("fs", snapshot.clone());
     messages(&mut app);
     app.send("shell", "shell", "toggle-inspector".into());
-    app.send(
-        "browser",
-        "browser",
-        Data::map([
-            ("go", path.to_str().unwrap().into()),
-            ("select", file.to_str().unwrap().into()),
-        ]),
-    );
-    let open = messages(&mut app);
-    assert!(
-        open.iter()
-            .any(|m| m.get("open_dir").and_then(Data::as_str) == path.to_str())
-    );
-    app.set_host("fs", snapshot);
-    let requests = messages(&mut app);
-    assert!(
-        requests
-            .iter()
-            .any(|m| m.get("preview").and_then(Data::as_str) == file.to_str()),
-        "{requests:?}"
-    );
-    let mut ranges = requests.iter().filter_map(|m| m.get("thumbs"));
-    let thumbs = ranges.next().unwrap();
-    assert!(ranges.next().is_none());
-    assert_eq!(thumbs.get("first").and_then(Data::as_i64), Some(2));
-    assert_eq!(thumbs.get("last").and_then(Data::as_i64), Some(2));
-    assert!(thumbs.get("revision").is_some());
+    let reveal = Data::map([
+        ("go", path.to_str().unwrap().into()),
+        ("select", file.to_str().unwrap().into()),
+    ]);
+    for _ in 0..2 {
+        app.send("browser", "browser", reveal.clone());
+        let open = messages(&mut app);
+        assert!(
+            open.iter()
+                .any(|m| m.get("open_dir").and_then(Data::as_str) == path.to_str())
+        );
+        app.set_host("fs", snapshot.clone());
+        let requests = messages(&mut app);
+        assert!(
+            requests
+                .iter()
+                .any(|m| m.get("preview").and_then(Data::as_str) == file.to_str()),
+            "{requests:?}"
+        );
+        let mut ranges = requests.iter().filter_map(|m| m.get("thumbs"));
+        let thumbs = ranges.next().unwrap();
+        assert!(ranges.next().is_none());
+        assert_eq!(thumbs.get("selected").and_then(Data::as_i64), Some(2));
+        assert!(thumbs.get("revision").is_some());
+    }
+}
+
+#[test]
+fn cabinet_keeps_selected_images_while_scrolling_and_releases_them_on_close() {
+    use {
+        crate::workers::{Event, Workers},
+        moonframe_providers::Handle,
+        std::{
+            sync::{Arc, mpsc},
+            time::Duration,
+        },
+    };
+    for link in [false, true] {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("listing");
+        fs::create_dir(&path).unwrap();
+        let target = if link {
+            dir.path().join("target.png")
+        } else {
+            path.join("photo.png")
+        };
+        image::RgbImage::new(40, 20).save(&target).unwrap();
+        let selected = if link {
+            #[cfg(unix)]
+            {
+                let alias = path.join("Different name");
+                std::os::unix::fs::symlink(&target, &alias).unwrap();
+                alias
+            }
+            #[cfg(not(unix))]
+            continue;
+        } else {
+            target.clone()
+        };
+        fs::write(path.join("z.txt"), "other").unwrap();
+        let (tx, rx) = mpsc::channel();
+        let host = Handle::new("fs", &path, Data::Nil, Arc::new(|_| {}));
+        let mut provider = Provider {
+            active: path.clone(),
+            home: path.clone(),
+            workers: Some(Workers::start(&tx, None)),
+            ..Provider::default()
+        };
+        provider.writers.insert("browser".to_owned());
+        let cache = dir.path().join("cache");
+        provider.viewport.configure(cache.clone(), tx);
+        provider
+            .cache
+            .store(path.clone(), Ok(scan(&path, || false).unwrap()));
+        let mut app = cabinet();
+        provider.publish(&host);
+        app.set_host("fs", provider.last.clone().unwrap());
+        messages(&mut app);
+        app.send("shell", "shell", Data::map([("mode", "icons".into())]));
+        let scroll = |first: i64| {
+            Data::map([
+                ("viewport", "icons".into()),
+                ("cols", 1_i64.into()),
+                ("tile", 96_i64.into()),
+                ("first", first.into()),
+                ("last", first.into()),
+            ])
+        };
+        app.send("browser", "browser", scroll(1));
+        app.send("browser", "browser", "move-down".into());
+        app.send("shell", "shell", Data::map([("tool", "media".into())]));
+        let apply = |provider: &mut Provider, app: &mut Workspace| {
+            for msg in messages(app) {
+                provider.handle(
+                    &host,
+                    Event::Message("browser".into(), moonframe_providers::to_json(&msg)),
+                );
+            }
+        };
+        apply(&mut provider, &mut app);
+        let key = selected.to_str().unwrap();
+        let image = |p: &Provider| {
+            p.viewport
+                .images
+                .get(key)
+                .and_then(Data::as_str)
+                .map(std::path::PathBuf::from)
+        };
+        while provider.preview.is_none() || image(&provider).is_none() {
+            provider.handle(&host, rx.recv_timeout(Duration::from_secs(5)).unwrap());
+        }
+        assert_eq!(
+            provider
+                .preview
+                .as_ref()
+                .unwrap()
+                .get("preview_kind")
+                .and_then(Data::as_str),
+            Some("image")
+        );
+        let output = image(&provider).unwrap();
+        assert!(output.starts_with(&cache));
+        assert_eq!(image::open(&output).unwrap().width(), 40);
+        if link {
+            assert!(
+                provider
+                    .viewport
+                    .images
+                    .get(target.to_str().unwrap())
+                    .is_none()
+            );
+        }
+        app.send("browser", "browser", scroll(2));
+        apply(&mut provider, &mut app);
+        assert_eq!(image(&provider), Some(output));
+        app.send("shell", "shell", "close-tool".into());
+        apply(&mut provider, &mut app);
+        assert!(image(&provider).is_none());
+    }
 }
 
 #[test]

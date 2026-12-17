@@ -26,6 +26,11 @@ pub(super) struct Viewport {
     config: Option<(PathBuf, Sender<Event>)>,
     engine: Option<Engine>,
     pending: Arc<AtomicBool>,
+    // The row and worker response can arrive in either order. Only an
+    // exact match can add a selected image to the live thumbnail set.
+    selected: Option<PathBuf>,
+    preview: Option<(PathBuf, PathBuf)>,
+    tiles: Vec<(PathBuf, u32)>,
     sources: Vec<(PathBuf, u32)>,
     parents: BTreeMap<PathBuf, String>,
     pub images: Data,
@@ -38,15 +43,28 @@ impl Viewport {
     }
 
     pub fn clear(&mut self) {
+        self.selected = None;
+        self.preview = None;
+        self.clear_tiles();
+    }
+
+    pub fn clear_tiles(&mut self) {
         self.parents.clear();
-        if !self.sources.is_empty() {
-            self.sources.clear();
-            if let Some(engine) = &self.engine {
-                engine.replace(Vec::new());
-            }
+        self.tiles.clear();
+        self.submit();
+    }
+
+    pub fn preview(&mut self, image: Option<(PathBuf, PathBuf)>) {
+        if self.preview != image {
+            self.preview = image;
+            self.submit();
         }
-        self.images = Data::Nil;
-        self.covers = Data::Nil;
+    }
+
+    fn pinned(&self) -> Option<&(PathBuf, PathBuf)> {
+        self.preview
+            .as_ref()
+            .filter(|(path, _)| self.selected.as_ref() == Some(path))
     }
 
     pub fn request(&mut self, msg: &Value, dir: &Data, cache: &Cache) -> bool {
@@ -55,6 +73,29 @@ impl Viewport {
         };
         if dir.get("revision").and_then(Data::as_i64) != Some(revision as i64) {
             return false;
+        }
+        if let Some(row) = msg.get("selected") {
+            // List can include expanded children, so use the exact published
+            // order rather than the parent folder's flat projection.
+            let Some(Data::VirtualList(rows)) = dir.get("entries") else {
+                return false;
+            };
+            let selected = row
+                .as_u64()
+                .and_then(|n| n.checked_sub(1))
+                .and_then(|n| usize::try_from(n).ok())
+                .and_then(|i| rows.field(i, "path"))
+                .and_then(|value| value.as_str().map(PathBuf::from));
+            if selected == self.selected {
+                return false;
+            }
+            let was_pinned = self.pinned().is_some();
+            self.selected = selected;
+            if !was_pinned && self.pinned().is_none() {
+                return false;
+            }
+            self.submit();
+            return true;
         }
         let Some(rows) = cache.projection(revision) else {
             return false;
@@ -102,16 +143,38 @@ impl Viewport {
                 .cloned()
                 .map(|p| (p, 128)),
         );
-        if self.sources == sources {
+        if self.tiles == sources && self.parents == parents {
             return false;
         }
-        if sources.is_empty() {
-            self.clear();
-            return true;
-        }
+        self.parents = parents;
+        self.tiles = sources;
+        self.submit();
+        true
+    }
+
+    fn submit(&mut self) {
         let Some((root, tx)) = self.config.as_ref() else {
-            return false;
+            return;
         };
+        let mut sources = Vec::with_capacity(self.tiles.len() + 1);
+        let pinned = self.pinned().map(|(_, target)| target);
+        if let Some(target) = pinned {
+            sources.push((target.clone(), 1024));
+        }
+        sources.extend(
+            self.tiles
+                .iter()
+                .filter(|(path, _)| Some(path) != pinned)
+                .take(MAX_VISIBLE - sources.len())
+                .cloned(),
+        );
+        if self.sources == sources {
+            self.collect();
+            return;
+        }
+        if sources.is_empty() && self.engine.is_none() {
+            return;
+        }
         let engine = self.engine.get_or_insert_with(|| {
             let pending = self.pending.clone();
             let sender = tx.clone();
@@ -123,11 +186,9 @@ impl Viewport {
                 }
             })
         });
-        self.parents = parents;
         self.sources = sources;
         engine.replace(self.sources.clone());
         self.collect();
-        true
     }
 
     pub fn collect(&mut self) {
@@ -139,6 +200,14 @@ impl Viewport {
         let mut covers = BTreeMap::<String, Vec<Data>>::new();
         for (source, _, output) in engine.ready() {
             let image = Data::String(output.to_string_lossy().into_owned());
+            if let Some((path, target)) = self.pinned()
+                && *target == source
+            {
+                images.insert(path.to_string_lossy().into_owned(), image.clone());
+                if !self.tiles.iter().any(|(p, _)| *p == source) {
+                    continue;
+                }
+            }
             if let Some(folder) = self.parents.get(&source) {
                 covers.entry(folder.clone()).or_default().push(image);
             } else {

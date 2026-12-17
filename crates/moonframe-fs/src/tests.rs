@@ -131,13 +131,13 @@ fn reads_text_and_binary_previews() {
     let dir = tempdir().expect("tempdir");
     let text_file = dir.path().join("note.md");
     fs::write(&text_file, "# Hello\nworld").unwrap();
-    let preview = read_preview(&text_file);
+    let preview = read_preview(&text_file).0;
     assert_eq!(preview["preview_kind"], "text");
     assert_eq!(preview["text"], "# Hello\nworld");
 
     let bin_file = dir.path().join("blob.bin");
     fs::write(&bin_file, [0u8, 1, 2, 3]).unwrap();
-    let bin_preview = read_preview(&bin_file);
+    let bin_preview = read_preview(&bin_file).0;
     assert_eq!(bin_preview["preview_kind"], "binary");
     assert!(bin_preview["text"].is_null());
 }
@@ -466,7 +466,7 @@ fn stale_results_cannot_replace_navigation_or_preview() {
         &host,
         Event::Listing(1, "old".into(), Ok(vec![]), "old".into()),
     );
-    p.handle(&host, Event::Preview(1, json!({"path":"old"})));
+    p.handle(&host, Event::Preview(1, json!({"path":"old"}), None));
     p.handle(&host, Event::Scanned(1));
     assert!(p.last.is_none());
     assert_eq!(p.scanning, Some(2));

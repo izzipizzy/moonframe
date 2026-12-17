@@ -110,7 +110,7 @@ pub(super) enum Event {
     /// Provisional rows of a large folder still being read.
     Partial(u64, PathBuf, Vec<Entry>),
     Scanned(u64),
-    Preview(u64, Value),
+    Preview(u64, Value, Option<PathBuf>),
     Progress(Update),
     Transferred(Box<Finished>),
     Stop,
@@ -151,8 +151,8 @@ fn next_preview(
     }
 }
 
-fn preview_data(path: &std::path::Path, native: bool) -> Value {
-    let mut item = read_preview(path);
+fn preview_data(path: &std::path::Path, native: bool) -> (Value, Option<PathBuf>) {
+    let (mut item, image) = read_preview(path);
     if native
         && path.is_file()
         && path
@@ -200,7 +200,7 @@ fn preview_data(path: &std::path::Path, native: bool) -> Value {
     {
         item["native"] = true.into();
     }
-    item
+    (item, image)
 }
 
 pub(super) struct Workers {
@@ -271,15 +271,11 @@ impl Workers {
         thread::spawn(move || {
             let mut last = None;
             while let Some(job) = next_preview(&rx, &mut last) {
-                if let Some(path) = job.path
-                    && tx
-                        .send(Event::Preview(
-                            job.id,
-                            preview_data(&path, services.is_some()),
-                        ))
-                        .is_err()
-                {
-                    break;
+                if let Some(path) = job.path {
+                    let (item, image) = preview_data(&path, services.is_some());
+                    if tx.send(Event::Preview(job.id, item, image)).is_err() {
+                        break;
+                    }
                 }
             }
         });
@@ -418,12 +414,12 @@ mod tests {
         let dir = tempfile::tempdir()?;
         let folder = dir.path().join("folder.pdf");
         std::fs::create_dir(&folder)?;
-        assert!(preview_data(&folder, true).get("native").is_none());
+        assert!(preview_data(&folder, true).0.get("native").is_none());
         for ext in ["PDF", "heic", "cr3", "mov", "docx", "xlsx", "pptx", "txt"] {
             let file = dir.path().join(format!("document.{ext}"));
             std::fs::write(&file, "body")?;
-            assert_eq!(preview_data(&file, true)["native"] == true, ext != "txt");
-            assert!(preview_data(&file, false).get("native").is_none());
+            assert_eq!(preview_data(&file, true).0["native"] == true, ext != "txt");
+            assert!(preview_data(&file, false).0.get("native").is_none());
         }
         Ok(())
     }
