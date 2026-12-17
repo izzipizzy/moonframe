@@ -1,0 +1,8 @@
+   Compiling moonframe-core v1.10.0 (<work>/live/project/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<work>/live/project/crates/moonframe-providers)
+   Compiling moonframe-packages v1.10.0 (<work>/live/project/crates/moonframe-packages)
+   Compiling moonframe-store v1.10.0 (<work>/live/project/crates/moonframe-store)
+   Compiling moonframe-activity v1.10.0 (<work>/live/project/crates/moonframe-activity)
+   Compiling moonframe v1.10.0 (<work>/live/project/crates/moonframe)
+    Finished `dev` profile [unoptimized] target(s) in 34.37s
+74da79d24b80389861bf04df070f453c8399c7748ec76067d89ebcc5af76051a  <work>/live/stock

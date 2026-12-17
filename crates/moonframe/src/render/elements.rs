@@ -651,6 +651,13 @@ impl<'w> Draw<'w> for Button {
                 element = element.h(px(28.)).px(px(10.));
             }
         }
+        // Explicit dimensions override the component's normal and compact sizes.
+        if let Some(width) = look.base.width {
+            element = element.w(zoom::px(width)).flex_shrink_0();
+        }
+        if let Some(height) = look.base.height {
+            element = element.h(zoom::px(height)).flex_shrink_0();
+        }
         // One handler for both: a button keeps only the last `on_click`.
         let send = self
             .action

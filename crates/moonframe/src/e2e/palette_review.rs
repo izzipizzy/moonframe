@@ -160,24 +160,31 @@ impl Host {
     }
 
     pub(crate) fn arm(&mut self) -> (WindowAgent, AgentClient) {
+        self.arm_with(|| {
+            SiteGrant::new(
+                site::NAME,
+                site::SOURCE,
+                site::target(),
+                "submit_label",
+                SiteField::Label,
+                site::LINE,
+                &[("schedule", "Schedule job"), ("launch", "Launch build")],
+            )
+            .unwrap()
+        })
+    }
+
+    pub(crate) fn arm_with(
+        &mut self,
+        job: impl FnOnce() -> SiteGrant,
+    ) -> (WindowAgent, AgentClient) {
         let (agent, client) = WindowAgent::new(CaptureGrant {
             owner: self.owner(),
             inputs: &[],
         });
         let agent = agent.with_actions(ActionPermission::Read).with_inspection();
         let (agent, queue) = match self.undo.take() {
-            None if self.job => agent.with_site_proposals(SiteMode::Apply(
-                SiteGrant::new(
-                    site::NAME,
-                    site::SOURCE,
-                    site::target(),
-                    "submit_label",
-                    SiteField::Label,
-                    site::LINE,
-                    &[("schedule", "Schedule job"), ("launch", "Launch build")],
-                )
-                .unwrap(),
-            )),
+            None if self.job => agent.with_site_proposals(SiteMode::Apply(job())),
             Some(undo) if self.job => agent.with_site_proposals(SiteMode::Undo(undo)),
             None => agent.with_prefix_proposals(NAME, SOURCE, PrefixMode::Apply),
             Some(undo) => {

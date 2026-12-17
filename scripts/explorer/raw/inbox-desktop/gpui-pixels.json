@@ -1,0 +1,53 @@
+[
+  {
+    "before": "initial",
+    "after": "declined",
+    "count": 0
+  },
+  {
+    "before": "declined",
+    "after": "changed",
+    "bottom": 313,
+    "count": 155942,
+    "left": 14,
+    "right": 1225,
+    "top": 183
+  },
+  {
+    "before": "changed",
+    "after": "stale",
+    "count": 0
+  },
+  {
+    "before": "stale",
+    "after": "applied",
+    "bottom": 236,
+    "count": 3407,
+    "left": 66,
+    "right": 331,
+    "top": 221
+  },
+  {
+    "before": "applied",
+    "after": "selected",
+    "bottom": 377,
+    "count": 156873,
+    "left": 14,
+    "right": 1225,
+    "top": 247
+  },
+  {
+    "before": "selected",
+    "after": "restored",
+    "bottom": 236,
+    "count": 3407,
+    "left": 66,
+    "right": 331,
+    "top": 221
+  },
+  {
+    "before": "stale",
+    "after": "reselected",
+    "count": 0
+  }
+]

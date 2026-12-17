@@ -251,10 +251,23 @@ impl Ui {
     /// Tells the other windows this one changed the workspace: they draw
     /// again, and the main one does what mods now ask of the app.
     pub(crate) fn changed_workspace(&self) {
+        self.publish_workspace(true);
+    }
+
+    pub(crate) fn notify_mod_windows(&self) {
+        self.publish_workspace(false);
+    }
+
+    fn publish_workspace(&self, wake_main: bool) {
         let generation = self.shared.generation.get() + 1;
         self.shared.generation.set(generation);
         self.seen.set(generation);
-        for handle in self.shared.handles.borrow().iter() {
+        // add() registers the main handle first, then every mod window.
+        let handles = self.shared.handles.borrow();
+        let targets = handles.iter().skip(usize::from(!wake_main));
+        tracing::trace!(target: "moonframe::interaction", renderer="rune",
+            stage="workspace_notify", wake_main, windows=targets.len());
+        for handle in targets {
             handle.wake();
         }
     }

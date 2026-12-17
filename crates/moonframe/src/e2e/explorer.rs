@@ -4,6 +4,8 @@
 mod files_frame;
 #[cfg(all(feature = "studio", any(target_os = "macos", target_os = "linux")))]
 mod review;
+#[cfg(all(feature = "studio", any(target_os = "macos", target_os = "linux")))]
+mod vision;
 // keep-sorted end
 
 use {

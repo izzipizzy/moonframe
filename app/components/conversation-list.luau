@@ -7,6 +7,8 @@
 local avatar = use "avatar"
 local count_bubble = use "count-bubble"
 
+local TIME_BELOW_MINIMUM = 0
+
 type Conversation = {
 	id: string,
 	name: string,
@@ -25,6 +27,9 @@ type Props = {
 	-- A bounded list owns scrolling. Without a list id, keep the inline column.
 	list_id: string?,
 	reuse_rows: boolean?,
+	adaptive_time: boolean?,
+	pane_width: number?,
+	measured_width: number?,
 	-- Explicitly opt into exposing stable conversation ids in the view tree.
 	action: string?,
 	conversations: { Conversation },
@@ -58,7 +63,7 @@ end
 
 type RowProps = { selected: string?, action: string?, event: string?, to: string? }
 
-local function row(props: RowProps, item: Conversation, key: string?): Element
+local function row(props: RowProps, item: Conversation, key: string?, layout: WidthDecision?, below: boolean): Element
 	local unread = (item.unread or 0) > 0
 	local selection = ui.selection("open_item", props.selected == item.id)
 	local preview = item.preview
@@ -67,8 +72,24 @@ local function row(props: RowProps, item: Conversation, key: string?): Element
 	elseif preview and item.mine then
 		preview = "You: " .. preview
 	end
+	local time = if item.time then ui.text {
+		item.time,
+		class = if unread then { "conversation-list-time", "conversation-list-time-unread" } else "conversation-list-time",
+	} else nil
+	local preview_line = ui.row {
+		align = "center",
+		class = "conversation-list-line",
+		ui.text {
+			preview or "",
+			class = if item.draft then "conversation-list-draft" else "conversation-list-preview",
+			truncate = true,
+		},
+		ui.spacer(),
+		unread and count_bubble { count = item.unread :: number },
+	}
 	return ui.row {
 		key = key,
+		layout = if time then layout else nil,
 		class = "conversation-list-row",
 		align = "center",
 		selection = selection,
@@ -100,22 +121,10 @@ local function row(props: RowProps, item: Conversation, key: string?): Element
 				},
 				item.verified and ui.icon { name = "shield", size = "small", class = "conversation-list-verified", tooltip = "Verified" },
 				ui.spacer(),
-				item.time and ui.text {
-					item.time,
-					class = if unread then { "conversation-list-time", "conversation-list-time-unread" } else "conversation-list-time",
-				},
+				if below then nil else time,
 			},
-			ui.row {
-				align = "center",
-				class = "conversation-list-line",
-				ui.text {
-					preview or "",
-					class = if item.draft then "conversation-list-draft" else "conversation-list-preview",
-					truncate = true,
-				},
-				ui.spacer(),
-				unread and count_bubble { count = item.unread :: number },
-			},
+			if below and time then time else preview_line,
+			if below and time then preview_line else nil,
 		},
 	}
 end
@@ -124,7 +133,7 @@ end
 -- last window while filling the next so a prepend doesn't evict every hit.
 local WINDOW = 64
 local MAX_ROW_BYTES = 4096
-type Dependencies = Conversation & RowProps
+type Dependencies = Conversation & RowProps & { below: boolean? }
 type Entry = { deps: Dependencies, tree: Element?, list: string? }
 local previous: { [string]: Entry } = {}
 local current: { [string]: Entry } = {}
@@ -182,13 +191,13 @@ local function seal(tree: unknown)
 	end
 end
 
-local function reused_row(props: Props, item: Conversation): Element
+local function reused_row(props: Props, item: Conversation, _key: string?, layout: WidthDecision?, below: boolean): Element
 	local id = item.id
 	local list = props.list_id
 	-- Read once, even for a lazy source. Only the selection of this row
 	-- matters. Never retain the input table or a provider proxy.
 	local deps: Dependencies = {
-		id = id, name = item.name, preview = item.preview, time = item.time,
+		below = if layout then below else nil, id = id, name = item.name, preview = item.preview, time = item.time,
 		unread = item.unread, online = item.online, avatar = item.avatar,
 		color = item.color, mine = item.mine, draft = item.draft, verified = item.verified,
 		selected = if props.selected == id then id else nil,
@@ -205,12 +214,19 @@ local function reused_row(props: Props, item: Conversation): Element
 		misses = 0
 		if entry.tree then
 			current[id] = entry
+			-- Reuse the frozen children within a band, but never report
+			-- a previous width, input channel or owner call site.
+			if deps.time and layout then
+				local fresh = table.clone(entry.tree :: Element & { layout: WidthDecision? })
+				fresh.layout = layout
+				return table.freeze(fresh)
+			end
 			return entry.tree
 		end
 	else
 		misses = math.min(misses + 1, 2 * WINDOW + 1)
 	end
-	local tree = row(deps, deps, nil)
+	local tree = row(deps, deps, nil, layout, below)
 	if not cacheable(deps, list) then
 		return tree
 	end
@@ -235,6 +251,9 @@ return component {
 		["conversations"] = "the rows: { id, name, preview?, time? (already formatted, \"9:41\", \"Tue\"), unread? (a count), online?, avatar? (an image file), color?, mine? (the last message is yours: \"You: \" before it), draft? (the preview is an unsent draft), verified? (a shield after the name) }",
 		["list_id"] = "for large inboxes in a bounded parent, a unique ui.list id. The list owns scrolling and builds only the requested rows",
 		["reuse_rows"] = "with list_id, reuse frozen rows when all scalar inputs match. Requires pure avatar and count-bubble components",
+		["adaptive_time"] = "publish the pane width rule for timed rows independently of selection. Below the inline minimum, place time under the name. Pending measurement stays inline",
+		["pane_width"] = "optional fixed pane width in points for adaptive_time",
+		["measured_width"] = "last measured pane width in points when pane_width is absent",
 		["action"] = "optional public action name for selection. Exposes each conversation id to view readers. Use unique, opaque ids",
 		["selected"] = "the id of the open conversation",
 		["event"] = "key of the message a click sends, default \"select\": { select = id }",
@@ -289,24 +308,36 @@ ui.column { scroll = true, grow = true,
 				ui.text { props.empty or "No conversations yet", class = "conversation-list-empty" },
 			}
 		end
+		local layout = if props.adaptive_time then ui.width_decision {
+			feature = "time_inline",
+			public = true,
+			minimum = TIME_BELOW_MINIMUM,
+			constant = "TIME_BELOW_MINIMUM",
+			prop = props.pane_width,
+			measured = props.measured_width,
+			unknown_shown = true,
+		} else nil
+		local below = if layout then not layout.shown else false
 		if props.list_id then
-			local build_row: (Props, Conversation, string?) -> Element = if props.reuse_rows then reused_row else row
+			local build_row: (Props, Conversation, string?, WidthDecision?, boolean) -> Element = if props.reuse_rows then reused_row else row
 			return ui.list {
 				id = props.list_id,
 				grow = true,
 				count = #conversations,
-				row_height = 64,
+				row_height = if below then 84 else 64,
 				row = function(index)
 					-- Rows can arrive out of order or be rebuilt after eviction.
 					-- Selection and named clicks follow the conversation id.
-					return build_row(props, conversations[index], nil)
+					return build_row(props, conversations[index], nil, layout, below)
 				end,
 			}
 		end
 		local rows: { Element } = {}
 		local seen: { [string]: boolean } = {}
 		for _, item in conversations do
-			table.insert(rows, row(props, item, key_for("c", item.id, seen)))
+			-- An inspectable layout alone must not expose an id in the row key.
+			local key = if layout and not props.action then nil else key_for("c", item.id, seen)
+			table.insert(rows, row(props, item, key, layout, below))
 		end
 		return ui.column { class = "conversation-list", table.unpack(rows) }
 	end,

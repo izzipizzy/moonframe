@@ -189,7 +189,7 @@ impl PortableComponent<'_> {
             }
         }
         let replay = self.draw()?;
-        if replay.view != capture.expected || slot.view() != Some(&capture.expected) {
+        if replay.view != *capture.expected || slot.view() != Some(&capture.expected) {
             return Err(CaptureError::Replay);
         }
         self.seal(capture.revision(), &replay.view)

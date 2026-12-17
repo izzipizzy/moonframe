@@ -1,0 +1,8 @@
+[{"vo":true,"front":false,"us":1797470526869981,"voRunning":false,"step":"state","voFront":true}]
+com.apple.VoiceOverQuickstart
+AXWindow VoiceOver
+AXButton Learn More
+AXButton Use VoiceOver
+off -25204
+AXButton -
+[{"step":"state","vo":false,"front":false,"voFront":false,"us":1797470529196791,"voRunning":false}]

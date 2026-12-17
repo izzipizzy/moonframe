@@ -42,6 +42,13 @@ mod persist;
 #[allow(dead_code, reason = "shared with `moonframe`, which uses more of it")]
 mod profiles;
 mod render;
+#[cfg(all(
+    test,
+    not(feature = "sealed"),
+    any(target_os = "macos", target_os = "linux")
+))]
+#[path = "../../moonframe/examples/review/controller.rs"]
+mod review_controller;
 #[path = "../../moonframe/src/settings.rs"]
 #[allow(dead_code, reason = "shared with `moonframe`, which uses more of it")]
 mod settings;
@@ -295,12 +302,12 @@ impl Ui {
     fn request(&mut self, from: &str, request: Request, tx: &mut Tx) -> bool {
         match request {
             Request::Devtools(request) => self.source_request(from, request),
-            Request::Command(Command::Inspect) => {
-                self.inspect_for(from);
-                true
-            },
             Request::Command(command) => {
-                self.act(APP, &Action::Command(command), tx);
+                match command {
+                    Command::Inspect => self.inspect_for(from),
+                    Command::InspectLayout => self.inspect_layout_for(from),
+                    _ => self.act(APP, &Action::Command(command), tx),
+                }
                 true
             },
             Request::Open(url) => {
@@ -425,6 +432,7 @@ impl Ui {
                 Err(problem) => tracing::error!("cannot start the app again: {problem}"),
             },
             Some(Command::Inspect) => self.inspect_for(from),
+            Some(Command::InspectLayout) => self.inspect_layout_for(from),
             Some(Command::CloseWindow) => tx.close_window(),
             Some(Command::Minimize) => tx.minimize(),
             Some(Command::Maximize) => tx.toggle_maximized(),
@@ -665,7 +673,7 @@ fn compiled() -> BTreeMap<String, bool> {
 
 impl Ui {
     fn open(roots: impl Into<Roots>, store: Option<Box<dyn Persist>>) -> Self {
-        let mut workspace = Workspace::open_with_capabilities(roots, true, store, compiled());
+        let mut workspace = Workspace::open_for_window(roots, true, store, compiled());
         icons::load_app_folders(workspace.roots());
         workspace.set_host("renderer", Data::from("rune"));
         // Rune's default window has macOS's buttons over its content, and a
@@ -858,6 +866,11 @@ fn poll(ui: &mut Ui, _: f64, tx: &mut Tx) -> bool {
 
 /// The poll's work; see [`poll`].
 fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
+    let prior = ui.touched.take();
+    let local = prior && ui.is_main() && {
+        let workspace = ui.workspace();
+        !workspace.stylesheet().animations_enabled() && !workspace.has_outgoing()
+    };
     let mut changed = false;
     // The first frames started what the view shows: let it answer, once.
     if (!ui.terminals.views.get_mut().is_empty() || ui.map_tiles.fetching())
@@ -964,8 +977,15 @@ fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
     }
     // What a handler since the last poll, or this poll, changed in the
     // workspace, the other windows draw too.
-    if ui.touched.take() {
-        ui.changed_workspace();
+    let during = ui.touched.take();
+    if prior || during {
+        // An instant handler already woke this poll. Keep its redraw and
+        // notify peers, but avoid asking for another poll just like it.
+        if local && !during && !changed && !ui.workspace().has_outgoing() {
+            ui.notify_mod_windows();
+        } else {
+            ui.changed_workspace();
+        }
         changed = true;
     }
     changed | ui.others_changed()

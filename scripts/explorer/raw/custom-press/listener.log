@@ -1,0 +1,93 @@
+
+running 20 tests
+test button_fallback ... ok
+test button_listener ... ok
+test custom_fallback_respects_clip ... FAILED
+test custom_hook_reads_layout_and_overrides ... FAILED
+test custom_hook_visibility ... FAILED
+test disabled_button ... ok
+test disabled_link ... ok
+test hidden_link_retains_focus_action ... ok
+test late_ancestor_revokes_descendants ... FAILED
+test late_parent_changes ... FAILED
+test link_fallback ... ok
+test link_listener ... ok
+test missing_bounds ... ok
+test moved_to_neighbor ... ok
+test stale_id_at_reused_position ... ok
+test stale_listener_without_advertised_click ... ok
+test synthetic_no_pointer_or_stale_dispatch ... FAILED
+test synthetic_visibility ... FAILED
+test translated_and_skewed_leaf ... FAILED
+test withdrawn_click_does_not_fall_through ... ok
+
+failures:
+
+---- custom_fallback_respects_clip stdout ----
+
+thread 'custom_fallback_respects_clip' (540242151) panicked at <scratch>/listener_press.rs:601:5:
+assertion `left == right` failed
+  left: Some(Rect { x0: 0.0, y0: 0.0, x1: 96.0, y1: 32.0 })
+ right: Some(Rect { x0: 80.0, y0: 0.0, x1: 96.0, y1: 32.0 })
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- custom_hook_reads_layout_and_overrides stdout ----
+
+thread 'custom_hook_reads_layout_and_overrides' (540242155) panicked at <scratch>/listener_press.rs:591:5:
+assertion `left == right` failed
+  left: None
+ right: Some(Rect { x0: 0.0, y0: 0.0, x1: 400.0, y1: 64.0 })
+
+---- custom_hook_visibility stdout ----
+
+thread 'custom_hook_visibility' (540242157) panicked at <scratch>/listener_press.rs:623:5:
+assertion `left == right` failed
+  left: [["listener"], ["listener"], ["listener"], ["listener"], [], [], ["listener"]]
+ right: [["listener"], [], [], [], [], [], ["listener"]]
+
+---- late_ancestor_revokes_descendants stdout ----
+
+thread 'late_ancestor_revokes_descendants' (540242171) panicked at <scratch>/listener_press.rs:677:9:
+assertion failed: t.click(true).is_empty()
+
+---- late_parent_changes stdout ----
+
+thread 'late_parent_changes' (540242172) panicked at <scratch>/listener_press.rs:623:5:
+assertion `left == right` failed
+  left: [["listener"], ["listener"], ["listener"], ["listener"], ["listener"], ["listener"], ["listener"]]
+ right: [["listener"], [], [], [], [], [], ["listener"]]
+
+---- synthetic_no_pointer_or_stale_dispatch stdout ----
+
+thread 'synthetic_no_pointer_or_stale_dispatch' (540242181) panicked at <scratch>/listener_press.rs:656:5:
+assertion `left == right` failed
+  left: []
+ right: ["listener"]
+
+---- synthetic_visibility stdout ----
+
+thread 'synthetic_visibility' (540242183) panicked at <scratch>/listener_press.rs:623:5:
+assertion `left == right` failed
+  left: [[], [], [], [], [], [], []]
+ right: [["listener"], [], [], [], [], [], ["listener"]]
+
+---- translated_and_skewed_leaf stdout ----
+
+thread 'translated_and_skewed_leaf' (540242185) panicked at <scratch>/listener_press.rs:666:5:
+assertion `left == right` failed
+  left: Some(Rect { x0: 0.0, y0: 0.0, x1: 128.0, y1: 64.0 })
+ right: Some(Rect { x0: 0.0, y0: 0.0, x1: 32.0, y1: 64.0 })
+
+
+failures:
+    custom_fallback_respects_clip
+    custom_hook_reads_layout_and_overrides
+    custom_hook_visibility
+    late_ancestor_revokes_descendants
+    late_parent_changes
+    synthetic_no_pointer_or_stale_dispatch
+    synthetic_visibility
+    translated_and_skewed_leaf
+
+test result: FAILED. 12 passed; 8 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+

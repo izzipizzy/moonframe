@@ -1,0 +1,747 @@
+[
+  {
+    "after-press": {
+      "First": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "Fourth": [
+        20,
+        176,
+        160,
+        32
+      ],
+      "Neighbor": [
+        68,
+        128,
+        160,
+        32
+      ],
+      "Second": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "Target": [
+        20,
+        128,
+        48,
+        32
+      ],
+      "Third": [
+        20,
+        160,
+        160,
+        16
+      ]
+    },
+    "code": 0,
+    "end": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": false
+    },
+    "engine": "gpui",
+    "hit": {
+      "above-hit": "Target",
+      "feed-hit": "Third",
+      "outside-hit": "-",
+      "partial-hit": "Second",
+      "post-hit": "Third"
+    },
+    "initial": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": false
+    },
+    "mode": "ax",
+    "receipt": {
+      "fresh-press": [],
+      "last-pointer": [
+        "Target"
+      ],
+      "neighbor-pointer": [
+        "Neighbor"
+      ],
+      "partial-press": [
+        "Second"
+      ],
+      "retained-press": [],
+      "second-hidden-press": [],
+      "target-pointer": [
+        "Target"
+      ],
+      "target-press": [
+        "Target"
+      ]
+    },
+    "scan": {
+      "First": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "Fourth": [
+        20,
+        256,
+        160,
+        0
+      ],
+      "Neighbor": [
+        68,
+        128,
+        160,
+        32
+      ],
+      "Second": [
+        20,
+        192,
+        160,
+        16
+      ],
+      "Target": [
+        20,
+        128,
+        48,
+        32
+      ],
+      "Third": [
+        20,
+        224,
+        160,
+        0
+      ]
+    },
+    "scrolled": {
+      "First": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "Fourth": [
+        20,
+        176,
+        160,
+        32
+      ],
+      "Neighbor": [
+        68,
+        128,
+        160,
+        32
+      ],
+      "Second": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "Target": [
+        20,
+        128,
+        48,
+        32
+      ],
+      "Third": [
+        20,
+        160,
+        160,
+        16
+      ]
+    },
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "after-press": {
+      "Fourth": [
+        40,
+        144,
+        160,
+        32
+      ],
+      "Neighbor": [
+        88,
+        96,
+        160,
+        32
+      ],
+      "Second": [
+        40,
+        80,
+        160,
+        32
+      ],
+      "Target": [
+        40,
+        96,
+        48,
+        32
+      ],
+      "Third": [
+        40,
+        112,
+        160,
+        32
+      ]
+    },
+    "code": 0,
+    "end": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": false
+    },
+    "engine": "rune",
+    "hit": {
+      "above-hit": "Target",
+      "feed-hit": "Third",
+      "outside-hit": "-",
+      "partial-hit": "Second",
+      "post-hit": "Third"
+    },
+    "initial": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": false
+    },
+    "mode": "ax",
+    "receipt": {
+      "last-pointer": [
+        "Target"
+      ],
+      "neighbor-pointer": [
+        "Neighbor"
+      ],
+      "partial-press": [
+        "Second"
+      ],
+      "retained-press": [
+        "First"
+      ],
+      "second-hidden-press": [
+        "Second"
+      ],
+      "target-pointer": [
+        "Target"
+      ],
+      "target-press": [
+        "Target"
+      ]
+    },
+    "scan": {
+      "First": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "Neighbor": [
+        88,
+        96,
+        160,
+        32
+      ],
+      "Second": [
+        40,
+        160,
+        160,
+        32
+      ],
+      "Target": [
+        40,
+        96,
+        48,
+        32
+      ],
+      "Third": [
+        40,
+        192,
+        160,
+        32
+      ]
+    },
+    "scrolled": {
+      "Fourth": [
+        40,
+        144,
+        160,
+        32
+      ],
+      "Neighbor": [
+        88,
+        96,
+        160,
+        32
+      ],
+      "Second": [
+        40,
+        80,
+        160,
+        32
+      ],
+      "Target": [
+        40,
+        96,
+        48,
+        32
+      ],
+      "Third": [
+        40,
+        112,
+        160,
+        32
+      ]
+    },
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "active": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "after-stationary": {
+      "First": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "Fourth": [
+        20,
+        176,
+        160,
+        32
+      ],
+      "Neighbor": [
+        68,
+        128,
+        160,
+        32
+      ],
+      "Second": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "Target": [
+        20,
+        128,
+        48,
+        32
+      ],
+      "Third": [
+        20,
+        160,
+        160,
+        16
+      ]
+    },
+    "code": 0,
+    "end": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": true
+    },
+    "engine": "gpui",
+    "first-state": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "hit": {
+      "feed-hit": "Third"
+    },
+    "initial": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": false
+    },
+    "mode": "vo",
+    "neighbor-state": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "off-state": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": false
+    },
+    "receipt": {
+      "first-route": [],
+      "first-space": [
+        "First"
+      ],
+      "neighbor-route": [],
+      "neighbor-space": [
+        "Neighbor"
+      ],
+      "next-1": [
+        "Fourth"
+      ],
+      "next-2": [
+        "Fourth"
+      ],
+      "next-3": [
+        "Fourth"
+      ],
+      "off-route": [],
+      "off-space": [],
+      "restore-vo": [],
+      "right-1": [],
+      "right-2": [],
+      "right-3": [],
+      "routed-route": [],
+      "routed-space": [
+        "Third"
+      ],
+      "start-vo": [],
+      "stationary-space": [],
+      "target-route": [],
+      "target-space": [
+        "Target"
+      ],
+      "welcome-return": []
+    },
+    "routed-state": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "scan": {
+      "First": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "Fourth": [
+        20,
+        256,
+        160,
+        0
+      ],
+      "Neighbor": [
+        68,
+        128,
+        160,
+        32
+      ],
+      "Second": [
+        20,
+        192,
+        160,
+        16
+      ],
+      "Target": [
+        20,
+        128,
+        48,
+        32
+      ],
+      "Third": [
+        20,
+        224,
+        160,
+        0
+      ]
+    },
+    "scrolled": {
+      "First": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "Fourth": [
+        20,
+        176,
+        160,
+        32
+      ],
+      "Neighbor": [
+        68,
+        128,
+        160,
+        32
+      ],
+      "Second": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "Target": [
+        20,
+        128,
+        48,
+        32
+      ],
+      "Third": [
+        20,
+        160,
+        160,
+        16
+      ]
+    },
+    "target-state": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "toggle": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": false
+    },
+    "vo": [
+      false,
+      false
+    ],
+    "welcome": {
+      "front": false,
+      "vo": true,
+      "voFront": true,
+      "voRunning": false
+    },
+    "welcomed": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    }
+  },
+  {
+    "active": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "after-stationary": {
+      "Fourth": [
+        40,
+        144,
+        160,
+        32
+      ],
+      "Neighbor": [
+        88,
+        96,
+        160,
+        32
+      ],
+      "Second": [
+        40,
+        80,
+        160,
+        32
+      ],
+      "Target": [
+        40,
+        96,
+        48,
+        32
+      ],
+      "Third": [
+        40,
+        112,
+        160,
+        32
+      ]
+    },
+    "code": 0,
+    "end": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": true
+    },
+    "engine": "rune",
+    "first-state": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "hit": {
+      "feed-hit": "Third"
+    },
+    "initial": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": true
+    },
+    "mode": "vo",
+    "neighbor-state": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "off-state": {
+      "front": true,
+      "vo": false,
+      "voFront": false,
+      "voRunning": false
+    },
+    "receipt": {
+      "first-route": [],
+      "first-space": [
+        "First"
+      ],
+      "neighbor-route": [],
+      "neighbor-space": [
+        "Neighbor"
+      ],
+      "next-1": [
+        "Fourth"
+      ],
+      "next-2": [],
+      "next-3": [],
+      "off-route": [],
+      "off-space": [],
+      "restore-vo": [],
+      "right-1": [],
+      "right-2": [],
+      "right-3": [],
+      "routed-route": [],
+      "routed-space": [
+        "Third"
+      ],
+      "start-vo": [],
+      "stationary-space": [
+        "First"
+      ],
+      "target-route": [],
+      "target-space": [
+        "Target"
+      ],
+      "welcome-return": []
+    },
+    "routed-state": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "scan": {
+      "First": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "Neighbor": [
+        88,
+        96,
+        160,
+        32
+      ],
+      "Second": [
+        40,
+        160,
+        160,
+        32
+      ],
+      "Target": [
+        40,
+        96,
+        48,
+        32
+      ],
+      "Third": [
+        40,
+        192,
+        160,
+        32
+      ]
+    },
+    "scrolled": {
+      "Fourth": [
+        40,
+        144,
+        160,
+        32
+      ],
+      "Neighbor": [
+        88,
+        96,
+        160,
+        32
+      ],
+      "Second": [
+        40,
+        80,
+        160,
+        32
+      ],
+      "Target": [
+        40,
+        96,
+        48,
+        32
+      ],
+      "Third": [
+        40,
+        112,
+        160,
+        32
+      ]
+    },
+    "target-state": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    },
+    "toggle": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": false
+    },
+    "vo": [
+      false,
+      false
+    ],
+    "welcome": {
+      "front": false,
+      "vo": true,
+      "voFront": true,
+      "voRunning": false
+    },
+    "welcomed": {
+      "front": true,
+      "vo": true,
+      "voFront": false,
+      "voRunning": true
+    }
+  }
+]

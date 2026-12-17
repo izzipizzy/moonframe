@@ -1,0 +1,55 @@
+16 December 2026 PST. Dedicated moonframe-cast, VirtualMac2,1, macOS 27.2 26B123, four vCPUs, 8 GB, 2560x1440 pixels at 2x. Guest versions in guest.txt. Existing Accessibility and Screen Recording permissions. Machine was suspended, claimed for this track and resumed in background. The first agent check during resume said "moonframe-cast is not running". The next check succeeded. Guest pointer saved before testing via CGEventGetLocation and verified after CGWarpMouseCursorPosition restoration. Private directory removed after retrieval. Final machine list confirmed suspended and unreserved. No host UI, settings or system input.
+
+Provenance
+Used unchanged drain-window release binaries built on Moonframe 3315d225 with the launch-memory combined changes, early stamps and pinned Rune a8ca769b944598e179f33cc6843629b90e6ca831. See ../drain-window/notes.txt for the shared tracing and final opt-level=1 example override. Only the candidate includes input-drain/rune.patch and guard/early stamps. The guest SHA-256 manifest matches both pinned applications and the previous Observe.m and Restart.dylib. Fresh state and --no-user. No forced starts, callback suppression, modified admission decisions or rebuilt application. Each arm carries the same observation overhead. ScreenCaptureKit exports only sample metadata, color extrema and drawable tags. All clicks, IDs, issue titles and query results are synthetic. No user data or screenshots.
+
+Reproduction from the repository root, using a fresh scratch tree and empty output only. Never overwrite the archived recordings. Prerequisites are target/window16/{base,candidate} from drain-window and target/memory16/toolbox from launch-memory. Payload commands below omit the rail prefix used for checks, builds and measurements
+/Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270
+
+S=/Applications/Sheprd.app/Contents/MacOS/sheprd
+D=scripts/explorer/drain-stream
+P=scripts/explorer/drain-window
+W=target/stream16
+OUT=scripts/explorer/raw/drain-stream
+mkdir "$W" "$OUT"
+python3 -IB "$D/stage.py" "$W/guest"
+COPYFILE_DISABLE=1 tar -cf "$W/probes.tar" -C "$W/guest" .
+"$S" machine claim moonframe-cast --wait 10
+"$S" machine start moonframe-cast
+"$S" machine agent moonframe-cast
+G=$("$S" machine exec moonframe-cast --timeout 20 -- mktemp -d /tmp/mfdrain.XXXXXXXX)
+python3 -IB "$P/transfer.py" "$G" "$W/probes.tar"
+
+In the reserved, pre-authorized guest working directory via machine exec moonframe-cast --timeout 185 --cwd "$G" -- /bin/bash -ec '...'
+tar -xf probes.tar
+Save the guest pointer position, then compile the two observer libraries and the posting process
+(sw_vers; sysctl -n hw.model; clang --version|head -1; swiftc --version; python3 --version; shasum -a 256 rune-*-parallel; bash guest.sh) |tee guest.txt
+
+Host
+bash "$D/batch.sh" "$G" "$OUT" pilot
+Inspect complete pilot records and wait for the authorized quiet timing window
+bash "$D/batch.sh" "$G" "$OUT" main
+Run the contents of drain-stream/collect.sh inside the guest stage. Restore guest pointer. Then on host
+python3 -IB "$P/transfer.py" "$G" "$W/results.tgz" receive
+tar -xzkf "$W/results.tgz" -C "$OUT"
+(cd "$OUT" && grep -E "jsonl$|txt$|toolbox.sha256$" guest.sha256 |shasum -a 256 -c -)
+(cd scripts/explorer/raw/drain-stream; shasum -a 256 guest.sha256 *-load.jsonl ../drain-async/guest.sha256 ../../drain-async/{stage.py,worker.py,provider.toml.txt} ../../drain-window/{report.py,observer.sh,guest.sh,transfer.py,probe.py} ../../frame-delivery/load.py ../../drain-stream/{stage.py,batch.sh,collect.sh} > host.sha256)
+After checking the copied hashes clean only the private guest directory, suspend and release. One-shot transfers used the private VM interface and checked both ends. Actual SHA-256
+fea71521101eea6027a5d40bde2815b4019c656e2904660b0942a68057daba55  probes.tar
+3a6e6cf1ef0c4502a20f9f2c9ae4d111b81b035c92f7b579beaf76103abe2ef4  results.tgz
+
+The original stage was regenerated into target/stream16/check. Recursive diff of staged inputs was empty. All non-generated guest inputs matched guest.sha256. toolbox.sha256 covers the sorted shasum output as in collect.sh. The two pilots ran under high host load (one-minute average 157.20–205.62). Official recording began after perf.go. No excluded or repeated trials. An offline check initially assumed exact launch magenta. It failed because the observer acquires at red and blue >=190 and green <=90. Seven official references differed from exact magenta by 1–3 levels. Replay uses the actual observer gate and verifies sustained exact green separately. No changes to samples or timings.
+
+Offline Python standard library replay from extracted scripts/explorer tree with relative paths intact
+python3 -IB scripts/explorer/drain-stream/report.py
+python3 -IB scripts/explorer/drain-stream/test_report.py -v
+python3 -IB scripts/explorer/drain-stream/report.py --csv |cmp - scripts/explorer/drain-stream/trials.csv
+python3 -IB scripts/explorer/drain-stream/report.py --events |cmp - scripts/explorer/drain-stream/events.csv
+(cd scripts/explorer/raw/drain-stream && shasum -a 256 -c checksums.sha256)
+
+Data dictionary
+JSONL, one row per fresh guest window including pilots in pilot.jsonl. The drain-async format gains posts [lane,x,beforeDown,afterDown,afterUp] and a tenth receipt field for CGEvent source user data, stamped separately on down and up. Each gesture has application down/up and window down/up records. Existing count field is cumulative. Worker requests include ticket, sequence, lane and topic. Each answer contains the cumulative lane prefix and top ten IDs. CACurrentMediaTime timestamps use µs. Rust Unix stamps subtract the midpoint-adjusted wall offset at request. CPU ns is per job. Host load clocks are independent.
+
+The observer calls CGEvent.post with 12 ms nominal dwell. Between clicks a 19 ms sleep follows posting, except 1150 ms between bursts. Screen capture uses the previous nonactivating 4-point ticker until 1.5 s after the final up post, then cancels it. The driver waits 250 ms after receiving the trace and brackets another second. idle_us covers the end of the idle-start bracket to the start of the end bracket. The capture stream stays open. idle_ticks counts CVDisplayLink callback entries, idle_polls counts instrumented pacing checks, idle_commits counts software commits. The trace-only hook observes all display ticks and starts/stops. Wake/clear tags are only armed near input. No claim about idle CPU, general run-loop wakeups or physical display refresh.
+
+trials.csv includes every official window. up_send_us and up_finish_us are window medians after application up return. commits and ticks span first down post to idle gate. Gaps use adjacent commits in this span, including intervening rest. under_period counts gaps below the nominal period, tight_gaps below half. last_commit_us, last_tick_us, last_stop_us, green_us and idle_delay_us start at the last up post. green_us uses entry to the capture callback for the first sustained exact green. waits counts all stopped-link Wait decisions after posting including empty queues. restart_waits counts first decisions after app up with code 10. early counts verified drains. events.csv preserves actual worker order. outstanding counts prior queries whose flush had yet to return at shell send. busy counts overlap with earlier ranking. decision codes 0 Wait, 1 Now, 2 Tick plus 10 if stopped at entry. report.py groups() pools event latencies by arm. pairs() pairs windows by block. matched() pairs actions by block and lane. workload() summarizes provider demand and guard flags. The same six blocks underpin all views.

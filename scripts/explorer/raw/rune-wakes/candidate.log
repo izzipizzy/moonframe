@@ -1,0 +1,34 @@
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+   Compiling moonframe-rune v1.10.0 (<work>/project/crates/moonframe-rune)
+   Compiling moonframe-app v1.10.0 (<work>/project/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 8.71s
+3fd43e9d91e98f16e7417989f08d06f6044afffc97bb6a7e5b9a69f11d99e8da  <work>/candidate

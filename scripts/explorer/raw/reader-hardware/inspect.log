@@ -1,0 +1,6 @@
+reader-instant-first.jsonl.gz Counter({('acquire', 'commit', 'complete', 'direct', 'request', 'shown'): 795, ('acquire', 'commit', 'complete', 'direct', 'shown'): 4})
+reader-instant-second.jsonl.gz Counter({('acquire', 'commit', 'complete', 'direct', 'request', 'shown'): 800, ('acquire', 'commit', 'complete', 'direct', 'shown'): 4})
+reader-motion-first.jsonl.gz Counter({('acquire', 'commit', 'complete', 'direct', 'request', 'shown'): 1106, ('acquire', 'commit', 'complete', 'direct', 'shown'): 4})
+reader-motion-second.jsonl.gz Counter({('acquire', 'commit', 'complete', 'direct', 'request', 'shown'): 1129, ('acquire', 'commit', 'complete', 'direct', 'shown'): 4})
+reader-submit-first.jsonl.gz Counter({('acquire', 'commit', 'complete', 'direct', 'request', 'shown'): 1097, ('acquire', 'commit', 'complete', 'direct', 'shown'): 4, ('acquire', 'commit', 'complete', 'direct', 'request'): 2, ('acquire',): 1, ('acquire', 'request'): 1})
+reader-submit-second.jsonl.gz Counter({('acquire', 'commit', 'complete', 'direct', 'request', 'shown'): 1051, ('acquire', 'commit', 'complete', 'direct', 'shown'): 4, ('acquire',): 2, ('acquire', 'commit', 'complete', 'direct', 'request'): 2})

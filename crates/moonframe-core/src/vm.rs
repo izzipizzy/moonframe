@@ -13,6 +13,7 @@ use {
         cell::{Cell, RefCell},
         collections::HashMap,
         rc::Rc,
+        sync::Arc,
     },
 };
 
@@ -119,6 +120,7 @@ pub(crate) fn open_with_log(
             raw_isfrozen,
             raw_clone,
             record_guard(&lua, name)?,
+            crate::WidthDecision::recorder(&lua)?,
         ))?;
     globals.raw_set("ui", ui)?;
     globals.raw_set("mod", define)?;
@@ -267,9 +269,9 @@ fn compiler() -> Compiler {
 }
 
 /// Sources whose bytecode is kept; past it, the cache starts over.
-const MAX_COMPILED: usize = 512;
+pub(crate) const MAX_COMPILED: usize = 512;
 
-type BytecodeCache = HashMap<Rc<str>, Rc<[u8]>>;
+type BytecodeCache = HashMap<Rc<str>, Arc<[u8]>>;
 
 thread_local! {
     /// Bytecode by the source text it was compiled from, with [`compiler`]:
@@ -278,11 +280,44 @@ thread_local! {
     static COMPILED: RefCell<BytecodeCache> = RefCell::new(HashMap::new());
 }
 
+/// Only this module can pair compiler output with its exact source.
+/// Catalogue workers move bytecode between caches, never a Lua state.
+pub(crate) struct CachedChunk<'a> {
+    source: &'a str,
+    bytecode: Arc<[u8]>,
+}
+
+impl<'a> CachedChunk<'a> {
+    pub(crate) fn get(source: &'a str) -> Option<Self> {
+        COMPILED.with_borrow(|cache| {
+            Some(Self {
+                source,
+                bytecode: cache.get(source)?.clone(),
+            })
+        })
+    }
+
+    pub(crate) fn install(self) {
+        COMPILED.with_borrow_mut(|cache| {
+            if !cache.contains_key(self.source) {
+                remember(cache, self.source.into(), self.bytecode);
+            }
+        });
+    }
+}
+
+fn remember(cache: &mut BytecodeCache, source: Rc<str>, bytecode: Arc<[u8]>) {
+    if cache.len() >= MAX_COMPILED {
+        cache.clear();
+    }
+    cache.insert(source, bytecode);
+}
+
 /// Live instances and captures retain the same source allocation as the
 /// cache key, even when a later load clears the cache.
 struct Compiled {
     source: Rc<str>,
-    bytecode: Rc<[u8]>,
+    bytecode: Arc<[u8]>,
 }
 
 fn compiled(source: &str) -> Option<Compiled> {
@@ -293,14 +328,38 @@ fn compiled(source: &str) -> Option<Compiled> {
                 bytecode: bytecode.clone(),
             });
         }
-        let bytecode: Rc<[u8]> = compiler().compile(source).ok()?.into();
+        let bytecode: Arc<[u8]> = compiler().compile(source).ok()?.into();
         let source: Rc<str> = source.into();
-        if cache.len() >= MAX_COMPILED {
-            cache.clear();
-        }
-        cache.insert(source.clone(), bytecode.clone());
+        remember(cache, source.clone(), bytecode.clone());
         Some(Compiled { source, bytecode })
     })
+}
+
+/// A watcher can seed a fresh worker from code compiled at registration.
+/// Keep the exact source and compiler output together, sharing allocations.
+/// Changed text cannot hit these keys. Never carry a Lua value across threads.
+#[derive(Clone, Default)]
+pub(crate) struct PreviewCache(Arc<HashMap<Arc<str>, Arc<[u8]>>>);
+
+impl PreviewCache {
+    pub(crate) fn capture<'a>(sources: impl Iterator<Item = &'a Arc<str>>) -> Self {
+        COMPILED.with_borrow(|cache| {
+            let entries = sources
+                .filter_map(|source| Some((source.clone(), cache.get(source.as_ref())?.clone())))
+                .collect();
+            Self(Arc::new(entries))
+        })
+    }
+
+    pub(crate) fn install(&self) {
+        for (source, bytecode) in self.0.iter() {
+            CachedChunk {
+                source,
+                bytecode: bytecode.clone(),
+            }
+            .install();
+        }
+    }
 }
 
 /// A table of globals for one chunk: it reads the shared ones, and what it

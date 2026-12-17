@@ -1,0 +1,9 @@
+
+running 4 tests
+test example_tests::tests::arrows_move_the_cursor ... ok
+test example_tests::tests::external_writes_clamp_the_cursor ... ok
+test example_tests::tests::sibling_inputs_are_isolated ... ok
+test example_tests::tests::typing_updates_the_shared_string ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

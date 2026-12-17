@@ -1,0 +1,12 @@
+app/main.luau: OK
+app/providers/gate/provider.toml: OK
+app/providers/gate/worker.py: OK
+gpui-parallel: OK
+main.swift: OK
+run.py: OK
+rune-parallel: OK
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+1035f506641d7809369428c3e14539e9e7b8a7517572f6e3588baa1939e2efb3  probe
+[{"step":"state","us":1797471784237478,"voFront":false,"voRunning":false,"front":false,"vo":false}]

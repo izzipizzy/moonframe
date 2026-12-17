@@ -41,6 +41,8 @@ pub(crate) struct Crumb {
     pub(crate) sends: Option<moonframe_core::Sends>,
     /// What `app:pick-block` can take of the node, if anything.
     pub(crate) block: Option<Pickable>,
+    /// Shared only with presentation descendants, never another control.
+    pub(crate) layout: Option<Rc<moonframe_core::LayoutHit>>,
     /// The innermost public action at this draw, only while a host is armed.
     pub(crate) picked_action: Option<Rc<(String, moonframe_core::SemanticAction)>>,
 }
@@ -72,10 +74,14 @@ impl Crumb {
         owner: &str,
         ws: &Workspace,
     ) -> Rc<Self> {
-        let picked_action = if node.blocks_inherited_pick() {
-            node.semantic_action().and_then(|target| {
-                Some(Rc::new((ws.capture_pick_revision(owner)?, target.clone())))
-            })
+        let boundary = node.blocks_inherited_pick();
+        let layout = if boundary || node.has_public_layout() {
+            moonframe_core::LayoutHit::record(ws, owner, node).map(Rc::new)
+        } else {
+            parent.as_ref().and_then(|crumb| crumb.layout.clone())
+        };
+        let picked_action = if boundary {
+            ws.inspector_action(owner, node).map(Rc::new)
         } else {
             parent
                 .as_ref()
@@ -89,6 +95,7 @@ impl Crumb {
             parent,
             sends: moonframe_core::Sends::of(node),
             block: Pickable::of(node),
+            layout,
             picked_action,
         })
     }
@@ -102,6 +109,7 @@ impl Crumb {
             parent,
             sends: None,
             block: None,
+            layout: None,
             picked_action: None,
         })
     }
@@ -141,6 +149,7 @@ pub(crate) struct Inspector {
     pub(crate) capture_main_only: bool,
     /// Picking: the pointer highlights, a click selects.
     pub(crate) picking: bool,
+    layout_tracking: bool,
     sink: Sink,
     /// The last whole frame's record: `sink` is empty while a frame is
     /// built, and the card names the sizes of what it lists then.
@@ -171,6 +180,8 @@ pub(crate) struct Inspector {
     /// The mod that started this pick (`command = "inspect"`): it hears
     /// the pick on `app/inspect` once the card's choice is confirmed.
     pub(crate) asker: Option<String>,
+    /// One-shot same-owner layout request. Never open or persist a card.
+    pub(crate) layout_only: bool,
     /// Where the highlight was last drawn, to animate it from there.
     pub(crate) highlight: Rc<RefCell<crate::overlay::Highlight>>,
     /// How it measures, and what that needs.
@@ -198,7 +209,7 @@ impl Inspector {
 
     /// Whether anything needs where this frame's nodes are drawn.
     fn recording(&self) -> bool {
-        self.picking || self.selected.is_some() || self.blocks.is_some()
+        self.layout_tracking || self.picking || self.selected.is_some() || self.blocks.is_some()
     }
 
     /// Moves picking to the window `id` (the main window when `None`),
@@ -308,7 +319,7 @@ fn report_for(placed: &Placed, workspace: &Workspace, asker: Option<&str>) -> St
     let inside: Vec<&str> = trail.iter().map(|crumb| crumb.label.as_str()).collect();
     let (corner, size) = (placed.bounds.origin, placed.bounds.size);
     let copy_to = copy_to(workspace.slot(&owner).and_then(|slot| slot.source()));
-    workspace.pick_report(
+    workspace.pick_report_with_action(
         &moonframe_core::PickReport {
             element: &placed.crumb.label,
             owner: &owner,
@@ -324,6 +335,7 @@ fn report_for(placed: &Placed, workspace: &Workspace, asker: Option<&str>) -> St
             copy_to: copy_to.as_deref(),
         },
         asker,
+        placed.crumb.picked_action.as_deref(),
     )
 }
 

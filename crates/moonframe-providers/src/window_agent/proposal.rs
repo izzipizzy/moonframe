@@ -2,9 +2,11 @@
 //! Only the trusted host sees the patch and can retain it after review.
 //! Independently authored local edits use the separate host-only module review.
 // keep-sorted start
+pub mod layout;
 pub mod module;
 pub mod prefix;
 pub mod site;
+pub mod threshold;
 // keep-sorted end
 use {
     crate::window_agent::{

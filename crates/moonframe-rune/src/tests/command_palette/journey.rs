@@ -1,5 +1,14 @@
 //! Two independent inspector clicks on the live reason, one Rune window.
 //! The host owns approval. Only the test knows which glyph to point at.
+#[cfg(unix)]
+#[path = "interactive.rs"]
+mod interactive;
+#[path = "live.rs"]
+mod live;
+#[path = "mounted.rs"]
+mod mounted;
+#[path = "worker.rs"]
+mod worker;
 use crate::tests::command_palette::driver;
 
 use {
@@ -460,7 +469,18 @@ fn authorized_site() {
         driver::site,
     };
     let root = site::project(site::SOURCE);
+    // An unopened gallery must not create an extra live consumer of
+    // the component under review, even across both watcher reloads.
+    let demos = root.path().join("components/demos");
+    std::fs::create_dir(&demos).unwrap();
+    std::fs::write(
+        demos.join("job-card.luau"),
+        r#"local card = use "job-card"
+        return mod { view = function() return card { id = "sample" } end }"#,
+    )
+    .unwrap();
     let ui = Ui::open(root.path().to_owned(), None);
+    assert!(ui.workspace().demo(site::NAME).is_none());
     let mut window = Runtime::new(ui, view, (800., 600.), Env::new(true, 1.));
     window.poll = Some(poll);
     let mut host = Host::job();
@@ -531,6 +551,10 @@ fn authorized_site() {
             })
         );
     }
+    assert!(window.state.workspace().demo(site::NAME).is_none());
+    window.state.workspace_mut().show_demos(true);
+    let ws = window.state.workspace();
+    assert!(ws.demo(site::NAME).unwrap().1.error().is_none());
     assert_eq!(
         std::fs::read_to_string(root.path().join(site::FILE)).unwrap(),
         site::SOURCE

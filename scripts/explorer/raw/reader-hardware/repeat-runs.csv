@@ -1,0 +1,11 @@
+run,detached,refreshes,deadlines,acquired,commits,completed,zero,missing,positive
+pilot-manual,1,134,0,24,24,24,24,0,0
+pilot-link,1,133,3,0,0,0,0,0,0
+first-link,1,133,3,3,3,3,3,0,0
+first-manual,1,136,0,24,24,24,24,0,0
+second-manual,1,135,0,24,24,24,24,0,0
+second-link,1,133,3,3,3,3,3,0,0
+third-link,1,133,3,3,3,3,3,0,0
+third-manual,1,138,0,24,24,24,24,0,0
+fourth-manual,1,138,0,24,24,24,24,0,0
+fourth-link,1,134,3,3,3,3,3,0,0

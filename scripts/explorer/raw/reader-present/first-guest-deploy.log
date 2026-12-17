@@ -1,0 +1,20 @@
+trial.tar edf906c39c33ee8ade2c1d79e6294622e82b3ca607ebaf07aace9526f69b3c4f
+VirtualMac2,1
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+Probe.m: OK
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/main.luau: OK
+app/mods/inbox/main.luau: OK
+app/providers/pulse/provider.toml: OK
+app/providers/pulse/pulse.py: OK
+app/style.luau: OK
+build.sh: OK
+gpui: OK
+run.py: OK
+rune: OK
+session.swift: OK
+2931313594e405b594834cb6d29f3c6ba4720c6a67faca21394f858488086b3d  Probe.dylib

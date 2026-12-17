@@ -2,7 +2,7 @@
 
 use {
     crate::app::*,
-    moonframe_core::{PreparedShell, ShellLoader, ShellReload},
+    moonframe_core::{PreparedCatalogue, PreparedShell, ShellLoader, ShellReload},
     std::sync::Mutex,
 };
 
@@ -186,10 +186,18 @@ impl MoonframeApp {
 
     /// Manual reloads always reread the entire app.
     pub(super) fn reload(&mut self, cx: &mut Context<Self>) {
+        self.reload_all(None, cx);
+    }
+
+    fn reload_all(&mut self, catalogue: Option<PreparedCatalogue>, cx: &mut Context<Self>) {
         crate::render::images::forget();
         #[cfg(all(feature = "video", target_os = "macos"))]
         crate::video::now_playing::close(self.main_window, cx);
-        self.workspace.reload();
+        if let Some(prepared) = catalogue {
+            self.workspace.reload_with_catalogue(prepared);
+        } else {
+            self.workspace.reload();
+        }
         self.recheck_source_files();
         crate::assets::reload_app_folders(self.workspace.roots().clone(), cx);
         self.finish_reload(ReloadScope::All, cx);
@@ -366,14 +374,19 @@ fn watch(
             let pending = pending.clone();
             let loader = loader.clone();
             let settle = cx.background_executor().timer(SETTLE);
-            let burst = cx
+            let (burst, catalogue) = cx
                 .background_executor()
                 .spawn(async move {
                     settle.await;
                     let mut burst =
                         std::mem::take(&mut *pending.lock().unwrap_or_else(|e| e.into_inner()));
                     burst.modules.settle_edit(&loader);
-                    burst
+                    let catalogue = if matches!(burst.modules, Modules::All) && !burst.packages {
+                        loader.prepare_catalogue()
+                    } else {
+                        None
+                    };
+                    (burst, catalogue)
                 })
                 .await;
             let reloaded = this.update(cx, |this, cx| {
@@ -410,7 +423,7 @@ fn watch(
                         outcome
                     };
                     match outcome {
-                        ShellReload::Full => this.reload(cx),
+                        ShellReload::Full => this.reload_all(catalogue, cx),
                         ShellReload::Applied => {
                             this.recheck_source_files();
                             this.finish_reload(scope, cx);

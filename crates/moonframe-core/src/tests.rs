@@ -18,6 +18,7 @@ mod bar_chart;
 mod browser_blocking;
 mod browser_folder;
 mod browser_popups;
+mod cairn;
 mod chat_activity;
 mod chat_composer;
 mod chat_embeds;

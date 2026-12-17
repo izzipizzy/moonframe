@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "<repo>/scripts/explorer/reader-present/report.py", line 175, in <module>
+    tables = analyze(directory,["pilot"] if args.pilot_only else ["pilot","paired"])
+  File "<repo>/scripts/explorer/reader-present/report.py", line 110, in analyze
+    draws, frames = link(batch,record)
+                    ~~~~^^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/reader-present/receipts.py", line 124, in link
+    views = checked(event["views"],event["first"],num,den,1408)
+  File "<repo>/scripts/explorer/reader-present/receipts.py", line 35, in checked
+    assert len(draws) == (28 if nodes == 1397 else 12) and first in ("A","B")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

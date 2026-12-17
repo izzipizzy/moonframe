@@ -1,0 +1,13 @@
+renderer,app,metric,n,median_us,min_us,max_us,over_8330_us
+gpui,cairn,capture,16,416.8,322.0,461.3,0
+gpui,cairn,replay,16,3230.7,2687.3,3700.0,0
+gpui,cairn,reply,16,3903.0,3240.0,4393.0,0
+gpui,inbox,capture,16,494.3,469.5,650.3,0
+gpui,inbox,replay,16,3751.6,3339.7,5385.3,0
+gpui,inbox,reply,16,4486.5,3997.0,6109.0,0
+rune,cairn,capture,16,390.4,338.7,629.1,0
+rune,cairn,replay,16,2987.5,2724.3,3335.3,0
+rune,cairn,reply,16,3552.0,3219.0,4424.0,0
+rune,inbox,capture,16,468.2,400.9,627.0,0
+rune,inbox,replay,16,3544.6,3188.7,5017.0,0
+rune,inbox,reply,16,4194.5,3688.0,5774.0,0

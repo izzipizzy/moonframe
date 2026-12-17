@@ -1,5 +1,6 @@
 #[path = "../../../../moonframe/src/e2e/palette_site.rs"]
 mod fixture;
+mod intent;
 
 use {
     crate::window_agent::{
@@ -81,6 +82,7 @@ impl Session {
         for private in [
             "Queue task",
             "Schedule job",
+            "Launch build",
             "Pending ",
             "Private project",
             ".luau",
@@ -250,6 +252,7 @@ fn weight_is_a_distinct_site_and_undo_needs_a_fresh_pick() {
         json!({"method":"outcome","proposal":ack["proposal"],"revision":ack["revision"]}),
     );
     assert_eq!(outcome["state"], "loaded");
+    assert!(outcome.get("confirmation").is_none());
     let mut fresh = Session::open(&mut ws, SiteMode::Undo(undo.unwrap()), true);
     let description = fresh.ask(&mut ws, json!({"method":"describe"}));
     assert_eq!(

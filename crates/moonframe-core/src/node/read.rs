@@ -73,9 +73,10 @@ const EXTRAS: &[&str] = &[
     "accessibility_label",
     "held",
     "semantic",
+    "layout",
 ];
 /// What elements without a click take of [`EXTRAS`]: all but the
-/// `accessibility_label`, `semantic` and `held`, plus the `to` a `context` message goes to.
+/// `accessibility_label`, `semantic`, `layout` and `held`, plus the `to` a `context` message goes to.
 const ATTACHED: &[&str] = &["tooltip", "context", "copy", "to"];
 
 /// A `ui.list`'s row builder captured during a full view read so scrolling

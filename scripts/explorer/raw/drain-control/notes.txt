@@ -1,0 +1,47 @@
+16 Dec 2026 PST, dedicated moonframe-cast guest, VirtualMac2,1 macOS 27.2, 4 vCPUs, 8 GB, 2560x1440 at 2x, preauthorized input and capture. Host Apple silicon, 16 logical cores. See attempts.txt for the timed-out command, incomplete pilot and recovery. No production or registry changes. Applications from drain-window, pinned Moonframe 3315d225 plus launch-memory combined changes, tracing and Rune a8ca769b944598e179f33cc6843629b90e6ca831 with the candidate patch only on one arm. Release with final example opt-level=1 override. See ../drain-window/notes.txt. No rebuild. Same synthetic Luau fixture and --no-user as drain-stream. Tagged motion observer, per-process isolated scratch state and precomputed provider results. No images, user data or input outside the VM.
+
+Reproduction from repo root in a fresh scratch tree with target/window16/{base,candidate} and target/memory16/toolbox available. Do not overwrite archived recordings. Every build, check and timing payload was prefixed with
+/Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270
+
+D=scripts/explorer/drain-control
+P=scripts/explorer/drain-window
+S=/Applications/Sheprd.app/Contents/MacOS/sheprd
+W=$(mktemp -d)
+OUT=scripts/explorer/raw/drain-control
+mkdir -p "$W" "$OUT"
+python3 -IB "$D/stage.py" "$W/guest"
+COPYFILE_DISABLE=1 tar -cf "$W/probes.tar" -C "$W/guest" .
+"$S" machine claim moonframe-cast --wait 10
+"$S" machine start moonframe-cast
+"$S" machine agent moonframe-cast
+G=$("$S" machine exec moonframe-cast --timeout 20 -- mktemp -d /tmp/mfdrain.XXXXXXXX)
+python3 -IB "$P/transfer.py" "$G" "$W/probes.tar"
+
+Guest commands via machine exec moonframe-cast --timeout 185 --cwd "$G" -- /bin/bash -ec '...'
+tar -xf probes.tar
+Save the guest pointer via CGEventGetLocation before any clicks.
+(sw_vers; sysctl -n hw.model; clang --version|head -1; swiftc --version; python3 --version; shasum -a 256 rune-*-parallel; bash guest.sh) |tee guest.txt
+
+Host, initial pilot
+bash scripts/explorer/drain-stream/batch.sh "$G" "$OUT" pilot
+Execute the contents of interior.sh in the guest stage to move the reference away from the top edge. The recorded pilot stopped during the second window. For new captures use observed row counts in collect.sh. Corrected pilot, then after perf.go
+bash scripts/explorer/drain-stream/batch.sh "$G" "$OUT" pilot2
+bash scripts/explorer/drain-stream/batch.sh "$G" "$OUT" main
+Execute the contents of collect.sh in the guest. Restore and check pointer via CGWarpMouseCursorPosition and CGEventGetLocation. On host
+python3 -IB "$P/transfer.py" "$G" "$W/results.tgz" receive
+tar -xzkf "$W/results.tgz" -C "$OUT"
+(cd "$OUT" && grep -E "jsonl$|txt$|toolbox.sha256$|pilot.sha256$" guest.sha256 |shasum -a 256 -c -)
+(cd scripts/explorer/raw/drain-control; shasum -a 256 guest.sha256 *-load.jsonl ../drain-stream/guest.sha256 ../../drain-async/{stage.py,worker.py,provider.toml.txt} ../../drain-window/{report.py,observer.sh,guest.sh,transfer.py,probe.py} ../../frame-delivery/load.py ../../drain-stream/{stage.py,batch.sh,report.py,main.luau,run.py} ../../drain-control/{stage.py,interior.sh,collect.sh} > host.sha256)
+Clean only the verified guest directory, suspend and release. One-shot private network transfers checked SHA-256 at both ends
+b0231e6a43aac1a9187310f584a586cd70027cf6198e1c3981085b40b9348f7f  probes.tar
+e5121fae82ad02aa0ce8eeaab531b0506364a622685c55bac354dde8a5ce4274  results.tgz
+
+Offline from extracted explorer tree, no VM or host clock needed
+python3 -IB scripts/explorer/drain-control/test_report.py -v
+python3 -IB scripts/explorer/drain-control/report.py
+python3 -IB scripts/explorer/drain-control/report.py --csv |cmp - scripts/explorer/drain-control/trials.csv
+python3 -IB scripts/explorer/drain-control/report.py --events |cmp - scripts/explorer/drain-control/events.csv
+python3 -IB scripts/explorer/drain-control/report.py --gestures |cmp - scripts/explorer/drain-control/gestures.csv
+(cd scripts/explorer/raw/drain-control && shasum -a 256 -c checksums.sha256)
+
+JSONL format extends raw/drain-stream/notes.txt. One window per row. moves [tag,x,begin,return] use synthetic tags 101–160 and guest monotonic microseconds. motion [layer,tag,begin,return] records AppKit receipt at 0 application and 1 window. Late means outside previous release return to next down entry. Service deadlines are per job on CACurrentMediaTime, measured CPU in ns. Trial metrics and clock limits in plans/drain-control.md. All three CSVs exclude pilots. The replay validates all completed pilots and the launch failure separately.

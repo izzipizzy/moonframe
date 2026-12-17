@@ -593,6 +593,13 @@ the filesystem watcher. The [temporary commit](patch-commit.md) now
 guards the approved source through publication. [Incremental reload](incremental-reload.md)
 covers isolated shell edits, and [guest observations](first-pixel.md)
 separate first response from animation. [Individual mod reload](module-watch-native.md)
-now works in opted-in test hosts. The [next milestone](framework-progress.md#next-milestone)
-starts with a command palette pick and follows one action through explanation,
-independent reproduction, a reviewed change and its visible result.
+now works in opted-in test hosts. The [palette](framework-progress.md#one-session-from-a-click-through-undo)
+and [Explorer](vision.md) demonstrate reviewed edits and undo. [Relay](relay-integrated.md)
+adds a private layout offer and an inert view of the candidate on both
+hosts. A [point hit](visible-integrated.md) now selects the editable
+row. [Studio](visible-studio.md) uses checked output for the preview.
+The [native test](visible-native.md) distinguishes the focused state
+of a field from what macOS reports as focused.
+[Live Studio](unified-integrated.md) now joins point selection, explanation, review and undo in both renderers.
+The [next milestone](framework-progress.md#next-milestone) puts
+a person in that review loop.

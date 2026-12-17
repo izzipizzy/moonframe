@@ -6,14 +6,16 @@ pub use grant::{SiteField, SiteGrant};
 use {
     crate::window_agent::proposal::{
         ApprovedPatch,
-        module::{ComponentPreview, ComponentReview},
+        module::{
+            CheckedComponent, ComponentJob, ComponentPreview, ComponentReview, PendingComponent,
+        },
         prefix,
     },
     moonframe_core::{
-        CaptureError, CaptureGrant, ComponentCapture, ComponentReplay, Node, ReasonDisplay,
-        SemanticAction, Workspace,
+        CaptureError, CaptureGrant, ComponentCapture, Node, ReasonDisplay, SemanticAction,
+        Workspace,
     },
-    std::{path::PathBuf, sync::Arc},
+    std::path::PathBuf,
 };
 
 #[derive(Clone)]
@@ -295,15 +297,12 @@ impl SiteCaptures<'_> {
             .map(|(draw, grant)| (draw, *grant))
             .collect();
         let review = ComponentReview::new(edit.name(), edit.before(), edit.after())?;
-        let replay =
-            ws.prepare_component_change(edit.name(), edit.before(), edit.after(), &evidence)?;
+        let (pending, replay) = review.prepare(ws, &evidence)?;
         let picked = evidence
             .iter()
             .position(|(draw, _)| draw.owner() == edit.owner())
             .ok_or(CaptureError::Denied)?;
-        let ticket = Arc::new(());
         let job = SiteJob {
-            ticket: ticket.clone(),
             replay,
             picked,
             rule: Rule {
@@ -313,68 +312,47 @@ impl SiteCaptures<'_> {
                 undo: edit.undo,
             },
         };
-        Ok((
-            PendingSite {
-                ticket,
-                edit,
-                review,
-                evidence,
-            },
-            job,
-        ))
+        Ok((PendingSite { edit, pending }, job))
     }
 }
 
 /// Stay on the host. No patch can be approved until the matching job passes.
 pub struct PendingSite<'a> {
-    ticket: Arc<()>,
     edit: &'a SiteEdit,
-    review: ComponentReview<'a>,
-    evidence: Vec<(&'a ComponentCapture, CaptureGrant<'a>)>,
+    pending: PendingComponent<'a, 'a>,
 }
 
 pub struct SiteJob {
-    ticket: Arc<()>,
-    replay: ComponentReplay,
+    replay: ComponentJob,
     picked: usize,
     rule: Rule,
 }
 
-pub struct CheckedSite {
-    ticket: Arc<()>,
-    views: Vec<Node>,
-}
+pub struct CheckedSite(CheckedComponent);
 
 impl SiteJob {
     pub fn run(self) -> Result<CheckedSite, CaptureError> {
-        let pairs = self.replay.run()?;
-        let mut views = Vec::with_capacity(pairs.len());
-        for (index, (mut old, new)) in pairs.into_iter().enumerate() {
-            let changed = self.rule.normalize(&mut old, &new, Row::Private);
-            if old != new
-                || (index == self.picked && changed != 1)
-                || (matches!(self.rule.change, Change::Literal { .. }) && changed > 1)
-            {
-                return Err(CaptureError::Unsupported);
-            }
-            views.push(new);
-        }
-        Ok(CheckedSite {
-            ticket: self.ticket,
-            views,
-        })
+        self.replay
+            .run_checked(|index, mut old, new| {
+                let changed = self.rule.normalize(&mut old, new, Row::Private);
+                if &old != new
+                    || (index == self.picked && changed != 1)
+                    || (matches!(self.rule.change, Change::Literal { .. }) && changed > 1)
+                {
+                    return Err(CaptureError::Unsupported);
+                }
+                Ok(())
+            })
+            .map(CheckedSite)
     }
 }
 
 impl<'a> PendingSite<'a> {
     /// Approval still rechecks every original consumer and the disk bytes.
     pub fn finish(self, checked: CheckedSite) -> Result<SitePreview<'a>, CaptureError> {
-        if !Arc::ptr_eq(&self.ticket, &checked.ticket) {
-            return Err(CaptureError::Stale);
-        }
         Ok(SitePreview {
             edit: self.edit,
-            review: self.review.bind(self.evidence, checked.views),
+            review: self.pending.finish(checked.0)?,
         })
     }
 }

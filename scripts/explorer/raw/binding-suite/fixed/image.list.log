@@ -1,0 +1,3 @@
+image_http::fixture_urls_are_distinct_cache_keys_for_bundled_images: test
+
+1 test, 0 benchmarks

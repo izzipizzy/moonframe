@@ -2,6 +2,8 @@
 mod files_frame;
 #[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
 mod review;
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+mod vision;
 
 use {
     crate::tests::{click_at, folder, open, rect_of, settle, shows},

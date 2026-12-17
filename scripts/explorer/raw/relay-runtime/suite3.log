@@ -1,0 +1,14 @@
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+    Finished `test` profile [unoptimized] target(s) in 0.65s
+     Running tests/relay_runtime.rs (target/debug/build/moonframe-core/f9f5376dd680ce92/out/relay_runtime-f9f5376dd680ce92)
+
+running 6 tests
+test relay_cost ... ignored, manual release timing of synthetic Relay publications
+test fixed_mount_takes_precedence_and_removes_measurement ... ok
+test private_layout_stays_private_and_invalid_fallback_fails ... ok
+test cached_rows_refresh_evidence_within_a_band_and_on_opt_out ... ok
+test ordinary_list_retains_keys_and_never_publishes_a_width ... ok
+test actual_sidebar_keeps_click_private_across_all_groups_and_widths ... ok
+
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

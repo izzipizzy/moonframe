@@ -1,5 +1,14 @@
 //! One native session. Only the test operator knows where to click.
 //! The fresh proposal client communicates through the installed agent.
+#[cfg(unix)]
+#[path = "interactive.rs"]
+mod interactive;
+#[path = "live.rs"]
+mod live;
+#[path = "mounted.rs"]
+mod mounted;
+#[path = "worker.rs"]
+mod worker;
 use crate::e2e::command_palette::driver;
 
 use {

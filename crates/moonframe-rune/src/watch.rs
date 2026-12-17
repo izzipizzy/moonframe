@@ -3,7 +3,7 @@
 
 use {
     crate::Ui,
-    moonframe_core::{PreparedShell, ShellLoader, ShellReload},
+    moonframe_core::{PreparedCatalogue, PreparedShell, ShellLoader, ShellReload},
     notify::{EventKind, RecommendedWatcher, RecursiveMode, Watcher, recommended_watcher},
     rune::Waker,
     std::{
@@ -20,6 +20,8 @@ const WATCHED: &[&str] = &["luau", "toml", "ftl", "svg"];
 
 enum Reload {
     Prepared(PreparedShell),
+    Preparing,
+    Catalogue(PreparedCatalogue),
     Full,
 }
 
@@ -49,10 +51,18 @@ struct Modules {
 }
 
 impl Modules {
+    #[cfg(test)]
     fn queue(&self, reload: Reload) {
+        self.enqueue(reload, false);
+    }
+
+    // A full reload rereads all inputs at delivery, including edits received
+    // during preparation. Never start a second worker for the same burst.
+    fn enqueue(&self, reload: Reload, prepare: bool) -> bool {
         let mut pending = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
         match (&*pending, &reload) {
-            (Some(Reload::Full), _) => {},
+            (Some(Reload::Preparing), _) => return false,
+            (Some(Reload::Full | Reload::Catalogue(_)), _) => {},
             (Some(Reload::Prepared(a)), Reload::Prepared(b))
                 if a.module_name() != b.module_name() =>
             {
@@ -60,6 +70,17 @@ impl Modules {
             },
             _ => *pending = Some(reload),
         }
+        let start = prepare && matches!(*pending, Some(Reload::Full));
+        if start {
+            *pending = Some(Reload::Preparing);
+        }
+        self.ready.store(!start, Ordering::Release);
+        start
+    }
+
+    fn publish(&self, result: Option<PreparedCatalogue>) {
+        let mut pending = self.pending.lock().unwrap_or_else(PoisonError::into_inner);
+        *pending = Some(result.map_or(Reload::Full, Reload::Catalogue));
         self.ready.store(true, Ordering::Release);
     }
 
@@ -73,6 +94,10 @@ impl Modules {
             Err(TryLockError::WouldBlock) => return None,
             Err(TryLockError::Poisoned(error)) => error.into_inner(),
         };
+        // A full burst can replace an already ready edit before the lock.
+        if matches!(*pending, Some(Reload::Preparing)) {
+            return None;
+        }
         self.ready.store(false, Ordering::Release);
         pending.take()
     }
@@ -88,11 +113,21 @@ pub(crate) struct Watching {
 
 #[cfg(all(test, not(feature = "sealed")))]
 impl Watching {
+    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    pub(crate) fn catalogue_pending(&self) -> bool {
+        self.modules
+            .pending
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .as_ref()
+            .is_some_and(|item| matches!(item, Reload::Catalogue(_)))
+    }
+
     pub(crate) fn full_pending(&self) -> bool {
         self.modules
             .pending
             .try_lock()
-            .is_ok_and(|pending| matches!(*pending, Some(Reload::Full)))
+            .is_ok_and(|pending| matches!(*pending, Some(Reload::Full | Reload::Catalogue(_))))
     }
 }
 
@@ -156,12 +191,28 @@ pub(crate) fn watch_edits(ui: &Ui, wake: Waker, single_mod: bool) -> Option<Watc
             } else {
                 loader.prepare(path).map_or(Reload::Full, Reload::Prepared)
             };
-            told_modules.queue(reload);
+            if told_modules.enqueue(reload, loader.has_large_catalogue()) {
+                let modules = told_modules.clone();
+                let source = loader.clone();
+                let notify = wake.clone();
+                if std::thread::Builder::new()
+                    .spawn(move || {
+                        // A worker failure must not leave the queue in Preparing.
+                        let prepared = std::panic::catch_unwind(|| source.prepare_catalogue())
+                            .unwrap_or_default();
+                        modules.publish(prepared);
+                        notify();
+                    })
+                    .is_err()
+                {
+                    told_modules.publish(None);
+                }
+            }
         }
         if provider {
             told_providers.store(true, Ordering::Release);
         }
-        if module.is_some() || provider {
+        if provider || (module.is_some() && told_modules.ready.load(Ordering::Acquire)) {
             wake();
         }
     })
@@ -218,7 +269,13 @@ impl Ui {
             .before_load
             .borrow_mut()
             .extend(workspace.take_requests());
+        let mut catalogue = None;
         let mut apply = |reload| match reload {
+            Reload::Catalogue(prepared) => {
+                catalogue = Some(prepared);
+                ShellReload::Full
+            },
+            Reload::Preparing => ShellReload::Unchanged,
             Reload::Prepared(prepared) if prepared.module_name().is_some() => {
                 workspace.apply_module_reload(prepared)
             },
@@ -241,7 +298,11 @@ impl Ui {
         match result {
             ShellReload::Unchanged | ShellReload::Superseded => return false,
             ShellReload::Full => {
-                workspace.reload();
+                if let Some(prepared) = catalogue {
+                    workspace.reload_with_catalogue(prepared);
+                } else {
+                    workspace.reload();
+                }
                 crate::icons::reload_app_folders(workspace.roots().clone(), self.icon_wakers());
             },
             ShellReload::Applied => {},
@@ -393,6 +454,17 @@ mod tests {
             queue(&files[0]);
             assert!(matches!(modules.take(), Some(Reload::Full)));
         }
+    }
+
+    #[test]
+    fn one_background_pass_covers_edits_during_a_full_reload() {
+        let modules = Modules::default();
+        assert!(modules.enqueue(Reload::Full, true));
+        assert!(!modules.enqueue(Reload::Full, true));
+        assert!(modules.take().is_none());
+        modules.publish(None);
+        assert!(matches!(modules.take(), Some(Reload::Full)));
+        assert!(modules.take().is_none());
     }
 
     #[test]

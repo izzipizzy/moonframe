@@ -17,12 +17,12 @@ you did with it. **Undo the edit, not the work.**
 
 That's what we mean by *malleable software*.
 
-> **Where v2 stands.** The opening story is our design goal. Moonframe already
-> runs native applications with live Luau reload. The v2 work explores how
-> much a running app can explain, how an authorized client can operate it,
-> and which edits it can safely preview and reverse. These experiments are
-> not a promise that every shipped app exposes them. See [the seven
-> questions](#seven-questions-for-a-running-application) for the boundaries.
+> **Where v2 stands.** The [Explorer journey](../plans/vision.md) now runs
+> on both GPUI and Rune. Each native test picks a real row, explains its
+> missing size, previews an authorized width change and undoes it after
+> opening two folders. Both folders and the new selection survive.
+> The host scripts the approvals in a disposable project. Each application
+> decides which actions and edits to expose.
 
 ## Why build a framework?
 
@@ -222,19 +222,20 @@ specific evidence in the framework or its experiments, not a universal API.
 | Question | What we can demonstrate | What we still want |
 | --- | --- | --- |
 | **What am I looking at?** | Inspect a built control, its owner, label and selection. | Connect that description to the exact visible, unclipped result in a presented frame. |
-| **Why does it look this way?** | Report inputs read, declared classes and what triggered a view update. | Explain the predicate, winning style and layout constraints that produced a value. |
+| **Why does it look this way?** | Report the evaluated width rule on a picked row, declared classes and what triggered a view update. | Explain the predicate, winning style and layout constraints that produced a value. |
 | **What can I do?** | Discover scoped actions on built controls and reject stale or ambiguous targets. | Declare an operation once for controls, menus, shortcuts and authorized clients. |
 | **What will happen?** | Identify the local message a supported click will deliver. | Describe potential effects and try them in isolation without performing them. |
 | **What changed?** | Observe selection changes and revisions. | Follow a specific input through state changes and provider results to the visible frame. |
-| **How can I change it?** | Preview and reverse approved text and presentation edits in selected examples. | Find the right source, try a structural edit and save a reviewed patch without overwriting other work. |
+| **How can I change it?** | Preview, approve and reverse text, weight and layout threshold edits on supported controls. | Find the right source, try a structural edit and save a reviewed patch without overwriting other work. |
 | **How can I prove it?** | Replay captured views and test interactions in both native hosts. | Reproduce behavior across sizes, themes, locales, accessibility settings and timing conditions. |
 
-The distinction between observation and explanation matters. In Explorer's
-framed view, the [source](../app/mods/explorer/main.luau) asks for the size
-label only if the pane is at least 240 points wide and the entry has a size.
-An inspector that knows the pane is 230 points wide has a useful clue. It
-shouldn't claim it traced the decision unless it actually observed the rule
-that made it. A good answer can include “I don't know.”
+In a framed [Explorer](../app/mods/explorer/main.luau), the size label
+can be absent while its file row is still there. Inspect that row. A
+[declared width decision](../plans/vision-why.md) can report that the
+supplied 239 points fell below the 240-point minimum. If a parent supplied
+only the result of its comparison, the inspector says the exact width is
+unknown. Neither observation establishes whether another element covered
+the row.
 
 ## The cost of a frame
 

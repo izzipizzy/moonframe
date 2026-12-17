@@ -1,0 +1,12 @@
+   Compiling gpui v0.3.0 ($STUDY/gpui)
+   Compiling moonframe v1.10.0 ($REPO/crates/moonframe)
+   Compiling gpui_platform_apple v0.3.0
+   Compiling gpui-kit-assets v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui_platform_macos v0.3.0
+   Compiling gpui-base v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui_platform v0.3.0
+   Compiling gpui-component v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui-kit v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe-app v1.10.0 ($REPO/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 31.39s
+0fd5917141f7f9ca8b3ee7a2848013cdece10fe52d17b433ab446e018b8a8b2b  $STUDY/gpui-parallel

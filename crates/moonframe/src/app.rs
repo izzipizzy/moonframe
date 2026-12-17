@@ -695,7 +695,7 @@ impl MoonframeApp {
         cx.notify();
     }
 
-    fn run(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+    fn run(&mut self, from: &str, command: Command, window: &mut Window, cx: &mut Context<Self>) {
         // A panel hides; it is never minimized, closed or opened twice.
         match panel::route(command, window) {
             Some(panel::Route::Hide) => {
@@ -731,7 +731,8 @@ impl MoonframeApp {
             Command::CloseWindow if self.held(guard::Closing::Window, cx) => {},
             Command::CloseWindow => window.remove_window(),
             Command::ShowThemes => self.show_themes(cx),
-            Command::Inspect => self.inspect_for(SHELL, cx),
+            Command::Inspect => self.inspect_for(from, cx),
+            Command::InspectLayout => self.inspect_layout_for(from, cx),
             Command::CheckForUpdates => self.check_for_updates(true, cx),
             Command::ForgetSignIns => crate::browser::forget_sign_ins(window, cx),
             Command::NewWindow => cx.defer(open_main_window),

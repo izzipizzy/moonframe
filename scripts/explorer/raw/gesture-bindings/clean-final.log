@@ -1,0 +1,252 @@
+
+running 46 tests
+test active_mixed ... BIND active_mixed active CAD A CD drag-old+drop-old drag-old+drop-old
+ok
+test active_removed ... BIND active_removed active CD - C drag-old+drop-old drag-old+drop-old
+ok
+test active_replaced ... BIND active_replaced active D D D drag-old+drop-old drag-old+drop-old
+ok
+test active_to_inert ... BIND active_to_inert active D - - drag-old+drop-old drag-old+drop-old
+ok
+test aux_gap_click ... BIND aux_gap_click right CA C CA none aux-new
+
+thread 'aux_gap_click' (552135697) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "aux-new"
+ right: "none"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test aux_gap_drag ... BIND aux_gap_drag middle AD D AD none aux-new
+
+thread 'aux_gap_drag' (552135698) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "aux-new"
+ right: "none"
+FAILED
+test aux_kept ... BIND aux_kept middle CAD A CAD aux-new aux-new
+ok
+test aux_redraw ... BIND aux_redraw middle A A A aux-old aux-old
+ok
+test aux_removed ... BIND aux_removed middle A - A none aux-new
+
+thread 'aux_removed' (552135701) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "aux-new"
+ right: "none"
+FAILED
+test aux_replace ... BIND aux_replace right A A A aux-new aux-new
+ok
+test aux_to_click ... BIND aux_to_click left A C C none click-new
+
+thread 'aux_to_click' (552135703) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test aux_to_drag ... BIND aux_to_drag drag A D D none drag-new+drop-new
+
+thread 'aux_to_drag' (552135704) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "drag-new+drop-new"
+ right: "none"
+FAILED
+test click_to_aux ... BIND click_to_aux right C A A none none
+ok
+test click_to_drag ... BIND click_to_drag drag C D D none drag-new+drop-new
+
+thread 'click_to_drag' (552135706) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "drag-new+drop-new"
+ right: "none"
+FAILED
+test drag_gap_aux ... BIND drag_gap_aux drag AD A AD none drag-new+drop-new
+
+thread 'drag_gap_aux' (552135707) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "drag-new+drop-new"
+ right: "none"
+FAILED
+test drag_gap_click ... BIND drag_gap_click drag CD C CD none drag-new+drop-new
+
+thread 'drag_gap_click' (552135708) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "drag-new+drop-new"
+ right: "none"
+FAILED
+test drag_kept ... BIND drag_kept drag CAD D CAD drag-new+drop-new drag-new+drop-new
+ok
+test drag_redraw ... BIND drag_redraw drag D D D drag-old+drop-old drag-old+drop-old
+ok
+test drag_removed ... BIND drag_removed drag D - D none drag-new+drop-new
+
+thread 'drag_removed' (552135711) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "drag-new+drop-new"
+ right: "none"
+FAILED
+test drag_replace ... BIND drag_replace drag D D D drag-new+drop-new drag-new+drop-new
+ok
+test drag_to_click ... BIND drag_to_click left D C C none click-new
+
+thread 'drag_to_click' (552135713) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test focus_lost ... BIND focus_lost blur C C C none none
+ok
+test focus_returned ... BIND focus_returned refocus C C C none none
+ok
+test keyboard_from_aux ... BIND keyboard_from_aux space A C C none click-new
+
+thread 'keyboard_from_aux' (552135716) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test keyboard_from_drag ... BIND keyboard_from_drag enter D C C none click-new
+
+thread 'keyboard_from_drag' (552135717) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test keyboard_gap_aux ... BIND keyboard_gap_aux enter CA A CA none click-new
+
+thread 'keyboard_gap_aux' (552135718) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test keyboard_gap_drag ... BIND keyboard_gap_drag space CD D CD none click-new
+
+thread 'keyboard_gap_drag' (552135719) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test keyboard_kept ... BIND keyboard_kept enter CAD C CAD click-new click-new
+ok
+test keyboard_removed ... BIND keyboard_removed space C - C none click-new
+
+thread 'keyboard_removed' (552135721) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test keyboard_replace ... BIND keyboard_replace enter C C C click-new click-new
+ok
+test mismatched_key ... BIND mismatched_key cross_key C C C none click-new
+
+thread 'mismatched_key' (552135723) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test mismatched_mouse ... BIND mismatched_mouse cross_mouse CA CA CA matching-up+aux-new aux-new+matching-up
+
+thread 'mismatched_mouse' (552135724) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "aux-new+matching-up"
+ right: "matching-up+aux-new"
+FAILED
+test modified_repeat_cancels ... BIND modified_repeat_cancels modified_repeat C C C none none
+ok
+test other_repeat_cancels ... BIND other_repeat_cancels other_repeat_original C C C none click-new
+
+thread 'other_repeat_cancels' (552135726) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test other_repeat_cannot_arm ... BIND other_repeat_cannot_arm other_repeat C C C none click-new
+
+thread 'other_repeat_cannot_arm' (552135727) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test primary_gap_aux ... BIND primary_gap_aux left CA A CA none click-new
+
+thread 'primary_gap_aux' (552135728) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test primary_gap_drag ... BIND primary_gap_drag left CD D CD none click-new
+
+thread 'primary_gap_drag' (552135729) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test primary_kept ... BIND primary_kept left CAD C CAD click-new click-new
+ok
+test primary_redraw ... BIND primary_redraw left C C C click-old click-old
+ok
+test primary_removed ... BIND primary_removed left C - C none click-new
+
+thread 'primary_removed' (552135732) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test primary_replace ... BIND primary_replace left C C C click-new click-new
+ok
+test repeat_after_gap ... BIND repeat_after_gap repeat C - C none click-new
+
+thread 'repeat_after_gap' (552135734) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test repeat_after_refocus ... BIND repeat_after_refocus refocus_repeat C C C none click-new
+
+thread 'repeat_after_refocus' (552135735) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test repeat_kept ... BIND repeat_kept repeat C C C click-new click-new
+ok
+test repeat_without_first_down ... BIND repeat_without_first_down held_only C C C none click-new
+
+thread 'repeat_without_first_down' (552135737) panicked at <workspace>/scripts/explorer/gesture-bindings/bindings.rs:226:5:
+assertion `left == right` failed
+  left: "click-new"
+ right: "none"
+FAILED
+test space_redraw ... BIND space_redraw space C C C click-old click-old
+ok
+
+failures:
+
+failures:
+    aux_gap_click
+    aux_gap_drag
+    aux_removed
+    aux_to_click
+    aux_to_drag
+    click_to_drag
+    drag_gap_aux
+    drag_gap_click
+    drag_removed
+    drag_to_click
+    keyboard_from_aux
+    keyboard_from_drag
+    keyboard_gap_aux
+    keyboard_gap_drag
+    keyboard_removed
+    mismatched_key
+    mismatched_mouse
+    other_repeat_cancels
+    other_repeat_cannot_arm
+    primary_gap_aux
+    primary_gap_drag
+    primary_removed
+    repeat_after_gap
+    repeat_after_refocus
+    repeat_without_first_down
+
+test result: FAILED. 21 passed; 25 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+

@@ -18,7 +18,24 @@ impl Workspace {
         self.reload_stages(|_| {});
     }
 
-    fn reload_stages(&mut self, mut mark: impl FnMut(&'static str)) {
+    fn reload_stages(&mut self, mark: impl FnMut(&'static str)) {
+        self.reload_using(None, mark);
+    }
+
+    /// Full watcher reload. Always read current inputs and preserve live state.
+    /// Returns whether the background previews could be used.
+    pub fn reload_with_catalogue(&mut self, prepared: PreparedCatalogue) -> bool {
+        self.reload_using(Some(prepared), |_| {})
+    }
+
+    fn reload_using(
+        &mut self,
+        prepared: Option<PreparedCatalogue>,
+        mut mark: impl FnMut(&'static str),
+    ) -> bool {
+        if self.inert {
+            return false;
+        }
         self.shell_generation
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.reloading = true;
@@ -32,7 +49,9 @@ impl Workspace {
             .with_features(&self.capabilities)
             .with_words(self.words.clone());
         mark("sources");
-        self.components = self.library.catalogue(&self.stylesheet);
+        let ready = prepared.and_then(|candidate| candidate.take_if_current(self));
+        let reused = ready.is_some();
+        self.components = ready.unwrap_or_else(|| self.library.catalogue(&self.stylesheet));
         let mut rules = Rules::default();
         for component in &self.components {
             rules.layer(&component.rules);
@@ -87,6 +106,7 @@ impl Workspace {
         self.reloading = false;
         self.report_entries();
         mark("settle_report");
+        reused
     }
 
     /// Starts the mod `name` again from `state`, as `init(previous)` gets
@@ -157,44 +177,43 @@ impl Workspace {
     /// ([`layer`]); without one the app uses no rules. A broken stylesheet
     /// keeps the previous one, like a broken module.
     fn load_style(&mut self) {
-        let files = self.roots.files("style.luau");
-        if files.is_empty() {
-            self.stylesheet = Rc::default();
-            self.style_error = None;
-            return;
-        }
-        let loaded = (|| {
-            let meter = Meter::default();
-            let lua = vm::open("style", &meter, &Library::default(), vm::SMALL_MEMORY)?;
-            let merged = lua.create_table()?;
-            for path in &files {
-                let within = |error: Error| Error::new(format!("{}: {error}", path.display()));
-                let source = fs::read_to_string(path)
-                    .map_err(|error| Error::new(format!("cannot read: {error}")))
-                    .map_err(within)?;
-                // Each file gets globals of its own and the whole budget,
-                // so a package's stylesheet cannot replace `style` for the
-                // layers above it.
-                meter.reset();
-                let value = vm::text(&lua, &source, "style")
-                    .set_environment(vm::own_globals(&lua)?)
-                    .eval::<Value>()
-                    .map_err(|error| within(error.into()))?;
-                match value {
-                    Value::Table(sheet) => layer(&merged, &sheet)?,
-                    // Reading it says what is wrong.
-                    other => return Stylesheet::read(&other).map_err(within),
-                }
-            }
-            Stylesheet::read(&Value::Table(merged))
-        })();
-        match loaded {
+        match Self::read_stylesheet(&self.roots) {
             Ok(sheet) => {
                 self.stylesheet = Rc::new(sheet);
                 self.style_error = None;
             },
             Err(error) => self.style_error = Some(error),
         }
+    }
+
+    pub(super) fn read_stylesheet(roots: &Roots) -> Result<Stylesheet, Error> {
+        let files = roots.files("style.luau");
+        if files.is_empty() {
+            return Ok(Stylesheet::default());
+        }
+        let meter = Meter::default();
+        let lua = vm::open("style", &meter, &Library::default(), vm::SMALL_MEMORY)?;
+        let merged = lua.create_table()?;
+        for path in &files {
+            let within = |error: Error| Error::new(format!("{}: {error}", path.display()));
+            let source = fs::read_to_string(path)
+                .map_err(|error| Error::new(format!("cannot read: {error}")))
+                .map_err(within)?;
+            // Each file gets globals of its own and the whole budget,
+            // so a package's stylesheet cannot replace `style` for the
+            // layers above it.
+            meter.reset();
+            let value = vm::text(&lua, &source, "style")
+                .set_environment(vm::own_globals(&lua)?)
+                .eval::<Value>()
+                .map_err(|error| within(error.into()))?;
+            match value {
+                Value::Table(sheet) => layer(&merged, &sheet)?,
+                // Reading it says what is wrong.
+                other => return Stylesheet::read(&other).map_err(within),
+            }
+        }
+        Stylesheet::read(&Value::Table(merged))
     }
 
     /// Every component, for the window's list.

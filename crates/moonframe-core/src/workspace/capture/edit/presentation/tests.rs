@@ -84,7 +84,7 @@ fn layout_and_style_are_opt_in_even_when_text_changes() {
     let live = ws
         .capture_component("shell", undo.revision(), GRANT)
         .unwrap();
-    assert_eq!(live.expected, staged);
+    assert_eq!(*live.expected, staged);
     assert_ne!(live.expected, cap.expected);
     assert!(live.replay().unwrap().matches);
     undo.undo(&mut ws, GRANT).unwrap();

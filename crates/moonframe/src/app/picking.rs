@@ -17,7 +17,7 @@ impl MoonframeApp {
             // not once something else is clicked.
             self.forget_selection();
         } else {
-            if self.inspector.capture_here() {
+            if !self.inspector.layout_only && self.inspector.capture_here() {
                 self.workspace.finish_capture_pick(|_| None);
             }
             // Stopped without a pick: the mod that asked hears so.
@@ -29,12 +29,20 @@ impl MoonframeApp {
     /// Starts picking for the mod `from`, which hears the pick (or that
     /// there was none) on `app/inspect` once the card's choice is confirmed.
     pub(super) fn inspect_for(&mut self, from: &str, cx: &mut Context<Self>) {
+        self.begin_inspect(from, false, cx);
+    }
+
+    pub(crate) fn inspect_layout_for(&mut self, from: &str, cx: &mut Context<Self>) {
+        self.begin_inspect(from, true, cx);
+    }
+
+    fn begin_inspect(&mut self, from: &str, layout_only: bool, cx: &mut Context<Self>) {
         // A preview starts nothing.
         if from.starts_with(moonframe_core::DEMO) {
             return;
         }
         // The Developer tools hear every pick while they are open.
-        if from == moonframe_core::DEVTOOLS {
+        if !layout_only && from == moonframe_core::DEVTOOLS {
             if !self.inspector.picking {
                 self.toggle_inspect(cx);
             }
@@ -45,11 +53,18 @@ impl MoonframeApp {
             .inspector
             .asker
             .as_deref()
-            .is_some_and(|asker| asker != from)
+            .is_some_and(|asker| asker != from || self.inspector.layout_only != layout_only)
         {
             self.answer_asker(None);
         }
-        self.forget_selection();
+        if layout_only {
+            // Leave an earlier agent selection on disk entirely alone.
+            self.inspector.selected = None;
+            self.inspector.leaf = None;
+        } else {
+            self.forget_selection();
+        }
+        self.inspector.layout_only = layout_only;
         self.inspector.asker = Some(from.to_owned());
         self.inspector.picking = true;
         self.inspector.unhover();
@@ -70,6 +85,15 @@ impl MoonframeApp {
         let Some(asker) = self.inspector.asker.take() else {
             return;
         };
+        if std::mem::take(&mut self.inspector.layout_only) {
+            let hit = picked.and_then(|placed| {
+                let action = placed.crumb.picked_action.as_deref()?;
+                let (owner, ..) = inspect::source_of(placed, &self.workspace);
+                (owner == asker).then_some((asker.as_str(), action))
+            });
+            self.workspace.finish_layout_pick(&asker, hit);
+            return;
+        }
         let mut fields = std::collections::BTreeMap::from([
             ("asker".to_owned(), Data::String(asker.clone())),
             ("picking".to_owned(), Data::Bool(false)),
@@ -96,6 +120,13 @@ impl MoonframeApp {
 
     /// Selects `picked` (or nothing) and saves it where agents read it.
     pub(crate) fn select(&mut self, picked: Option<Placed>, cx: &mut Context<Self>) {
+        if self.inspector.layout_only {
+            self.inspector.picking = false;
+            self.inspector.unhover();
+            self.answer_asker(picked.as_ref());
+            cx.notify();
+            return;
+        }
         if self.inspector.picking && self.inspector.capture_here() {
             self.workspace.finish_capture_pick_with_action(|ws| {
                 let node = picked.as_ref()?;

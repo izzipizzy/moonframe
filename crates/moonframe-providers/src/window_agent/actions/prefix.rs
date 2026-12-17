@@ -7,6 +7,7 @@ use {
         proposal::{
             prefix::valid_prefix,
             site::{SiteEdit, SiteField, SiteGrant, SiteUndo},
+            threshold::{ThresholdEdit, ThresholdMode},
         },
     },
     moonframe_core::{CaptureGrant, ComponentCapture, MAX_SOURCE, SemanticAction, Workspace},
@@ -38,12 +39,32 @@ enum Policy {
     Undo(SiteUndo),
 }
 
-pub(super) struct Offer {
+pub(super) enum Offer {
+    Site(SiteOffer),
+    Threshold(ThresholdMode, SyncSender<ThresholdEdit>),
+}
+
+pub(super) struct SiteOffer {
     policy: Policy,
     sender: SyncSender<SiteEdit>,
 }
 
 impl WindowAgent {
+    /// Grant one numeric layout proposal. As for literal sites, the host
+    /// independently grants discovery and inspection, replay and publication.
+    #[must_use]
+    pub fn with_threshold_proposals(
+        mut self,
+        mode: ThresholdMode,
+    ) -> (Self, Receiver<ThresholdEdit>) {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        if matches!(*self.state.borrow(), State::New) {
+            self.actions.get_or_insert_with(Default::default).offer =
+                Some(Box::new(Offer::Threshold(mode, sender)));
+        }
+        (self, receiver)
+    }
+
     /// Replaces any previous source offer. No client can choose a file,
     /// byte offset, target or replacement text.
     #[must_use]
@@ -57,7 +78,7 @@ impl WindowAgent {
                 SiteMode::Undo(undo) if undo.site().is_some() => Policy::Undo(undo),
                 SiteMode::Undo(_) => return (self, receiver),
             };
-            actions.offer = Some(Box::new(Offer { policy, sender }));
+            actions.offer = Some(Box::new(Offer::Site(SiteOffer { policy, sender })));
         }
         (self, receiver)
     }
@@ -92,7 +113,7 @@ impl WindowAgent {
                     },
                     PrefixMode::Undo(_) => return (self, receiver),
                 };
-                actions.offer = Some(Box::new(Offer { policy, sender }));
+                actions.offer = Some(Box::new(Offer::Site(SiteOffer { policy, sender })));
             }
         }
         (self, receiver)
@@ -101,19 +122,38 @@ impl WindowAgent {
 
 impl Offer {
     pub(super) fn method(&self) -> &'static str {
-        match &self.policy {
-            Policy::Site(_) => SITE,
-            Policy::Undo(undo) if undo.site().is_some() => SITE_UNDO,
-            Policy::Apply { .. } => APPLY,
-            Policy::Undo(_) => UNDO,
+        match self {
+            Self::Threshold(ThresholdMode::Apply(_), _) => SITE,
+            Self::Threshold(ThresholdMode::Undo(_), _) => SITE_UNDO,
+            Self::Site(site) => match &site.policy {
+                Policy::Site(_) => SITE,
+                Policy::Undo(undo) if undo.site().is_some() => SITE_UNDO,
+                Policy::Apply { .. } => APPLY,
+                Policy::Undo(_) => UNDO,
+            },
         }
     }
 
     pub(super) fn describe(&self, reply: &mut Value) {
         let method = self.method();
         let mut request = json!({"method":method,"owner":"string","action":"string","id":"string","revision":"string"});
+        let offer = match self {
+            Self::Site(offer) => offer,
+            Self::Threshold(mode, _) => {
+                reply["edit_site"] = mode.describe(method);
+                if method == SITE {
+                    request["change"] = json!("string");
+                    reply["outcome"]["confirmation"] =
+                        json!("Match site, change and intent on verified load.");
+                }
+                if let Some(requests) = reply["requests"].as_array_mut() {
+                    requests.push(request);
+                }
+                return;
+            },
+        };
         if matches!(method, SITE | SITE_UNDO) {
-            let (mode, site, field) = match &self.policy {
+            let (mode, site, field) = match &offer.policy {
                 Policy::Site(site) => {
                     request["change"] = json!("string");
                     ("apply", site.site.as_str(), site.field)
@@ -131,8 +171,14 @@ impl Offer {
                 SiteField::Weight => "weight",
             };
             let mut description = json!({"method":method, "mode":mode, "site":site, "field":field});
-            if let Policy::Site(site) = &self.policy {
+            if let Policy::Site(site) = &offer.policy {
                 description["choices"] = json!(site.choices.keys().collect::<Vec<_>>());
+                if let Some(intents) = site.intents() {
+                    description["intents"] = json!(intents);
+                    reply["outcome"]["confirmation"] = json!(
+                        "On verified load only, match site, change and intent against this offer. Draw and presentation are separate."
+                    );
+                }
             }
             if let Some(requests) = reply["requests"].as_array_mut() {
                 requests.push(request);
@@ -191,32 +237,54 @@ impl Actions {
             },
             Ok(_) => {},
         }
+        let queued = match offer.as_ref() {
+            Offer::Threshold(mode, sender) => mode.queue(ws, saved, grant, change, sender),
+            Offer::Site(site) => site.queue(ws, saved, grant, change),
+        };
+        let (receipt, sent) = match queued {
+            Ok(result) => result,
+            Err(reason) => return error(reason.code()),
+        };
+        self.offer = None;
+        if !sent {
+            return error("revoked");
+        }
+        let reply = receipt.ack();
+        self.receipt = Some(receipt);
+        reply
+    }
+}
+
+impl SiteOffer {
+    fn queue(
+        &self,
+        ws: &Workspace,
+        saved: &ComponentCapture,
+        grant: CaptureGrant<'_>,
+        change: Option<&str>,
+    ) -> Result<(crate::window_agent::outcome::Receipt, bool), moonframe_core::CaptureError> {
         // The candidate builder independently checks the loaded source,
         // picked component identity and the applicable display policy.
-        let candidate = match (&offer.policy, change) {
+        let candidate = match (&self.policy, change) {
             (Policy::Site(site), Some(choice)) => site.propose(ws, saved, grant, choice),
             (Policy::Apply { name, before }, Some(text)) if valid_prefix(text) => {
                 SiteEdit::propose(ws, saved, grant, name, before, text)
             },
             (Policy::Undo(undo), None) => undo.propose(ws, saved, grant),
-            _ => return error("unsupported"),
+            _ => return Err(moonframe_core::CaptureError::Unsupported),
         };
-        let mut edit = match candidate {
-            Ok(edit) => edit,
-            Err(reason) => return error(reason.code()),
+        let mut edit = candidate?;
+        let confirmation = match (&self.policy, change) {
+            (Policy::Site(site), Some(choice)) => site.confirmation(choice),
+            _ => None,
         };
-        let (receipt, reporter) =
-            crate::window_agent::outcome::Receipt::new(revision, edit.before(), edit.after());
+        let (receipt, reporter) = crate::window_agent::outcome::Receipt::new(
+            saved.revision(),
+            edit.before(),
+            edit.after(),
+            confirmation,
+        );
         edit.reporter = Some(reporter);
-        let sent = offer.sender.try_send(edit);
-        self.offer = None;
-        match sent {
-            Ok(()) => {
-                let reply = receipt.ack();
-                self.receipt = Some(receipt);
-                reply
-            },
-            Err(_) => error("revoked"),
-        }
+        Ok((receipt, self.sender.try_send(edit).is_ok()))
     }
 }

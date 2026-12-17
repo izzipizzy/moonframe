@@ -52,3 +52,64 @@ fn capture_selected_file() {
     click_at(&mut window, row);
     check(&window.state.workspace());
 }
+
+const INSPECT_LAYOUT: &str = include_str!("../../../moonframe-core/fixtures/inspect-layout.luau");
+
+#[test]
+fn layout_only_click_returns_the_public_row_without_dispatch_or_capture() {
+    use moonframe_core::{CaptureGrant, CapturePicker, SHELL};
+    let dir = folder(INSPECT_LAYOUT);
+    let mut window = open(dir.path());
+    window.poll = Some(poll);
+    window.state.workspace_mut().arm_capture(
+        CapturePicker::new(
+            CaptureGrant {
+                owner: SHELL,
+                inputs: &[],
+            },
+            |_| panic!("layout inspection consumed a capture grant"),
+        )
+        .with_action(),
+    );
+    for (label, result) in [
+        ("descendant", "studio.select/second"),
+        ("private", "miss"),
+        ("duplicate", "miss"),
+    ] {
+        let arm = rect_of(&window, |el| el.text.as_deref() == Some("arm"));
+        click_at(&mut window, arm);
+        assert!(crate::tests::shows(&window, "log:armed/0/0"));
+        let row = rect_of(&window, |el| el.text.as_deref() == Some(label));
+        click_at(&mut window, row);
+        assert!(
+            crate::tests::shows(&window, &format!("log:{result}/0/0")),
+            "{label}"
+        );
+        assert!(
+            window
+                .state
+                .workspace()
+                .capture_pick_revision(SHELL)
+                .is_some()
+        );
+    }
+}
+
+#[test]
+fn layout_only_rejects_a_redraw_between_release_and_resolution() {
+    use moonframe_core::{Data, SHELL};
+    let dir = folder(INSPECT_LAYOUT);
+    let mut window = open(dir.path());
+    window.poll = Some(poll);
+    let arm = rect_of(&window, |el| el.text.as_deref() == Some("arm"));
+    click_at(&mut window, arm);
+    let [x, y, w, h] = rect_of(&window, |el| el.text.as_deref() == Some("descendant"));
+    let (x, y) = (x + w / 2., y + h / 2.);
+    window.pointer_down(x, y);
+    window.pointer_up(x, y);
+    window.update(|ui, _| {
+        ui.workspace_mut().send(SHELL, SHELL, Data::from("redraw"));
+    });
+    settle(&mut window);
+    assert!(crate::tests::shows(&window, "log:miss/0/1"));
+}

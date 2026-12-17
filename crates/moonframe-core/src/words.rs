@@ -87,6 +87,24 @@ impl Words {
         })
     }
 
+    /// The same locale can have new messages or a different layer order.
+    pub(crate) fn matches_snapshot(&self, snapshot: &WordSnapshot) -> bool {
+        let current = &self.0.snapshot;
+        current.locale == snapshot.locale
+            && current.translations.len() == snapshot.translations.len()
+            && current
+                .translations
+                .iter()
+                .zip(snapshot.translations.iter())
+                .all(|((a, left), (b, right))| {
+                    a == b
+                        && left
+                            .iter()
+                            .map(|r| r.source())
+                            .eq(right.iter().map(|r| r.source()))
+                })
+    }
+
     pub(crate) fn snapshot(&self) -> WordSnapshot {
         self.0.snapshot.clone()
     }

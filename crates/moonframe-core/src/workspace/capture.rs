@@ -24,7 +24,7 @@ use {
         component::Library,
         module::{AppData, Reads},
     },
-    std::{collections::BTreeMap, fmt, rc::Rc},
+    std::{collections::BTreeMap, fmt, rc::Rc, sync::Arc},
 };
 
 /// The host authorizes one exact owner, its state, props and loaded code,
@@ -90,7 +90,9 @@ pub struct ComponentCapture {
     reads: Reads,
     lists: BTreeMap<String, ListWindow>,
     strict: bool,
-    expected: Node,
+    // Only this immutable, budget-checked tree is shared with the replay job.
+    // The live slot and the rest of the capture remain on the window thread.
+    expected: Arc<Node>,
 }
 
 /// A checked Luau view for the trusted host. The tree may contain private

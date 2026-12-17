@@ -1,0 +1,43 @@
+{
+  "renderer": "gpui",
+  "executable_sha256": "bd4c2aebacf929634c66d3aada7566f491b47e87ae0dca4d094d9ea2e94447f8",
+  "inputs": {
+    "examples/cairn/main.luau": "7ef34db13ef6ec266c4422ef420bc58d183e099a60e31327bd93ab8aceda851f",
+    "examples/cairn/style.luau": "38ed0faed9aa29a31dedc3fd2867d2e73da6847a28ed120a496c676fac1c098c",
+    "examples/cairn/mods/palette/main.luau": "df5c357c0d9dbe0087fb7b1629ce7dfa9c09a1e2a40b505ef1f6b884160d9689",
+    "app/components/command-palette.luau": "87b428cd97f88fd992208ac40acddf092bc58c2b03fd99d5f65dc61c4d1be1ab",
+    "app/components/icon-button.luau": "c4f9b83fb4ad0032f2865320c73656587d87cc837937bb539997b29b2a850361",
+    "app/components/kbd.luau": "3c654512516076407ef0604b94b750944738a9f37e1c2a00095163d672dd7c2e",
+    "app/components/key-hints.luau": "b9d7377135ad6ec695cb13fc362d9f51403dfdfe7383b17dd4597eb193e238f0",
+    "app/components/nav-buttons.luau": "ee425d057e1cf1b22b22491d1ac5afa229ff062c68af977b33f2e19e49492647",
+    "app/components/status-bar.luau": "30923131f002bbd7e6e1e60e83a630f68d9a3239c2fcaa172ca2c6df1aba9e51",
+    "app/components/tabs.luau": "61a885161368c61e4af0823e0eb47e003dcf0d379e3be062ab50bafaabea45c1",
+    "app/components/title-bar.luau": "77c71961c3afbc88dd1e5c44312fb77892bc0b77c6c1adeda617b7a6cdef66e6",
+    "crates/moonframe/src/e2e/command_palette/mounted.rs": "c19ea80f18589de4b91b2cb8e0866136d998d89c94b345a4b436a6f07bd736c3",
+    "crates/moonframe/src/e2e/command_palette/worker.rs": "c73a0bc0f955c604642067d769e5e2a9dfd0eac437a54f4848c3cfca08009d23",
+    "crates/moonframe-rune/src/tests/command_palette/mounted.rs": "5f792c13a7bde328262ce7bcb4222d1b47fa09c9d46d7637b697c7646275a534",
+    "crates/moonframe-rune/src/tests/command_palette/worker.rs": "318b59dd96f15a7e0cdc4596f6c15d3802cc5800c13eba2ebba2b5e2f1421db4",
+    "crates/moonframe-core/src/workspace/capture/edit/library/job.rs": "40d7afe6a0377bb0fc3b15140308c001b2988b661861ebe70419e7bc2e73d308",
+    "crates/moonframe-providers/src/window_agent/proposal/module.rs": "b3e5a15e343f79e2d7dee3670d01d36ae85e6569ac68a1e94d10e2c013d0dd40",
+    "crates/moonframe-providers/src/window_agent/proposal/site.rs": "5c0d716567d39ec40bf1bc74825a01503d8a7864867cfd20adf11a5d0f4f483e",
+    "crates/moonframe/src/e2e/palette_mounted.rs": "6cd0a16d2b8ffa88bad667fae3a0e01134010b1f6e5fda8abefdddc4cb2c70db",
+    "crates/moonframe/src/e2e/palette_worker.rs": "ddd0d4b5648cf54cbf707fc39e43d1997253f84ea45f3e81fe32be0a0eea3b5f",
+    "scripts/explorer/worker-review/record.py": "1defa8296fa6dcde1a0f56d9f1d2c78d5df28b5feeeee1f36ad4548f8a6aecb5"
+  },
+  "runs": [
+    {
+      "test": "e2e::command_palette::journey::mounted::mounted_review",
+      "arm": "mounted",
+      "elapsed_s": 5.8339008330367506,
+      "output": "\nrunning 1 test\ntest e2e::command_palette::journey::mounted::mounted_review ... mounted_review {\"phase\":\"Refuse\",\"renderer\":\"gpui\",\"revision\":\"64531cad69ddd787\",\"parent_revision\":\"c4414cd0d8cc985a\",\"approved\":false,\"query_bytes\":4,\"preview_us\":131731,\"through_disk_us\":142391}\nmounted_draw {\"label\":\"No matching commands\",\"revision\":\"64531cad69ddd787\",\"before\":[808.5,156.0,143.0,19.5],\"visible\":[808.5,156.0,143.0,19.5],\"reopened\":false,\"draw\":16,\"through_draw_us\":143338}\nmounted_review {\"phase\":\"Apply\",\"renderer\":\"gpui\",\"revision\":\"64531cad69ddd787\",\"parent_revision\":\"c4414cd0d8cc985a\",\"approved\":true,\"query_bytes\":4,\"preview_us\":15147,\"through_disk_us\":19014}\nmounted_draw {\"label\":\"No commands found\",\"revision\":\"34cdfcff753e108e\",\"before\":[808.5,156.0,143.0,19.5],\"visible\":[819.0,156.0,122.0,19.5],\"reopened\":false,\"draw\":38,\"through_draw_us\":748526}\nmounted_review {\"phase\":\"Undo\",\"renderer\":\"gpui\",\"revision\":\"521cd5417be85a18\",\"parent_revision\":\"942eee6f2967e799\",\"approved\":true,\"query_bytes\":9,\"preview_us\":8318,\"through_disk_us\":87493}\nmounted_draw {\"label\":\"No matching commands\",\"revision\":\"97e4102e5b8384d0\",\"before\":[819.0,156.0,122.0,19.5],\"visible\":[808.5,156.0,143.0,19.5],\"reopened\":false,\"draw\":60,\"through_draw_us\":694477}\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 766 filtered out; finished in 5.70s\n\n",
+      "code": 0
+    },
+    {
+      "test": "e2e::command_palette::journey::worker::worker_review",
+      "arm": "worker",
+      "elapsed_s": 6.918336583999917,
+      "output": "\nrunning 1 test\ntest e2e::command_palette::journey::worker::worker_review ... worker_review {\"phase\":\"Stale\",\"approved\":false,\"revision\":\"e50bb15079b039a4\",\"parent_revision\":\"83826884fb4cea23\",\"query_bytes\":3,\"snapshot_us\":558,\"replay_start_us\":830,\"replay_end_us\":16439,\"input_us\":[6090,312792],\"recheck_us\":141,\"through_disk_us\":320826}\nworker_draw {\"label\":\"No matching commands\",\"revision\":\"bd1d679795fd54b0\",\"before\":[808.5,156.0,143.0,19.5],\"visible\":[808.5,156.0,143.0,19.5],\"open\":true,\"focused\":true,\"draw\":21,\"through_draw_us\":337542}\nworker_review {\"phase\":\"Refuse\",\"approved\":false,\"revision\":\"bd1d679795fd54b0\",\"parent_revision\":\"83826884fb4cea23\",\"query_bytes\":4,\"snapshot_us\":12338,\"replay_start_us\":12401,\"replay_end_us\":30685,\"input_us\":null,\"recheck_us\":35,\"through_disk_us\":33501}\nworker_draw {\"label\":\"No matching commands\",\"revision\":\"bd1d679795fd54b0\",\"before\":[808.5,156.0,143.0,19.5],\"visible\":[808.5,156.0,143.0,19.5],\"open\":true,\"focused\":true,\"draw\":37,\"through_draw_us\":48468}\nworker_review {\"phase\":\"Apply\",\"approved\":true,\"revision\":\"bd1d679795fd54b0\",\"parent_revision\":\"83826884fb4cea23\",\"query_bytes\":4,\"snapshot_us\":1507,\"replay_start_us\":1572,\"replay_end_us\":13878,\"input_us\":null,\"recheck_us\":838,\"through_disk_us\":18444}\nworker_draw {\"label\":\"No commands found\",\"revision\":\"b75e0f74f4c44b58\",\"before\":[808.5,156.0,143.0,19.5],\"visible\":[819.0,156.0,122.0,19.5],\"open\":true,\"focused\":true,\"draw\":58,\"through_draw_us\":374445}\nworker_review {\"phase\":\"Undo\",\"approved\":true,\"revision\":\"7ee0b796c958c670\",\"parent_revision\":\"794cef9f4fad827a\",\"query_bytes\":9,\"snapshot_us\":498,\"replay_start_us\":568,\"replay_end_us\":19576,\"input_us\":null,\"recheck_us\":272,\"through_disk_us\":27613}\nworker_draw {\"label\":\"No matching commands\",\"revision\":\"3e4afa673ede210e\",\"before\":[819.0,156.0,122.0,19.5],\"visible\":[808.5,156.0,143.0,19.5],\"open\":true,\"focused\":true,\"draw\":79,\"through_draw_us\":295625}\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 766 filtered out; finished in 6.71s\n\n",
+      "code": 0
+    }
+  ]
+}

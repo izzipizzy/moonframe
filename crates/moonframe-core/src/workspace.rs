@@ -19,6 +19,7 @@ mod history;
 mod incremental;
 mod load;
 mod messages;
+mod preview;
 mod render;
 mod scope;
 mod slot;
@@ -36,7 +37,8 @@ pub use {
     context::ViewContext,
     diagnose::ViewDiagnostics,
     history::{ViewSample, ViewWork},
-    incremental::{PreparedShell, ShellLoader, ShellReload},
+    incremental::{PreparedCatalogue, PreparedShell, ShellLoader, ShellReload},
+    preview::InertView,
 };
 
 use {
@@ -98,6 +100,9 @@ pub struct Workspace {
     /// was published at.
     shared: Option<(crate::entries::Entries, BTreeMap<String, u64>)>,
     roots: Roots,
+    /// A static checked shell must stay isolated even when a host
+    /// reconciles package roots or requests a full reload at launch.
+    inert: bool,
     shell_generation: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     /// The components mods can `use`.
     library: Library,
@@ -391,14 +396,29 @@ impl Workspace {
         capabilities: BTreeMap<String, bool>,
         demos_shown: bool,
     ) -> Self {
-        let mut workspace = Self {
+        let mut workspace = Self::blank(roots.into(), dark, persist, capabilities, demos_shown);
+        workspace.languages = crate::words::requested();
+        workspace.shell.restored = workspace.restore(SHELL);
+        workspace.reload();
+        workspace
+    }
+
+    fn blank(
+        roots: Roots,
+        dark: bool,
+        persist: Option<Box<dyn Persist>>,
+        capabilities: BTreeMap<String, bool>,
+        demos_shown: bool,
+    ) -> Self {
+        Self {
             entry_statuses: None,
             view_diagnostics: None,
             told: BTreeMap::new(),
             reloading: false,
             strict: false,
             shared: None,
-            roots: roots.into(),
+            roots,
+            inert: false,
             shell_generation: Default::default(),
             library: Library::default(),
             scopes: BTreeMap::new(),
@@ -410,7 +430,7 @@ impl Workspace {
             capture_picker: None,
             stylesheet: Rc::default(),
             style_error: None,
-            languages: crate::words::requested(),
+            languages: Vec::new(),
             words: crate::words::Words::default(),
             words_errors: Vec::new(),
             dark,
@@ -438,10 +458,7 @@ impl Workspace {
             // its Components window opens.
             demos_shown,
             demos_stale: false,
-        };
-        workspace.shell.restored = workspace.restore(SHELL);
-        workspace.reload();
-        workspace
+        }
     }
 
     /// The state `module` saved in an earlier run.
@@ -506,7 +523,11 @@ impl Workspace {
 
     /// Loads the app from `roots` instead, such as when a package is
     /// installed, keeping the state of mods that stay.
+    /// Static preview workspaces never accept source roots.
     pub fn set_roots(&mut self, roots: Roots) {
+        if self.inert {
+            return;
+        }
         if roots != self.roots {
             self.shell_generation = Default::default();
         }

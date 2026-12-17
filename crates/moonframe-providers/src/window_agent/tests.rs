@@ -8,6 +8,7 @@ mod picked;
 mod prefix;
 mod save;
 mod site;
+mod threshold;
 // keep-sorted end
 
 use {

@@ -1,0 +1,6 @@
+example_tests::tests::arrows_move_the_cursor: test
+example_tests::tests::external_writes_clamp_the_cursor: test
+example_tests::tests::sibling_inputs_are_isolated: test
+example_tests::tests::typing_updates_the_shared_string: test
+
+4 tests, 0 benchmarks

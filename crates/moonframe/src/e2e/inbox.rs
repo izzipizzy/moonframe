@@ -1,9 +1,13 @@
 //! The two-inbox replay at GPUI's focus, scrolling and scene boundaries.
 // keep-sorted start
 mod feed;
+#[cfg(all(feature = "studio", any(target_os = "macos", target_os = "linux")))]
+mod interactive;
 mod restart;
 #[cfg(all(feature = "studio", any(target_os = "macos", target_os = "linux")))]
 mod review;
+#[cfg(all(feature = "studio", any(target_os = "macos", target_os = "linux")))]
+mod scale;
 mod trace;
 // keep-sorted end
 

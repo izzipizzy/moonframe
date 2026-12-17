@@ -1,0 +1,13 @@
+--- a/src/node.rs
++++ b/src/node.rs
+@@ -368,6 +368,10 @@
+                 Frame::Visit(node, point) => {
+                     let filter_result = filter(&node);
+                     if filter_result == FilterResult::ExcludeSubtree {
++                        continue;
++                    }
++                    // The point is already in the parent's local coordinate space.
++                    if node.clips_children() && node.raw_bounds().is_some_and(|r| !r.contains(point)) {
+                         continue;
+                     }
+                     if filter_result == FilterResult::Include {

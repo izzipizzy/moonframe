@@ -152,7 +152,7 @@ impl ReplayedEdit {
             return Err(CaptureError::Denied);
         }
         capture.check_sources(before, after)?;
-        if self.reads != capture.reads || self.view != capture.expected {
+        if self.reads != capture.reads || self.view != *capture.expected {
             return Err(CaptureError::Replay);
         }
         capture.stage_candidate(slot, after, self.view, presentation, false)

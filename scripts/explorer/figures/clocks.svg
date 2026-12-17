@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="940" role="img" aria-labelledby="title desc">
+<title id="title">From click to display label</title><desc id="desc">Every row measures its own interval for the same matched clicks. Colored squares show whether the new reader arm had a shorter interval in each launch.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1080.00" height="940" fill="#f9faf8"/>
+<text x="42" y="40" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / LUAU / GUEST TIMELINE</text>
+<text x="40" y="88" font-size="36" fill="#132d42" font-weight="700" text-anchor="start">Following the same click past the reader</text>
+<text x="42" y="126" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Twelve matched pairs per launch. Times are medians in milliseconds. Each square represents one launch.</text>
+<text x="42" y="181" font-size="23" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="469" y="181" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Previous</text>
+<text x="601" y="181" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Current</text>
+<text x="785" y="181" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Paired change</text>
+<text x="1032" y="181" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Launch order</text>
+<rect x="42.00" y="197" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="223" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Post to view start</text>
+<text x="469" y="223" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">10.245</text>
+<text x="601" y="223" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">11.315</text>
+<text x="785" y="223" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+0.326</text>
+<rect x="845.00" y="209" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="209" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="209" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="209" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="209" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="209" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="209" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="209" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="238" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="264" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Luau view</text>
+<text x="469" y="264" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">1.583</text>
+<text x="601" y="264" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">1.833</text>
+<text x="785" y="264" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">-0.012</text>
+<rect x="845.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="250" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="250" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="250" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="250" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="250" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="279" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="305" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Checked traversal</text>
+<text x="469" y="305" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">3.592</text>
+<text x="601" y="305" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">3.029</text>
+<text x="785" y="305" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">-0.212</text>
+<rect x="845.00" y="291" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="291" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="291" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="291" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="291" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="291" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="291" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="291" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="320" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="346" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Post to traversal end</text>
+<text x="469" y="346" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">17.155</text>
+<text x="601" y="346" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">17.833</text>
+<text x="785" y="346" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+0.743</text>
+<rect x="845.00" y="332" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="332" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="332" width="19.00" height="15" fill="#b35a33"/>
+<rect x="917.00" y="332" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="332" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="332" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="332" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="332" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="361" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="387" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Traversal end to display label</text>
+<text x="469" y="387" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">42.593</text>
+<text x="601" y="387" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">43.247</text>
+<text x="785" y="387" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+0.260</text>
+<rect x="845.00" y="373" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="373" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="373" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="373" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="373" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="373" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="373" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="373" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="402" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="428" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Post to display label</text>
+<text x="469" y="428" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">58.679</text>
+<text x="601" y="428" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">59.324</text>
+<text x="785" y="428" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">+0.726</text>
+<rect x="845.00" y="414" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="414" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="414" width="19.00" height="15" fill="#b35a33"/>
+<rect x="917.00" y="414" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="414" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="414" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="414" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="414" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="443" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="469" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Post to observer receipt</text>
+<text x="469" y="469" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">46.104</text>
+<text x="601" y="469" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">46.100</text>
+<text x="785" y="469" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+1.475</text>
+<rect x="845.00" y="455" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="455" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="455" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="455" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="455" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="455" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="455" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="455" width="19.00" height="15" fill="#b35a33"/>
+<text x="42" y="523" font-size="23" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="469" y="523" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Previous</text>
+<text x="601" y="523" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Current</text>
+<text x="785" y="523" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Paired change</text>
+<text x="1032" y="523" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Launch order</text>
+<rect x="42.00" y="539" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="565" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Post to view start</text>
+<text x="469" y="565" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">15.145</text>
+<text x="601" y="565" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">9.742</text>
+<text x="785" y="565" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+0.364</text>
+<rect x="845.00" y="551" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="551" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="551" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="551" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="551" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="551" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="551" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="551" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="580" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="606" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Luau view</text>
+<text x="469" y="606" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">1.271</text>
+<text x="601" y="606" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">1.194</text>
+<text x="785" y="606" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+0.006</text>
+<rect x="845.00" y="592" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="592" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="592" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="592" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="592" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="592" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="592" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="592" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="621" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="647" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Checked traversal</text>
+<text x="469" y="647" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">3.106</text>
+<text x="601" y="647" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">2.849</text>
+<text x="785" y="647" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">-0.209</text>
+<rect x="845.00" y="633" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="633" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="633" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="633" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="633" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="633" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="633" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="633" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="662" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="688" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Post to traversal end</text>
+<text x="469" y="688" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">19.567</text>
+<text x="601" y="688" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">13.152</text>
+<text x="785" y="688" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+0.028</text>
+<rect x="845.00" y="674" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="674" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="674" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="674" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="674" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="674" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="674" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="674" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="703" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="729" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Traversal end to display label</text>
+<text x="469" y="729" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">35.873</text>
+<text x="601" y="729" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">36.140</text>
+<text x="785" y="729" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+0.102</text>
+<rect x="845.00" y="715" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="715" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="715" width="19.00" height="15" fill="#b35a33"/>
+<rect x="917.00" y="715" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="715" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="715" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="715" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="715" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="744" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="770" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Post to display label</text>
+<text x="469" y="770" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">54.641</text>
+<text x="601" y="770" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">49.639</text>
+<text x="785" y="770" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">+0.122</text>
+<rect x="845.00" y="756" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="756" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="756" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="756" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="756" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="756" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="756" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="756" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="785" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="811" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Post to observer receipt</text>
+<text x="469" y="811" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">41.066</text>
+<text x="601" y="811" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">37.076</text>
+<text x="785" y="811" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">-0.298</text>
+<rect x="845.00" y="797" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="797" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="797" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="797" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="797" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="797" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="797" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="797" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="840" width="990.00" height="1" fill="#d7e0e1"/>
+<rect x="42.00" y="863" width="16.00" height="14" fill="#096c74"/>
+<text x="65" y="876" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Shorter</text>
+<rect x="171.00" y="863" width="16.00" height="14" fill="#b35a33"/>
+<text x="194" y="876" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Longer</text>
+<text x="1032" y="876" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Compare the same selection before taking the median. Rows do not add.</text>
+<text x="42" y="913" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Receipt follows the color check. The display label comes from stream metadata and can fall after receipt.</text>
+</g></svg>

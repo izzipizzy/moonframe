@@ -103,6 +103,46 @@ impl Workspace {
             .ok_or_else(|| "semantic row missing from built view".into())
     }
 
+    /// Finish an inspect-layout request. The renderer supplies the actual
+    /// visible hit from its own picker. No report, message or capture grant
+    /// crosses this boundary, even for a privileged first-party requester.
+    pub fn finish_layout_pick(
+        &mut self,
+        asker: &str,
+        hit: Option<(&str, &(String, SemanticAction))>,
+    ) {
+        let target = hit.and_then(|(owner, (revision, target))| {
+            if owner != asker || owner.starts_with(crate::DEMO) {
+                return None;
+            }
+            let scope = ActionScope {
+                permission: crate::ActionPermission::Read,
+                namespace: None,
+            };
+            let current = self.query_action(owner, scope, target).ok()?;
+            if current.revision != *revision
+                || !current.item.supported
+                || !self.semantic_node(owner, target).ok()?.has_public_layout()
+            {
+                return None;
+            }
+            Some(Data::map([
+                ("action", Data::from(target.action.as_str())),
+                ("id", Data::from(target.id.as_str())),
+            ]))
+        });
+        let mut fields = std::collections::BTreeMap::from([
+            ("asker".to_owned(), Data::from(asker)),
+            ("picking".to_owned(), Data::Bool(false)),
+            ("picked".to_owned(), Data::Bool(target.is_some())),
+        ]);
+        if let Some(target) = target {
+            fields.insert("mod".to_owned(), Data::from(asker));
+            fields.insert("target".to_owned(), target);
+        }
+        self.app_topic("inspect", asker, Data::Map(fields));
+    }
+
     /// Explain a unique semantic control in one owner's last built view.
     /// Developer hosts must authorize inspection before calling. With
     /// `include_private`, include the module path and arbitrary class and
@@ -126,7 +166,8 @@ impl Workspace {
 
     /// Explain one current action. The host must authorize inspection and
     /// separately grant the exact input name for this owner and target.
-    /// Never take `permitted_input` from the inspection request.
+    /// Private width decisions use `layout.<feature>` to distinguish them
+    /// from boolean guard names. Never take a grant from the request.
     pub fn explain_action(
         &self,
         owner: &str,
@@ -238,6 +279,16 @@ impl Workspace {
             && slot
                 .invalidation(self.style_generation, &self.versions, window)
                 .is_none();
+        if current
+            && let Some(layout) = node.layout_report(
+                grant.map(|(name, _)| name),
+                slot.module
+                    .as_ref()
+                    .and_then(|module| module.capture_source.as_deref()),
+            )
+        {
+            declared.push(("layout", layout));
+        }
         let (display_sites, reason_display) = if current && disabled && declaration.is_some() {
             sites::display(node)
         } else {

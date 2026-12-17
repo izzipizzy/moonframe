@@ -1,0 +1,15 @@
+verified inputs 11
+10 parsed
+      18 scripts/explorer/reader-display/build.sh
+      71 scripts/explorer/reader-display/context.py
+      64 scripts/explorer/reader-display/guest_display.py
+      36 scripts/explorer/reader-display/observer.py
+      78 scripts/explorer/reader-display/package.py
+      53 scripts/explorer/reader-display/probe.rs
+     180 scripts/explorer/reader-display/report.py
+     121 scripts/explorer/reader-display/run.py
+      39 scripts/explorer/reader-display/seal.py
+      32 scripts/explorer/reader-display/stage.py
+     142 scripts/explorer/reader-display/test_report.py
+      89 scripts/explorer/reader-display/timeline.py
+     923 total

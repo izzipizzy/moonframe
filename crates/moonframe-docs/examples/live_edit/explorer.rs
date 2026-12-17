@@ -9,8 +9,8 @@ use {
 const OWNER: &str = "explorer#files";
 const FILE: &str = "mods/explorer/main.luau";
 const SOURCE: &str = include_str!("../../../../app/mods/explorer/main.luau");
-const BEFORE: &str = "(state.paneWidth or 0) >= 0";
-const AFTER: &str = "(state.paneWidth or 0) >= SIZE_MIN_WIDTH";
+const BEFORE: &str = "local SIZE_MIN_WIDTH = 0";
+const AFTER: &str = "local SIZE_MIN_WIDTH = 240";
 
 fn open(source: &str) -> Result<Preview> {
     let root = tempfile::tempdir()?;

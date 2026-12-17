@@ -75,7 +75,7 @@ fn private_swap_and_undo_preserve_original_closures_props_and_scrolled_rows() {
     let mut preview = cap.preview_edit(&ws, GRANT, SOURCE, &candidate()).unwrap();
     let staged = preview.view().unwrap().clone();
     assert_eq!(preview.changed_texts(), 2);
-    assert_ne!(staged, cap.expected);
+    assert_ne!(staged, *cap.expected);
     assert!(text(&ws).contains("OldRow73/1!"));
     assert_eq!(
         preview.apply(&mut ws, DENIED).err(),

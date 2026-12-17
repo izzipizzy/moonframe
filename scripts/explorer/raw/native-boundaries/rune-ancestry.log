@@ -1,0 +1,61 @@
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+   Compiling moonframe-rune v1.10.0 (<scratch>/native-study/moon/crates/moonframe-rune)
+    Finished `test` profile [unoptimized] target(s) in 9.08s
+     Running unittests src/lib.rs (<repo>/target/debug/build/moonframe-rune/6200c084cc91e2fb/out/moonframe_rune-6200c084cc91e2fb)
+
+running 2 tests
+test tests::guard_visibility::native_ime_boundary ... ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+IME preedit=かんじ editor_utf8=Some(("かんじ", Some((9, 9))))
+ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+IME preedit=感じ editor_utf8=Some(("感じ", Some((6, 6))))
+IME composing_enter editor_utf8=Some(("感じ", Some((6, 6)))) no_receipt=true
+ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+IME commit+enter editor_utf8=None
+IME separate_enter log:|edit=感じ|submit=感じ
+ok
+test tests::guard_visibility::one_draw_joins_guard_clip_and_accessibility ... DEEPEST 20.5 (true, Some((Button, Some(Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 }))))
+DEEPEST 81 (true, Some((Label, Some(Rect { x0: 44.0, y0: 40.0, x1: 116.0, y1: 60.0 }))))
+DEEPEST 83 (true, Some((Label, Some(Rect { x0: 44.0, y0: 40.0, x1: 116.0, y1: 60.0 }))))
+DEEPEST 121 (true, Some((Button, Some(Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 }))))
+CONSUMER online=false bounds=Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 } hit20.5=true hit81=true hit83=true hit121=true
+DEEPEST 20.5 (true, Some((Button, Some(Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 }))))
+DEEPEST 81 (true, Some((Label, Some(Rect { x0: 44.0, y0: 40.0, x1: 116.0, y1: 60.0 }))))
+DEEPEST 83 (true, Some((Label, Some(Rect { x0: 44.0, y0: 40.0, x1: 116.0, y1: 60.0 }))))
+DEEPEST 121 (true, Some((Button, Some(Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 }))))
+CONSUMER online=true bounds=Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 } hit20.5=true hit81=true hit83=true hit121=true
+GUARD_VISIBILITY {"renderer":"Rune","scale":1,"viewport":[480,240],"blocked":{"frame":61,"commits":3,"key":"shell>shell/1/0","owner":"shell","action":"sync","id":"project","revision":"bee7651066d7c2c6","argument":{"name":"online","revision":"bee7651066d7c2c6","source":"guard_argument","value":false},"declaration":{"availability_line":1,"effects":[],"enabled":false,"reason":"unavailable","source_line":4},"ungranted_unknown":["selection_predicate","winning_style","allocated_bounds","presentation","availability_inputs","effect_outcome","reason_display"],"permitted_unknown":["selection_predicate","winning_style","allocated_bounds","presentation","other_availability_inputs","effect_outcome","reason_display"],"rect":[0.0,36.0,160.0,28.0],"parent_rect":[0.0,36.0,82.0,32.0],"ancestor_clipped_rect":[0.0,36.0,82.0,28.0],"opacity":0.5,"moving":false,"exiting":false,"inside":[20.5,50.0],"clipped_out":[121.0,50.0],"paint":{"glyphs":[{"center":[48.0,49.5],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[55.0,51.5],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[62.5,50.0],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[69.5,50.5],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[76.5,49.0],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[82.5,50.0],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[88.0,50.5],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[95.5,50.0],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[100.5,49.0],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[105.5,50.0],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]},{"center":[112.5,50.5],"clip":[-1000000.0,-1000000.0,1000000.0,1000000.0],"outer_clips":[[0.0,36.0,82.0,68.0]]}],"centers_inside":5},"inside_hit":"#0/shell>shell/shell>shell/1/shell>shell/1/0","button_path":"#0/shell>shell/shell>shell/1/shell>shell/1/0","inspector_exiting":true,"contains_inside":true,"contains_clipped_out":false,"accesskit":{"author_id":"shell>shell/1/0","role":"Button","bounds":[0.0,36.0,160.0,28.0],"disabled":true,"click":false}},"before_renderer_commit":{"frame":121,"recorded":"bee7651066d7c2c6","current":"56d32d43dcd83db6","accesskit_disabled":true,"result":"stale"},"ready":{"frame":182,"commits":8,"key":"shell>shell/1/0","owner":"shell","action":"sync","id":"project","revision":"56d32d43dcd83db6","argument":{"name":"online","revision":"56d32d43dcd83db6","source":"guard_argument","value":true},"declaration":{"availability_line":1,"effects":[],"enabled":true,"reason":"available","source_line":4},"ungranted_unknown":["selection_predicate","winning_style","allocated_bounds","presentation","availability_inputs","effect_outcome"],"permitted_unknown":["selection_predicate","winning_style","allocated_bounds","presentation","other_availability_inputs","effect_outcome"],"rect":[0.0,36.0,160.0,28.0],"parent_rect":[0.0,36.0,82.0,32.0],"ancestor_clipped_rect":[0.0,36.0,82.0,28.0],"opacity":1.0,"moving":false,"exiting":false,"inside":[20.5,50.0],"clipped_out":[121.0,50.0],"paint":{"glyphs":[{"center":[48.0,49.5],"clip":[0.0,36.0,82.0,68.0],"outer_clips":[]},{"center":[55.0,51.5],"clip":[0.0,36.0,82.0,68.0],"outer_clips":[]},{"center":[62.5,50.0],"clip":[0.0,36.0,82.0,68.0],"outer_clips":[]},{"center":[69.5,50.5],"clip":[0.0,36.0,82.0,68.0],"outer_clips":[]},{"center":[76.5,49.0],"clip":[0.0,36.0,82.0,68.0],"outer_clips":[]},{"center":[82.5,50.0],"clip":[0.0,36.0,82.0,68.0],"outer_clips":[]}],"centers_inside":5},"inside_hit":"#0/shell>shell/shell>shell/1/shell>shell/1/0","button_path":"#0/shell>shell/shell>shell/1/shell>shell/1/0","inspector_exiting":true,"contains_inside":true,"contains_clipped_out":false,"accesskit":{"author_id":"shell>shell/1/0","role":"Button","bounds":[0.0,36.0,160.0,28.0],"disabled":false,"click":true}},"after_inspection":{"blocked_click":false,"ready_click":true,"one_received":true}}
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.32s
+

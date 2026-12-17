@@ -134,7 +134,7 @@ fn same_label_with_different_message_or_reads_is_a_mismatch() {
     assert!(cap.replay().unwrap().matches);
     cap.source = Some(source.replace("first", "second").into());
     let changed = cap.replay().unwrap();
-    assert_ne!(changed.view, cap.expected);
+    assert_ne!(changed.view, *cap.expected);
     assert!(!changed.matches);
     cap.source = Some(
         source
@@ -145,7 +145,7 @@ fn same_label_with_different_message_or_reads_is_a_mismatch() {
             .into(),
     );
     let changed = cap.replay().unwrap();
-    assert_eq!(changed.view, cap.expected);
+    assert_eq!(changed.view, *cap.expected);
     assert!(!changed.matches);
 }
 

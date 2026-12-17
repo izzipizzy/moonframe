@@ -23,11 +23,15 @@ mod explorer;
 mod fields;
 mod focus_keys;
 mod font_size;
+mod guard_visibility;
 mod icon_lookup_cost;
 mod inbox;
 mod interactions;
 mod maps;
 mod markdown;
+mod motion;
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+mod relay;
 mod reload;
 #[cfg(not(feature = "sealed"))]
 pub(crate) mod save;
@@ -404,8 +408,10 @@ return mod { view = function() return ui.column { grow = true, tabbed { id = "ma
 fn gallery(first: &str) -> Runtime<Ui> {
     let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app");
     let mut ui = Ui::open(app, None);
+    assert_eq!(ui.workspace().demo("about").is_some(), ui.gallery);
     ui.gallery = true;
     ui.workspace_mut().show_demos(true);
+    assert!(ui.workspace().demo("about").is_some());
     ui.preview = Some(first.to_owned());
     let mut window = Runtime::new(ui, view, (1000., 800.), Env::new(true, 2.));
     settle(&mut window);

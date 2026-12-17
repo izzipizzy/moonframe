@@ -1,0 +1,388 @@
+--- a/crates/moonframe-core/src/component.rs
++++ b/crates/moonframe-core/src/component.rs
+@@ -6,0 +7,2 @@
++
++mod catalogue;
+@@ -266,39 +268,33 @@
+-    /// Every component, read for the window's list.
+-    pub(crate) fn catalogue(&self, sheet: &Stylesheet) -> Vec<Component> {
+-        self.sources
+-            .iter()
+-            .map(|(name, source)| {
+-                let read = describe(self, name, sheet);
+-                let (about, preview) = match read {
+-                    Ok((about, preview)) => (about, preview),
+-                    Err(error) => (About::default(), Err(error)),
+-                };
+-                // A component whose styles do not read shows why instead of
+-                // a preview drawn without them.
+-                let (rules, preview) = match about.rules {
+-                    Ok(rules) => (rules, preview),
+-                    Err(error) => (Rules::default(), Err(error)),
+-                };
+-                Component {
+-                    name: name.clone(),
+-                    path: source.path.clone(),
+-                    title: about.title.unwrap_or_else(|| name.clone()),
+-                    description: about.description.unwrap_or_default(),
+-                    category: about.category.unwrap_or_else(|| "Other".to_owned()),
+-                    when: about.when.unwrap_or_default(),
+-                    props: about.props,
+-                    icon: about.icon,
+-                    tab: about.tab,
+-                    demo: about
+-                        .usage
+-                        .is_none()
+-                        .then(|| about.example.as_ref().map(|example| demo(name, example)))
+-                        .flatten(),
+-                    usage: about
+-                        .usage
+-                        .unwrap_or_else(|| usage(name, about.example.as_ref())),
+-                    rules,
+-                    preview,
+-                }
+-            })
+-            .collect()
++    fn entry(&self, name: &str, source: &Source, sheet: &Stylesheet) -> Component {
++        let read = describe(self, name, sheet);
++        let (about, preview) = match read {
++            Ok((about, preview)) => (about, preview),
++            Err(error) => (About::default(), Err(error)),
++        };
++        // A component whose styles do not read shows why instead of
++        // a preview drawn without them.
++        let (rules, preview) = match about.rules {
++            Ok(rules) => (rules, preview),
++            Err(error) => (Rules::default(), Err(error)),
++        };
++        Component {
++            name: name.to_owned(),
++            path: source.path.clone(),
++            title: about.title.unwrap_or_else(|| name.to_owned()),
++            description: about.description.unwrap_or_default(),
++            category: about.category.unwrap_or_else(|| "Other".to_owned()),
++            when: about.when.unwrap_or_default(),
++            props: about.props,
++            icon: about.icon,
++            tab: about.tab,
++            demo: about
++                .usage
++                .is_none()
++                .then(|| about.example.as_ref().map(|example| demo(name, example)))
++                .flatten(),
++            usage: about
++                .usage
++                .unwrap_or_else(|| usage(name, about.example.as_ref())),
++            rules,
++            preview,
++        }
+@@ -309,0 +306 @@
++#[cfg_attr(test, derive(PartialEq))]
+--- /dev/null
++++ b/crates/moonframe-core/src/component/catalogue.rs
+@@ -0,0 +1,218 @@
++//! Evaluate independent components in fresh sandboxes. Keep the original
++//! source order for diagnostics, style layering and gallery entries.
++use {
++    crate::{
++        Component, Stylesheet,
++        component::{Library, Source},
++        vm::{CachedChunk, MAX_COMPILED},
++    },
++    std::thread,
++};
++
++struct Job<'a> {
++    name: &'a str,
++    source: &'a Source,
++    cached: Option<CachedChunk<'a>>,
++    result: Option<Component>,
++}
++
++impl Job<'_> {
++    fn run(&mut self, library: &Library, sheet: &Stylesheet) {
++        if let Some(cached) = self.cached.take() {
++            cached.install();
++        }
++        self.result = Some(library.entry(self.name, self.source, sheet));
++        self.cached = self.source.text.as_deref().ok().and_then(CachedChunk::get);
++    }
++}
++
++impl Library {
++    pub(crate) fn catalogue(&self, sheet: &Stylesheet) -> Vec<Component> {
++        // Amortize worker setup, cap simultaneous preview VMs, and never
++        // hold more compiled jobs than the calling thread's cache can fit.
++        let limit = (self.sources.len() / 24).min(8);
++        let workers = if limit >= 2 && self.sources.len() <= MAX_COMPILED {
++            thread::available_parallelism().map_or(1, |n| n.get().min(limit))
++        } else {
++            1
++        };
++        if workers == 1 {
++            return self
++                .sources
++                .iter()
++                .map(|(name, source)| self.entry(name, source, sheet))
++                .collect();
++        }
++        let mut jobs: Vec<_> = self
++            .sources
++            .iter()
++            .map(|(name, source)| Job {
++                name,
++                source,
++                cached: None,
++                result: None,
++            })
++            .collect();
++        // Only workers need to import code. Each constructs its own Fluent
++        // memoizers from the same snapshot and a fresh VM for every entry.
++        let size = jobs.len().div_ceil(workers);
++        thread::scope(|scope| {
++            let (local, rest) = jobs.split_at_mut(size);
++            let mut handles = Vec::new();
++            for batch in rest.chunks_mut(size) {
++                for job in batch.iter_mut() {
++                    job.cached = job.source.text.as_deref().ok().and_then(CachedChunk::get);
++                }
++                let snapshot = self.snapshot();
++                if let Ok(handle) = thread::Builder::new().spawn_scoped(scope, move || {
++                    let library = Library::from_snapshot(snapshot);
++                    for job in batch {
++                        job.run(&library, sheet);
++                    }
++                }) {
++                    handles.push(handle);
++                }
++            }
++            for job in local {
++                job.result = Some(self.entry(job.name, job.source, sheet));
++            }
++            for handle in handles {
++                if handle.join().is_err() {
++                    tracing::warn!("catalogue worker stopped, completing missing previews locally");
++                }
++            }
++        });
++        jobs.into_iter()
++            .map(|job| {
++                // Keep the caller's cache warm for demos and live imports.
++                if let Some(cached) = job.cached {
++                    cached.install();
++                }
++                // A failed thread launch leaves its batch for this thread.
++                job.result
++                    .unwrap_or_else(|| self.entry(job.name, job.source, sheet))
++            })
++            .collect()
++    }
++}
++
++#[cfg(test)]
++#[allow(clippy::unwrap_used)]
++mod tests {
++    use {
++        crate::{
++            Corners, Node, Part, Roots, SHELL, Stylesheet, Workspace, component::Library,
++            vm::CachedChunk,
++        },
++        std::{fs, path::Path},
++    };
++
++    #[test]
++    fn toolbox_matches_serial_entries_and_keeps_imports_warm() {
++        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app");
++        let lib = Library::read(Roots::new([root]).entries("components", "luau"));
++        let sheet = Stylesheet::default();
++        let first = lib.catalogue(&sheet);
++        assert_eq!(first.len(), lib.sources.len());
++        for (name, source) in lib.sources.iter() {
++            let text = source.text.as_deref().unwrap();
++            assert!(CachedChunk::get(text).is_some(), "{name} was not cached");
++        }
++        let serial: Vec<_> = lib
++            .sources
++            .iter()
++            .map(|(name, source)| lib.entry(name, source, &sheet))
++            .collect();
++        for (got, expected) in first.iter().zip(&serial) {
++            assert_eq!(got, expected, "{}", expected.name);
++        }
++        assert_eq!(lib.catalogue(&sheet), serial);
++    }
++
++    #[test]
++    fn fresh_sandboxes_keep_first_draw_rules_kinds_words_and_demo() {
++        let dir = tempfile::tempdir().unwrap();
++        let root = dir.path();
++        let components = root.join("components");
++        fs::create_dir(&components).unwrap();
++        fs::create_dir_all(root.join("locales/en-US")).unwrap();
++        fs::write(root.join("locales/en-US/main.ftl"), "ready = Ready\n").unwrap();
++        fs::write(
++            root.join("main.luau"),
++            r#"return mod {view=function(_, app)
++            return ui.row { class="probe", ui.text(app.kinds[1].title) }
++        end}"#,
++        )
++        .unwrap();
++        for i in 0..64 {
++            fs::write(
++                components.join(format!("c{i:02}.luau")),
++                format!(
++                    r#"
++                assert(seen == nil and loadstring == nil and require == nil)
++                seen = {i}
++                return component {{
++                    styles={{[".probe"]={{ radius=2 }}}},
++                    build=function() return ui.text(ui.t("ready")) end,
++                }}"#
++                ),
++            )
++            .unwrap();
++        }
++        let last = components.join("last.luau");
++        let source = r#"return component {
++            title=ui.t("ready"), tab={props={}}, example={text="example"},
++            styles={[".probe"]={radius=7}},
++            build=function(p) return ui.text(p.text) end,
++        }"#;
++        fs::write(&last, source).unwrap();
++        let mut ws = Workspace::open_for_window(root, false, None, Default::default());
++        assert!(ws.problems().is_empty(), "{:?}", ws.problems());
++        let slot = ws.slot(SHELL).unwrap();
++        let Some(Node::Stack(row)) = slot.view() else {
++            panic!("missing shell row")
++        };
++        assert!(matches!(&row.children[0], Node::Text(text) if text.text=="Ready"));
++        assert_eq!(
++            ws.stylesheet()
++                .resolve(Part::Row, &row.look, false, slot.rules())
++                .base
++                .radius,
++            Some(Corners::all(7.0))
++        );
++        assert!(ws.demo("last").is_none());
++        ws.show_demos(true);
++        let (_, demo) = ws.demo("last").unwrap();
++        assert!(matches!(demo.view(), Some(Node::Text(text)) if text.text=="example"));
++        fs::write(&last, source.replace("example\"", "changed\"")).unwrap();
++        ws.reload();
++        assert!(
++            matches!(ws.demo("last").unwrap().1.view(), Some(Node::Text(text)) if text.text=="changed")
++        );
++    }
++
++    #[test]
++    fn failures_stay_with_their_own_source_in_catalogue_order() {
++        let dir = tempfile::tempdir().unwrap();
++        let root = dir.path();
++        let components = root.join("components");
++        fs::create_dir(&components).unwrap();
++        for i in 0..64 {
++            let source = match i % 4 {
++                0 => "return component {build=function() error('bad preview') end}",
++                1 => "return component {build=function() return ui.text 'ok' end}",
++                2 => "return component {",
++                _ => "local missing = use 'absent'",
++            };
++            fs::write(components.join(format!("c{i:02}.luau")), source).unwrap();
++        }
++        let lib = Library::read(Roots::new([root.to_owned()]).entries("components", "luau"));
++        let sheet = Stylesheet::default();
++        let got = lib.catalogue(&sheet);
++        assert_eq!(got.len(), lib.sources.len());
++        for (i, (entry, (name, source))) in got.iter().zip(lib.sources.iter()).enumerate() {
++            assert_eq!(entry, &lib.entry(name, source, &sheet));
++            assert_eq!(entry.preview.is_ok(), i % 4 == 1);
++        }
++    }
++}
+--- a/crates/moonframe-core/src/vm.rs
++++ b/crates/moonframe-core/src/vm.rs
+@@ -15,0 +16 @@
++        sync::Arc,
+@@ -270,3 +271,3 @@
+-const MAX_COMPILED: usize = 512;
+-
+-type BytecodeCache = HashMap<Rc<str>, Rc<[u8]>>;
++pub(crate) const MAX_COMPILED: usize = 512;
++
++type BytecodeCache = HashMap<Rc<str>, Arc<[u8]>>;
+@@ -280,0 +282,33 @@
++/// Only this module can pair compiler output with its exact source.
++/// Catalogue workers move bytecode between caches, never a Lua state.
++pub(crate) struct CachedChunk<'a> {
++    source: &'a str,
++    bytecode: Arc<[u8]>,
++}
++
++impl<'a> CachedChunk<'a> {
++    pub(crate) fn get(source: &'a str) -> Option<Self> {
++        COMPILED.with_borrow(|cache| {
++            Some(Self {
++                source,
++                bytecode: cache.get(source)?.clone(),
++            })
++        })
++    }
++
++    pub(crate) fn install(self) {
++        COMPILED.with_borrow_mut(|cache| {
++            if !cache.contains_key(self.source) {
++                remember(cache, self.source.into(), self.bytecode);
++            }
++        });
++    }
++}
++
++fn remember(cache: &mut BytecodeCache, source: Rc<str>, bytecode: Arc<[u8]>) {
++    if cache.len() >= MAX_COMPILED {
++        cache.clear();
++    }
++    cache.insert(source, bytecode);
++}
++
+@@ -285 +319 @@
+-    bytecode: Rc<[u8]>,
++    bytecode: Arc<[u8]>,
+@@ -296 +330 @@
+-        let bytecode: Rc<[u8]> = compiler().compile(source).ok()?.into();
++        let bytecode: Arc<[u8]> = compiler().compile(source).ok()?.into();
+@@ -298,4 +332 @@
+-        if cache.len() >= MAX_COMPILED {
+-            cache.clear();
+-        }
+-        cache.insert(source.clone(), bytecode.clone());
++        remember(cache, source.clone(), bytecode.clone());
+--- a/crates/moonframe-rune/src/lib.rs
++++ b/crates/moonframe-rune/src/lib.rs
+@@ -668 +668 @@
+-        let mut workspace = Workspace::open_with_capabilities(roots, true, store, compiled());
++        let mut workspace = Workspace::open_for_window(roots, true, store, compiled());
+--- a/crates/moonframe-rune/src/style.rs
++++ b/crates/moonframe-rune/src/style.rs
+@@ -8 +8 @@
+-        Style, Token, Weight,
++        Style, Token, TransitionKind, Weight,
+@@ -178,0 +179,9 @@
++    // Rune inherits the element's spring. An explicit transition on a
++    // descendant restores motion even under an instant parent.
++    if let Some(transition) = style.transition {
++        element = if transition.kind == TransitionKind::None || transition.duration.is_zero() {
++            element.motion(rune::Spring::NONE)
++        } else {
++            element.motion(rune::tok::motion::DEFAULT)
++        };
++    }
+--- a/crates/moonframe/src/render/elements.rs
++++ b/crates/moonframe/src/render/elements.rs
+@@ -653,0 +654,7 @@
++        // Explicit dimensions override the component's normal and compact sizes.
++        if let Some(width) = look.base.width {
++            element = element.w(zoom::px(width)).flex_shrink_0();
++        }
++        if let Some(height) = look.base.height {
++            element = element.h(zoom::px(height)).flex_shrink_0();
++        }

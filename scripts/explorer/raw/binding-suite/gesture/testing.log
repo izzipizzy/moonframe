@@ -1,0 +1,12 @@
+
+running 7 tests
+test tests::basic_testing ... ok
+test tests::distributed_systems::test_app_sync ... ok
+test tests::distributed_systems::test_random_interleaving ... ok
+test tests::test_allow_parking ... ok
+test tests::test_async_operations ... ok
+test tests::test_counter_in_window ... ok
+test tests::test_counter_random_operations ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

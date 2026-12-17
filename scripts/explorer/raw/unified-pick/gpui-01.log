@@ -1,0 +1,16 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 16.00s
+     Running unittests src/lib.rs (target/debug/build/moonframe/4115900a41ef93d6/out/moonframe-4115900a41ef93d6)
+
+running 6 tests
+test e2e::component_capture::capture_selected_file ... GPUI selected row Bounds { origin: Point { x: 4px, y: 63.5px }, size: Size { 312px × 24px } }
+ok
+test e2e::inspect_context::a_pick_carries_the_live_state_and_what_a_click_sends ... ok
+test e2e::inspect_context::a_pick_saved_by_another_window_since_stays ... ok
+test e2e::inspect_context::a_picked_button_says_what_its_click_sends ... ok
+test e2e::inspect_context::layout_only_click_never_writes_a_report_or_consumes_capture ... ok
+test e2e::inspect_context::layout_only_does_not_rebind_a_stale_hover ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 770 filtered out; finished in 2.44s
+

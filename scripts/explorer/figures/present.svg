@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="790" height="805" role="img" aria-labelledby="title desc"><title id="title">Time to submit a changed frame</title><desc id="desc">Lines join the two hosts for each matching state, grouped by launch.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="790.00" height="805" fill="#f9faf8"/>
+<text x="35" y="45" font-size="16" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   MACOS VM   /   32 PAIRED STATES</text>
+<text x="34" y="94" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">When did Metal get the new state?</text>
+<text x="35" y="135" font-size="21" fill="#132d42" font-weight="400" text-anchor="start">Time from the end of the Luau read to the first matching commit.</text>
+<rect x="35.00" y="166" width="17.00" height="17" fill="#096c74"/>
+<text x="63" y="182" font-size="22" fill="#096c74" font-weight="600" text-anchor="start">Rune    5.39 ms median</text>
+<rect x="392.00" y="166" width="17.00" height="17" fill="#a54622"/>
+<text x="420" y="182" font-size="22" fill="#a54622" font-weight="600" text-anchor="start">GPUI    20.92 ms median</text>
+<text x="147.0" y="232" font-size="17" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="147.00" y="244" width="1.00" height="449" fill="#dae2e1"/>
+<text x="262.0" y="232" font-size="17" fill="#486176" font-weight="400" text-anchor="middle">10 ms</text>
+<rect x="262.00" y="244" width="1.00" height="449" fill="#dae2e1"/>
+<text x="377.0" y="232" font-size="17" fill="#486176" font-weight="400" text-anchor="middle">20 ms</text>
+<rect x="377.00" y="244" width="1.00" height="449" fill="#dae2e1"/>
+<text x="492.0" y="232" font-size="17" fill="#486176" font-weight="400" text-anchor="middle">30 ms</text>
+<rect x="492.00" y="244" width="1.00" height="449" fill="#dae2e1"/>
+<text x="607.0" y="232" font-size="17" fill="#486176" font-weight="400" text-anchor="middle">40 ms</text>
+<rect x="607.00" y="244" width="1.00" height="449" fill="#dae2e1"/>
+<text x="722.0" y="232" font-size="17" fill="#486176" font-weight="400" text-anchor="middle">50 ms</text>
+<rect x="722.00" y="244" width="1.00" height="449" fill="#dae2e1"/>
+<text x="35" y="307" font-size="19" fill="#486176" font-weight="500" text-anchor="start">Pair 1</text>
+<rect x="207.95" y="257" width="65.44" height="2" fill="#b9c8c9"/>
+<circle cx="207.95" cy="258" r="4.6" fill="#096c74"/>
+<circle cx="273.39" cy="258" r="4.6" fill="#a54622"/>
+<rect x="221.66" y="269" width="180.77" height="2" fill="#b9c8c9"/>
+<circle cx="221.66" cy="270" r="4.6" fill="#096c74"/>
+<circle cx="402.42" cy="270" r="4.6" fill="#a54622"/>
+<rect x="202.75" y="281" width="102.35" height="2" fill="#b9c8c9"/>
+<circle cx="202.75" cy="282" r="4.6" fill="#096c74"/>
+<circle cx="305.10" cy="282" r="4.6" fill="#a54622"/>
+<rect x="204.18" y="293" width="228.62" height="2" fill="#b9c8c9"/>
+<circle cx="204.18" cy="294" r="4.6" fill="#096c74"/>
+<circle cx="432.80" cy="294" r="4.6" fill="#a54622"/>
+<rect x="207.12" y="305" width="444.95" height="2" fill="#b9c8c9"/>
+<circle cx="207.12" cy="306" r="4.6" fill="#096c74"/>
+<circle cx="652.06" cy="306" r="4.6" fill="#a54622"/>
+<rect x="214.72" y="317" width="200.39" height="2" fill="#b9c8c9"/>
+<circle cx="214.72" cy="318" r="4.6" fill="#096c74"/>
+<circle cx="415.11" cy="318" r="4.6" fill="#a54622"/>
+<rect x="214.94" y="329" width="159.24" height="2" fill="#b9c8c9"/>
+<circle cx="214.94" cy="330" r="4.6" fill="#096c74"/>
+<circle cx="374.18" cy="330" r="4.6" fill="#a54622"/>
+<rect x="208.60" y="341" width="34.19" height="2" fill="#b9c8c9"/>
+<circle cx="208.60" cy="342" r="4.6" fill="#096c74"/>
+<circle cx="242.78" cy="342" r="4.6" fill="#a54622"/>
+<text x="35" y="421" font-size="19" fill="#486176" font-weight="500" text-anchor="start">Pair 2</text>
+<rect x="208.33" y="371" width="99.91" height="2" fill="#b9c8c9"/>
+<circle cx="208.33" cy="372" r="4.6" fill="#096c74"/>
+<circle cx="308.25" cy="372" r="4.6" fill="#a54622"/>
+<rect x="352.18" y="383" width="68.87" height="2" fill="#b9c8c9"/>
+<circle cx="352.18" cy="384" r="4.6" fill="#096c74"/>
+<circle cx="421.06" cy="384" r="4.6" fill="#a54622"/>
+<rect x="207.30" y="395" width="210.21" height="2" fill="#b9c8c9"/>
+<circle cx="207.30" cy="396" r="4.6" fill="#096c74"/>
+<circle cx="417.50" cy="396" r="4.6" fill="#a54622"/>
+<rect x="208.66" y="407" width="282.26" height="2" fill="#b9c8c9"/>
+<circle cx="208.66" cy="408" r="4.6" fill="#096c74"/>
+<circle cx="490.91" cy="408" r="4.6" fill="#a54622"/>
+<rect x="205.49" y="419" width="177.34" height="2" fill="#b9c8c9"/>
+<circle cx="205.49" cy="420" r="4.6" fill="#096c74"/>
+<circle cx="382.83" cy="420" r="4.6" fill="#a54622"/>
+<rect x="209.97" y="431" width="182.40" height="2" fill="#b9c8c9"/>
+<circle cx="209.97" cy="432" r="4.6" fill="#096c74"/>
+<circle cx="392.37" cy="432" r="4.6" fill="#a54622"/>
+<rect x="207.15" y="443" width="73.84" height="2" fill="#b9c8c9"/>
+<circle cx="207.15" cy="444" r="4.6" fill="#096c74"/>
+<circle cx="280.99" cy="444" r="4.6" fill="#a54622"/>
+<rect x="205.73" y="455" width="229.43" height="2" fill="#b9c8c9"/>
+<circle cx="205.73" cy="456" r="4.6" fill="#096c74"/>
+<circle cx="435.16" cy="456" r="4.6" fill="#a54622"/>
+<text x="35" y="535" font-size="19" fill="#486176" font-weight="500" text-anchor="start">Pair 3</text>
+<rect x="211.19" y="485" width="167.92" height="2" fill="#b9c8c9"/>
+<circle cx="211.19" cy="486" r="4.6" fill="#096c74"/>
+<circle cx="379.11" cy="486" r="4.6" fill="#a54622"/>
+<rect x="205.87" y="497" width="334.52" height="2" fill="#b9c8c9"/>
+<circle cx="205.87" cy="498" r="4.6" fill="#096c74"/>
+<circle cx="540.39" cy="498" r="4.6" fill="#a54622"/>
+<rect x="212.41" y="509" width="263.34" height="2" fill="#b9c8c9"/>
+<circle cx="212.41" cy="510" r="4.6" fill="#096c74"/>
+<circle cx="475.75" cy="510" r="4.6" fill="#a54622"/>
+<rect x="208.65" y="521" width="343.97" height="2" fill="#b9c8c9"/>
+<circle cx="208.65" cy="522" r="4.6" fill="#096c74"/>
+<circle cx="552.62" cy="522" r="4.6" fill="#a54622"/>
+<rect x="208.17" y="533" width="263.88" height="2" fill="#b9c8c9"/>
+<circle cx="208.17" cy="534" r="4.6" fill="#096c74"/>
+<circle cx="472.06" cy="534" r="4.6" fill="#a54622"/>
+<rect x="207.79" y="545" width="117.09" height="2" fill="#b9c8c9"/>
+<circle cx="207.79" cy="546" r="4.6" fill="#096c74"/>
+<circle cx="324.88" cy="546" r="4.6" fill="#a54622"/>
+<rect x="209.41" y="557" width="61.78" height="2" fill="#b9c8c9"/>
+<circle cx="209.41" cy="558" r="4.6" fill="#096c74"/>
+<circle cx="271.19" cy="558" r="4.6" fill="#a54622"/>
+<rect x="206.41" y="569" width="117.45" height="2" fill="#b9c8c9"/>
+<circle cx="206.41" cy="570" r="4.6" fill="#096c74"/>
+<circle cx="323.86" cy="570" r="4.6" fill="#a54622"/>
+<text x="35" y="649" font-size="19" fill="#486176" font-weight="500" text-anchor="start">Pair 4</text>
+<rect x="254.12" y="599" width="88.55" height="2" fill="#b9c8c9"/>
+<circle cx="254.12" cy="600" r="4.6" fill="#096c74"/>
+<circle cx="342.67" cy="600" r="4.6" fill="#a54622"/>
+<rect x="209.49" y="611" width="110.20" height="2" fill="#b9c8c9"/>
+<circle cx="209.49" cy="612" r="4.6" fill="#096c74"/>
+<circle cx="319.69" cy="612" r="4.6" fill="#a54622"/>
+<rect x="271.32" y="623" width="173.30" height="2" fill="#b9c8c9"/>
+<circle cx="271.32" cy="624" r="4.6" fill="#096c74"/>
+<circle cx="444.62" cy="624" r="4.6" fill="#a54622"/>
+<rect x="214.75" y="635" width="285.59" height="2" fill="#b9c8c9"/>
+<circle cx="214.75" cy="636" r="4.6" fill="#096c74"/>
+<circle cx="500.33" cy="636" r="4.6" fill="#a54622"/>
+<rect x="213.20" y="647" width="165.63" height="2" fill="#b9c8c9"/>
+<circle cx="213.20" cy="648" r="4.6" fill="#096c74"/>
+<circle cx="378.83" cy="648" r="4.6" fill="#a54622"/>
+<rect x="212.65" y="659" width="87.08" height="2" fill="#b9c8c9"/>
+<circle cx="212.65" cy="660" r="4.6" fill="#096c74"/>
+<circle cx="299.72" cy="660" r="4.6" fill="#a54622"/>
+<rect x="283.69" y="671" width="98.28" height="2" fill="#b9c8c9"/>
+<circle cx="283.69" cy="672" r="4.6" fill="#096c74"/>
+<circle cx="381.97" cy="672" r="4.6" fill="#a54622"/>
+<rect x="213.24" y="683" width="258.04" height="2" fill="#b9c8c9"/>
+<circle cx="213.24" cy="684" r="4.6" fill="#096c74"/>
+<circle cx="471.29" cy="684" r="4.6" fill="#a54622"/>
+<rect x="35.00" y="708" width="720.00" height="1" fill="#c9d2d4"/>
+<text x="35" y="745" font-size="20" fill="#132d42" font-weight="400" text-anchor="start">Each line joins the same state in two launches. Host order varied.</text>
+<text x="35" y="779" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">The VM supplied no usable display times. Actual visibility is unknown.</text>
+</g></svg>

@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "<repo>/scripts/explorer/replay-stages/instrument.py", line 84, in <module>
+    for path, data in probes({k: (dest / k).read_text() for k in INSTRUMENTED}).items():
+                      ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/replay-stages/instrument.py", line 35, in probes
+    swap(MODULE, "let tree = self.run_view(app)?;\n        // A list",
+    ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+         """let t = std::time::Instant::now();
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        let t = std::time::Instant::now();
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        // A list""")
+        ^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/replay-stages/instrument.py", line 16, in swap
+    assert files[path].count(old) == 1, (path, old)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ('crates/moonframe-core/src/module.rs', 'let tree = self.run_view(app)?;\n        // A list')

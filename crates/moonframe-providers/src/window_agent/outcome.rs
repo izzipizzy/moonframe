@@ -10,7 +10,16 @@ use {
     },
 };
 
+/// Public metadata copied from the same offer as the exact candidate.
+#[derive(serde::Serialize)]
+pub(super) struct Confirmation {
+    pub(super) site: String,
+    pub(super) change: String,
+    pub(super) intent: String,
+}
+
 pub(super) struct Receipt {
+    confirmation: Option<Box<Confirmation>>,
     proposal: String,
     revision: String,
     events: Receiver<Event>,
@@ -37,13 +46,19 @@ pub struct Loaded {
 }
 
 impl Receipt {
-    pub(super) fn new(revision: &str, before: &str, after: &str) -> (Self, Reporter) {
+    pub(super) fn new(
+        revision: &str,
+        before: &str,
+        after: &str,
+        confirmation: Option<Confirmation>,
+    ) -> (Self, Reporter) {
         let (send, events) = mpsc::sync_channel(3);
         // Opaque correlation only. Authority is the private connection and
         // exact bytes stay in the host's proposal, never a client hash.
         let id = RandomState::new().hash_one((revision, before, after));
         (
             Self {
+                confirmation: confirmation.map(Box::new),
                 proposal: format!("{id:016x}"),
                 revision: revision.to_owned(),
                 events,
@@ -119,10 +134,16 @@ impl Receipt {
         if !broken && ws.component_revision(grant.owner, grant).as_deref() != Ok(expected) {
             return error("stale");
         }
-        json!({"proposal":self.proposal,"revision":self.revision,"state":status,
+        let mut reply = json!({"proposal":self.proposal,"revision":self.revision,"state":status,
             "written":written,"loaded_revision":loaded,
             "draw":if matches!(self.latest, Event::Drawn(_)) {"observed"} else {"unobserved"},
-            "presentation":"unsupported"})
+            "presentation":"unsupported"});
+        if loaded.is_some()
+            && let Some(confirmation) = &self.confirmation
+        {
+            reply["confirmation"] = json!(confirmation);
+        }
+        reply
     }
 }
 

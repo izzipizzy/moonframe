@@ -24,6 +24,7 @@ mod edit_menu;
 mod explorer;
 mod field_frames;
 mod focus_keys;
+mod guard_visibility;
 mod host_views;
 mod hover_reveal;
 #[cfg(feature = "messaging")]
@@ -58,6 +59,12 @@ mod pick_block;
 mod reach_end;
 mod reach_end_bench;
 mod regressions;
+#[cfg(all(
+    feature = "messaging",
+    feature = "studio",
+    any(target_os = "macos", target_os = "linux")
+))]
+mod relay;
 mod revision_timeline;
 mod scratch_window;
 mod scroll_end;

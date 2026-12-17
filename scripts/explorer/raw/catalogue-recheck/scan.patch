@@ -1,0 +1,75 @@
+--- a/crates/moonframe-core/src/roots.rs
++++ b/crates/moonframe-core/src/roots.rs
+@@ -457,14 +457,68 @@
+         let Ok(entries) = fs::read_dir(layer.join(dir)) else {
+             continue;
+         };
+-        for path in entries.flatten().map(|entry| entry.path()) {
+-            if !path.is_file() || path.extension().is_none_or(|found| found != extension) {
++        for entry in entries.flatten() {
++            let name = entry.file_name();
++            let file = Path::new(&name);
++            if file.extension().is_none_or(|found| found != extension) {
+                 continue;
+             }
+-            if let Some(name) = path.file_stem().and_then(|name| name.to_str()) {
+-                found.insert(name.to_owned(), path.clone());
++            let Some(stem) = file.file_stem().and_then(|name| name.to_str()) else {
++                continue;
++            };
++            // Directory iteration normally already knows the kind. Follow links
++            // and use the old path check when the entry has no usable type.
++            let path = entry.path();
++            let regular = match entry.file_type() {
++                Ok(kind) if !kind.is_symlink() => kind.is_file(),
++                _ => path.is_file(),
++            };
++            if regular {
++                found.insert(stem.to_owned(), path);
+             }
+         }
+     }
+     found
+ }
++
++#[cfg(test)]
++mod tests {
++    use {crate::Roots, std::fs};
++
++    #[test]
++    fn a_directory_with_the_right_suffix_cannot_shadow_a_lower_file() {
++        let dir = tempfile::tempdir().unwrap();
++        let low = dir.path().join("low");
++        let high = dir.path().join("high");
++        fs::create_dir_all(low.join("components")).unwrap();
++        fs::create_dir_all(high.join("components/card.luau")).unwrap();
++        let card = low.join("components/card.luau");
++        fs::write(&card, "lower").unwrap();
++        fs::write(high.join("components/card.txt"), "ignored").unwrap();
++        let roots = Roots::new([low, high]);
++        assert_eq!(
++            roots.entries("components", "luau"),
++            [("card".into(), card)].into()
++        );
++    }
++
++    #[cfg(unix)]
++    #[test]
++    fn a_file_link_overrides_until_its_target_goes_away() {
++        let dir = tempfile::tempdir().unwrap();
++        let low = dir.path().join("low");
++        let high = dir.path().join("high");
++        fs::create_dir_all(low.join("components")).unwrap();
++        fs::create_dir_all(high.join("components")).unwrap();
++        let lower = low.join("components/card.luau");
++        let link = high.join("components/card.luau");
++        let target = high.join("upper");
++        fs::write(&lower, "lower").unwrap();
++        fs::write(&target, "upper").unwrap();
++        std::os::unix::fs::symlink(&target, &link).unwrap();
++        let roots = Roots::new([low, high]);
++        assert_eq!(roots.entries("components", "luau")["card"], link);
++        fs::remove_file(target).unwrap();
++        assert_eq!(roots.entries("components", "luau")["card"], lower);
++    }
++}

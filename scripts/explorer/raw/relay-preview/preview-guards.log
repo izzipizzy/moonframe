@@ -1,0 +1,25 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<workspace>)
+   Compiling moonframe-providers v1.10.0 (<workspace>)
+    Finished `test` profile [unoptimized] target(s) in 25.52s
+     Running unittests src/lib.rs (target/debug/build/moonframe-providers/cce776294a4b7ea0/out/moonframe_providers-cce776294a4b7ea0)
+
+running 4 tests
+test window_agent::proposal::module::tests::inert_review_rejects_unsupported_descendants_and_oversize_candidates ... 
+thread 'window_agent::proposal::module::tests::inert_review_rejects_unsupported_descendants_and_oversize_candidates' (583528254) panicked at crates/moonframe-providers/src/window_agent/proposal/module/tests.rs:180:10:
+called `Result::unwrap()` on an `Err` value: Replay
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test window_agent::proposal::module::tests::only_the_matching_replay_can_approve_and_every_input_is_rechecked ... ok
+test window_agent::proposal::module::tests::relay::capture_client_cannot_request_private_preview_or_approval ... ok
+test window_agent::proposal::module::tests::relay::checked_sidebar_rejects_stale_peer_and_undo_keeps_current_work ... relay_preview widths=260,280,320 peer_stale=finish,display,approve apply=below,inline,inline undo_stale=rejected undo=inline,inline,inline search=kept selection=kept source=restored
+ok
+
+failures:
+
+failures:
+    window_agent::proposal::module::tests::inert_review_rejects_unsupported_descendants_and_oversize_candidates
+
+test result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.12s
+
+error: test failed, to rerun pass `-p moonframe-providers --lib`

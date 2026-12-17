@@ -3,3 +3,38 @@
 # Preserve the test runner's closing newline in the checksummed capture.
 raw/live/seven-1-projection.txt whitespace=-blank-at-eof
 raw/live/review-outcomes-*.txt whitespace=-blank-at-eof
+# Retain exact host output and diff context in the raw evidence archive.
+raw/**/*.log whitespace=-blank-at-eol,-blank-at-eof
+raw/os-guard/guest.txt whitespace=-blank-at-eol
+raw/visible-press/first-build.diff whitespace=-blank-at-eol
+# Preserve the exact input bytes listed in the study manifests.
+custom-press/cases.py whitespace=-blank-at-eof
+custom-press/compile.py whitespace=-blank-at-eof
+custom-press/replay.py whitespace=-blank-at-eof
+custom-press/verify.py whitespace=-blank-at-eof
+drain-identity/test_report.py whitespace=-blank-at-eof
+drain-window/guest.sh whitespace=-blank-at-eof
+drain-window/instrument.py whitespace=-blank-at-eof
+drain-window/observer.sh whitespace=-blank-at-eof
+drain-window/probe.py whitespace=-blank-at-eof
+drain-window/report.py whitespace=-blank-at-eof
+drain-window/stage.sh whitespace=-blank-at-eof
+drain-window/transfer.py whitespace=-blank-at-eof
+input-drain/focus.py whitespace=-blank-at-eof
+listener-press/replay.py whitespace=-blank-at-eof
+listener-press/stage.py whitespace=-blank-at-eof
+listener-press/verify_patch.py whitespace=-blank-at-eof
+native-boundaries/hashes.py whitespace=-blank-at-eof
+native-boundaries/patch.py whitespace=-blank-at-eof
+native-boundaries/replay.py whitespace=-blank-at-eof
+native-boundaries/run.sh whitespace=-blank-at-eof
+native-geometry/build.sh whitespace=-blank-at-eof
+native-geometry/replay.py whitespace=-blank-at-eof
+native-geometry/stage.py whitespace=-blank-at-eof
+native-validation/replay.py whitespace=-blank-at-eof
+notify-peers/report.py whitespace=-blank-at-eof
+overlap-press/stage.py whitespace=-blank-at-eof
+overlap-press/verify.py whitespace=-blank-at-eof
+rune-wakes/report.py whitespace=-blank-at-eof
+rune-wakes/seal.py whitespace=-blank-at-eof
+visible-press/rune.py whitespace=-blank-at-eof

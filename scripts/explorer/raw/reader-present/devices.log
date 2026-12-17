@@ -1,0 +1,21 @@
+sheprd machine [open [NAME]]
+    Open the virtual machine called NAME (default: default) in a background tab of the
+    caller's workspace, starting or resuming it. Closing the tab leaves it
+    running; quitting Sheprd saves or gracefully shuts it down. Supported on
+    Apple silicon Macs (Virtualization.framework) and Linux hosts (KVM/QEMU).
+sheprd machine setup [NAME]
+    Open the setup guide beside the VM. On Linux it explains the automatic
+    desktop installation and waits for Sheprd Agent. On macOS it walks
+    through sign-in, agent installation and permissions.
+sheprd machine start NAME
+    Start it without a tab, resuming it if it was saved. `machine agent`
+    tells when it is ready.
+sheprd machine claim NAME [--wait S]
+    Reserve for this pane for 15 idle minutes. Repeat to renew. --wait (1-600)
+    reports progress on stderr while busy, including full VM capacity.
+    Claims clear when Sheprd quits. Releasing a claim does not stop the VM.
+sheprd machine release NAME
+    Release your reservation when finished.
+sheprd machine list
+    VM slots in use/total/available, then machines and reservations. Exits 4 when
+[]

@@ -5,6 +5,8 @@
 //! lists every component, with a preview drawn from its `example`, so the
 //! user can pick one for an agent to add.
 
+mod catalogue;
+
 use {
     crate::{
         Data, Error, IconName, Node, Rules, Stylesheet, TabKind, node,
@@ -30,10 +32,10 @@ pub(crate) struct Library {
     words: Words,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Source {
     path: PathBuf,
-    text: Result<String, Error>,
+    text: Result<Arc<str>, Error>,
 }
 
 /// Components loaded into one Luau state, by name; `false` while one loads,
@@ -75,8 +77,20 @@ impl Library {
     pub(crate) fn replacing(&self, name: &str, text: &str) -> Option<Self> {
         self.loaded_source(name)?;
         let mut library = self.clone();
-        Arc::make_mut(&mut library.sources).get_mut(name)?.text = Ok(text.to_owned());
+        Arc::make_mut(&mut library.sources).get_mut(name)?.text = Ok(text.into());
         Some(library)
+    }
+
+    pub(crate) fn preview_cache(&self) -> vm::PreviewCache {
+        vm::PreviewCache::capture(
+            self.sources
+                .values()
+                .filter_map(|source| source.text.as_ref().ok()),
+        )
+    }
+
+    pub(crate) fn matches_snapshot(&self, snapshot: &LibrarySnapshot) -> bool {
+        self.sources == snapshot.sources && self.words.matches_snapshot(&snapshot.words)
     }
 
     pub(crate) fn snapshot(&self) -> LibrarySnapshot {
@@ -164,6 +178,7 @@ fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, So
         // `use "name"`, so it keeps to a mod name's letters.
         let text = if style::valid_name(&name) {
             std::fs::read_to_string(&path)
+                .map(Arc::from)
                 .map_err(|error| Error::new(format!("cannot read {}: {error}", path.display())))
         } else {
             Err(Error::new(format!(
@@ -263,50 +278,45 @@ impl Library {
         table
     }
 
-    /// Every component, read for the window's list.
-    pub(crate) fn catalogue(&self, sheet: &Stylesheet) -> Vec<Component> {
-        self.sources
-            .iter()
-            .map(|(name, source)| {
-                let read = describe(self, name, sheet);
-                let (about, preview) = match read {
-                    Ok((about, preview)) => (about, preview),
-                    Err(error) => (About::default(), Err(error)),
-                };
-                // A component whose styles do not read shows why instead of
-                // a preview drawn without them.
-                let (rules, preview) = match about.rules {
-                    Ok(rules) => (rules, preview),
-                    Err(error) => (Rules::default(), Err(error)),
-                };
-                Component {
-                    name: name.clone(),
-                    path: source.path.clone(),
-                    title: about.title.unwrap_or_else(|| name.clone()),
-                    description: about.description.unwrap_or_default(),
-                    category: about.category.unwrap_or_else(|| "Other".to_owned()),
-                    when: about.when.unwrap_or_default(),
-                    props: about.props,
-                    icon: about.icon,
-                    tab: about.tab,
-                    demo: about
-                        .usage
-                        .is_none()
-                        .then(|| about.example.as_ref().map(|example| demo(name, example)))
-                        .flatten(),
-                    usage: about
-                        .usage
-                        .unwrap_or_else(|| usage(name, about.example.as_ref())),
-                    rules,
-                    preview,
-                }
-            })
-            .collect()
+    fn entry(&self, name: &str, source: &Source, sheet: &Stylesheet) -> Component {
+        let read = describe(self, name, sheet);
+        let (about, preview) = match read {
+            Ok((about, preview)) => (about, preview),
+            Err(error) => (About::default(), Err(error)),
+        };
+        // A component whose styles do not read shows why instead of
+        // a preview drawn without them.
+        let (rules, preview) = match about.rules {
+            Ok(rules) => (rules, preview),
+            Err(error) => (Rules::default(), Err(error)),
+        };
+        Component {
+            name: name.to_owned(),
+            path: source.path.clone(),
+            title: about.title.unwrap_or_else(|| name.to_owned()),
+            description: about.description.unwrap_or_default(),
+            category: about.category.unwrap_or_else(|| "Other".to_owned()),
+            when: about.when.unwrap_or_default(),
+            props: about.props,
+            icon: about.icon,
+            tab: about.tab,
+            demo: about
+                .usage
+                .is_none()
+                .then(|| about.example.as_ref().map(|example| demo(name, example)))
+                .flatten(),
+            usage: about
+                .usage
+                .unwrap_or_else(|| usage(name, about.example.as_ref())),
+            rules,
+            preview,
+        }
     }
 }
 
 /// A component as the window lists it.
 #[derive(Clone, Debug)]
+#[cfg_attr(test, derive(PartialEq))]
 pub struct Component {
     pub name: String,
     pub path: PathBuf,

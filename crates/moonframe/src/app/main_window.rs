@@ -170,7 +170,9 @@ impl Render for MainWindow {
                 }),
             )
             .on_action(cx.listener(|this, _: &ToggleTheme, window, cx| {
-                this.with_app(cx, |app, cx| app.run(Command::ToggleTheme, window, cx));
+                this.with_app(cx, |app, cx| {
+                    app.run(SHELL, Command::ToggleTheme, window, cx)
+                });
             }))
             .on_action(cx.listener(|this, _: &Inspect, _, cx| {
                 this.with_app(cx, |app, cx| app.toggle_inspect(cx));

@@ -1,0 +1,9 @@
+tests::basic_testing: test
+tests::distributed_systems::test_app_sync: test
+tests::distributed_systems::test_random_interleaving: test
+tests::test_allow_parking: test
+tests::test_async_operations: test
+tests::test_counter_in_window: test
+tests::test_counter_random_operations: test
+
+7 tests, 0 benchmarks

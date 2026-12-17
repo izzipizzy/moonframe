@@ -2,7 +2,9 @@
 //! install it, using the state at delivery, after any intervening input.
 use {
     crate::{
-        MAX_SOURCE, Roots, SHELL, Workspace,
+        Component, MAX_SOURCE, Roots, SHELL, Stylesheet, Workspace,
+        component::{Library, LibrarySnapshot},
+        words::Words,
         workspace::{DEVTOOLS, DEVTOOLS_ACTIVITY, load::valid_name, scratch},
     },
     std::{
@@ -20,8 +22,32 @@ use {
 #[derive(Clone)]
 pub struct ShellLoader {
     roots: Roots,
+    languages: Vec<unic_langid::LanguageIdentifier>,
+    capabilities: std::collections::BTreeMap<String, bool>,
+    previews: Option<crate::vm::PreviewCache>,
     pending: Arc<Mutex<Weak<Revision>>>,
     generation: Arc<AtomicUsize>,
+}
+
+/// A one-shot set of previews. No Lua state or live module crosses threads.
+pub struct PreparedCatalogue(Box<Catalogue>);
+
+struct Catalogue {
+    owner: Arc<AtomicUsize>,
+    library: LibrarySnapshot,
+    stylesheet: Stylesheet,
+    entries: Vec<Component>,
+}
+
+impl PreparedCatalogue {
+    pub(super) fn take_if_current(self, workspace: &Workspace) -> Option<Vec<Component>> {
+        let candidate = self.0;
+        (Arc::ptr_eq(&candidate.owner, &workspace.shell_generation)
+            && workspace.style_error.is_none()
+            && candidate.stylesheet == *workspace.stylesheet
+            && workspace.library.matches_snapshot(&candidate.library))
+        .then_some(candidate.entries)
+    }
 }
 
 /// A single shell or mod revision. The source and its identity stay together.
@@ -58,6 +84,29 @@ pub enum ShellReload {
 }
 
 impl ShellLoader {
+    /// Whether a full watcher reload warrants a background preview pass.
+    pub fn has_large_catalogue(&self) -> bool {
+        self.previews.is_some()
+    }
+
+    /// Prepare expensive previews off-thread after a full reload is requested.
+    /// Small apps and broken styles stay on the ordinary reload path.
+    pub fn prepare_catalogue(&self) -> Option<PreparedCatalogue> {
+        let previews = self.previews.as_ref()?;
+        let stylesheet = Workspace::read_stylesheet(&self.roots).ok()?;
+        let (words, _) = Words::read(&self.roots, &self.languages);
+        let library = Library::read(self.roots.entries("components", "luau"))
+            .with_features(&self.capabilities)
+            .with_words(words);
+        previews.install();
+        Some(PreparedCatalogue(Box::new(Catalogue {
+            owner: self.generation.clone(),
+            library: library.snapshot(),
+            entries: library.catalogue(&stylesheet),
+            stylesheet,
+        })))
+    }
+
     /// Call off the UI thread for each module change. Any unrecognized path,
     /// missing file or mixed burst requires the host's normal full reload.
     pub fn prepare(&self, changed: &Path) -> Option<PreparedShell> {
@@ -171,6 +220,9 @@ impl Workspace {
     pub fn shell_loader(&self) -> ShellLoader {
         ShellLoader {
             roots: self.roots.clone(),
+            languages: self.languages.clone(),
+            capabilities: self.capabilities.clone(),
+            previews: (self.components.len() >= 48).then(|| self.library.preview_cache()),
             pending: Arc::default(),
             generation: self.shell_generation.clone(),
         }

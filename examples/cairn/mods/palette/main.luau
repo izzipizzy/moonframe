@@ -61,8 +61,9 @@ return mod {
 
 	keys = { ["secondary-shift-p"] = "open" } :: any,
 
-	init = function(previous: State?): State
-		return { open = false, list = (previous and previous.list) or {} }
+	init = function(previous: State?, _, restored: boolean): State
+		local open = not restored and previous ~= nil and previous.open
+		return { open = open, list = (previous and previous.list) or {} }
 	end,
 
 	update = function(state: State, msg)

@@ -121,3 +121,9 @@ also accepts the complete log. Check the exit status of both probes.
 ```sh
 python3 -B scripts/explorer/latency.py scripts/explorer/raw/latency --frame-starts
 ```
+
+## Input scheduling and accessible controls
+
+The [follow-up decisions](input-and-press.md) cover the standalone GPUI
+custom-control patch and a Rune input experiment that keeps the existing
+presentation schedule.

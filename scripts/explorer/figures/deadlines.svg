@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="740" role="img" aria-labelledby="title desc"><title id="title">Submission and GPU time</title><desc id="desc">Each row shows the two reported times relative to one detached drawable’s deadline. Negative values are early.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="940.00" height="740" fill="#f9faf8"/>
+<text x="38" y="44" font-size="16" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / METAL / MAC CONTROL</text>
+<text x="37" y="94" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">What happened before the deadline?</text>
+<text x="38" y="134" font-size="20" fill="#132d42" font-weight="400" text-anchor="start">12 detached drawables across four launches. Each row uses its own target as zero.</text>
+<text x="38" y="183" font-size="18" fill="#486176" font-weight="600" text-anchor="start">Run  /  ID</text>
+<rect x="173.00" y="200" width="1.00" height="424" fill="#d0dadb"/>
+<text x="173" y="183" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">-20</text>
+<rect x="253.00" y="200" width="2.00" height="424" fill="#132d42"/>
+<text x="253" y="183" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">0</text>
+<rect x="333.00" y="200" width="1.00" height="424" fill="#d0dadb"/>
+<text x="333" y="183" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">+20</text>
+<rect x="413.00" y="200" width="1.00" height="424" fill="#d0dadb"/>
+<text x="413" y="183" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">+40</text>
+<rect x="493.00" y="200" width="1.00" height="424" fill="#d0dadb"/>
+<text x="493" y="183" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">+60</text>
+<rect x="573.00" y="200" width="1.00" height="424" fill="#d0dadb"/>
+<text x="573" y="183" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">+80</text>
+<rect x="653.00" y="200" width="1.00" height="424" fill="#d0dadb"/>
+<text x="653" y="183" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">+100</text>
+<text x="792" y="183" font-size="18" fill="#096c74" font-weight="700" text-anchor="end">Commit</text>
+<text x="904" y="183" font-size="18" fill="#b34622" font-weight="700" text-anchor="end">GPU end</text>
+<rect x="38.00" y="200" width="865.00" height="1" fill="#d0dadb"/>
+<text x="38" y="228" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">First  /  0</text>
+<rect x="412.65" y="221" width="246.84" height="2" fill="#486176"/>
+<circle cx="412.654" cy="222" r="5" fill="#096c74"/>
+<text x="792" y="228" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">+39.91</text>
+<circle cx="659.490" cy="222" r="5" fill="#b34622"/>
+<text x="904" y="228" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">+101.62</text>
+<text x="38" y="263" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">First  /  1</text>
+<rect x="190.46" y="256" width="253.78" height="2" fill="#486176"/>
+<circle cx="190.462" cy="257" r="5" fill="#096c74"/>
+<text x="792" y="263" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-15.63</text>
+<circle cx="444.243" cy="257" r="5" fill="#b34622"/>
+<text x="904" y="263" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">+47.81</text>
+<text x="38" y="298" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">First  /  2</text>
+<rect x="225.22" y="291" width="116.23" height="2" fill="#486176"/>
+<circle cx="225.216" cy="292" r="5" fill="#096c74"/>
+<text x="792" y="298" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-6.95</text>
+<circle cx="341.446" cy="292" r="5" fill="#b34622"/>
+<text x="904" y="298" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">+22.11</text>
+<rect x="38.00" y="305" width="865.00" height="1" fill="#d0dadb"/>
+<text x="38" y="333" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Second  /  0</text>
+<rect x="226.22" y="326" width="46.80" height="2" fill="#486176"/>
+<circle cx="226.220" cy="327" r="5" fill="#096c74"/>
+<text x="792" y="333" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-6.69</text>
+<circle cx="273.016" cy="327" r="5" fill="#b34622"/>
+<text x="904" y="333" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">+5.00</text>
+<text x="38" y="368" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Second  /  1</text>
+<rect x="192.74" y="361" width="17.41" height="2" fill="#486176"/>
+<circle cx="192.744" cy="362" r="5" fill="#096c74"/>
+<text x="792" y="368" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-15.06</text>
+<circle cx="210.156" cy="362" r="5" fill="#b34622"/>
+<text x="904" y="368" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">-10.71</text>
+<text x="38" y="403" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Second  /  2</text>
+<rect x="208.04" y="396" width="2.06" height="2" fill="#486176"/>
+<circle cx="208.038" cy="397" r="5" fill="#096c74"/>
+<text x="792" y="403" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-11.24</text>
+<circle cx="210.100" cy="397" r="5" fill="#b34622"/>
+<text x="904" y="403" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">-10.73</text>
+<rect x="38.00" y="410" width="865.00" height="1" fill="#d0dadb"/>
+<text x="38" y="438" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Third  /  0</text>
+<rect x="218.87" y="431" width="44.98" height="2" fill="#486176"/>
+<circle cx="218.867" cy="432" r="5" fill="#096c74"/>
+<text x="792" y="438" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-8.53</text>
+<circle cx="263.844" cy="432" r="5" fill="#b34622"/>
+<text x="904" y="438" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">+2.71</text>
+<text x="38" y="473" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Third  /  1</text>
+<rect x="246.55" y="466" width="2.38" height="2" fill="#486176"/>
+<circle cx="246.552" cy="467" r="5" fill="#096c74"/>
+<text x="792" y="473" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-1.61</text>
+<circle cx="248.936" cy="467" r="5" fill="#b34622"/>
+<text x="904" y="473" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">-1.02</text>
+<text x="38" y="508" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Third  /  2</text>
+<rect x="198.01" y="501" width="1.67" height="2" fill="#486176"/>
+<circle cx="198.008" cy="502" r="5" fill="#096c74"/>
+<text x="792" y="508" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-13.75</text>
+<circle cx="199.678" cy="502" r="5" fill="#b34622"/>
+<text x="904" y="508" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">-13.33</text>
+<rect x="38.00" y="515" width="865.00" height="1" fill="#d0dadb"/>
+<text x="38" y="543" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Fourth  /  0</text>
+<rect x="206.99" y="536" width="49.02" height="2" fill="#486176"/>
+<circle cx="206.987" cy="537" r="5" fill="#096c74"/>
+<text x="792" y="543" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-11.50</text>
+<circle cx="256.006" cy="537" r="5" fill="#b34622"/>
+<text x="904" y="543" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">+0.75</text>
+<text x="38" y="578" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Fourth  /  1</text>
+<rect x="190.02" y="571" width="0.76" height="2" fill="#486176"/>
+<circle cx="190.020" cy="572" r="5" fill="#096c74"/>
+<text x="792" y="578" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-15.74</text>
+<circle cx="190.782" cy="572" r="5" fill="#b34622"/>
+<text x="904" y="578" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">-15.55</text>
+<text x="38" y="613" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Fourth  /  2</text>
+<rect x="189.51" y="606" width="2.09" height="2" fill="#486176"/>
+<circle cx="189.508" cy="607" r="5" fill="#096c74"/>
+<text x="792" y="613" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">-15.87</text>
+<circle cx="191.596" cy="607" r="5" fill="#b34622"/>
+<text x="904" y="613" font-size="18" fill="#b34622" font-weight="600" text-anchor="end">-15.35</text>
+<rect x="38.00" y="625" width="865.00" height="1" fill="#d0dadb"/>
+<text x="38" y="664" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">Milliseconds relative to the deadline. Negative values are early.</text>
+<text x="38" y="695" font-size="18" fill="#486176" font-weight="400" text-anchor="start">The layer had no window. All presentation timestamps were zero.</text>
+<text x="38" y="721" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Other builds were active. These controls test the probe and cannot measure visible frames.</text>
+</g></svg>

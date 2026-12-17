@@ -1,0 +1,8 @@
+test_previous_live_state (__main__.Present.test_previous_live_state) ... ok
+test_drawable_receipts (__main__.Present.test_drawable_receipts) ... ok
+test_code_damage (__main__.Present.test_code_damage) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.008s
+
+OK

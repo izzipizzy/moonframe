@@ -2,15 +2,87 @@
 
 [Rune and GPUI benchmark archive](renderer-benchmarks.md) · [Chart data](../scripts/explorer/tables/comparisons.csv)
 
-16 December 2026. Reviewed [PR 440](https://github.com/moonframehq/moonframe/pull/440)
-through [`e4a2ea22`](https://github.com/moonframehq/moonframe/commit/e4a2ea224f31ee6ccb6dd7cf11b6025b5cb7eed4).
-The latest local experiments build on that revision.
+17 December 2026. Reviewed [PR 440](https://github.com/moonframehq/moonframe/pull/440)
+through [`3315d225`](https://github.com/moonframehq/moonframe/commit/3315d225acc01bd54e473a727c09ab4a18b77316).
+The findings below include local changes beyond that revision.
 The [desktop discussion](https://chatgpt.com/share/6b1f9fe1-15c8-83e8-b1d2-3ec56a06a2d2)
 started with the speed and qualities developers valued in earlier frameworks.
 The [follow-up](https://chatgpt.com/s/cx_6b1fa48ceffc819182fdf232d2b162f2)
 asked whether a person could use an agent to inspect and modify a running
 application. The [plan](semantic-runtime.md#seven-recommendations-in-implementation-order)
 kept Luau and both renderers. Explorer provides a repeatable workload.
+
+## Next milestone
+
+**Observe a person using the [unified Studio journey](unified-integrated.md).**
+GPUI and Rune now support inspecting Friday release while writing a
+reply to Map legend, explaining the hidden time, validating a preview,
+rejecting, approving and undoing after further typing. The new picker
+returns only same-owner public layout identities. The separate
+[private Relay flow](visible-integrated.md) keeps its capture boundary.
+
+Ask someone to make a time visible without leaving a draft. Record
+where they click, whether they understand that the change affects
+every row, what they decide, where focus goes and whether they recover
+their work. The current decisions were scripted. Repeat the native
+[focus checks](visible-native.md) in this window.
+
+| Original recommendation | What holds up | Next proof |
+| --- | --- | --- |
+| 1. Shared semantics | Both hosts bind a visible hit to a checked private row. Clipped or stale hits fail. | A pick, its explanation, preview and accessible bounds refer to the same instance and draw. |
+| 2. Identity and actions | Scoped keys survive reorder. Old revisions and disabled invocations fail. | One authorized declaration drives a pointer, shortcut, menu and client. Observe the provider result separately. |
+| 3. Explain why | [Relay](relay-runtime.md) distinguishes the measured pane, fixed prop and unknown width. | Explain a winning rule and measured allocation. Distinguish a parent-supplied boolean from a measured width. |
+| 4. Isolate and reproduce | Live replay and a [closed cross-process fixture](seven-4.md) work. | Replay the picked case after exit with bounded, approved inputs, effects intercepted and missing resources reported. |
+| 5. Discover and operate | The [shared client](relay-offer.md) handles private offers. [Studio](unified-integrated.md) connects a public pick to review in one window. | Observe an independent user reviewing the change and checking its scope. |
+| 6. Push Luau | Relay and Accordion used [inert trees](relay-preview.md). Studio uses a [checked subtree](visible-review.md). | Preserve input geometry and support more controls without restoring their effects. |
+| 7. Decide on a language | [Ten paired tasks](owner-trials.md) establish feasibility with Luau. | Keep Luau. Compare repeated unfamiliar authors, tokens, allocations, corrections and human reviews before revisiting syntax. |
+
+### Recheck on 17 December
+
+The [25 exchanges](../scripts/explorer/raw/live/roadmap-v2.jsonl) use three
+unchanged demo files, each copied to a fresh directory as `main.luau`.
+The operator supplied the owner, as in the [earlier check](#transfer-check-on-16-december).
+Use `just actions --app DIR --owner OWNER --inspect --operate --capture`
+and follow the recorded requests with the returned revision. No named
+guard input was granted. Each capture replayed with a current match.
+
+* The palette child exposed two choices. Reload was disabled. Theme
+  dispatched once. Reusing its revision failed.
+* The tabs shell exposed four close actions. Closing the pinned tab
+  failed, closing Docs dispatched, and the old revision expired.
+* The accordion shell exposed zero actions despite having clickable
+  headers. Respect that boundary. Reproducing a view does not grant
+  permission to operate it.
+
+Both native Explorer journeys and the disposable job-card apply and
+undo passed again. Studio uncovered a [macOS adapter race](live-studio.md#adapter-recheck).
+These tests use a trusted host with prepared inputs. The agent still
+needs a host to offer an editable site.
+
+### Acceptance results for the three tracks
+
+[Results and reproduction](relay-integrated.md) · [Measured bounds](../scripts/explorer/figures/relay.png)
+
+1. **Runtime and Luau.** A trusted host grants one numeric edit on a
+   checked private row. At 260 pt a generic client requested a 280 pt
+   threshold. At 280 and 320 pt the host refused a pointless offer.
+   [Point hits](visible-pick.md) replaced the operator’s row lookup.
+   The GPUI host API is internal, with no default window command.
+2. **Preview and proof.** Candidate and live row geometry agreed on GPUI
+   and Rune. An out-of-date peer invalidated approval. Fresh undo kept
+   search and selection. The static input changed the vertical origin.
+   The [Studio driver](visible-studio.md) tested rejection and approval
+   in a visible review. Independent human review remains open.
+3. **Native quality.** A blocked socket writer stayed blocked throughout
+   the journey. A [test-window activation control](relay-idle.md) closed
+   the apparent GPUI idle issue. A [guest test](visible-native.md)
+   found that GPUI now exposes a named search field while the system
+   still reports focus on the window. Reproduce with a real input
+   method and a screen reader. The [32 paired states](reader-present.md) established
+   submission order. All 732 presentation timestamps were zero.
+   Physical latency remains unmeasured.
+
+Keep the [regression cases](#regression-cases-and-open-experiments).
 
 ## Architecture verdict
 
@@ -31,7 +103,9 @@ The [job card](authorized-edits.md) replaces the need for a bespoke
 prefix rewrite with a host-selected literal and finite choices. Both
 renderers kept a submitted job through undo. An [independent client](owner-trials.md#could-a-new-client-undo-the-change)
 found a missing field in the undo contract. The unchanged program
-completed both steps after we corrected the offer. It still cannot prove
+completed both steps after we corrected the offer. A [fresh client](intent-client.md)
+then used reviewed public descriptions to choose between opaque keys
+and verified the result on the loaded revision. It still cannot prove
 which text a person saw. [Guard inputs](explain-inputs.md) expose one
 permitted boolean on a specific pick. [Native controls](native-acceptance.md)
 establish disabled button semantics and identify the next performance
@@ -331,7 +405,7 @@ question than a feature available to any application.
 | What can I do? | [Scoped actions](live-actions.md) expose identity, selection, disabled state and click support. | Use one typed declaration across controls, shortcuts, menus, accessibility and clients. |
 | What will happen? | Save declares possible effects. A temporary workspace verifies the write and reload separately. | Describe potential effects before dispatch, intercept them in isolation and observe completion separately. |
 | What changed? | Watches report selection changes. Revisions invalidate old commands. | Follow an input through the update, state change and resulting frame. A recent message alone proves no causal relationship. |
-| How can I change it? | A [picked reason](#one-session-from-a-click-through-undo) leads to a reviewed prefix edit and fresh undo in a disposable project. | Generalize beyond a fixed text site. Preview structural changes and handle conflicts in a persistent project. |
+| How can I change it? | [Explorer](vision.md) changes a live threshold. [Studio](live-studio.md) reviews structural edits on generated rows. Both support fresh undo. | Preview the real candidate for an existing shared component and handle conflicts in a persistent project. |
 | How do I prove it? | [Portable replay](seven-4.md) verifies 16 palette cases after process exit with approved fixtures. A scoped client checks the [loaded revision](review-outcomes.md) on both hosts. | Replay longer input sequences and verify the requested visible change, native accessibility and time to presentation. |
 
 ## Cross-check on 15 December
@@ -420,8 +494,10 @@ highlight. Invoking open here requests a tab and runs no external editor.
    names, actions and virtual-list coverage. Owner and instance IDs distinguish
    controls with the same ID. The public catalog omits the raw click payload.
    [Picked source verification](../crates/moonframe-core/src/workspace/capture/edit/picked.rs)
-   connects one instance to loaded code. Join that revision to a specific
-   native frame, bounds, clipping and accessibility on demand.
+   connects one instance to loaded code. The [Rune](guard-visibility.md)
+   and [GPUI](guard-visibility-gpui.md) tests join one renderer stamp to
+   the guarded action, its clipping and the generated accessibility tree.
+   Making that join available on demand and checking OS presentation remain open.
 2. **Identity and actions.** [Scoped dispatch](live-actions.md) checks the
    host grant, owner, target, availability and current draw. A remount expires
    its subscription. An unchanged draw can invalidate a token without
@@ -460,9 +536,11 @@ highlight. Invoking open here requests a tab and runs no external editor.
    [Proposals](reviewed-edits.md) have their own grant and a separate
    host-only review channel. The [outcome](review-outcomes.md) is bound
    to one connection, proposal and revision. The [site offer](authorized-edits.md)
-   describes a label or weight through public choice keys. The client needs
-   a trustworthy mapping from user intent to a permitted choice and a way
-   to check the result. A common application interface remains open.
+   describes a label or weight through public choice keys. With
+   [public intent](site-intent.md), the host confirms which authorized
+   choice loaded on the current revision. The host remains responsible
+   for reviewing its public descriptions. A common application interface
+   remains open.
 6. **Push Luau.** The opt-in helper below connects one semantic target
    to its local update message. Typed actions, selection predicates and
    reason tags give the inspector facts to report. [Tabs](#transfer-check-on-16-december)
@@ -609,20 +687,195 @@ to 1.726 ms for 16 built rows. At 128 built rows the median was still
 12.001 ms, and all 64 indexed samples exceeded 8.33 ms. This measured
 synchronous work in the fixture, excluding layout and display.
 
-## Next milestone
+## Renderer and runtime experiments
 
-Prioritize these follow-ups from the round based on `e4a2ea22`.
+The [current acceptance test](#acceptance-test-for-the-next-three-tracks)
+supersedes the investigation list below. The following experiments
+record how the priorities changed after `3315d225`.
 
-1. Separate process loading, runtime initialization, workspace creation
-   and window setup before the first build. [Native startup](native-acceptance.md#fresh-process-to-first-guest-marker)
-   already costs 321–463 ms to that point in this VM. Preserve first useful
-   input, idle work and the first visible marker as separate measurements.
-2. Give a new client an unfamiliar permitted change without a descriptive
-   choice key. Test a host-approved public intent and a revision-bound
-   confirmation while keeping the source and rendered strings private.
-3. Join a permitted guard value, native accessibility and clipped visible
-   bounds on one draw. Record composition and event delivery explicitly
-   when Return follows a Japanese conversion quickly.
+1. [Startup stages](startup-phases.md) separate process entry, workspace
+   loading, window setup and the first visible marker. Rune now uses
+   the same deferred demo path as GPUI. The [gallery test](../crates/moonframe-rune/src/tests.rs#L405)
+   failed on the eager path. The [job card](../crates/moonframe-rune/src/tests/command_palette/journey.rs#L457)
+   keeps the gallery closed across both watcher reloads, then opens the
+   demo successfully. Headless checks still evaluate demos.
+   First marker improved by 268 ms in the median paired launch.
+   The [shared catalogue](catalogue-cost.md) now evaluates large collections
+   of components in parallel while keeping each Luau state isolated.
+   In [40 guest launches](launch-memory.md), the combined builds showed
+   the marker earlier by 347 ms on GPUI and 546 ms on Rune at the paired
+   median. Rune took 67.5 ms longer from the immediate click to first
+   change. The [delayed control](startup-dispatch.md) then found no
+   consistent benefit from waiting a second. [AppKit receipts](event-delivery.md)
+   split the longest clicks at native mouse-down. In a busy guest the
+   longest Rune click spent 872 ms before that boundary, while the longest
+   GPUI click spent 1,166 ms after shell dispatch. In the [quieter run](frame-delivery.md)
+   neither tail recurred. The first changed sample arrived 11.9–13.8 ms
+   ahead of its guest display timestamp in all 24 launches. Each sample
+   now has a callback identity. The [Metal trace](frame-submit.md)
+   links all 12 tagged changes back to their command buffers.
+   Shell dispatch to commit took at most 0.790 ms. The [input trace](input-route.md)
+   found GPUI already dispatching during mouse-up, while Rune dispatched
+   after the event returned. Withholding a display tick came too late to
+   affect dispatch in five of six main trials. [Eight more blocks](input-pacing.md)
+   found dispatch after the next forwarded tick in all seven cases with
+   a submission less than 25 ms old, and before it in 25 older cases
+   across Rune trace and single-skip. A [tagged restart study](input-restart.md)
+   reproduced the stopped-link path in all six short Rune controls.
+   In the five eligible pairs the diagnostic moved dispatch 23.21 ms
+   earlier but spaced consecutive commits only 9.02–15.84 ms apart.
+   Keep the existing cap. The [ordered press candidate](input-drain.md)
+   advances a lone primary press on a resting runtime and keeps drawing
+   behind the opportunity check. In [matched guest windows](drain-window.md)
+   all six short candidate clicks took that path. Median paired dispatch
+   advanced 20.91 ms but the changed capture moved only 0.98 ms earlier
+   with mixed signs. A [background search](drain-async.md)
+   used the head start. Ranking finished a median 28.03 ms sooner across
+   six short pairs, with no consistent benefit on long holds.
+   [Repeated input](drain-stream.md) preserved order on 192 clicks
+   and both arms went idle. Dispatch advanced 2.59 ms but worker finish
+   slipped 9.77 ms by the paired medians. Keep the candidate experimental.
+   [Controlled service](drain-control.md) separated the wait behind
+   previous requests from worker time. Across 384 clicks and 777 observed
+   moves, the longer service target gave a 5.71 ms paired completion
+   advance with just 0.71 ms earlier dispatch. [Drag and timer tests](drag-order.md)
+   preserved the callback order. [Queue snapshots](drain-identity.md)
+   identified an independently timed hover after the press in 17 cases.
+   Keep mixed queues together. [Fixed arrivals](drain-arrival.md)
+   exposed earlier first sends even without early dispatch. The
+   [serial replay](serial-service.md) attributes about 29 ms to earlier
+   jobs overrunning the long target by the ends of bursts on both
+   builds. Isolate launch order and the first send before a scheduling
+   change. Preserve raw diagnostics across simultaneous writers.
+   On repeat
+   [background reloads](catalogue-watch.md), worker preparation shortened
+   the window's part of a full reload to about 8 ms but added about 7 ms
+   overall. [Verification stages](catalogue-recheck.md) now measure
+   registration separately. We kept the original directory scan after
+   two series found no median improvement in apply time.
+   Preserve the same-size replacement test when moving the remaining file
+   reads off the window thread.
+2. [Verified intent](intent-client.md) worked with the same two opaque
+   keys assigned in either direction. Missing descriptions prevented a
+   proposal. An intervening update prevented verification. In six
+   [Tally test processes](live-review.md), refusal, apply and fresh undo
+   preserved the current search text on both renderers. This required
+   extracting one inline row in a temporary copy. The [Cairn journey](mounted-review.md)
+   instead uses an existing mounted control. Each of twelve reloads
+   preserved the query and closed the palette. Both hosts stopped when
+   the decision was missing. [Worker replay](worker-review.md) now binds
+   background results to the original review. All six stale decisions
+   failed after new input. [Cairn's Luau initializer](palette-lifecycle.md)
+   keeps the palette open on live reload and closed on a restored launch.
+   The [interactive console](interactive-review.md) now takes explicit
+   decisions on a separate terminal thread. In [two guest windows](desktop-review.md)
+   OS typing continued through refusal, a stale approval, apply and fresh undo.
+   The [second app](second-review.md) uses the same review controller in
+   Inbox. The slowest host capture took 650.3 µs in 64 small debug previews.
+   On [both desktops](inbox-desktop.md) the draft line changed while
+   selection stayed on another row. Returning to the same selection
+   after undo restored every sampled pixel.
+   The operators were scripts. The [larger experiment](review-scale.md)
+   kept stale refusal, approval and fresh undo across four consumers.
+   Sharing the private tree reduced median job preparation to 1.24 ms
+   on GPUI and 1.29 ms on Rune in the alternating repeat. Collection alone
+   still took 19–20 ms. [Counting fixed fields directly](capture-budget.md)
+   preserves the 4 MiB limit and brings median capture to 9.22 ms on
+   GPUI and 9.73 ms on Rune. Four of six previews per host still exceeded
+   8.33 ms in debug. All 24 [release captures](capture-release.md)
+   fit that reference, including both baselines. The new guard cost
+   140 µs against 135 µs for the first copy of a 96-row tree. Worker
+   replay accounted for about 93% of the remaining wait on both hosts.
+   [Separating the worker stages](replay-stages.md) put the original
+   and proposed draws near 15 ms each, with another 1.08 ms in the
+   predicate including disposal of the original. One helper brought
+   the median preview reply from 34.16 to 21.62 ms in the shared harness.
+   Keep the helper experimental until both hosts repeat the result
+   under concurrent load with an explicit memory budget. The [checked
+   reader](reader-replay.md) now traverses ordinary tables in one
+   callback pass. The initial run showed no reply gain. A separate
+   repeat met the predeclared rule with 20 of 24 paired process wins
+   and 4.36% lower median paired replay time. The [live comparison](reader-hosts.md)
+   won only four of eight GPUI pairs and five of eight Rune pairs.
+   [Reading the same value twice](reader-paired.md) isolated a 7.60%
+   median warm traversal saving across 32 processes. The effect survived
+   reversing the order. [One traversal per live draw](reader-alternate.md)
+   saved a paired median 245 µs on GPUI and 203 µs on Rune. Keep the
+   faster reader. [Stage clocks](reader-display.md) reproduced the read
+   saving on both hosts. [Scheduled clicks](reader-offset.md) changed
+   the sign of the observed latency difference on each. [Drawable tags](reader-submit.md)
+   now link all 432 clicks to submission. Presentation times were zero.
+   [Turning off Rune springs](reader-motion.md) cut final submissions
+   from 83 to 8 across four windows at speed zero. [Two wakes](rune-wakes.md)
+   submitted identical images. [Skipping the second main wake](notify.md)
+   cut final submissions from eight to four and intervening submissions
+   from 189 to 92 on a fresh run. In [complete intervals](notify-repeat.md)
+   submissions fell from three to two per click with motion off.
+   [Two live windows](notify-peers.md) kept all 72 expected color updates.
+   [Detached hardware controls](reader-hardware.md)
+   supplied real deadlines but no positive presentation times. Measure a
+   visible window on dedicated hardware before claiming a latency gain.
+   Test whether people can tell which instances an approval affects.
+3. [Guard visibility](guard-visibility.md) connects the named argument
+   and the renderer's clipped area to the accessible node on Rune. The
+   accessibility bounds can be wider than the region a pointer can hit.
+   [GPUI](guard-visibility-gpui.md) now honors the requested button size.
+   Both hosts allocate 160 points and clip to 82. In the [macOS probe](os-guard.md),
+   AX hit testing still found the button at x = 121. Pointer delivery
+   respected the clip. [Candidate patches](native-boundaries.md) now pass
+   the AccessKit consumer tests on both hosts, including the Rune label
+   just outside the clip. [macOS](native-validation.md) now reports
+   the visible 82 points on both patched builds. Hits at 81 still reach
+   the target, hits at 83 and 121 miss it. The dependency pins are unchanged.
+   [Scrolling and transforms](native-geometry.md) exposed a separate
+   GPUI fallback click delivered to a neighbor. The revised patch fixed
+   the target. Rune needed a consumer clip and local transforms to match
+   its pointer grid. In the [VoiceOver trial](native-voice.md), both
+   patched builds reached the right visible control. Rune still activated
+   a fully hidden row after a scroll. The [press candidates](visible-press.md)
+   now suppress that activation. Rune reveals the target and requires
+   another press. GPUI keeps the scroll position. Direct AX checks
+   followed the keyed row on reorder and rejected a stale handle after
+   removal and key reuse. [Listener tests](listener-press.md) found
+   hidden links could still fire on GPUI. The revised candidate checks
+   visibility and eligibility before both dispatch paths. That candidate
+   failed all eight [custom control checks](custom-press.md). The new
+   version waits until the hooks finish and treats synthetic children
+   as listener-only. It passed 20 headless cases, then redirected
+   [presses on overlapping controls](overlap-press.md). Binding callbacks
+   to the requested control passed all 25 main cases and the macOS
+   guest sequence. In the [focus follow-up](press-focus.md) the next
+   character reached the draft in four more cases. Explicit requests
+   still focused even a disabled control. The [native comparison](focus-policy.md)
+   separates focus policy from activation. A held press survived
+   disabling and re-enabling the pinned button. [A real Luau button](button-interrupt.md)
+   reproduced both stale activations in a macOS guest. The independent
+   GPUI fix canceled the held mouse and Space gestures and kept fresh
+   presses working. Removing just one handler exposed another stale action.
+   [The revised GPUI patch](gesture-bindings.md) passed 46 headless
+   sequences. In [live Luau windows](binding-window.md) the revision
+   canceled all four stale actions and kept subsequent presses working.
+   The [dense list](binding-cost.md) showed no consistent extra redraw
+   cost in 24 process pairs. The [upstream suite](binding-suite.md) exposed
+   a mixed-key regression. The corrected GPUI patch passed all 635 active
+   upstream tests alone and with overlap-press. The [corrected guest trial](binding-verified.md)
+   preserved mixed-key activation across continuous bindings, canceled
+   stale presses and showed no consistent redraw cost across build orders.
+   Check partially covered controls and late transforms on a physical Mac with a
+   VoiceOver user before proposing a common reveal policy. In four
+   instrumented conversions on the patched builds the first Return kept
+   marked text, the second cleared it and only a later US Return submitted.
+   Keep failed conversions distinct from submissions during composition.
+4. [First-click traces](first-click.md) show that the time to the
+   final color mixes the first response with deliberate animation.
+   [Explicit instant feedback](instant-feedback.md) now works for Rune
+   fills. In [eight guest blocks](motion-route.md) the Luau declaration
+   removed a median 432 ms between first change and final color on Rune.
+   Both GPUI styles were already exact on the first changed sample.
+   In the [three-row control](sibling-motion.md) all 12 instant fills
+   reached the final color on first change, and 11 launches showed an
+   intermediate color on a neighbor. Keep normal motion by default.
+   Verify the same interaction in a shipped app with text and icons.
 
 ### Earlier baseline
 

@@ -1,0 +1,12 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe-docs v1.10.0 (<repo>/crates/moonframe-docs)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+    Finished `dev` profile [unoptimized] target(s) in 12.24s
+a01ad073f654d5b03c419992f9be2f25818ed75ac3aecfa09ecc5c05b13e2998  <handoff>/final-gpui

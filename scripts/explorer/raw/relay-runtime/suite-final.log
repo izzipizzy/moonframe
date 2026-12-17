@@ -1,0 +1,28 @@
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+    Finished `test` profile [unoptimized] target(s) in 4.69s
+     Running tests/explain_width.rs (target/debug/build/moonframe-core/5b3c2f07b7201e0a/out/explain_width-5b3c2f07b7201e0a)
+
+running 7 tests
+test width_cost ... ignored, manual Explorer redraw and inspection timing
+test private_toolbar_caption_needs_a_distinct_revision_bound_grant ... ok
+test explorer_measured_and_pending_decisions_follow_the_built_row ... ok
+test rejects_forged_or_malformed_evidence ... ok
+test ambiguous_or_missing_constant_has_no_minimum_site ... ok
+test explorer_fixed_inputs_take_precedence_without_inventing_a_band_width ... ok
+test threshold_review_requires_the_same_public_rule_and_operand ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
+     Running tests/relay_runtime.rs (target/debug/build/moonframe-core/f9f5376dd680ce92/out/relay_runtime-f9f5376dd680ce92)
+
+running 7 tests
+test relay_cost ... ignored, manual release timing of synthetic Relay publications
+test private_layout_stays_private_and_invalid_fallback_fails ... ok
+test fixed_mount_takes_precedence_and_removes_measurement ... ok
+test cached_rows_refresh_evidence_within_a_band_and_on_opt_out ... ok
+test ordinary_list_retains_keys_and_never_publishes_a_width ... ok
+test actual_sidebar_keeps_click_private_across_all_groups_and_widths ... ok
+test threshold_review_rejects_a_changed_fallback_even_when_measured ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.09s
+

@@ -128,6 +128,26 @@ pub(crate) struct Interface {
     meta: Meta,
 }
 
+impl Interface {
+    /// A module may publish the same threshold as a tab default. Permit
+    /// one matching numeric change, preserving every other contract field.
+    pub(crate) fn matches_threshold(&self, mut next: Self, from: u32, to: u32) -> bool {
+        if let (Some(old), Some(new)) = (&self.meta.tab, &mut next.meta.tab)
+            && let (Data::Map(a), Data::Map(b)) = (&old.props, &mut new.props)
+        {
+            for (key, value) in b {
+                if *value == Data::Integer(to.into())
+                    && a.get(key) == Some(&Data::Integer(from.into()))
+                {
+                    *value = Data::Integer(from.into());
+                    break;
+                }
+            }
+        }
+        *self == next
+    }
+}
+
 /// Where a mod asks to be placed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Meta {

@@ -2,7 +2,7 @@
 -- sealed, so a module can call them but not change them. Each `ui` function
 -- tags a table with its element type; the host checks the rest.
 
-local caller_line, raw_type, raw_isfrozen, raw_clone, record_guard = ...
+local caller_line, raw_type, raw_isfrozen, raw_clone, record_guard, record_width = ...
 
 local function element(kind: string, primary: string?)
 	return function(props: any)
@@ -131,6 +131,36 @@ function ui.selection(predicate: "keyboard_cursor" | "selected_item" | "open_ite
 	return { predicate = predicate, selected = selected }
 end
 
+-- Use one immutable result for the conditional child and the parent
+-- control. Never coerce a string into a width, or false into a missing band.
+local function width(value)
+	if raw_type(value) == "number" and value >= 0 and value <= 100000 then
+		return value
+	end
+	return nil
+end
+
+local function identifier(value)
+	return raw_type(value) == "string" and #value <= 64 and string.match(value, "^[A-Za-z_][A-Za-z0-9_]*$")
+end
+
+function ui.width_decision(spec)
+	local feature, constant, minimum, public = spec.feature, spec.constant, width(spec.minimum), spec.public
+	if not identifier(feature) or (constant ~= nil and not identifier(constant)) then
+		error("width_decision expects ASCII identifiers of at most 64 bytes", 2)
+	end
+	if not minimum or (public ~= nil and raw_type(public) ~= "boolean") then
+		error("width_decision expects a minimum in 0..100000 and optional boolean public", 2)
+	end
+	local fallback = spec.unknown_shown
+	if fallback ~= nil and raw_type(fallback) ~= "boolean" then
+		error("width_decision expects boolean unknown_shown", 2)
+	end
+	local band = spec.band
+	return record_width(feature, public == true, constant, minimum, width(spec.prop),
+		if raw_type(band) == "boolean" then band else nil, width(spec.measured), caller_line(), fallback == true)
+end
+
 -- Only the target travels as a message. Evaluate availability again in
 -- update, since a shortcut or queued click can outlive the drawn control.
 function ui.declare_action<T>(spec: {
@@ -143,7 +173,7 @@ function ui.declare_action<T>(spec: {
 	local target = action_target(spec.action, spec.id)
 	local available = spec.available
 	local input = spec.guard_input
-	if input ~= nil and (raw_type(input) ~= "string" or #input > 64 or not string.match(input, "^[A-Za-z_][A-Za-z0-9_]*$")) then
+	if input ~= nil and not identifier(input) then
 		error("guard_input must be an ASCII identifier of at most 64 bytes", 2)
 	end
 	local effects = table.freeze(raw_clone(spec.effects))

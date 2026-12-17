@@ -1,0 +1,8 @@
+gpui
+checked_view 1 0 0 0 0 0 19393317912029 808054913001209 19393317912279 19393317912454 19393317912456 19393317912617 808054913025709 19393317912618
+
+thread 'check' (578874567) panicked at crates/moonframe-core/src/module.rs:730:13:
+assertion `left == right` failed
+  left: None
+ right: Some("0")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

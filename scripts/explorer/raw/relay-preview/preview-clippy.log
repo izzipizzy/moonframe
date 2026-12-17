@@ -1,0 +1,4 @@
+    Blocking waiting for file lock on build directory
+    Checking moonframe-core v1.10.0 (<workspace>)
+    Checking moonframe-providers v1.10.0 (<workspace>)
+    Finished `dev` profile [unoptimized] target(s) in 13.23s

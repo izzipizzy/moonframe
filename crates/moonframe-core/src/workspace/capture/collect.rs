@@ -11,12 +11,10 @@ use {
             render::BUILT,
         },
     },
-    std::{
-        collections::BTreeSet,
-        fmt::{self, Write as _},
-        rc::Rc,
-    },
+    std::{collections::BTreeSet, fmt, rc::Rc, sync::Arc},
 };
+
+mod budget;
 
 const MAX_KEYS: usize = 64;
 const MAX_KEY_BYTES: usize = 256;
@@ -182,7 +180,7 @@ impl Workspace {
             reads: slot.reads.clone(),
             lists: slot.lists.clone(),
             strict: slot.strict,
-            expected: expected.clone(),
+            expected: Arc::new(expected.clone()),
         })
     }
 }
@@ -210,7 +208,7 @@ impl ComponentCapture {
 }
 
 pub(super) fn check_view_budget(view: &Node) -> Result<(), CaptureError> {
-    write!(Budget(MAX_BYTES), "{view:?}").map_err(|_| CaptureError::Limit)
+    Budget(MAX_BYTES).node(view)
 }
 
 struct Budget(usize);
@@ -247,9 +245,8 @@ impl Budget {
     }
 }
 
-// Stream derived Debug into a counting sink. This is a work/size guard
-// covering nested variable-length fields, not a serialized capture or an
-// exact heap measurement. No text is retained or logged.
+// The guard counts compact Debug bytes, not serialized data or heap
+// capacity. No text is retained or logged.
 impl fmt::Write for Budget {
     fn write_str(&mut self, text: &str) -> fmt::Result {
         self.spend(text.len()).map_err(|_| fmt::Error)

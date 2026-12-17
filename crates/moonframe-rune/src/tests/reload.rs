@@ -120,3 +120,49 @@ fn a_change_in_a_providers_folder_restarts_providers_and_any_other_reloads_mods(
     assert_eq!(at("/app/notes.txt"), None);
     assert_eq!(at("/app/.git/index.luau"), None);
 }
+
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+#[test]
+fn watcher_prepares_the_catalogue_and_rechecks_a_later_edit() {
+    let project = tempfile::tempdir().unwrap();
+    let stage = project.path().join("stage");
+    let components = stage.join("components");
+    fs::create_dir_all(&components).unwrap();
+    let widget = |text: &str| {
+        format!("return component {{title='{text}',build=function() return ui.text '{text}' end}}")
+    };
+    for index in 0..50 {
+        fs::write(
+            components.join(format!("widget{index}.luau")),
+            widget("before"),
+        )
+        .unwrap();
+    }
+    fs::write(
+        stage.join("main.luau"),
+        "local show=use 'widget0' return mod {view=function() return show {} end}",
+    )
+    .unwrap();
+    let app = project.path().join("app");
+    fs::rename(stage, &app).unwrap();
+    let mut window = open(&app);
+    window.poll = Some(poll);
+    assert!(shows(&window, "before"));
+    let (post, wakes) = mpsc::channel();
+    let watcher = watching(
+        &window.state,
+        Arc::new(move || {
+            let _ = post.send(());
+        }),
+    )
+    .unwrap();
+    let file = app.join("components/widget0.luau");
+    fs::write(&file, widget("middle")).unwrap();
+    watcher.wait_for_full(&wakes);
+    assert!(watcher.catalogue_pending());
+    fs::write(&file, widget("after")).unwrap();
+    window.state.watching = Some(watcher);
+    window.frame(FRAME);
+    assert_eq!(window.state.workspace().components()[0].title, "after");
+    assert!(shows(&window, "after"));
+}

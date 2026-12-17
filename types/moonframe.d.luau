@@ -24,7 +24,7 @@ export type Edge = "none" | "all" | "top" | "bottom" | "left" | "right"
 export type Border = boolean | Edge
 export type Direction = "row" | "column"
 export type Variant = "normal" | "primary" | "ghost" | "outline" | "danger"
-export type Command = "quit" | "relaunch" | "reload" | "toggle-theme" | "show-themes" | "inspect" | "minimize" | "maximize" | "toggle-fullscreen" | "close-window" | "check-for-updates" | "forget-sign-ins" | "new-window" | "activate" | BrowserCommand
+export type Command = "quit" | "relaunch" | "reload" | "toggle-theme" | "show-themes" | "inspect" | "inspect-layout" | "minimize" | "maximize" | "toggle-fullscreen" | "close-window" | "check-for-updates" | "forget-sign-ins" | "new-window" | "activate" | BrowserCommand
 -- Run on the `ui.browser` the control's `browser` key names.
 export type BrowserCommand = "browser-back" | "browser-forward" | "browser-reload" | "browser-stop" | "browser-open"
 
@@ -274,6 +274,22 @@ export type WheelMsg = {
 -- instance. Use a logical target independent of order or translated label.
 export type SemanticAction = { id: string, action: string }
 
+-- Immutable result of ui.width_decision. A fixed decision needs no measurement.
+export type WidthDecision = { read shown: boolean, read fixed: boolean }
+export type WidthSpec = {
+	feature: string,
+	minimum: number,
+	-- Optional local constant name for a source hint in the loaded module.
+	constant: string?,
+	-- Publish this decision and its width to authorized inspectors. Default private.
+	public: boolean?,
+	prop: number?,
+	band: boolean?,
+	measured: number?,
+	-- Result pending a usable width or band. Defaults to false.
+	unknown_shown: boolean?,
+}
+
 export type SelectionPredicate = "keyboard_cursor" | "selected_item" | "open_item"
 export type RowSelection = { predicate: SelectionPredicate, selected: boolean }
 
@@ -379,6 +395,8 @@ export type StackProps = {
 	-- its tooltip, else the words inside it.
 	accessibility_label: string?,
 	semantic: SemanticAction?,
+	-- Attach the same decision that controls the optional content.
+	layout: WidthDecision?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -637,6 +655,8 @@ export type ButtonProps = {
 	-- its icon's name.
 	accessibility_label: string?,
 	semantic: SemanticAction?,
+	-- Attach the same decision that controls the optional content.
+	layout: WidthDecision?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -665,6 +685,8 @@ export type ItemProps = {
 	-- What a screen reader calls it, over its label.
 	accessibility_label: string?,
 	semantic: SemanticAction?,
+	-- Attach the same decision that controls the optional content.
+	layout: WidthDecision?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -3550,6 +3572,9 @@ declare ui: {
 	action: (name: string, id: string, control: Element) -> Element,
 	-- Bind the same target to input keys and a button. Recheck available in update.
 	declare_action: <T>(spec: ActionSpec<T>) -> DeclaredAction<T>,
+	-- First valid prop width, precomputed band or measured width, in that order.
+	-- Widths are in 0..100000 points. Unknown width hides the content.
+	width_decision: (spec: WidthSpec) -> WidthDecision,
 	-- Declare a row, column or item's selection without exposing the compared values.
 	selection: (predicate: SelectionPredicate, selected: boolean) -> RowSelection,
 	row: (props: StackProps) -> Element,
@@ -6005,6 +6030,9 @@ type UseConversationListConversation = any
 type UseConversationListProps = {
 	read list_id: string?,
 	read reuse_rows: boolean?,
+	read adaptive_time: boolean?,
+	read pane_width: number?,
+	read measured_width: number?,
 	read action: string?,
 	read conversations: { UseConversationListConversation },
 	read selected: string?,

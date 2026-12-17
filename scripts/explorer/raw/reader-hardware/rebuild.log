@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<repo>/scripts/explorer/reader-hardware/report.py", line 120, in <module>
+    for name, text in regenerate(args.directory, True).items():
+                      ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/reader-hardware/report.py", line 93, in regenerate
+    older = list(past(directory))
+  File "<repo>/scripts/explorer/reader-hardware/report.py", line 81, in past
+    yield guest_control(study, trial)
+          ~~~~~~~~~~~~~^^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/reader-hardware/report.py", line 57, in guest_control
+    assert start <= cmd["request"][0] <= before <= tick <= after
+                    ~~~^^^^^^^^^^^
+KeyError: 'request'

@@ -146,6 +146,58 @@ fn target(chain: Vec<Placed>, index: usize) -> Option<Target> {
 }
 
 impl Inspector {
+    /// Host-only recording, independent of the mod picker. Switching
+    /// sessions invalidates geometry immediately, before the next prepaint.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "No default UI binding for private layout review")
+    )]
+    pub(crate) fn track_layout(&mut self, enabled: bool) {
+        self.layout_tracking = enabled;
+        self.sink = Default::default();
+    }
+
+    /// Use the same deepest visible hit as Inspect Element, without
+    /// invoking it or delivering a report. Require a complete, unclipped
+    /// chain to the row. A path match alone cannot prove ancestry.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "No default UI binding for private layout review")
+    )]
+    pub(crate) fn layout_at<R>(
+        &self,
+        point: Point<Pixels>,
+        visit: impl FnOnce(&moonframe_core::LayoutHit) -> R,
+    ) -> Option<R> {
+        use std::rc::Rc;
+        if !self.layout_tracking || self.window.is_some() || self.picking {
+            return None;
+        }
+        let chain = lineage(&self.sink.borrow(), point);
+        let mut crumb = &chain.first()?.crumb;
+        let hit = crumb.layout.as_ref()?;
+        for placed in &chain {
+            if !Rc::ptr_eq(&placed.crumb, crumb)
+                || placed.bounds != placed.visible
+                || !placed.visible.contains(&point)
+            {
+                return None;
+            }
+            match &crumb.parent {
+                Some(parent)
+                    if parent
+                        .layout
+                        .as_ref()
+                        .is_some_and(|outer| Rc::ptr_eq(outer, hit)) =>
+                {
+                    crumb = parent
+                },
+                _ => return Some(visit(hit)),
+            }
+        }
+        None
+    }
+
     /// Aims at `point`; true when the target changed.
     pub(crate) fn point(&mut self, point: Point<Pixels>) -> bool {
         let target = self.aim.at(&self.sink.borrow(), point);
@@ -234,6 +286,7 @@ mod tests {
             parent: parent.map(|placed| placed.crumb.clone()),
             sends: None,
             block: None,
+            layout: None,
             picked_action: None,
         })
     }
@@ -281,6 +334,7 @@ mod tests {
             parent: Some(panel.crumb.clone()),
             sends: None,
             block: None,
+            layout: None,
             picked_action: None,
         });
         let mut list = placed(
@@ -298,6 +352,7 @@ mod tests {
             parent: Some(marker),
             sends: None,
             block: None,
+            layout: None,
             picked_action: None,
         });
         let mut recorded = vec![panel, header, list.clone()];

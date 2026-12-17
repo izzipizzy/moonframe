@@ -1,0 +1,132 @@
+--- initial
+moonframe-cast	suspended	4 CPUs	8 GB	2560x1440	47.4 GB on disk	unreserved
+Reserved moonframe-cast for this pane for 15 idle minutes; release when finished
+Starting moonframe-cast
+VirtualMac2,1
+27.2
+   1 console
+       0
+--- visible-compile2
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/components/kbd.luau: OK
+app/components/pill-tabs.luau: OK
+app/components/search-field.luau: OK
+app/main.luau: OK
+app/mods/sidebar/main.luau: OK
+app/providers/relay/provider.toml: OK
+app/providers/relay/worker.py: OK
+app/style.luau: OK
+gpui-parallel: OK
+main.swift: OK
+run.py: OK
+rune-parallel: OK
+ready
+--- visible-restore2
+initial-focus-unchanged
+--- visible-compile3
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/components/kbd.luau: OK
+app/components/pill-tabs.luau: OK
+app/components/search-field.luau: OK
+app/main.luau: OK
+app/mods/sidebar/main.luau: OK
+app/providers/relay/provider.toml: OK
+app/providers/relay/worker.py: OK
+app/style.luau: OK
+gpui-parallel: OK
+main.swift: OK
+run.py: OK
+rune-parallel: OK
+ready
+--- visible-pair
+direct restored
+unmark restored
+--- visible-compilebefore
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/components/kbd.luau: OK
+app/components/pill-tabs.luau: OK
+app/components/search-field.luau: OK
+app/main.luau: OK
+app/mods/sidebar/main.luau: OK
+app/providers/relay/provider.toml: OK
+app/providers/relay/worker.py: OK
+app/style.luau: OK
+gpui-parallel: OK
+main.swift: OK
+run.py: OK
+rune-parallel: OK
+ready
+--- visible-pairbefore
+direct restored
+unmark restored
+--- visible-compile4
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/components/kbd.luau: OK
+app/components/pill-tabs.luau: OK
+app/components/search-field.luau: OK
+app/main.luau: OK
+app/mods/sidebar/main.luau: OK
+app/providers/relay/provider.toml: OK
+app/providers/relay/worker.py: OK
+app/style.luau: OK
+gpui-parallel: OK
+main.swift: OK
+run.py: OK
+rune-parallel: OK
+ready
+--- visible-pair4
+direct restored
+unmark restored
+--- visible-compile5
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/components/kbd.luau: OK
+app/components/pill-tabs.luau: OK
+app/components/search-field.luau: OK
+app/main.luau: OK
+app/mods/sidebar/main.luau: OK
+app/providers/relay/provider.toml: OK
+app/providers/relay/worker.py: OK
+app/style.luau: OK
+gpui-parallel: OK
+main.swift: OK
+run.py: OK
+rune-parallel: OK
+ready
+--- visible-focus5
+unmark restored
+--- final
+front-restored
+ABC false FR true VO false
+processes
+       0
+scratch-processes
+       0
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/components/kbd.luau: OK
+app/components/pill-tabs.luau: OK
+app/components/search-field.luau: OK
+app/main.luau: OK
+app/mods/sidebar/main.luau: OK
+app/providers/relay/provider.toml: OK
+app/providers/relay/worker.py: OK
+app/style.luau: OK
+gpui-parallel: OK
+main.swift: OK
+run.py: OK
+rune-parallel: OK
+scratch-removed
+Saving moonframe-cast
+Released moonframe-cast
+moonframe-cast	suspended	4 CPUs	8 GB	2560x1440	47.5 GB on disk	unreserved

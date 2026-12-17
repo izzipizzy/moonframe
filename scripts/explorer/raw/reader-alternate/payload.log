@@ -1,0 +1,15 @@
+payload 11 files 1c99603638880b04e9b94154203f3fee51b2ce3d80ed2ce5834eff31f5dd1bc9
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: aarch64-apple-darwin
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+machdep.cpu.brand_string: Apple M4 Max
+3315d225acc01bd54e473a727c09ab4a18b77316
+Wed Dec 16 23:26:25 PST 2026

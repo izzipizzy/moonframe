@@ -3,7 +3,11 @@
 // keep-sorted start
 mod feed;
 #[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+mod interactive;
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
 mod review;
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+mod scale;
 mod window_agent;
 // keep-sorted end
 

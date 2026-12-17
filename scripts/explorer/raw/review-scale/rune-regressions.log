@@ -1,0 +1,7 @@
+
+running 2 tests
+test tests::command_palette::journey::interactive::interactive_review ... ok
+test tests::inbox::interactive::interactive_review ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 257 filtered out; finished in 0.71s
+

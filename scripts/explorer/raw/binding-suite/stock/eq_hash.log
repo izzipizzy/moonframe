@@ -1,0 +1,7 @@
+
+running 2 tests
+test pixels_hash_agrees_with_equality_on_signed_zero ... ok
+test render_glyph_params_hash_agrees_with_equality_on_signed_zero ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

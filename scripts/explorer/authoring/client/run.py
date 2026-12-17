@@ -6,10 +6,8 @@ import json
 from pathlib import Path
 import subprocess
 
-import client
 
-
-def talk(host, session):
+def talk(host, session, run):
     def ask(message):
         if len(session["exchanges"]) >= 12:
             raise ValueError("too many requests")
@@ -21,11 +19,13 @@ def talk(host, session):
                 return result
         raise ValueError("host disconnected")
 
-    session["evidence"] = client.run(ask)
+    session["evidence"] = run(ask)
     print("end", file=host.stdin, flush=True)
 
 
 def main():
+    import client
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path, help="the compiled palette_review test executable")
     parser.add_argument("output", type=Path)
@@ -41,7 +41,7 @@ def main():
             for phase in ("apply", "undo"):
                 session = {"phase": phase, "exchanges": []}
                 record["sessions"].append(session)
-                talk(host, session)
+                talk(host, session, client.run)
             host.stdin.close()
             record["host_result"] = host.wait(timeout=10)
         finally:

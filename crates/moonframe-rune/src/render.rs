@@ -154,6 +154,13 @@ pub(crate) fn window(ui: &Ui) -> El {
             ui.terminals.paste(text);
         })
         .child(shell);
+    // Explicit transitions already have scaled durations. Rune also springs
+    // default colors and geometry, even on nodes with no transition rule.
+    let root = if workspace.stylesheet().animations_enabled() {
+        root
+    } else {
+        root.instant_changes().token_motion(rune::Spring::NONE)
+    };
     let root = painter
         .floating
         .into_inner()
@@ -181,9 +188,9 @@ pub(crate) fn window(ui: &Ui) -> El {
             .preserve_focus_on_press(true)
             .pin(Some(0.), Some(0.), Some(0.), Some(0.))
             .cursor(Cursor::Crosshair)
-            .on_drag(|ui: &mut Ui, drag: &mut Drag, _: &mut rune::Tx| {
+            .on_drag(|ui: &mut Ui, drag: &mut Drag, tx: &mut rune::Tx| {
                 if matches!(drag.phase, Phase::Up) && !drag.cancelled() {
-                    ui.pick_at((drag.x, drag.y));
+                    ui.pick_at((drag.x, drag.y), tx);
                 }
             }),
     )
@@ -375,6 +382,17 @@ impl<'w> Painter<'w> {
                     _ if slotted => place.child(slots[index].saturating_sub(1)),
                     _ => place.child(index),
                 };
+                // A plain text child normally has no key. Giving it one for
+                // inspection restarts Rune's enter transition on every toggle.
+                if self.ui.inspecting.layout_tracking
+                    && self.ui.inspecting.asker.is_none()
+                    && matches!(node, Node::Text(_))
+                    && !node.blocks_inherited_pick()
+                {
+                    return self
+                        .drawn(node, &inner)
+                        .trace_name(crate::inspect::STACK_LABEL);
+                }
                 self.node(node, &inner)
             })
             .collect()
@@ -389,18 +407,17 @@ impl<'w> Painter<'w> {
     }
 
     pub(crate) fn node(&self, node: &'w Node, place: &Place<'w>) -> El {
-        if self.ui.inspecting.asker.is_none() {
+        if self.ui.inspecting.asker.is_none() && !self.ui.inspecting.layout_tracking {
             return self.drawn(node, place);
         }
         let control;
-        let place = if node.blocks_inherited_pick() {
+        let boundary = node.blocks_inherited_pick();
+        let place = if boundary {
             control = Place {
-                picked_action: node.semantic_action().and_then(|target| {
-                    Some(std::rc::Rc::new((
-                        self.ws.capture_pick_revision(place.owner)?,
-                        target.clone(),
-                    )))
-                }),
+                picked_action: self
+                    .ws
+                    .inspector_action(place.owner, node)
+                    .map(std::rc::Rc::new),
                 ..place.clone()
             };
             &control
@@ -418,9 +435,20 @@ impl<'w> Painter<'w> {
                 element,
                 owner: place.owner.to_owned(),
                 line,
+                layout: if self.ui.inspecting.layout_tracking {
+                    moonframe_core::LayoutHit::record(self.ws, place.owner, node)
+                        .map(std::rc::Rc::new)
+                } else {
+                    None
+                },
+                boundary,
                 picked_action: place.picked_action.clone(),
             });
-        drawn.key(place.path.clone())
+        if self.ui.inspecting.asker.is_some() {
+            drawn.key(place.path.clone())
+        } else {
+            drawn
+        }
     }
 
     fn drawn(&self, node: &'w Node, place: &Place<'w>) -> El {

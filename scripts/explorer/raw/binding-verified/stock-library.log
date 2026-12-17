@@ -1,0 +1,12 @@
+args.json 173ba3f5dec552089b1d021a01dd90500ae51eeb8028265070c3809eb96c7a52
+artifacts.jsonl 4c6ef4d3634f3f5a1b0acf5e2d24ee69ddcf24ebbd3d2f13b49809812ae75955
+gpui.patch 2707497e476033801ce81320bffd5a6e6ea26198efed4d30b459e5a3464fe9e9
+div.rs 1774c5aef529b8bd64c129c6918c7e215779c90d4b1988c5e646bce055e49b86
+warning: extern crate `backtrace` is unused in crate `gpui`
+  |
+  = help: remove the dependency or add `use backtrace as _;` to the crate root
+  = note: requested on the command line with `--force-warn unused-crate-dependencies`
+
+warning: 1 warning emitted
+
+libgpui-625b8de02edcc69c.rlib 52f5264507c47b24d4b787e369a8d2d5cfc9bdcab0617377932e059ac8f61cc4

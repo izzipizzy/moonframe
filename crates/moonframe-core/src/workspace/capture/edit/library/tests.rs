@@ -482,6 +482,9 @@ fn replay_outlives_workspace_and_cannot_approve_new_consumers() {
         let job = ws
             .prepare_component_change("leaf", LEAF, &after, &evidence)
             .unwrap();
+        for (draw, _) in &evidence {
+            assert_eq!(std::sync::Arc::strong_count(&draw.expected), 2);
+        }
         ws.set_host("which", Data::from("leaf"));
         assert_eq!(
             ws.checked_component_path("leaf", LEAF, &evidence),

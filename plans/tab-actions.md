@@ -218,20 +218,19 @@ rail rune-key-lint cargo clippy --locked --offline -p moonframe-rune --lib --tes
 rail tabs-native-fmt cargo +nightly-2026-06-20 fmt -p moonframe -p moonframe-rune -- --check
 ```
 
-**Local screenshots.** The existing release Rune example from the
+**Archived screenshots.** The existing release Rune example from the
 [desktop study](desktop-responsiveness.md) ran with the new demo in
 `app/main.luau` and the current components and stylesheet in its adjacent
-`toolbox`. No desktop window opened. The inspected PNGs are local build
-artifacts, separate from the benchmark archive. These pointer captures
-predate the Rune keyboard fix.
+`toolbox`. No desktop window opened. These pointer captures predate the
+Rune keyboard fix.
 
-* `target/tabs-shot/tabs.png` shows the initial selected pin and three closes.
-* `target/tabs-shot/reordered.png` shows forge, notes and selected api
-  after taps at (191, 108) and (163, 60) at 0.4 and 1.0 seconds.
+* [Initial capture](../scripts/explorer/figures/tabs-pinned.png) shows the selected pin and three closes.
+* [Second capture](../scripts/explorer/figures/tabs-reordered.png) shows forge, notes and selected api
+  after [taps](../scripts/explorer/figures/tabs-events.json) at (191, 108) and (163, 60) at 0.4 and 1.0 seconds.
 
 ```sh
 rail tabs-headless target/tabs-shot/rune --no-user --snap "$PWD/target/tabs-shot/tabs.png" --size 840x210 --scale 1 --at 1.5 </dev/null
-rail tabs-headless-rotate target/tabs-shot/rune --no-user --snap "$PWD/target/tabs-shot/reordered.png" --size 840x210 --scale 1 --at 1.8 --script "$PWD/target/tabs-shot/events.json" </dev/null
+rail tabs-headless-rotate target/tabs-shot/rune --no-user --snap "$PWD/target/tabs-shot/reordered.png" --size 840x210 --scale 1 --at 1.8 --script "$PWD/scripts/explorer/figures/tabs-events.json" </dev/null
 ```
 
 ## Rune key routing and repaint cost

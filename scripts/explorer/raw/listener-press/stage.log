@@ -1,0 +1,14 @@
+patching file 'src/element.rs'
+patching file 'src/window.rs'
+Traceback (most recent call last):
+  File "<workspace>/scripts/explorer/listener-press/stage.py", line 70, in <module>
+    change("src/element.rs", "let scale = window.scale_factor();\n                            node.set_bounds",
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+           "pushed_a11y_node = window.a11y.nodes.push", geometry)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<workspace>/scripts/explorer/listener-press/stage.py", line 39, in change
+    left, previous, right = split(prior)
+                            ~~~~~^^^^^^^
+  File "<workspace>/scripts/explorer/listener-press/stage.py", line 29, in split
+    left = text.index(start)
+ValueError: substring not found

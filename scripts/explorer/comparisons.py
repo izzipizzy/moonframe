@@ -1,9 +1,9 @@
 """Build chart data for the renderer studies without running a UI or a benchmark."""
 
 import csv
+from collections import defaultdict
 from io import StringIO
 import json
-from math import ceil
 from pathlib import Path
 import re
 import runpy
@@ -11,19 +11,24 @@ from statistics import median
 
 from authoring import report as files_authoring
 from authoring.controls import campaign
+from benchmark_series import (
+    burst_costs, capture_split, dispatch_costs, distribution, drain_stream, drain_window,
+    paired_reader, preview_processes, read_csv, reader_hosts, replay_stages, review_scale,
+)
+from controlled import (
+    alternate, binding_costs, motion_costs, peer_costs, present_costs, relay_costs, repeat_costs, service_controls, unified_costs, visible_costs, wake_costs,
+)
 from desktop import desktop_report
 import inspection_latency
 from presentation import analyze, pixel_report
+from reader_timing import timing
+from serial_service import burst_ends
 from report import series
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 LIVE = HERE / "raw/live"
 HOSTS = ("gpui", "rune")
-
-
-def read_csv(text):
-    return list(csv.DictReader(StringIO(text)))
 
 
 def embedded(study):
@@ -145,13 +150,133 @@ def peer_clicks():
     return output.getvalue()
 
 
+REVIEW_TIMERS = ("snapshot_us", "replay_us", "approval_us", "through_check_us")
+MOUNTED_TIMERS = ("preview_us", "through_disk_us", "through_draw_us")
+
+
+def mounted_review():
+    """Only the numbered scripted runs have the same decision sequence."""
+    output = StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["source", "host", "run", "phase", "reopened", *MOUNTED_TIMERS])
+    for host in HOSTS:
+        for run in range(1, 4):
+            path = HERE / f"raw/mounted-review/{host}-{run}.json"
+            doc = json.loads(path.read_bytes())
+            events = re.findall(r"mounted_(review|draw) (\{.*\})", doc["output"])
+            phases = ("Refuse", "Apply", "Undo")
+            if (doc["renderer"] != host or doc["mode"] != "scripted" or doc["returncode"]
+                    or [kind for kind, _ in events] != ["review", "draw"] * len(phases)):
+                raise ValueError(f"invalid mounted review sequence in {path}")
+            for i, phase in enumerate(phases):
+                review, draw = (json.loads(body) for _, body in events[2*i:2*i+2])
+                clocks = review["preview_us"], review["through_disk_us"], draw["through_draw_us"]
+                if (review["renderer"] != host or review["phase"] != phase
+                        or review["approved"] != (phase != "Refuse")
+                        or not 0 < clocks[0] <= clocks[1] <= clocks[2]):
+                    raise ValueError(f"invalid {phase} recording in {path}")
+                writer.writerow([path.name, host, run, phase, int(draw["reopened"]), *clocks])
+    return output.getvalue()
+
+
+def live_review():
+    output = StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["source", "host", "run", "phase", *REVIEW_TIMERS])
+    for host in HOSTS:
+        for run in range(1, 4):
+            path = HERE / f"raw/live-review/{host}-{run}.json"
+            doc = json.loads(path.read_bytes())
+            for phase in ("Refuse", "Apply", "Undo"):
+                trial = doc["trials"][phase]
+                obs = trial["host"]
+                if (doc["renderer"] != host or doc["exit"] or obs["phase"] != phase
+                        or trial["result"]["verified"] != (phase != "Refuse")):
+                    raise ValueError(f"invalid review recording in {path}")
+                writer.writerow([path.name, host, run, phase, *(obs[key] for key in REVIEW_TIMERS)])
+    return output.getvalue()
+
+
+def worker_reviews():
+    """Record both arms in execution order, retaining the separate stale-input case."""
+    check = runpy.run_path(str(HERE / "worker-review/verify.py"))["check"]
+    output = StringIO()
+    writer = csv.writer(output, lineterminator="\n")
+    writer.writerow(["source", "host", "pair", "position", "arm", "phase", "metric", "us"])
+    for host in HOSTS:
+        for pair in range(1, 4):
+            path = HERE / f"raw/worker-review/{host}-{pair}.json"
+            doc = json.loads(path.read_bytes())
+            if doc["renderer"] != host or sorted(r["arm"] for r in doc["runs"]) != ["mounted", "worker"]:
+                raise ValueError(f"invalid paired trial {path}")
+            for pos, run in enumerate(doc["runs"], 1):
+                observations = defaultdict(lambda: defaultdict(list))
+                check(run, host, observations)
+                for (_, arm, phase), metrics in observations.items():
+                    for name, (value,) in metrics.items():
+                        writer.writerow([path.name, host, pair, pos, arm, phase, name, value])
+    return output.getvalue()
+
+
+def interactive_reviews():
+    """Retain command order, including refusals, in the debug test windows."""
+    out = StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["source", "host", "run", "position", "command", "response", "elapsed_us"])
+    for host in HOSTS:
+        for run in range(1, 4):
+            path = HERE / f"raw/interactive-review/{host}-{run}.json"
+            record = json.loads(path.read_bytes())
+            if record["renderer"] != host or record["code"] != 0:
+                raise ValueError(f"invalid terminal run {path}")
+            replies = re.findall(r"interactive_reply (\{.*\})", record["output"])
+            for index, raw in enumerate(replies, 1):
+                reply = json.loads(raw)
+                response = reply["answer"].removeprefix("review ").split(" | ")[0]
+                writer.writerow([path.name, host, run, index, reply["command"], response, reply["elapsed_us"]])
+    return out.getvalue()
+
+
+def second_reviews():
+    """Keep window capture, isolated replay and terminal response on their original clocks."""
+    out = StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(["source", "host", "run", "position", "app", "id", "capture_ns",
+                     "replay_ns", "reply_us"])
+    for host in HOSTS:
+        for run in range(1, 5):
+            path = HERE / f"raw/second-review/{host}-{run}.json"
+            record = json.loads(path.read_bytes())
+            order = ["inbox", "cairn"] if run % 2 else ["cairn", "inbox"]
+            if record["renderer"] != host or [r["app"] for r in record["runs"]] != order:
+                raise ValueError(f"mismatched review order {path}")
+            for position, trial in enumerate(record["runs"], 1):
+                trace = trial["output"]
+                timings = re.findall(r"review_timing id=(\d+) capture_ns=(\d+) replay_ns=(\d+)", trace)
+                replies = [json.loads(raw) for raw in re.findall(r"(?:interactive|inbox)_reply (\{.*\})", trace)]
+                ready = [r for r in replies if r["answer"].startswith("review ready ")]
+                if trial["code"] or [n for n, _, _ in timings] != ["1", "2", "3", "4"]:
+                    raise ValueError(f"incomplete preview timing {path}")
+                for (n, capture, replay), reply in zip(timings, ready, strict=True):
+                    if not reply["answer"].startswith(f"review ready {n} "):
+                        raise ValueError(f"mismatched preview {path}")
+                    writer.writerow([path.name, host, run, position, trial["app"], n, capture,
+                                     replay, reply["elapsed_us"]])
+    return out.getvalue()
+
+
 def headless_data():
     """Export the original clocks without conversion, including warmups."""
     files = {
         "incremental-gpui": gpui_reload(),
+        "live-review": live_review(),
         "module-watch-initial": module_watch("pairs"),
         "module-watch-second": module_watch("second"),
         "module-watch": module_watch("repeat"),
+        "mounted-review": mounted_review(),
+        "worker-review": worker_reviews(),
+        "interactive-review": interactive_reviews(),
+        "second-review": second_reviews(),
         "review-frames": review_frames(),
         "reload-gpui": original_gpui("reload-gpui", [
             "run", "shell", "wake_us", "checked_us", "event_us", "start_us", "end_us", "frame_us"
@@ -189,14 +314,6 @@ def verify_reports():
         inspection_latency.write(mode, None, buffer)
         if buffer.getvalue() != (LIVE / f"inspection-{mode}.csv").read_text():
             raise ValueError(f"inspection-{mode} disagrees with Explorer recordings")
-
-
-def distribution(values, expected, *, nearest=False, signed=False):
-    ordered = sorted(values)
-    if len(ordered) != expected or (not signed and min(ordered) < 0):
-        raise ValueError(f"expected {expected} valid samples, got {len(ordered)}")
-    middle = ordered[ceil(expected / 2) - 1] if nearest else median(ordered)
-    return expected, ordered[0], middle, ordered[ceil(.95 * expected) - 1], ordered[-1]
 
 
 def palette_costs(emit):
@@ -359,6 +476,147 @@ def native_launches(emit):
              (count, low, middle, high, high), source)
 
 
+def startup_phases(emit):
+    report = runpy.run_path(str(HERE / "startup-phases/report.py"))
+    counters = {"idle_builds", "idle_submits", "idle_interrupt", "idle_package"}
+    summary = HERE / "startup-phases/summary.csv"
+    rows = list(report["campaign"]())
+    if list(csv.reader(summary.read_text().splitlines()))[1:] != [list(map(str, row)) for row in rows]:
+        raise ValueError("startup stage summary differs from recordings")
+    for file, arm, metric, n, low, middle, high in rows:
+        if not 1 <= n < 20:
+            raise ValueError("recompute nearest-rank p95 for larger startup groups")
+        host = "gpui" if arm == "gpui" else "rune"
+        condition = "baseline" if arm == host else arm
+        emit(f"startup-{Path(file).stem}", "guest", host, condition, metric,
+             "count" if metric in counters else "us",
+             (n, low, middle, high, high), report["RAW"] / file)
+
+
+def catalogue_costs(emit):
+    """Keep instrumented serial stages separate from the paired launch trials."""
+    directory = HERE / "raw/catalogue-cost"
+    source = directory / "phases.csv"
+    stages = read_csv(source.read_text())
+    components = stages[0]["components"]
+    for suffix, total, condition in (("", "catalogue", "open"), ("2", "repeat", "reload")):
+        remaining = [int(row[total]) for row in stages]
+        for metric in ("vm", "load", "compile", "metadata", "preview"):
+            times = [int(row[metric + suffix]) for row in stages]
+            remaining = [a - b for a, b in zip(remaining, times, strict=True)]
+            emit("catalogue-phases", "core", "luau", condition, metric, "ns",
+                 distribution(times, len(stages)), source)
+        emit("catalogue-phases", "core", "luau", condition, "residual", "ns",
+             distribution(remaining, len(stages)), source)
+
+    for path in sorted(directory.glob("*.csv")):
+        rows = read_csv(path.read_text())
+        arms = list(dict.fromkeys(r["arm"] for r in rows))
+        pairs = range(len(rows) // len(arms))
+        expected = [(pair, pos, arm) for pair in pairs
+                    for pos, arm in enumerate(arms if pair % 2 == 0 else reversed(arms))]
+        actual = [(int(r["pair"]), int(r["position"]), r["arm"]) for r in rows]
+        if actual != expected or any(r["components"] != components for r in rows):
+            raise ValueError(f"unmatched catalogue trial in {path.name}")
+        for metric in ("open", "catalogue", "reload", "repeat", "gallery"):
+            samples = {arm: [int(r[metric]) for r in rows if r["arm"] == arm] for arm in arms}
+            for arm, times in samples.items():
+                study = f"catalogue-{path.stem}"
+                emit(study, "core", "luau", arm, metric, "ns", distribution(times, len(pairs)), path)
+                if len(arms) > 1 and arm != "before":
+                    changes = [v - old for v, old in zip(times, samples["before"], strict=True)]
+                    emit(study, "core", "luau", arm + "-minus-before", metric, "ns",
+                         distribution(changes, len(pairs), signed=True), path)
+
+
+def catalogue_watch(emit):
+    """Partition full reload time between the worker and the workspace owner."""
+    for path in sorted((HERE / "raw/catalogue-watch").glob("*.csv")):
+        rows = read_csv(path.read_text())
+        expected = [(i, str(flag).lower()) for i in range(16)
+                    for flag in (bool(i % 2), not i % 2)]
+        if [(int(r["pair"]), r["worker"]) for r in rows] != expected:
+            raise ValueError(f"incomplete catalogue reload pairs in {path}")
+        if len({r["components"] for r in rows}) != 1 or any(
+            int(r["prepare"]) + int(r["apply"]) != int(r["total"]) for r in rows
+        ):
+            raise ValueError(f"inconsistent reload boundaries in {path}")
+        for metric in ("prepare", "apply", "total"):
+            baseline, worker = ([int(r[metric]) for r in rows if r["worker"] == flag]
+                                for flag in ("false", "true"))
+            changes = [new - old for new, old in zip(worker, baseline, strict=True)]
+            for label, values in (("inline", baseline), ("worker", worker),
+                                  ("worker-minus-inline", changes)):
+                emit("catalogue-watch-" + path.stem, "core", "luau", label, metric, "ns",
+                     distribution(values, 16, signed=label == "worker-minus-inline"), path)
+
+
+def launch_memory(emit):
+    report = runpy.run_path(str(HERE / "launch-memory/report.py"))
+    data = report["validate"](report["records"]("launch.jsonl"), report["blocks"](range(8)))
+    for arm, baseline in [(a, None) for a in data] + list(report["PAIRS"]):
+        condition = f"{arm}-minus-{baseline}" if baseline else arm
+        host = "gpui" if arm.startswith("gpui") else "rune"
+        for metric in data[arm][0]:
+            values = [r[metric] - (data[baseline][i][metric] if baseline else 0)
+                      for i, r in data[arm].items()]
+            unit = "count" if metric == "launch_samples" else "us"
+            if metric.endswith(("_rss", "_footprint")) or metric == "sampled_launch_peak":
+                unit = "bytes"
+            emit("launch-memory", "guest", host, condition, metric, unit,
+                 distribution(values, 8, signed=bool(baseline) or metric == "drift"),
+                 report["RAW"] / "launch.jsonl")
+
+
+def catalogue_recheck(emit, run):
+    fields = runpy.run_path(str(HERE / "catalogue-recheck/record.py"))
+    arms = ("control", "scan")
+    path = HERE / "raw/catalogue-recheck" / run / "timings.csv"
+    rows = read_csv(path.read_text())
+    expected = [(b, arm, i) for b in range(4) for arm in (arms[::-1] if b % 2 else arms)
+                for i in range(16)]
+    if [(int(r["block"]), r["arm"], int(r["run"])) for r in rows] != expected:
+        raise ValueError("unexpected catalogue recheck order")
+    if len({r["components"] for r in rows}) != 1:
+        raise ValueError("different toolboxes in recheck")
+    for r in rows:
+        if (int(r["apply"]) != sum(int(r[k]) for k in fields["STAGES"])
+                or int(r["total"]) != int(r["prepare"]) + int(r["apply"])):
+            raise ValueError("inconsistent catalogue recheck intervals")
+    for key in fields["METRICS"]:
+        for arm in arms:
+            values = [int(r[key]) for r in rows if r["arm"] == arm]
+            emit(f"catalogue-recheck-{run}", "core", "luau", arm, key, "ns",
+                 distribution(values, 64), path)
+
+
+def first_clicks(emit):
+    report = runpy.run_path(str(HERE / "first-click/report.py"))
+    counters = {"first_count", "first_directed", "submissions"}
+    for series_name, arm, metric, n, low, middle, p95, high, _, _ in report["campaign"]():
+        host = "gpui" if arm == "gpui" else "paired" if arm.endswith("-minus-gpui") else "rune"
+        emit(f"first-click-{series_name}", "guest", host, arm, metric,
+             "count" if metric in counters else "us", (n, low, middle, p95, high),
+             report["RAW"] / f"{series_name}.jsonl")
+
+
+def review_costs(emit, text):
+    samples = defaultdict(dict)
+    for row in read_csv(text):
+        group = (row["host"], row["phase"], row["arm"], row["metric"])
+        samples[group][int(row["pair"])] = int(row["us"])
+    for (host, phase, arm, metric), times in samples.items():
+        path = HERE / "tables/worker-review.csv"
+        emit("worker-review", "test-window", host, f"{arm}-{phase}", metric, "us",
+             distribution(list(times.values()), 3), path)
+        # Only the end-to-end clock has equivalent boundaries in both paths.
+        if arm == "mounted" and metric == "draw":
+            worker = samples[host, phase, "worker", metric]
+            deltas = [worker[pair] - t for pair, t in times.items()]
+            emit("worker-review", "test-window", host, f"worker-minus-mounted-{phase}", metric,
+                 "us", distribution(deltas, 3, signed=True), path)
+
+
 def comparisons(exports):
     """Each row is one distribution. Signed changes retain their original unit."""
     verify_reports()
@@ -376,6 +634,75 @@ def comparisons(exports):
     tab_costs(emit)
     authoring_costs(emit)
     native_launches(emit)
+    startup_phases(emit)
+    catalogue_costs(emit)
+    catalogue_watch(emit)
+    catalogue_recheck(emit, "loaded")
+    catalogue_recheck(emit, "repeat")
+    launch_memory(emit)
+    dispatch_costs(emit, "startup-dispatch", 8)
+    dispatch_costs(emit, "event-delivery", 6)
+    dispatch_costs(emit, "frame-delivery", 6)
+    dispatch_costs(emit, "frame-submit", 6)
+    dispatch_costs(emit, "input-route", 6)
+    dispatch_costs(emit, "motion-route", 8, "trials.csv")
+    review_scale(emit)
+    review_scale(emit, repeat=True)
+    review_scale(emit, "capture-budget")
+    capture_split(emit)
+    review_scale(emit, "capture-release", scope="release-test-window")
+    capture_split(emit, "capture-release", "capture-release-split")
+    replay_stages(emit)
+    preview_processes(emit, "reader-replay")
+    reader_hosts(emit)
+    paired_reader(emit)
+    alternate(emit)
+    timing(emit)
+    dispatch_costs(emit, "input-pacing", 8)
+    dispatch_costs(emit, "input-restart", 6)
+    drain_window(emit)
+    drain_window(emit, "drain-async")
+    drain_stream(emit)
+    burst_costs(emit)
+    service_controls(emit)
+    binding_costs(emit)
+    binding_costs(emit, "binding-verified")
+    motion_costs(emit)
+    wake_costs(emit)
+    relay_costs(emit)
+    unified_costs(emit)
+    visible_costs(emit)
+    repeat_costs(emit)
+    peer_costs(emit)
+    present_costs(emit)
+    burst_ends(emit)
+    dispatch_costs(emit, "sibling-motion", 6, "trials.csv")
+    first_clicks(emit)
+    review_costs(emit, exports["worker-review"])
+    previews = read_csv(exports["second-review"])
+    for host in HOSTS:
+        for app in ("inbox", "cairn"):
+            for key in ("capture_ns", "replay_ns", "reply_us"):
+                metric, unit = key.split("_")
+                times = [int(row[key]) for row in previews if row["host"] == host and row["app"] == app]
+                emit("second-review", "test-window", host, app, metric, unit,
+                     distribution(times, 16), HERE / "tables/second-review.csv")
+    console = read_csv(exports["interactive-review"])
+    for host in HOSTS:
+        for receipt, count in (("ready", 12), ("written", 6)):
+            times = [int(row["elapsed_us"]) for row in console
+                     if row["host"] == host and row["response"].startswith(receipt + " ")]
+            emit("interactive-review", "test-window", host, "terminal", receipt, "us",
+                 distribution(times, count), HERE / "tables/interactive-review.csv")
+
+    for study, timers in (("live-review", REVIEW_TIMERS), ("mounted-review", MOUNTED_TIMERS)):
+        reviews = read_csv(exports[study])
+        for host in HOSTS:
+            for phase in ("Refuse", "Apply", "Undo"):
+                cases = [r for r in reviews if r["host"] == host and r["phase"] == phase]
+                for key in timers:
+                    emit(study, "test-window", host, phase, key.removesuffix("_us"), "us",
+                         distribution([int(r[key]) for r in cases], 3), HERE / f"tables/{study}.csv")
 
     path = HERE / "expansion-ms.csv"
     prior = series(path)[()]

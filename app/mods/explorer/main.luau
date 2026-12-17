@@ -28,28 +28,15 @@ type State = {
 	paneWidth: number?,
 }
 
-local function hasRoom(state: { paneWidth: number? }): boolean
-	return (state.paneWidth or 0) >= SIZE_MIN_WIDTH
-end
-
--- A fixed pane can supply its width or just the result of comparing it
--- with the minimum published in app.kinds. False is a known decision.
-local function sizeDecision(props: any): boolean?
-	if type(props.paneWidth) == "number" and props.paneWidth >= 0 then
-		return hasRoom(props)
-	end
-	if type(props.showSizes) == "boolean" then
-		return props.showSizes
-	end
-	return nil
-end
+-- Read the immutable decision's flags once, outside the virtual row loop.
+type SizeColumn = { decision: WidthDecision, shown: boolean, fixed: boolean }
 
 -- The explorer's box: a panel in the sidebar; in a tab, which frames it
 -- already (`props.framed`), a bare column, so no second border. The list
 -- in it scrolls itself.
-local function frame(props: any, children: { any })
-	if props and props.framed then
-		if sizeDecision(props) == nil then
+local function frame(column: SizeColumn?, children: { any })
+	if column then
+		if not column.fixed then
 			-- Include padding, but stop measuring at the size threshold so a
 			-- wider pane can resize without rebuilding rows. Only the empty
 			-- strip needs scroll for measure, so the list keeps the wheel.
@@ -212,11 +199,9 @@ local function sizeLabel(bytes: number): string
 	return ""
 end
 
-type SizeColumn = { show: boolean, known: boolean }
-
 local function sizeCell(bytes: number, column: SizeColumn)
-	local label = if column.show then ui.text { sizeLabel(bytes), size = "small", tone = "muted" } else nil
-	if not column.known then
+	local label = if column.shown then ui.text { sizeLabel(bytes), size = "small", tone = "muted" } else nil
+	if not column.fixed then
 		return label
 	end
 	-- Keep one full-height slot. Replacing its text with flexible space
@@ -224,7 +209,7 @@ local function sizeCell(bytes: number, column: SizeColumn)
 	return ui.row {
 		self_align = "stretch",
 		align = "stretch",
-		grow = not column.show,
+		grow = not column.shown,
 		shrink = false,
 		label or ui.spacer(),
 	}
@@ -273,10 +258,12 @@ local function line(
 	local canOpen = not entry.dir and editable(at.path)
 	local selectFile = not entry.dir and (framed or not canOpen)
 	local action = if entry.dir then (if at.open then "collapse" else "expand") elseif selectFile then "select" else "open"
-	local size = if entry.size and column then sizeCell(entry.size, column) else nil
+	local bytes = entry.size
+	local size = if bytes and column and (column.shown or column.fixed) then sizeCell(bytes, column) else nil
 	return ui.row {
 		class = classes,
 		selection = selection,
+		layout = if bytes and column then column.decision else nil,
 		accessibility_label = at.path,
 		semantic = { action = "explorer." .. action, id = root .. "/" .. at.path },
 		tooltip = at.path,
@@ -386,12 +373,24 @@ return mod {
 	end,
 
 	view = function(state: State, app, props)
+		local framed = props and props.framed or false
+		-- Decide once for the pane, including when no label will be built.
+		local decision = if framed then ui.width_decision {
+			feature = "file_size",
+			public = true,
+			minimum = SIZE_MIN_WIDTH,
+			constant = "SIZE_MIN_WIDTH",
+			prop = props.paneWidth,
+			band = props.showSizes,
+			measured = state.paneWidth,
+		} else nil
+		local column = if decision then { decision = decision, shown = decision.shown, fixed = decision.fixed } else nil
 		local files = app.files
 		if not files then
-			return frame(props, { ui.text { "Loading files…", tone = "muted" } })
+			return frame(column, { ui.text { "Loading files…", tone = "muted" } })
 		end
 		if not files.available then
-			return frame(props, { ui.text { files.reason or "No files to show.", tone = "muted" } })
+			return frame(column, { ui.text { files.reason or "No files to show.", tone = "muted" } })
 		end
 
 		local root = ui.row {
@@ -408,7 +407,7 @@ return mod {
 			if files.partial then ui.text { "Partial listing", size = "small", tone = "muted" } else nil,
 		}
 		if state.collapsed then
-			return frame(props, { root })
+			return frame(column, { root })
 		end
 		local count, at, pending = rows(files, state, props and props.id or "")
 		local cursor = math.min(state.cursor or 0, count)
@@ -425,18 +424,13 @@ return mod {
 			submit = choose,
 		}
 		if count == 0 then
-			return frame(props, {
+			return frame(column, {
 				root,
 				search,
 				ui.text { if pending then "Filtering…" elseif state.query == "" then "Empty folder" else "No matching files", tone = "muted" },
 			})
 		end
-		local framed = props and props.framed or false
-		local decision = if framed then sizeDecision(props) else nil
-		local known = decision ~= nil
-		local show = if decision ~= nil then decision else framed and hasRoom(state)
-		local column = if show or known then { show = show, known = known } else nil
-		return frame(props, {
+		return frame(column, {
 			root,
 			search,
 			ui.list {

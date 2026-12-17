@@ -1,0 +1,13 @@
+8 parsed
+      18 scripts/explorer/reader-alternate/build.sh
+      54 scripts/explorer/reader-alternate/context.py
+      34 scripts/explorer/reader-alternate/guest_alternate.py
+      76 scripts/explorer/reader-alternate/package.py
+      41 scripts/explorer/reader-alternate/probe.rs
+     189 scripts/explorer/reader-alternate/report.py
+     121 scripts/explorer/reader-alternate/run.py
+      39 scripts/explorer/reader-alternate/seal.py
+      32 scripts/explorer/reader-alternate/stage.py
+     103 scripts/explorer/reader-alternate/test_report.py
+     707 total
+missing perf.release

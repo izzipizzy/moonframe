@@ -155,7 +155,7 @@ fn mounted_owner_keeps_its_own_state_props_list_rows_and_window() {
     assert_eq!(cap.app["window"].as_ref(), &own.data());
     assert!(cap.replay().unwrap().matches);
     assert_eq!(cap.lists["items"], rows);
-    assert_eq!(Some(&cap.expected), ws.slot(owner).unwrap().view());
+    assert_eq!(Some(cap.expected.as_ref()), ws.slot(owner).unwrap().view());
     assert_eq!(
         capture(&ws, "rows#a", &[])
             .unwrap()
@@ -443,3 +443,5 @@ fn old_revision_cannot_follow_a_remount_and_mutated_props_are_rejected() {
     ws.send(owner, owner, Data::Nil);
     assert_eq!(capture(&ws, owner, &[]).err(), Some(CaptureError::Stale));
 }
+
+mod scale;

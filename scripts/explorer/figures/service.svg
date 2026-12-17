@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="882" role="img" aria-labelledby="title desc">
+<title id="title">Controlled worker delay under repeated input</title><desc id="desc">Six paired launch blocks per service time. Each row shows the median time for each build, the paired change and its consistency.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1100.00" height="882" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / RUNE / macOS GUEST</text>
+<text x="38" y="86" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Can the worker use an earlier dispatch?</text>
+<text x="40" y="124" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Each window receives two bursts of eight clicks. The provider waits for a deadline on each request.</text>
+<text x="40" y="180" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">8 ms service target</text>
+<text x="1060" y="180" font-size="16" fill="#486176" font-weight="400" text-anchor="end">45.1 ms between posts within bursts</text>
+<text x="449" y="218" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Baseline</text>
+<text x="619" y="218" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Early press</text>
+<text x="800" y="218" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Paired change</text>
+<text x="1060" y="218" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Six paired blocks</text>
+<rect x="40.00" y="232" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="259" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Mouse-up to dispatch</text>
+<text x="449" y="259" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">9.10</text>
+<text x="619" y="259" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">8.80</text>
+<text x="800" y="259" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">-0.17</text>
+<rect x="898.00" y="244" width="22.00" height="16" fill="#096c74"/>
+<rect x="926.00" y="244" width="22.00" height="16" fill="#b35a33"/>
+<rect x="954.00" y="244" width="22.00" height="16" fill="#096c74"/>
+<rect x="982.00" y="244" width="22.00" height="16" fill="#096c74"/>
+<rect x="1010.00" y="244" width="22.00" height="16" fill="#b35a33"/>
+<rect x="1038.00" y="244" width="22.00" height="16" fill="#b35a33"/>
+<rect x="40.00" y="275" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="302" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Prior request still running</text>
+<text x="449" y="302" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">0.00</text>
+<text x="619" y="302" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">0.00</text>
+<text x="800" y="302" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">+0.00</text>
+<rect x="898.00" y="287" width="22.00" height="16" fill="#bcc9cf"/>
+<rect x="926.00" y="287" width="22.00" height="16" fill="#bcc9cf"/>
+<rect x="954.00" y="287" width="22.00" height="16" fill="#bcc9cf"/>
+<rect x="982.00" y="287" width="22.00" height="16" fill="#bcc9cf"/>
+<rect x="1010.00" y="287" width="22.00" height="16" fill="#bcc9cf"/>
+<rect x="1038.00" y="287" width="22.00" height="16" fill="#bcc9cf"/>
+<rect x="40.00" y="318" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="345" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Handoff once free</text>
+<text x="449" y="345" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">0.53</text>
+<text x="619" y="345" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">0.48</text>
+<text x="800" y="345" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">-0.05</text>
+<rect x="898.00" y="330" width="22.00" height="16" fill="#b35a33"/>
+<rect x="926.00" y="330" width="22.00" height="16" fill="#096c74"/>
+<rect x="954.00" y="330" width="22.00" height="16" fill="#096c74"/>
+<rect x="982.00" y="330" width="22.00" height="16" fill="#b35a33"/>
+<rect x="1010.00" y="330" width="22.00" height="16" fill="#096c74"/>
+<rect x="1038.00" y="330" width="22.00" height="16" fill="#b35a33"/>
+<rect x="40.00" y="361" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="388" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Worker service</text>
+<text x="449" y="388" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">10.14</text>
+<text x="619" y="388" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">10.20</text>
+<text x="800" y="388" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">+0.11</text>
+<rect x="898.00" y="373" width="22.00" height="16" fill="#b35a33"/>
+<rect x="926.00" y="373" width="22.00" height="16" fill="#b35a33"/>
+<rect x="954.00" y="373" width="22.00" height="16" fill="#096c74"/>
+<rect x="982.00" y="373" width="22.00" height="16" fill="#b35a33"/>
+<rect x="1010.00" y="373" width="22.00" height="16" fill="#096c74"/>
+<rect x="1038.00" y="373" width="22.00" height="16" fill="#b35a33"/>
+<rect x="40.00" y="404" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="431" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Mouse-up to completion</text>
+<text x="449" y="431" font-size="18" fill="#132d42" font-weight="700" text-anchor="end">19.57</text>
+<text x="619" y="431" font-size="18" fill="#132d42" font-weight="700" text-anchor="end">19.50</text>
+<text x="800" y="431" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">-0.09</text>
+<rect x="898.00" y="416" width="22.00" height="16" fill="#096c74"/>
+<rect x="926.00" y="416" width="22.00" height="16" fill="#b35a33"/>
+<rect x="954.00" y="416" width="22.00" height="16" fill="#096c74"/>
+<rect x="982.00" y="416" width="22.00" height="16" fill="#096c74"/>
+<rect x="1010.00" y="416" width="22.00" height="16" fill="#b35a33"/>
+<rect x="1038.00" y="416" width="22.00" height="16" fill="#b35a33"/>
+<text x="40" y="505" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">65 ms service target</text>
+<text x="1060" y="505" font-size="16" fill="#486176" font-weight="400" text-anchor="end">45.6 ms between posts within bursts</text>
+<text x="449" y="543" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Baseline</text>
+<text x="619" y="543" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Early press</text>
+<text x="800" y="543" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Paired change</text>
+<text x="1060" y="543" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Six paired blocks</text>
+<rect x="40.00" y="557" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="584" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Mouse-up to dispatch</text>
+<text x="449" y="584" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">8.97</text>
+<text x="619" y="584" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">8.34</text>
+<text x="800" y="584" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">-0.71</text>
+<rect x="898.00" y="569" width="22.00" height="16" fill="#096c74"/>
+<rect x="926.00" y="569" width="22.00" height="16" fill="#096c74"/>
+<rect x="954.00" y="569" width="22.00" height="16" fill="#096c74"/>
+<rect x="982.00" y="569" width="22.00" height="16" fill="#096c74"/>
+<rect x="1010.00" y="569" width="22.00" height="16" fill="#096c74"/>
+<rect x="1038.00" y="569" width="22.00" height="16" fill="#096c74"/>
+<rect x="40.00" y="600" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="627" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Prior request still running</text>
+<text x="449" y="627" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">86.17</text>
+<text x="619" y="627" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">77.77</text>
+<text x="800" y="627" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">-6.91</text>
+<rect x="898.00" y="612" width="22.00" height="16" fill="#096c74"/>
+<rect x="926.00" y="612" width="22.00" height="16" fill="#096c74"/>
+<rect x="954.00" y="612" width="22.00" height="16" fill="#096c74"/>
+<rect x="982.00" y="612" width="22.00" height="16" fill="#096c74"/>
+<rect x="1010.00" y="612" width="22.00" height="16" fill="#b35a33"/>
+<rect x="1038.00" y="612" width="22.00" height="16" fill="#096c74"/>
+<rect x="40.00" y="643" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="670" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Handoff once free</text>
+<text x="449" y="670" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">0.11</text>
+<text x="619" y="670" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">0.13</text>
+<text x="800" y="670" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">+0.02</text>
+<rect x="898.00" y="655" width="22.00" height="16" fill="#b35a33"/>
+<rect x="926.00" y="655" width="22.00" height="16" fill="#b35a33"/>
+<rect x="954.00" y="655" width="22.00" height="16" fill="#b35a33"/>
+<rect x="982.00" y="655" width="22.00" height="16" fill="#096c74"/>
+<rect x="1010.00" y="655" width="22.00" height="16" fill="#b35a33"/>
+<rect x="1038.00" y="655" width="22.00" height="16" fill="#b35a33"/>
+<rect x="40.00" y="686" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="713" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Worker service</text>
+<text x="449" y="713" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">69.89</text>
+<text x="619" y="713" font-size="18" fill="#132d42" font-weight="400" text-anchor="end">69.25</text>
+<text x="800" y="713" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">-0.64</text>
+<rect x="898.00" y="698" width="22.00" height="16" fill="#096c74"/>
+<rect x="926.00" y="698" width="22.00" height="16" fill="#096c74"/>
+<rect x="954.00" y="698" width="22.00" height="16" fill="#096c74"/>
+<rect x="982.00" y="698" width="22.00" height="16" fill="#b35a33"/>
+<rect x="1010.00" y="698" width="22.00" height="16" fill="#b35a33"/>
+<rect x="1038.00" y="698" width="22.00" height="16" fill="#096c74"/>
+<rect x="40.00" y="729" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="756" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Mouse-up to completion</text>
+<text x="449" y="756" font-size="18" fill="#132d42" font-weight="700" text-anchor="end">166.48</text>
+<text x="619" y="756" font-size="18" fill="#132d42" font-weight="700" text-anchor="end">160.25</text>
+<text x="800" y="756" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">-5.71</text>
+<rect x="898.00" y="741" width="22.00" height="16" fill="#096c74"/>
+<rect x="926.00" y="741" width="22.00" height="16" fill="#096c74"/>
+<rect x="954.00" y="741" width="22.00" height="16" fill="#096c74"/>
+<rect x="982.00" y="741" width="22.00" height="16" fill="#096c74"/>
+<rect x="1010.00" y="741" width="22.00" height="16" fill="#096c74"/>
+<rect x="1038.00" y="741" width="22.00" height="16" fill="#b35a33"/>
+<rect x="40.00" y="783" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="815" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Milliseconds. Each column summarizes window medians. The change pairs windows before taking the median.</text>
+<rect x="40.00" y="841" width="17.00" height="14" fill="#096c74"/>
+<text x="66" y="854" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Shorter</text>
+<rect x="177.00" y="841" width="17.00" height="14" fill="#b35a33"/>
+<text x="203" y="854" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Longer</text>
+<rect x="314.00" y="841" width="17.00" height="14" fill="#bcc9cf"/>
+<text x="340" y="854" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Equal</text>
+<text x="1060" y="854" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Completion is measured directly. Medians do not add.</text>
+</g></svg>

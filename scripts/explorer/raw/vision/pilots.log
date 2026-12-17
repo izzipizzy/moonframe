@@ -1,0 +1,79 @@
+GPUI-1.log
+vision_discovery,undo=false,us=1007,layout={"comparison":"<","feature":"file_size","input":"prop","line":374,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1738,approval_us=9051,written_us=11509
+vision_draw,GPUI,undo=false,settled_us=458308
+assertion `left == right` failed: Map({"collapsed": Bool(false), "open": Map({}), "query": String(""), "selected": String("main.rs"), "selectedRoot": String("/sample")})
+  left: Some(String("main.rs"))
+ right: Some(String("docs/notes.md"))
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 770 filtered out; finished in 1.10s
+GPUI-2.log
+vision_discovery,undo=false,us=792,layout={"comparison":"<","feature":"file_size","input":"prop","line":374,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1369,approval_us=6839,written_us=8043
+vision_draw,GPUI,undo=false,settled_us=317614
+called `Option::unwrap()` on a `None` value
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 770 filtered out; finished in 0.84s
+GPUI-3.log
+vision_discovery,undo=false,us=1047,layout={"comparison":"<","feature":"file_size","input":"prop","line":378,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1489,approval_us=8017,written_us=9205
+vision_draw,GPUI,undo=false,settled_us=314978
+assertion failed: focus.is_focused(window)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 770 filtered out; finished in 0.91s
+GPUI-4.log
+vision_discovery,undo=false,us=745,layout={"comparison":"<","feature":"file_size","input":"prop","line":378,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1289,approval_us=6655,written_us=7857
+vision_draw,GPUI,undo=false,settled_us=442614
+assertion `left == right` failed: Map({"collapsed": Bool(false), "open": Map({}), "query": String(""), "selected": String("docs/notes.txt"), "selectedRoot": String("/sample")})
+  left: None
+ right: Some(Bool(true))
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 770 filtered out; finished in 0.94s
+GPUI-5.log
+vision_discovery,undo=false,us=868,layout={"comparison":"<","feature":"file_size","input":"prop","line":378,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1475,approval_us=7482,written_us=8754
+vision_draw,GPUI,undo=false,settled_us=314962
+vision_key,GPUI,down,Map({"collapsed": Bool(false), "cursor": Integer(1), "open": Map({}), "query": String(""), "selected": String("main.rs"), "selectedRoot": String("/sample")})
+vision_key,GPUI,enter,Map({"collapsed": Bool(false), "cursor": Integer(1), "open": Map({"docs": Bool(true)}), "query": String(""), "selected": String("main.rs"), "selectedRoot": String("/sample")})
+vision_key,GPUI,down,Map({"collapsed": Bool(false), "cursor": Integer(2), "open": Map({"docs": Bool(true)}), "query": String(""), "selected": String("main.rs"), "selectedRoot": String("/sample")})
+vision_key,GPUI,down,Map({"collapsed": Bool(false), "cursor": Integer(3), "open": Map({"docs": Bool(true)}), "query": String(""), "selected": String("main.rs"), "selectedRoot": String("/sample")})
+vision_key,GPUI,enter,Map({"collapsed": Bool(false), "cursor": Integer(3), "open": Map({"docs": Bool(true), "tests": Bool(true)}), "query": String(""), "selected": String("main.rs"), "selectedRoot": String("/sample")})
+vision_key,GPUI,up,Map({"collapsed": Bool(false), "cursor": Integer(2), "open": Map({"docs": Bool(true), "tests": Bool(true)}), "query": String(""), "selected": String("main.rs"), "selectedRoot": String("/sample")})
+vision_key,GPUI,enter,Map({"collapsed": Bool(false), "open": Map({"docs": Bool(true), "tests": Bool(true)}), "query": String(""), "selected": String("docs/notes.txt"), "selectedRoot": String("/sample")})
+vision_discovery,undo=true,us=568,layout={"comparison":">=","feature":"file_size","input":"prop","line":378,"minimum":220,"minimum_line":16,"shown":true,"width":239}
+vision_review,undo=true,prepare_us=1142,approval_us=6956,written_us=7966
+vision_draw,GPUI,undo=true,settled_us=303922
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 770 filtered out; finished in 1.23s
+Rune-1.log
+error[E0308]: mismatched types
+Rune-2.log
+vision_discovery,undo=false,us=1386,layout={"comparison":"<","feature":"file_size","input":"prop","line":374,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1570,approval_us=8177,written_us=16485
+vision_draw,Rune,undo=false,settled_us=264203
+assertion `left == right` failed: Map({"collapsed": Bool(false), "cursor": Integer(2), "open": Map({"tests": Bool(true)}), "query": String(""), "selected": String("main.rs"), "selectedRoot": String("/sample")})
+  left: Some(String("main.rs"))
+ right: Some(String("docs/notes.md"))
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 260 filtered out; finished in 0.49s
+Rune-3.log
+vision_discovery,undo=false,us=1617,layout={"comparison":"<","feature":"file_size","input":"prop","line":374,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1992,approval_us=10172,written_us=12036
+vision_draw,Rune,undo=false,settled_us=285549
+drawn
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 260 filtered out; finished in 0.51s
+Rune-4.log
+vision_discovery,undo=false,us=2046,layout={"comparison":"<","feature":"file_size","input":"prop","line":378,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=2599,approval_us=12960,written_us=14893
+vision_draw,Rune,undo=false,settled_us=187660
+assertion failed: elements.iter().any(|el| el.role == "textbox" && el.focused && !el.exiting)
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 260 filtered out; finished in 0.51s
+Rune-5.log
+vision_discovery,undo=false,us=1523,layout={"comparison":"<","feature":"file_size","input":"prop","line":378,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1752,approval_us=8648,written_us=10056
+vision_draw,Rune,undo=false,settled_us=264024
+[("explorer#files", Error { message: "no mod named `editor`", detail: None })]
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 260 filtered out; finished in 0.49s
+Rune-6.log
+vision_discovery,undo=false,us=2006,layout={"comparison":"<","feature":"file_size","input":"prop","line":378,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=2223,approval_us=11626,written_us=13575
+vision_draw,Rune,undo=false,settled_us=197446
+vision_discovery,undo=true,us=1013,layout={"comparison":">=","feature":"file_size","input":"prop","line":378,"minimum":220,"minimum_line":16,"shown":true,"width":239}
+vision_review,undo=true,prepare_us=2088,approval_us=12658,written_us=14343
+vision_draw,Rune,undo=true,settled_us=166640
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 260 filtered out; finished in 0.72s

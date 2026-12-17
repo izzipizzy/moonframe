@@ -4,7 +4,9 @@
 
 // keep-sorted start
 mod actions;
+pub mod client;
 mod edit;
+mod host;
 mod outcome;
 pub mod proposal;
 mod transport;
@@ -32,6 +34,7 @@ use {
 /// Dropping the window discards the capture and closes the connection.
 pub struct WindowAgent {
     endpoint: Endpoint,
+    local: Option<Box<host::Local>>,
     actions: Option<Box<actions::Actions>>,
     edit: Option<Box<edit::Edit>>,
     proposals: Option<Box<proposal::Proposals>>,
@@ -55,6 +58,7 @@ impl WindowAgent {
         let (endpoint, client) = transport::channel();
         let agent = Self {
             endpoint,
+            local: None,
             actions: None,
             edit: None,
             proposals: None,
@@ -68,6 +72,10 @@ impl WindowAgent {
     /// Arm exactly one pick. Reinstalling cannot redirect the session.
     /// The waker schedules a call to [Self::drain_live] on this window's UI thread.
     pub fn install(&mut self, ws: &mut Workspace, wake: Arc<dyn Fn() + Send + Sync>) {
+        if let Some(local) = &mut self.local {
+            local.install(wake);
+            return;
+        }
         if !matches!(*self.state.borrow(), State::New) || self.endpoint.disconnected() {
             return;
         }
@@ -106,6 +114,10 @@ impl WindowAgent {
     /// Handle one wake without running Luau or requesting a new frame.
     /// Use [Self::drain_live] for a window that supports edits or actions.
     pub fn drain(&mut self, ws: &Workspace) {
+        if let Some(local) = &mut self.local {
+            local.drain(ws);
+            return;
+        }
         if self.edit.is_some() || self.actions.is_some() {
             self.endpoint.drain(|_| error("live_window_required"));
             return;

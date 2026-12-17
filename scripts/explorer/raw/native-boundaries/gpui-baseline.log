@@ -1,0 +1,33 @@
+    Blocking waiting for file lock on build directory
+   Compiling gpui v0.3.0 (<scratch>/native-study/gpui)
+   Compiling moonframe-core v1.10.0 (<scratch>/native-study/moon/crates/moonframe-core)
+   Compiling gpui_platform_apple v0.3.0
+   Compiling gpui-component v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe-providers v1.10.0 (<scratch>/native-study/moon/crates/moonframe-providers)
+   Compiling moonframe-activity v1.10.0 (<scratch>/native-study/moon/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<scratch>/native-study/moon/crates/moonframe-store)
+   Compiling moonframe-packages v1.10.0 (<scratch>/native-study/moon/crates/moonframe-packages)
+   Compiling moonframe-docs v1.10.0 (<scratch>/native-study/moon/crates/moonframe-docs)
+   Compiling gpui-kit-assets v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui-base v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui_platform_macos v0.3.0
+   Compiling gpui_platform v0.3.0
+   Compiling gpui-kit v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe v1.10.0 (<scratch>/native-study/moon/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 2m 58s
+     Running unittests src/lib.rs (<repo>/target/debug/build/moonframe/7272d439a69d5406/out/moonframe-7272d439a69d5406)
+
+running 2 tests
+test e2e::guard_visibility::native_ime_boundary ... IME preedit=かんじ marked_utf16=Some(0..3) log=
+IME preedit=感じ marked_utf16=Some(0..2) log=
+IME commit marked_utf16=None log=|edit=感じ
+IME separate_enter log=|edit=感じ|submit=感じ
+ok
+test e2e::guard_visibility::one_draw_joins_guard_clip_and_accessibility ... CONSUMER online=false bounds=Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 } hit20.5=true hit81=true hit83=true hit121=true
+CONSUMER online=false bounds=Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 } hit20.5=true hit81=true hit83=true hit121=true
+CONSUMER online=true bounds=Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 } hit20.5=true hit81=true hit83=true hit121=true
+GUARD_VISIBILITY {"renderer":"GPUI","scale":1,"viewport":[480,240],"blocked":{"frame":5,"key":"shell/1/0","owner":"shell","action":"sync","id":"project","revision":"63e681fa29cc6ce3","argument":{"name":"online","revision":"63e681fa29cc6ce3","source":"guard_argument","value":false},"declaration":{"availability_line":1,"effects":[],"enabled":false,"reason":"unavailable","source_line":4},"ungranted_unknown":["selection_predicate","winning_style","allocated_bounds","presentation","availability_inputs","effect_outcome","reason_display"],"permitted_unknown":["selection_predicate","winning_style","allocated_bounds","presentation","other_availability_inputs","effect_outcome","reason_display"],"rect":[0.0,36.0,160.0,28.0],"parent_rect":[0.0,36.0,82.0,32.0],"ancestor_clipped_rect":[0.0,36.0,82.0,28.0],"inside":[20.5,50.0],"clipped_out":[121.0,50.0],"paint":{"scaled_quad_masks":[[7.620957374572754,37.119754791259766,74.37904357910156,25.76049041748047],[0.0,36.0,82.0,1.1197547912597656],[0.0,62.880245208740234,82.0,1.1197547912597656],[0.0,37.119754791259766,7.620957374572754,25.76049041748047],[0.0,36.0,82.0,2.104785919189453],[0.0,61.89521408081055,82.0,2.104785919189453],[0.0,38.10478591918945,7.793337821960449,23.790428161621094]],"clipped_extent":[0.0,36.0,82.0,28.0]},"accesskit":{"guarded":{"element_id":"Name(\"shell/1/0\")","accesskit_id":"15346574084760089508","role":"Button","label":"Synchronize","click":false},"other":{"element_id":"Name(\"shell/0\")","accesskit_id":"12788269035478674942","role":"Button","label":"Synchronize","click":true}},"picked":{"owner":"shell","revision":"63e681fa29cc6ce3","action":"sync","id":"project"}},"before_renderer_commit":{"frame":11,"recorded":"63e681fa29cc6ce3","current":"cfe0fa1ffbd5b7b9","accesskit":{"guarded":{"element_id":"Name(\"shell/1/0\")","accesskit_id":"15346574084760089508","role":"Button","label":"Synchronize","click":false},"other":{"element_id":"Name(\"shell/0\")","accesskit_id":"12788269035478674942","role":"Button","label":"Synchronize","click":true}},"current_disabled":false,"result":"stale"},"ready":{"frame":16,"key":"shell/1/0","owner":"shell","action":"sync","id":"project","revision":"cfe0fa1ffbd5b7b9","argument":{"name":"online","revision":"cfe0fa1ffbd5b7b9","source":"guard_argument","value":true},"declaration":{"availability_line":1,"effects":[],"enabled":true,"reason":"available","source_line":4},"ungranted_unknown":["selection_predicate","winning_style","allocated_bounds","presentation","availability_inputs","effect_outcome"],"permitted_unknown":["selection_predicate","winning_style","allocated_bounds","presentation","other_availability_inputs","effect_outcome"],"rect":[0.0,36.0,160.0,28.0],"parent_rect":[0.0,36.0,82.0,32.0],"ancestor_clipped_rect":[0.0,36.0,82.0,28.0],"inside":[20.5,50.0],"clipped_out":[121.0,50.0],"paint":{"scaled_quad_masks":[[7.620957374572754,37.119754791259766,74.37904357910156,25.76049041748047],[0.0,36.0,82.0,1.1197547912597656],[0.0,62.880245208740234,82.0,1.1197547912597656],[0.0,37.119754791259766,7.620957374572754,25.76049041748047],[0.0,36.0,82.0,2.104785919189453],[0.0,61.89521408081055,82.0,2.104785919189453],[0.0,38.10478591918945,7.793337821960449,23.790428161621094]],"clipped_extent":[0.0,36.0,82.0,28.0]},"accesskit":{"guarded":{"element_id":"Name(\"shell/1/0\")","accesskit_id":"15346574084760089508","role":"Button","label":"Synchronize","click":true},"other":{"element_id":"Name(\"shell/0\")","accesskit_id":"12788269035478674942","role":"Button","label":"Synchronize","click":true}},"picked":{"owner":"shell","revision":"cfe0fa1ffbd5b7b9","action":"sync","id":"project"}},"after_inspection":{"blocked_outside":0,"blocked_inside":0,"ready_outside":0,"ready_inside":1}}
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 764 filtered out; finished in 1.56s
+

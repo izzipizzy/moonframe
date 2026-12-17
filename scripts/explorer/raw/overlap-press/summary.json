@@ -1,0 +1,80 @@
+{
+  "custom": {
+    "passed": 22,
+    "failed": [
+      "overlap::tests::blocked_center_cannot_redirect",
+      "overlap::tests::nested_click_is_targeted",
+      "overlap::tests::shared_hit_does_not_activate_sibling"
+    ],
+    "capture_retained": false,
+    "receipts": {
+      "ax-Back": [
+        "Front"
+      ],
+      "ax-Front": [
+        "Front"
+      ],
+      "ax-Custom": [
+        "Explicit"
+      ],
+      "ax-Shared": [
+        "Glass"
+      ],
+      "ax-Parent": [
+        "Child",
+        "Parent"
+      ],
+      "ax-Child": [
+        "Child",
+        "Parent"
+      ],
+      "ax-Glass": [
+        "Glass"
+      ],
+      "ax-Shield": [
+        "Shield"
+      ],
+      "pointer-Front": [
+        "Front"
+      ],
+      "pointer-Back": [
+        "Back"
+      ]
+    }
+  },
+  "revised": {
+    "passed": 25,
+    "failed": [],
+    "capture_retained": true,
+    "receipts": {
+      "ax-Back": [],
+      "ax-Front": [
+        "Front"
+      ],
+      "ax-Custom": [
+        "Explicit"
+      ],
+      "ax-Shared": [
+        "Shared"
+      ],
+      "ax-Parent": [
+        "Parent"
+      ],
+      "ax-Child": [
+        "Child"
+      ],
+      "ax-Glass": [
+        "Glass"
+      ],
+      "ax-Shield": [
+        "Shield"
+      ],
+      "pointer-Front": [
+        "Front"
+      ],
+      "pointer-Back": [
+        "Back"
+      ]
+    }
+  }
+}

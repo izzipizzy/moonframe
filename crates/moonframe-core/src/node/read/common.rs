@@ -167,6 +167,7 @@ impl Extras {
                 .fail("a named action needs a click"));
         }
         Ok(Self {
+            layout: fields.get("layout")?,
             semantic,
             declaration,
             selection: None,

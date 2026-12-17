@@ -1,8 +1,8 @@
 //! Freeze only approved draws. Both isolated VMs start and die on the worker.
 use {
     crate::{
-        CaptureError, CaptureGrant, ComponentCapture, Data, ListWindow, Node, Stylesheet,
-        Workspace,
+        CaptureError, CaptureGrant, ComponentCapture, Data, InertView, ListWindow, Node, Rules,
+        Stylesheet, Workspace,
         component::{Library, LibrarySnapshot},
         module::{AppData, Interface, Module, Program, Reads},
         workspace::capture::{
@@ -11,16 +11,27 @@ use {
             replay::Inputs,
         },
     },
-    std::{collections::BTreeMap, rc::Rc},
+    std::{collections::BTreeMap, rc::Rc, sync::Arc},
 };
 
 /// Single-use private job. The host retains the original captures and must
 /// recheck them with Workspace::checked_component_path at approval.
 pub struct ComponentReplay {
-    name: String,
+    replacement: Replacement,
     after: String,
-    library: LibrarySnapshot,
     draws: Vec<Draw>,
+    inert_key: Option<String>,
+}
+
+enum Replacement {
+    Component {
+        name: String,
+        library: LibrarySnapshot,
+    },
+    Threshold {
+        from: u32,
+        to: u32,
+    },
 }
 
 struct Draw {
@@ -34,7 +45,7 @@ struct Draw {
     lists: BTreeMap<String, ListWindow>,
     strict: bool,
     reads: Reads,
-    expected: Node,
+    expected: Arc<Node>,
     interface: Interface,
 }
 
@@ -66,6 +77,66 @@ impl Workspace {
         draws: &[(&ComponentCapture, CaptureGrant<'_>)],
     ) -> Result<ComponentReplay, CaptureError> {
         self.checked_component_path(name, before, draws)?;
+        self.freeze_change(
+            Replacement::Component {
+                name: name.into(),
+                library: self.library.snapshot(),
+            },
+            before,
+            after,
+            draws,
+        )
+    }
+
+    /// The only authorized owners are the module itself and, when
+    /// distinct, one picked instance. Recheck this at approval and load.
+    pub fn check_module_owners(&self, name: &str, picked: &str) -> Result<(), CaptureError> {
+        if !self.scopes.is_empty() || !self.mods.contains_key(name) {
+            return Err(CaptureError::Denied);
+        }
+        let mut found = picked == name;
+        for (key, instance) in &self.instances {
+            if matches!(&instance.of, crate::InstanceOf::Mod(module) if module == name) {
+                if key != picked {
+                    return Err(CaptureError::Denied);
+                }
+                found = true;
+            }
+        }
+        found.then_some(()).ok_or(CaptureError::Denied)
+    }
+
+    /// Replay an independently trusted module edit. Require the base and
+    /// the picked instance (in that order), each with its own grant.
+    pub fn prepare_threshold_change(
+        &self,
+        name: &str,
+        before: &str,
+        after: &str,
+        (from, to): (u32, u32),
+        draws: &[(&ComponentCapture, CaptureGrant<'_>)],
+    ) -> Result<ComponentReplay, CaptureError> {
+        let picked = match draws {
+            [(base, _)] if base.owner() == name => name,
+            [(base, _), (mount, _)] if base.owner() == name && mount.owner() != name => {
+                mount.owner()
+            },
+            _ => return Err(CaptureError::Denied),
+        };
+        self.check_module_owners(name, picked)?;
+        for (draw, grant) in draws {
+            draw.checked_module_path(self, *grant, name, before)?;
+        }
+        self.freeze_change(Replacement::Threshold { from, to }, before, after, draws)
+    }
+
+    fn freeze_change(
+        &self,
+        replacement: Replacement,
+        before: &str,
+        after: &str,
+        draws: &[(&ComponentCapture, CaptureGrant<'_>)],
+    ) -> Result<ComponentReplay, CaptureError> {
         if after.len() > MAX_BYTES {
             return Err(CaptureError::Limit);
         }
@@ -94,15 +165,15 @@ impl Workspace {
                 lists: draw.lists.clone(),
                 strict: draw.strict,
                 reads: draw.reads.clone(),
-                expected: draw.expected.clone(),
+                expected: Arc::clone(&draw.expected),
                 interface: live.interface(),
             });
         }
         Ok(ComponentReplay {
-            name: name.into(),
+            replacement,
             after: after.into(),
-            library: self.library.snapshot(),
             draws: frozen,
+            inert_key: None,
         })
     }
 }
@@ -111,18 +182,110 @@ impl ComponentReplay {
     /// Verified original and candidate trees in capture order. The trees
     /// are private evidence, never permission to publish.
     pub fn run(self) -> Result<Vec<(Node, Node)>, CaptureError> {
-        let library = Library::from_snapshot(self.library)
-            .replacing(&self.name, &self.after)
-            .ok_or(CaptureError::Missing)?;
-        self.draws
-            .into_iter()
-            .map(|draw| draw.run(&library))
-            .collect()
+        self.run_with(|(old, new, _)| Ok((old, new)))
+    }
+
+    /// Limit passive output to a uniquely keyed stack in each draw. The
+    /// whole draw is still replayed and checked, including all siblings.
+    pub fn inert_subtree(mut self, key: &str) -> Self {
+        self.inert_key = Some(key.into());
+        self
+    }
+
+    /// Check the original and candidate before removing interactions on the
+    /// replay worker. No partial preview escapes if a later consumer fails.
+    pub fn run_inert(
+        mut self,
+        mut check: impl FnMut(usize, Node, &Node) -> Result<(), CaptureError>,
+    ) -> Result<Vec<InertView>, CaptureError> {
+        if self.draws.len() > 16 {
+            return Err(CaptureError::Limit);
+        }
+        let mut index = 0;
+        let mut remaining = 2048;
+        let key = self.inert_key.take();
+        self.run_with(|(old, mut new, rules)| {
+            let path = if let Some(key) = &key {
+                let path = stack_path(&old, key)?;
+                if stack_path(&new, key)? != path {
+                    return Err(CaptureError::Unsupported);
+                }
+                path
+            } else {
+                Vec::new()
+            };
+            check(index, old, &new)?;
+            for child in path {
+                let Node::Stack(stack) = new else {
+                    return Err(CaptureError::Unsupported);
+                };
+                new = stack
+                    .children
+                    .into_iter()
+                    .nth(child)
+                    .ok_or(CaptureError::Missing)?;
+            }
+            index += 1;
+            InertView::project(new, rules, &mut remaining)
+        })
+    }
+
+    fn run_with<T>(
+        self,
+        mut finish: impl FnMut((Node, Node, Rules)) -> Result<T, CaptureError>,
+    ) -> Result<Vec<T>, CaptureError> {
+        match self.replacement {
+            Replacement::Component { name, library } => {
+                let library = Library::from_snapshot(library)
+                    .replacing(&name, &self.after)
+                    .ok_or(CaptureError::Missing)?;
+                self.draws
+                    .into_iter()
+                    .map(|draw| finish(draw.run(Some(&library), None)?))
+                    .collect()
+            },
+            Replacement::Threshold { from, to } => self
+                .draws
+                .into_iter()
+                .map(|draw| finish(draw.run(None, Some((&self.after, from, to)))?))
+                .collect(),
+        }
     }
 }
 
+// Keys normally need only be unique among siblings. A private preview
+// anchor must identify exactly one stack in the static stack hierarchy.
+fn stack_path(root: &Node, key: &str) -> Result<Vec<usize>, CaptureError> {
+    fn visit(
+        node: &Node,
+        key: &str,
+        path: &mut Vec<usize>,
+        found: &mut Option<Vec<usize>>,
+    ) -> Result<(), CaptureError> {
+        if let Node::Stack(stack) = node {
+            if stack.key.as_deref() == Some(key) && found.replace(path.clone()).is_some() {
+                return Err(CaptureError::Unsupported);
+            }
+            for (index, child) in stack.children.iter().enumerate() {
+                path.push(index);
+                visit(child, key, path, found)?;
+                path.pop();
+            }
+        }
+        Ok(())
+    }
+    let mut found = None;
+    visit(root, key, &mut Vec::new(), &mut found)?;
+    found.ok_or(CaptureError::Missing)
+}
+
 impl Draw {
-    fn run(self, library: &Library) -> Result<(Node, Node), CaptureError> {
+    fn run(
+        self,
+        library: Option<&Library>,
+        threshold: Option<(&str, u32, u32)>,
+    ) -> Result<(Node, Node, Rules), CaptureError> {
+        let original_library = Library::from_snapshot(self.library);
         let app = Rc::new(self.app);
         let (original, reads) = Inputs {
             owner: &self.owner,
@@ -132,26 +295,29 @@ impl Draw {
             lists: &self.lists,
             strict: self.strict,
         }
-        .render(
-            self.source.program(),
-            &Library::from_snapshot(self.library),
-            &self.sheet,
-        )?;
-        if reads != self.reads || original != self.expected {
+        .render(self.source.program(), &original_library, &self.sheet)?;
+        if reads != self.reads || original != *self.expected {
             return Err(CaptureError::Replay);
         }
         let mut candidate = Module::replay(
             &self.owner,
-            self.source.program(),
+            threshold.map_or_else(|| self.source.program(), |(after, ..)| Program::Mod(after)),
             &self.state,
             &self.props,
-            library,
+            library.unwrap_or(&original_library),
         )
         .map_err(|_| CaptureError::Replay)?;
-        if candidate.interface() != self.interface {
+        let compatible = match threshold {
+            Some((_, from, to)) => {
+                self.interface
+                    .matches_threshold(candidate.interface(), from, to)
+            },
+            None => candidate.interface() == self.interface,
+        };
+        if !compatible {
             return Err(CaptureError::Unsupported);
         }
-        candidate
+        let rules = candidate
             .rules(&self.sheet)
             .map_err(|_| CaptureError::Replay)?;
         let (view, problems, reads) = candidate
@@ -164,6 +330,6 @@ impl Draw {
             return Err(CaptureError::Unsupported);
         }
         check_view_budget(&view)?;
-        Ok((original, view))
+        Ok((original, view, rules))
     }
 }

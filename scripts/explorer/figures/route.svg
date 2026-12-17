@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="818" viewBox="0 0 1160 818" role="img" aria-labelledby="title desc">
+<title id="title">Does Rune wait for the next display tick?</title><desc id="desc">Dispatch offsets from AppKit mouse-up return. In five of six interventions, Rune dispatched before the withheld tick.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1160.00" height="818" fill="#f9faf8"/>
+<text x="36" y="39" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   INPUT DELIVERY   /   MACOS GUEST</text>
+<text x="1124" y="39" font-size="14" fill="#486176" font-weight="700" text-anchor="end">16 DEC 2026</text>
+<text x="34" y="85" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">Does Rune wait for the next display tick?</text>
+<text x="36" y="120" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Zero marks the return from AppKit mouse-up. A negative time means the app dispatched during the call.</text>
+<text x="36" y="161" font-size="16" fill="#132d42" font-weight="600" text-anchor="start">Renderer and condition</text>
+<text x="258" y="161" font-size="14" fill="#486176" font-weight="400" text-anchor="end">Block</text>
+<text x="1124" y="161" font-size="15" fill="#132d42" font-weight="600" text-anchor="end">Median dispatch</text>
+<rect x="305.50" y="177" width="1.00" height="523" fill="#d4dfdf"/>
+<text x="305.5" y="161" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">-5 ms</text>
+<rect x="363.00" y="177" width="1.00" height="523" fill="#486176"/>
+<text x="363.0" y="161" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="478.00" y="177" width="1.00" height="523" fill="#d4dfdf"/>
+<text x="478.0" y="161" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">10 ms</text>
+<rect x="593.00" y="177" width="1.00" height="523" fill="#d4dfdf"/>
+<text x="593.0" y="161" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">20 ms</text>
+<rect x="708.00" y="177" width="1.00" height="523" fill="#d4dfdf"/>
+<text x="708.0" y="161" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">30 ms</text>
+<rect x="823.00" y="177" width="1.00" height="523" fill="#d4dfdf"/>
+<text x="823.0" y="161" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">40 ms</text>
+<rect x="938.00" y="177" width="1.00" height="523" fill="#d4dfdf"/>
+<text x="938.0" y="161" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">50 ms</text>
+<text x="36" y="210" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">GPUI</text>
+<text x="36" y="234" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Base hooks</text>
+<text x="1124" y="225" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">-0.48 ms</text>
+<text x="258" y="188" font-size="12" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<circle cx="359.918" cy="184" r="4" fill="#096c74"/>
+<text x="258" y="201" font-size="12" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<circle cx="356.66925" cy="197" r="4" fill="#096c74"/>
+<text x="258" y="214" font-size="12" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<circle cx="355.6515" cy="210" r="4" fill="#096c74"/>
+<text x="258" y="227" font-size="12" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<circle cx="321.03075" cy="223" r="4" fill="#096c74"/>
+<text x="258" y="240" font-size="12" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<circle cx="358.423" cy="236" r="4" fill="#096c74"/>
+<text x="258" y="253" font-size="12" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<circle cx="358.3655" cy="249" r="4" fill="#096c74"/>
+<rect x="36.00" y="260" width="1088.00" height="1" fill="#d4dfdf"/>
+<text x="36" y="298" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">GPUI</text>
+<text x="36" y="322" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Trace</text>
+<text x="1124" y="313" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">-0.40 ms</text>
+<text x="258" y="276" font-size="12" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<circle cx="360.493" cy="272" r="4" fill="#096c74"/>
+<text x="258" y="289" font-size="12" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<circle cx="359.8145" cy="285" r="4" fill="#096c74"/>
+<text x="258" y="302" font-size="12" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<circle cx="348.6135" cy="298" r="4" fill="#096c74"/>
+<text x="258" y="315" font-size="12" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<circle cx="358.80825" cy="311" r="4" fill="#096c74"/>
+<text x="258" y="328" font-size="12" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<circle cx="357.89975" cy="324" r="4" fill="#096c74"/>
+<text x="258" y="341" font-size="12" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<circle cx="352.75925" cy="337" r="4" fill="#096c74"/>
+<rect x="36.00" y="348" width="1088.00" height="1" fill="#d4dfdf"/>
+<text x="36" y="386" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="36" y="410" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Base hooks</text>
+<text x="1124" y="401" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">+3.91 ms</text>
+<text x="258" y="364" font-size="12" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<circle cx="584.5705" cy="360" r="4" fill="#096c74"/>
+<text x="258" y="377" font-size="12" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<circle cx="394.671" cy="373" r="4" fill="#096c74"/>
+<text x="258" y="390" font-size="12" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<circle cx="400.0185" cy="386" r="4" fill="#096c74"/>
+<text x="258" y="403" font-size="12" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<circle cx="401.847" cy="399" r="4" fill="#096c74"/>
+<text x="258" y="416" font-size="12" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<circle cx="414.10025" cy="412" r="4" fill="#096c74"/>
+<text x="258" y="429" font-size="12" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<circle cx="531.636" cy="425" r="4" fill="#096c74"/>
+<rect x="36.00" y="436" width="1088.00" height="1" fill="#d4dfdf"/>
+<text x="36" y="474" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="36" y="498" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Trace</text>
+<text x="1124" y="489" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">+9.39 ms</text>
+<text x="258" y="452" font-size="12" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<circle cx="596.5305" cy="448" r="4" fill="#096c74"/>
+<text x="258" y="465" font-size="12" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<circle cx="394.326" cy="461" r="4" fill="#096c74"/>
+<text x="258" y="478" font-size="12" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<circle cx="380.91125" cy="474" r="4" fill="#096c74"/>
+<text x="258" y="491" font-size="12" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<circle cx="410.7135" cy="487" r="4" fill="#096c74"/>
+<text x="258" y="504" font-size="12" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<circle cx="673.54025" cy="500" r="4" fill="#096c74"/>
+<text x="258" y="517" font-size="12" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<circle cx="531.2335" cy="513" r="4" fill="#096c74"/>
+<rect x="36.00" y="524" width="1088.00" height="1" fill="#d4dfdf"/>
+<text x="36" y="562" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="36" y="586" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Fallback</text>
+<text x="1124" y="577" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">+5.94 ms</text>
+<text x="258" y="540" font-size="12" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<circle cx="370.31975" cy="536" r="4" fill="#096c74"/>
+<text x="258" y="553" font-size="12" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<circle cx="410.07525" cy="549" r="4" fill="#096c74"/>
+<text x="258" y="566" font-size="12" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<circle cx="452.5505" cy="562" r="4" fill="#096c74"/>
+<text x="258" y="579" font-size="12" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<circle cx="688.7202500000001" cy="575" r="4" fill="#096c74"/>
+<text x="258" y="592" font-size="12" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<circle cx="399.29975" cy="588" r="4" fill="#096c74"/>
+<text x="258" y="605" font-size="12" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<circle cx="598.11175" cy="601" r="4" fill="#096c74"/>
+<rect x="36.00" y="612" width="1088.00" height="1" fill="#d4dfdf"/>
+<text x="36" y="650" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="36" y="674" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Hold one tick</text>
+<text x="1124" y="665" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">+11.23 ms</text>
+<text x="258" y="628" font-size="12" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="592.57" y="623" width="198.01" height="2" fill="#c7af9b"/>
+<rect x="590.57" y="619" width="4.00" height="10" fill="#b54a1e"/>
+<circle cx="790.58725" cy="624" r="4" fill="#096c74"/>
+<text x="258" y="641" font-size="12" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<rect x="441.98" y="636" width="114.79" height="2" fill="#c7af9b"/>
+<rect x="554.77" y="632" width="4.00" height="10" fill="#b54a1e"/>
+<circle cx="441.98199999999997" cy="637" r="4" fill="#096c74"/>
+<text x="258" y="654" font-size="12" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<rect x="789.23" y="649" width="139.22" height="2" fill="#c7af9b"/>
+<rect x="926.46" y="645" width="4.00" height="10" fill="#b54a1e"/>
+<circle cx="789.2302500000001" cy="650" r="4" fill="#096c74"/>
+<text x="258" y="667" font-size="12" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<rect x="542.40" y="662" width="136.77" height="2" fill="#c7af9b"/>
+<rect x="677.17" y="658" width="4.00" height="10" fill="#b54a1e"/>
+<circle cx="542.4" cy="663" r="4" fill="#096c74"/>
+<text x="258" y="680" font-size="12" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<rect x="433.46" y="675" width="117.50" height="2" fill="#c7af9b"/>
+<rect x="548.96" y="671" width="4.00" height="10" fill="#b54a1e"/>
+<circle cx="433.4605" cy="676" r="4" fill="#096c74"/>
+<text x="258" y="693" font-size="12" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<rect x="395.25" y="688" width="281.48" height="2" fill="#c7af9b"/>
+<rect x="674.73" y="684" width="4.00" height="10" fill="#b54a1e"/>
+<circle cx="395.25175" cy="689" r="4" fill="#096c74"/>
+<rect x="36.00" y="700" width="1088.00" height="1" fill="#d4dfdf"/>
+<rect x="36.00" y="731" width="4.00" height="14" fill="#b54a1e"/>
+<text x="52" y="744" font-size="16" fill="#b54a1e" font-weight="600" text-anchor="start">Withheld tick</text>
+<text x="206" y="744" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">In five of six blocks, dispatch (teal dot) came before the tick we withheld.</text>
+<text x="36" y="783" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Source  /  input-route  ·  36 fresh launches under variable load. These timings end before rendering and display.</text>
+</g></svg>

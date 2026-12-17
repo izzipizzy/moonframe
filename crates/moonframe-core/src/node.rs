@@ -20,6 +20,7 @@ mod icon;
 mod input;
 mod instance;
 mod layout;
+mod layout_hit;
 mod list_scroll;
 mod map;
 mod pointer;
@@ -31,12 +32,14 @@ mod text_marks;
 mod tokens;
 mod transition;
 mod video;
+mod width;
 // keep-sorted end
 
 pub use {
     blocking::*, document::*, embed::*, ends::*, font_size::*, gesture::*, icon::*, input::*,
-    instance::*, layout::*, list_scroll::*, map::*, pointer::*, revision_timeline::*, rows::*,
-    snapshot::*, tokens::*, transition::*, video::*,
+    instance::*, layout::*, layout_hit::LayoutHit, list_scroll::*, map::*, pointer::*,
+    revision_timeline::*, rows::*, snapshot::*, tokens::*, transition::*, video::*,
+    width::WidthDecision,
 };
 
 pub(crate) use read::{
@@ -257,13 +260,16 @@ pub struct SemanticAction {
 
 impl Node {
     pub fn semantic_action(&self) -> Option<&SemanticAction> {
-        let extras = match self {
-            Self::Stack(stack) => &stack.extras,
-            Self::Button(button) => &button.extras,
-            Self::Item(item) => &item.extras,
-            _ => return None,
-        };
-        extras.semantic.as_deref()
+        self.control_extras()?.semantic.as_deref()
+    }
+
+    fn control_extras(&self) -> Option<&Extras> {
+        match self {
+            Self::Stack(stack) => Some(&stack.extras),
+            Self::Button(button) => Some(&button.extras),
+            Self::Item(item) => Some(&item.extras),
+            _ => None,
+        }
     }
 }
 
@@ -277,6 +283,8 @@ pub struct Extras {
     pub declaration: Option<Box<ActionDeclaration>>,
     /// Only a declared predicate can explain a stack or item's selected bit.
     pub selection: Option<SelectionPredicate>,
+    /// The width decision used to build this control, even if a child is absent.
+    pub layout: Option<WidthDecision>,
     /// Text shown under the pointer after it rests on the control.
     pub tooltip: Option<String>,
     /// What a right-click (or a two-finger click) does: open a context menu.

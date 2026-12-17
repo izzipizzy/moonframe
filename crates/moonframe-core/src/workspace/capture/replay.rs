@@ -48,7 +48,7 @@ impl ComponentCapture {
         }
         .render(program, &code.library, &code.sheet)?;
         Ok(ReplayResult {
-            matches: reads == self.reads && view == code.expected,
+            matches: reads == self.reads && view == *code.expected,
             view,
         })
     }
