@@ -119,8 +119,20 @@ entry to the model. The app shares only the active folder, excluding hidden
 entries; comparing two different roots is not currently possible. Leaving the
 folder or closing the assistant revokes live access, not previously sent data.
 
-The other tools use Python 3. **Search Folder**, **Storage Map** and **Recent
-Changes** share an opt-in local SQLite index. Index a root explicitly and
+**Storage Map** scans the single folder selected in the browser, or the
+current folder if you select a file, several items or nothing. While the map
+is open, select another folder to map it. Selecting files or clearing the
+selection leaves the map in place.
+
+Click the **pin** beside the map’s close button to keep the current map while
+you browse other folders or tabs. You can still drill into the map.
+Unpin to follow the selection again. Closing the map or
+switching tools clears the pin. **Show in Cabinet** opens the selected
+folder or a file’s containing folder in the browser. The native scanner
+needs no catalog index.
+
+The other tools use Python 3. **Search Folder** and **Recent Changes**
+share an opt-in local SQLite index. Index a root explicitly and
 rescan to see changes; this is not a filesystem journal or a backup. **Media
 Preview** uses available tools such as ffprobe, ffmpeg and sips for metadata,
 waveforms and frames, not playback. **Developer** uses Git for repository

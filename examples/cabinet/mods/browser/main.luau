@@ -252,8 +252,8 @@ local function status_send(state: State, entry: any): any
 	return { to = "statusbar", msg = { selected = { size_label = entry.size_label, count = count } } }
 end
 
--- `mode`: nil replaces the selection; "toggle" flips one item; "range"
--- selects from the anchor through `index`.
+-- Only a plain selection follows a folder in Storage Map. "all" seeds
+-- Select All, "toggle" flips one item and "range" extends from the anchor.
 local function select_entry(state: State, index: number, reveal: boolean, mode: string?, stepping: boolean?): { any }
 	local entry = entries[index]
 	if not entry or state.pending then
@@ -305,6 +305,9 @@ local function select_entry(state: State, index: number, reveal: boolean, mode: 
 	state.selected = entry.path
 	state.selected_entry = entry
 	local sends = preview_sends(state, stepping)
+	if state.tool == "storage" and not mode and entry.dir then
+		table.insert(sends, { to = "diskmap", msg = { view = "storage", path = entry.path } })
+	end
 	if state.mode == "columns" then
 		table.insert(sends, { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } })
 	end
@@ -658,7 +661,7 @@ return mod {
 			if state.pending or #entries == 0 then
 				return
 			end
-			local sends = if state.selected then {} else select_entry(state, 1, true)
+			local sends = if state.selected then {} else select_entry(state, 1, true, "all")
 			for _, e in entries do
 				state.selection[e.path] = e.dir == true or e.package == true
 			end
@@ -710,7 +713,9 @@ return mod {
 		elseif msg == "ctx-get-info" then
 			return state, { { to = "shell", msg = "open-inspector" } }
 		elseif msg == "ctx-storage-map" then
-			local target = if state.selected_entry and state.selected_entry.dir then state.selected else state.current
+			local path, folder = next(state.selection)
+			local single = folder and next(state.selection, path) == nil
+			local target = if single and state.selected_entry and state.selected_entry.dir then path else state.current
 			return state, { { to = "shell", msg = { tool = "storage", path = target } } }
 		elseif msg == "move-up" or msg == "move-down" or msg == "step-prev" or msg == "step-next" then
 			if (msg == "step-prev" or msg == "step-next") and state.mode == "columns" and not state.quicklook then

@@ -257,11 +257,13 @@ impl Provider {
             }
         }
 
-        if let Some(path) = obj
-            .get("scan")
-            .or_else(|| obj.get("focus"))
-            .and_then(Value::as_str)
-        {
+        // A browser selection defines a new root, even inside the previous tree.
+        // Only navigation within the map should retain the old breadcrumbs.
+        if let Some(path) = obj.get("scan").and_then(Value::as_str) {
+            self.start_scan(PathBuf::from(path), false);
+            return true;
+        }
+        if let Some(path) = obj.get("focus").and_then(Value::as_str) {
             self.open_or_focus(PathBuf::from(path));
             return true;
         }
@@ -309,7 +311,15 @@ impl Provider {
         if let Some(active) = self.active.take() {
             active.handle.cancel();
         }
+        self.tree = None;
+        self.scanned_at = None;
+        self.scan_errors = 0;
+        self.error_samples.clear();
+        self.elapsed_ms = None;
         let Some(canonical) = validate_dir(&raw_path) else {
+            self.root = None;
+            self.focus = None;
+            self.volume = None;
             self.error = Some(format!("Not a readable folder: {}", raw_path.display()));
             self.state = State::Error;
             self.freshness = "error";
@@ -317,15 +327,9 @@ impl Provider {
         };
 
         self.error = None;
-        self.scan_errors = 0;
-        self.error_samples.clear();
-        self.elapsed_ms = None;
         self.root = Some(canonical.clone());
         self.focus = Some(canonical.clone());
         self.volume = space_info(&canonical).ok();
-        if force_refresh {
-            self.tree = None;
-        }
 
         let options = ScanOptions {
             apparent_size: self.config.metric.apparent_size(),

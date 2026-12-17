@@ -12,8 +12,8 @@ local VIEW_MODES: { { id: string, icon: string, tooltip: string } } = {
 	{ id = "gallery", icon = "gallery-horizontal", tooltip = "as Gallery (⌘4)" },
 }
 
--- Only one auxiliary view owns the right pane. Navigation closes its scope;
--- in particular, a chat must not silently follow the user into another folder.
+-- Only a pinned storage map keeps its scope across navigation. In particular,
+-- a chat must not silently follow the user into another folder.
 type Tool = { id: string, title: string, icon: string, target: string }
 local TOOLS: { Tool } = {
 	{ id = "storage", title = "Storage Map", icon = "chart-pie", target = "diskmap" },
@@ -113,6 +113,7 @@ table.insert(MENUS, { title = "Tools", items = tools_menu })
 type State = {
 	path: string,
 	tool: string?,
+	storage_pinned: boolean,
 	picker: boolean,
 	mode: string,
 	sidebar: boolean,
@@ -121,12 +122,17 @@ type State = {
 	query: string,
 }
 
-local function switch_tool(state: State, id: string?, path_override: string?)
+local function switch_tool(state: State, id: string?, path_override: string?): { any }
 	local sends: { any } = {}
 	local prior = tool_for(state.tool)
 	local next_tool = if path_override ~= nil or id ~= state.tool then tool_for(id) else nil
 	state.picker = false
+	-- Retarget an open map without discarding its zoom or restarting the same scan.
+	if state.tool == "storage" and id == "storage" and path_override then
+		return { { to = "diskmap", msg = { view = "storage", path = path_override } } }
+	end
 	if prior then
+		state.storage_pinned = false
 		table.insert(sends, { to = prior.target, msg = "close" })
 		table.insert(sends, { to = "browser", msg = { tool = false } })
 	end
@@ -184,6 +190,7 @@ return mod {
 			searching = false,
 			query = "",
 			path = "",
+			storage_pinned = false,
 			picker = false,
 		}
 	end,
@@ -193,6 +200,7 @@ return mod {
 			local path = if msg.value then msg.value.path or "" else ""
 			if path ~= state.path then
 				state.path = path
+				if state.storage_pinned then return state end
 				return state, switch_tool(state, nil)
 			end
 			return state
@@ -204,7 +212,18 @@ return mod {
 			return state, { { to = "browser", msg = "toggle-hidden" } }
 		elseif msg == "close-tool" then
 			return state, switch_tool(state, nil)
+		elseif msg == "toggle-storage-pin" and state.tool == "storage" then
+			state.storage_pinned = not state.storage_pinned
+			local sends: { any } = {}
+			table.insert(sends, { to = "browser", msg = { tool = if state.storage_pinned then false else "storage" } })
+			if not state.storage_pinned then
+				table.insert(sends, { to = "browser", msg = "ctx-storage-map" })
+			end
+			return state, sends
 		elseif type(msg) == "table" and msg.tool then
+			if msg.tool == "storage" and not msg.path and state.tool ~= "storage" then
+				return state, { { to = "browser", msg = "ctx-storage-map" } }
+			end
 			local path_override = if type(msg.path) == "string" then msg.path else nil
 			return state, switch_tool(state, msg.tool, path_override)
 		elseif msg == "toggle-sidebar" then
@@ -219,6 +238,7 @@ return mod {
 			state.mode = msg.sync_view
 			state.query = msg.filter or ""
 			state.searching = false
+			if state.storage_pinned then return state end
 			return state, switch_tool(state, nil)
 		elseif type(msg) == "table" and msg.mode then
 			local next_mode = tostring(msg.mode)
@@ -448,6 +468,10 @@ return mod {
 						ui.row {
 							align = "center", style = { padding = { 6, 12 } },
 							ui.text { tool.title, weight = "semibold" }, ui.spacer(),
+							if tool.id == "storage" then icon_button {
+								icon = "pin", active = state.storage_pinned, msg = "toggle-storage-pin",
+								tooltip = if state.storage_pinned then "Unpin and follow selection" else "Pin this map while browsing",
+							} else nil,
 							icon_button { icon = "x", tooltip = "Close", msg = "close-tool" },
 						},
 						ui.mount(tool.target),
