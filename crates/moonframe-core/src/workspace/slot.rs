@@ -1,6 +1,6 @@
 //! Loading a module into its [`Slot`] and drawing its view.
 
-use {super::*, std::fs};
+use {crate::workspace::*, std::fs};
 
 impl Slot {
     pub fn view(&self) -> Option<&Node> {
@@ -56,6 +56,12 @@ impl Slot {
     /// The file the module comes from.
     pub fn source(&self) -> Option<&Path> {
         self.source.as_deref()
+    }
+
+    /// A single plain state field for a host interaction such as dragging a
+    /// selection. Avoids materializing unrelated state on the input path.
+    pub fn state_field(&self, key: &str) -> Option<Data> {
+        self.module.as_ref()?.state_field(key)
     }
 
     /// Its state as data, for the Developer tools; none before it loads,
@@ -327,10 +333,17 @@ impl Slot {
         let Some(module) = &mut self.module else {
             return false;
         };
+        // A dirty message can mask a simultaneous style reload in the
+        // reported cause. Check the generation directly before reusing rows.
+        let previous = self
+            .drawn
+            .as_ref()
+            .filter(|drawn| drawn.style_generation == style)
+            .and(self.view.as_mut());
         match module.rules(sheet).and_then(|rules| {
             Ok((
                 rules,
-                module.render_view(app, sheet, &self.lists, self.strict)?,
+                module.render_view(app, sheet, &self.lists, self.strict, previous)?,
             ))
         }) {
             Ok((rules, (view, problems, reads))) => {

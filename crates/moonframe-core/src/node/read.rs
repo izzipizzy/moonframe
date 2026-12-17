@@ -10,11 +10,13 @@ mod document;
 mod embed;
 mod ends;
 mod hosts;
+mod immutable;
 mod input;
 mod layout;
 mod list_scroll;
 mod map;
 mod pointer;
+mod reuse;
 mod revision_timeline;
 mod scroll_to;
 mod scrolled;
@@ -22,11 +24,13 @@ mod strict;
 mod video;
 // keep-sorted end
 
+pub(crate) use reuse::CheckedRows;
+
 use {
-    super::*,
     crate::{
         Error, Stylesheet,
         data::proxy::DataProxy,
+        node::*,
         read::{Cx, Fields, Read, SavedCx},
     },
     common::PIXELS,
@@ -81,6 +85,7 @@ pub(crate) struct CapturedList {
 
 /// The full result of reading a module's view tree.
 pub(crate) struct ReadView {
+    pub(crate) checked: CheckedRows,
     pub(crate) node: Node,
     /// Non-fatal problems outside any retained `ui.list`.
     pub(crate) base_problems: Vec<Error>,
@@ -98,8 +103,10 @@ pub(crate) fn read_view(
     windows: &BTreeMap<String, ListWindow>,
     strict: bool,
     scratch: bool,
+    previous: Option<(&mut Node, CheckedRows)>,
 ) -> Result<ReadView, Error> {
     let mut tree = Tree {
+        reuse: (!strict).then(|| reuse::Pass::new(previous)),
         nodes: 0,
         problems: Vec::new(),
         halted: false,
@@ -110,9 +117,14 @@ pub(crate) fn read_view(
         in_list_row: false,
         captured_lists: BTreeMap::new(),
     };
-    let node = tree.node(value, &Cx::root(sheet.names()))?;
+    let mut node = tree.node(value, &Cx::root(sheet.names()))?;
     tree.unstyled();
     Ok(ReadView {
+        checked: tree
+            .reuse
+            .map(|pass| pass.commit(&mut node))
+            .transpose()?
+            .unwrap_or_default(),
         node,
         base_problems: tree.problems,
         lists: tree.captured_lists,
@@ -137,6 +149,7 @@ pub(crate) fn read_list_row(
         .call::<Value>(index + 1)
         .map_err(|error| Error::from(error).context(format!("row({})", index + 1)))?;
     let mut tree = Tree {
+        reuse: None,
         nodes: *nodes_used,
         problems: Vec::new(),
         halted: false,
@@ -174,7 +187,7 @@ pub(crate) fn read(
     strict: bool,
     scratch: bool,
 ) -> Result<(Node, Vec<Error>), Error> {
-    let view = read_view(value, sheet, windows, strict, scratch)?;
+    let view = read_view(value, sheet, windows, strict, scratch, None)?;
     let mut problems = view.base_problems;
     for list in view.lists.into_values() {
         for row_problems in list.row_problems.into_values() {
@@ -243,6 +256,7 @@ trait Build: Sized {
 /// The reader's state across a tree: how many elements it has read, and
 /// the children it could not.
 struct Tree<'w> {
+    reuse: Option<reuse::Pass<'w>>,
     nodes: usize,
     problems: Vec<Error>,
     /// Past a limit: the whole view fails rather than marking a spot.

@@ -8,6 +8,25 @@ use {serde_json::Value, std::sync::Mutex};
 /// What lists the servers, as ACP's `session/new` lists them
 /// (`{ name, command, args, env }`).
 static OFFERED: Mutex<Option<fn() -> Vec<Value>>> = Mutex::new(None);
+type Scoped = fn(&str) -> Vec<Value>;
+static SCOPED: Mutex<Option<Scoped>> = Mutex::new(None);
+
+/// Additional servers granted only to runs started by a particular mod.
+pub fn offer_scoped(servers: Scoped) {
+    if let Ok(mut scoped) = SCOPED.lock() {
+        *scoped = Some(servers);
+    }
+}
+
+/// Use the trusted owner from the provider, never a caller-supplied argument.
+pub fn for_owner(owner: &str, run: &str, agent: &str) -> Vec<Value> {
+    let mut result = servers(run, agent);
+    let scoped = SCOPED.lock().ok().and_then(|slot| *slot);
+    if let Some(list) = scoped {
+        result.extend(list(owner));
+    }
+    result
+}
 
 /// Offers what `servers` lists, asked again as each session starts (so a
 /// setting changed since is followed), to every session from now on;

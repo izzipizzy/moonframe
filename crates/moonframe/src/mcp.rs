@@ -5,8 +5,9 @@
 //!
 //!   moonframe mcp diagrams [--dir FOLDER] [--agent NAME] [--run ID]
 //!   moonframe mcp edit [--dir FOLDER] [--agent NAME]
+//!   moonframe mcp cabinet --dir FOLDER --token TOKEN
 
-#[cfg(any(feature = "diagram", feature = "tracks"))]
+#[cfg(any(feature = "diagram", feature = "tracks", feature = "fs"))]
 use std::path::PathBuf;
 use std::process::ExitCode;
 
@@ -69,10 +70,32 @@ fn run(words: &[String]) -> ExitCode {
                 },
             }
         },
+        #[cfg(feature = "fs")]
+        Some("cabinet") => {
+            let (mut dir, mut token) = (None, None);
+            while let Some(word) = words.next() {
+                match word.as_str() {
+                    "--dir" => dir = words.next().map(PathBuf::from),
+                    "--token" => token = words.next().cloned(),
+                    other => {
+                        eprintln!("moonframe mcp cabinet: unknown option `{other}`");
+                        return ExitCode::from(2);
+                    },
+                }
+            }
+            match moonframe_fs::serve_cabinet_stdio(dir, token) {
+                Ok(()) => ExitCode::SUCCESS,
+                Err(e) => {
+                    eprintln!("moonframe mcp cabinet: {e}");
+                    ExitCode::FAILURE
+                },
+            }
+        },
         other => {
             let has: Vec<&str> = [
                 (cfg!(feature = "diagram"), "diagrams"),
                 (cfg!(feature = "tracks"), "edit"),
+                (cfg!(feature = "fs"), "cabinet"),
             ]
             .into_iter()
             .filter_map(|(on, name)| on.then_some(name))
@@ -96,10 +119,11 @@ fn run(words: &[String]) -> ExitCode {
 /// executable serving `diagrams` into the folder the `diagrams` provider
 /// reads, and `edit` through the folder the `edit` provider answers.
 #[cfg(all(
-    any(feature = "diagram", feature = "tracks"),
+    any(feature = "diagram", feature = "tracks", feature = "fs"),
     any(feature = "acp", feature = "chat")
 ))]
 pub(crate) fn offer() {
+    #[cfg(any(feature = "diagram", feature = "tracks"))]
     moonframe_providers::mcp::offer(|| {
         let Ok(exe) = std::env::current_exe() else {
             return Vec::new();
@@ -121,5 +145,20 @@ pub(crate) fn offer() {
             "env": [],
         }));
         servers
+    });
+    #[cfg(feature = "fs")]
+    moonframe_providers::mcp::offer_scoped(|owner| {
+        if owner == "assistant"
+            && let Ok(exe) = std::env::current_exe()
+            && let Some(session) = moonframe_fs::agent_session()
+        {
+            return vec![serde_json::json!({
+                "name": "moonframe-cabinet",
+                "command": exe,
+                "args": ["mcp", "cabinet", "--dir", session.dir, "--token", session.token],
+                "env": [],
+            })];
+        }
+        Vec::new()
     });
 }

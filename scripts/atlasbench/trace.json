@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "viewport": [1200, 780],
+  "columns": 32,
+  "pitch": [184, 144],
+  "steps": [
+    ["select", "Vermilion.tif"],
+    ["zoom", 1.75, 600, 390],
+    ["pan", 142, 75],
+    ["resize", 990, 710],
+    ["lens", "Time"],
+    ["lens", "Similarity"],
+    ["lens", "Space"],
+    ["detail"],
+    ["back"],
+    ["lens", "Atlas"],
+    ["resize", 1200, 780],
+    ["zoom", 0.64, 559, 322],
+    ["pan", 230, 1200],
+    ["pan", -230, -1200],
+    ["zoom", 2.5, 1111, 725],
+    ["zoom", 0.4, 1111, 725]
+  ]
+}

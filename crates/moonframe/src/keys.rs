@@ -306,6 +306,43 @@ impl MoonframeApp {
                 cx,
             );
         }
+        // Cabinet opts into printable filename navigation. Editors, modal
+        // layers, menus and existing shortcuts have already had first refusal.
+        #[cfg(feature = "fs")]
+        if !held
+            && hearers.is_empty()
+            && !self.typing(window, cx)
+            && self.is_main(window)
+            && !modifiers.platform
+            && !modifiers.control
+            && !modifiers.alt
+            && let Some(text) = keystroke
+                .key_char
+                .as_deref()
+                .or(Some(keystroke.key.as_str()))
+            && text.chars().count() == 1
+            && !text.chars().any(|c| c.is_control() || c.is_whitespace())
+            && let Some(owner) = self
+                .workspace
+                .host_value("fs")
+                .and_then(|fs| fs.get("file_exchange"))
+                .and_then(moonframe_core::Data::as_str)
+                .map(str::to_owned)
+        {
+            let action = Action::Send {
+                to: None,
+                msg: moonframe_core::Data::map([("typed", text.to_owned().into())]),
+            };
+            self.dispatch_via(
+                &owner,
+                &action,
+                moonframe_activity::Via::Key,
+                chord,
+                window,
+                cx,
+            );
+            return true;
+        }
         // A held key that acts once for some mod is taken, even by none.
         held || !hearers.is_empty()
     }

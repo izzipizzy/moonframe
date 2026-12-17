@@ -247,6 +247,30 @@ fn wheel_and_drop_messages_say_what_happened() {
 }
 
 #[test]
+fn a_pinch_only_wheel_ignores_scrolls() {
+    let pointer = Pointer {
+        wheel: Some(Data::Map(BTreeMap::from([
+            ("pinch_only".to_owned(), Data::Bool(true)),
+            ("zoom_tiles".to_owned(), Data::Bool(true)),
+        ]))),
+        ..Pointer::default()
+    };
+    assert!(
+        pointer
+            .wheel_message(&travel(0.5, -3.0), 0.0, Held::default())
+            .is_none()
+    );
+    let pinch = fields(
+        pointer
+            .wheel_message(&travel(0.5, 0.0), 0.1, Held::default())
+            .unwrap(),
+    );
+    assert_eq!(pinch["zoom"], Data::Number(0.1));
+    assert_eq!(pinch["zoom_tiles"], Data::Bool(true));
+    assert!(!pinch.contains_key("pinch_only"));
+}
+
+#[test]
 fn an_image_zooms_and_carries_an_overlay() {
     let source = r#"return mod { view = function()
         return ui.image { src = "scan.jpg", zoom = 1.5, center = { 0.25, 0.75 },

@@ -8,6 +8,13 @@ use {
 
 impl Render for MoonframeApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        #[cfg(all(feature = "fs", target_os = "macos"))]
+        {
+            self.file_surface.preview.sync(&self.workspace, window);
+            self.finish_file_hover(window, cx);
+            self.attachment_target(window, cx);
+        }
+        crate::motion::set_reduced(cx.reduce_motion());
         #[cfg(feature = "capture")]
         crate::capture::schedule(window, cx);
         #[cfg(feature = "profiler")]
@@ -149,8 +156,32 @@ impl Render for MoonframeApp {
         let theme = cx.theme();
         // Its keys and actions are the window's view's (`MainWindow`), which
         // the host views drawn over it are inside too.
-        div()
-            .id("moonframe-app")
+        let root = div().id("moonframe-app");
+        // GPUI translates FileDrop into a mouse move after deciding input
+        // modality. After a shortcut the hitboxes would ignore both hover
+        // and drop. Redispatch the first real drag move as pointer input.
+        #[cfg(all(feature = "fs", target_os = "macos"))]
+        let root = if self
+            .workspace
+            .host_value("fs")
+            .and_then(|fs| fs.get("file_exchange"))
+            .and_then(Data::as_str)
+            == Some("browser")
+        {
+            root.on_drag_move::<ExternalPaths>(|event, window, cx| {
+                if window.last_input_was_keyboard() {
+                    let movement = event.event.clone();
+                    window.defer(cx, move |window, cx| {
+                        if window.last_input_was_keyboard() && cx.has_active_drag() {
+                            window.dispatch_event(PlatformInput::MouseMove(movement), cx);
+                        }
+                    });
+                }
+            })
+        } else {
+            root
+        };
+        root
             .size_full()
             .flex()
             .flex_col()

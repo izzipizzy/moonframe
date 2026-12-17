@@ -2772,6 +2772,41 @@ dependencies = [
 ]
 
 [[package]]
+name = "disktree-core"
+version = "1.6.0"
+source = "git+https://github.com/tobi/disktree?rev=8bc10da969955e42c5196f79d77853237c7fe22d#8bc10da969955e42c5196f79d77853237c7fe22d"
+dependencies = [
+ "chrono",
+ "disktree-scanner",
+ "rayon",
+ "rustc-hash 2.1.3",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "trash",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "disktree-scanner"
+version = "1.6.0"
+source = "git+https://github.com/tobi/disktree?rev=8bc10da969955e42c5196f79d77853237c7fe22d#8bc10da969955e42c5196f79d77853237c7fe22d"
+dependencies = [
+ "core-foundation 0.10.1",
+ "io-uring",
+ "lz4_flex",
+ "prost",
+ "rayon",
+ "redb",
+ "rustc-hash 2.1.3",
+ "rustix 1.1.6",
+ "serde",
+ "winapi-util",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "dispatch"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6994,6 +7029,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "io-uring"
+version = "0.7.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "42a8b27af47f173c8ccb750868620435d2afc8190ca314356f9dc29470274123"
+dependencies = [
+ "bitflags 2.13.2",
+ "cfg-if",
+ "libc",
+]
+
+[[package]]
 name = "ipnet"
 version = "2.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7717,6 +7763,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "lz4_flex"
+version = "0.11.7"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13591d77a9b6d941f7e6fcade7f9dfd9e801308752bde50c0a9bb5852778c22c"
+
+[[package]]
 name = "mac"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8062,12 +8114,14 @@ dependencies = [
  "moonframe-core",
  "moonframe-diagram",
  "moonframe-diagrams",
+ "moonframe-diskmap",
  "moonframe-docs",
  "moonframe-documents",
  "moonframe-edit",
  "moonframe-edits",
  "moonframe-forge",
  "moonframe-frames",
+ "moonframe-fs",
  "moonframe-git",
  "moonframe-history",
  "moonframe-media",
@@ -8234,6 +8288,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "moonframe-diskmap"
+version = "1.10.0"
+dependencies = [
+ "disktree-core",
+ "disktree-scanner",
+ "moonframe-core",
+ "moonframe-providers",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "moonframe-docs"
 version = "1.10.0"
 dependencies = [
@@ -8299,6 +8365,22 @@ name = "moonframe-frames"
 version = "1.10.0"
 dependencies = [
  "libc",
+]
+
+[[package]]
+name = "moonframe-fs"
+version = "1.10.0"
+dependencies = [
+ "chrono",
+ "getrandom 0.4.3",
+ "image",
+ "moonframe-core",
+ "moonframe-providers",
+ "notify",
+ "rustix 1.1.6",
+ "serde_json",
+ "sha2 0.11.1",
+ "tempfile",
 ]
 
 [[package]]
@@ -8517,10 +8599,12 @@ dependencies = [
  "moonframe-audio",
  "moonframe-chat",
  "moonframe-core",
+ "moonframe-diskmap",
  "moonframe-docs",
  "moonframe-documents",
  "moonframe-forge",
  "moonframe-frames",
+ "moonframe-fs",
  "moonframe-git",
  "moonframe-mux",
  "moonframe-packages",
@@ -10854,6 +10938,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "prost"
+version = "0.13.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2796faa41db3ec313a31f7624d9286acf277b52de526150b7e69f3debf891ee5"
+dependencies = [
+ "bytes",
+ "prost-derive",
+]
+
+[[package]]
+name = "prost-derive"
+version = "0.13.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8a56d757972c98b346a9b766e3f02746cde6dd1cd1d1d563472929fdd74bec4d"
+dependencies = [
+ "anyhow",
+ "itertools 0.11.0",
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "pulldown-cmark"
 version = "0.13.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11327,6 +11434,15 @@ name = "recvmsg"
 version = "1.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d3edd4d5d42c92f0a659926464d4cce56b562761267ecf0f469d85b7de384175"
+
+[[package]]
+name = "redb"
+version = "2.6.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3d64e07496d293ad8ed401c4d193d5b9f0f97671fbd5bf21d691a0c7d2c53dc8"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "redox_syscall"
@@ -13977,6 +14093,18 @@ dependencies = [
  "thread_local",
  "tracing",
  "tracing-core",
+]
+
+[[package]]
+name = "trash"
+version = "5.4.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9e1720ba5e47e99caccf9c4ffa27fff6721ef3739be724bca9f1cff22e6a4e79"
+dependencies = [
+ "log",
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
+ "windows 0.62.2",
 ]
 
 [[package]]
