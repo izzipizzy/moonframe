@@ -105,6 +105,20 @@ test-media:
     cargo test --locked --release --manifest-path crates/moonframe-media/engine/Cargo.toml
     cargo test --locked -p moonframe-media --features native -- --include-ignored
 
+# Measure native listings, previews and real Cabinet Luau selections (100 to 100k files).
+finderbench:
+    cargo test --locked --release -p moonframe-fs finderbench -- --ignored --nocapture
+
+# Thumbnail engine, serial vs parallel (real Engine): `compare` for numbers,
+# `live` and `replay` for the eye. See scripts/thumbbench/README.md.
+thumbbench *args:
+    python3 -B scripts/thumbbench/run.py {{args}}
+
+# Replay Cabinet's spatial trace and measure native thumbnail demand, not display time.
+atlasbench:
+    cargo test --locked --release -p moonframe-fs listing::atlas::
+    cargo test --locked --release -p moonframe-fs atlasbench -- --ignored --nocapture --test-threads=1
+
 # Time switching between ten tabs of live terminals, each frame against
 # 120 Hz (examples/tabbench). The window must be on screen: pass
 # --foreground, or run it in a VM; `-- --help` lists the options.

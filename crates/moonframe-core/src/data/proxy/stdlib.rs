@@ -56,17 +56,19 @@ pub(crate) fn install(lua: &Lua, memory_limit: usize) -> mlua::Result<()> {
     budget::install(lua, memory_limit);
     let globals = lua.globals();
     let raw_type = globals.get::<Function>("type")?;
-    let raw_freeze = globals.get::<Table>("table")?.get::<Function>("freeze")?;
+    let raw = globals.get::<Table>("table")?;
+    let raw_freeze = raw.get::<Function>("freeze")?;
+    let raw_isfrozen = raw.get::<Function>("isfrozen")?;
     install_globals(lua, &globals)?;
     install_table(lua, &globals, memory_limit)?;
     // Walking an ordinary element to seal it should not cross into Rust
     // for every scalar. Only userdata needs the proxy test. Keep the raw
     // built-ins private to these wrappers, including in a sealed VM.
     let proxy = lua.create_function(|_, v: Value| Ok(is_proxy(Some(&v))))?;
-    let (kind, freeze): (Function, Function) = crate::vm::text(
+    let (kind, freeze, isfrozen): (Function, Function, Function) = crate::vm::text(
         lua,
         r#"
-        local kind, freeze, proxy = ...
+        local kind, freeze, isfrozen, proxy = ...
         return function(...)
             local tag = kind(...)
             if tag == "userdata" and proxy(...) then return "table" end
@@ -74,13 +76,18 @@ pub(crate) fn install(lua: &Lua, memory_limit: usize) -> mlua::Result<()> {
         end, function(...)
             if kind((...)) == "userdata" and proxy(...) then return (...) end
             return freeze(...)
+        end, function(...)
+            if kind((...)) == "userdata" and proxy(...) then return true end
+            return isfrozen(...)
         end
     "#,
         "table helpers",
     )
-    .call((raw_type, raw_freeze, proxy))?;
+    .call((raw_type, raw_freeze, raw_isfrozen, proxy))?;
     globals.raw_set("type", kind)?;
-    globals.get::<Table>("table")?.raw_set("freeze", freeze)?;
+    let table = globals.get::<Table>("table")?;
+    table.raw_set("freeze", freeze)?;
+    table.raw_set("isfrozen", isfrozen)?;
     Ok(())
 }
 
@@ -316,16 +323,6 @@ fn install_table(lua: &Lua, globals: &Table, memory_limit: usize) -> mlua::Resul
             raw_move.call::<Value>(args)
         })?;
         table.raw_set("move", move_fn)?;
-    }
-
-    if let Some(raw_isfrozen) = orig_table.get::<Option<Function>>("isfrozen")? {
-        let isfrozen = lua.create_function(move |_, args: MultiValue| {
-            if is_proxy(args.front()) {
-                return Ok(Value::Boolean(true));
-            }
-            raw_isfrozen.call::<Value>(args)
-        })?;
-        table.raw_set("isfrozen", isfrozen)?;
     }
 
     if let Some(raw_getn) = orig_table.get::<Option<Function>>("getn")? {

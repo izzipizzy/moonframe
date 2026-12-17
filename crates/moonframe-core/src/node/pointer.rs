@@ -333,7 +333,16 @@ impl Pointer {
     /// `dx` and `dy` the pixels scrolled, `zoom` a pinch's change (0.1 is
     /// 10 % larger), 0 for a scroll.
     pub fn wheel_message(&self, at: &Travel, zoom: f32, held: Held) -> Option<Data> {
-        let msg = self.wheel.as_ref()?;
+        let mut msg = self.wheel.as_ref()?.clone();
+        // `pinch_only = true` asks for pinches alone: scrolls send nothing,
+        // so a view that only zooms is not woken on every scroll.
+        if let Data::Map(entries) = &mut msg
+            && matches!(entries.remove("pinch_only"), Some(Data::Bool(true)))
+            && zoom == 0.0
+        {
+            return None;
+        }
+        let msg = &msg;
         let mut fields = travel_fields(at);
         fields.insert("zoom".to_owned(), number(zoom));
         held.fields(&mut fields);

@@ -429,7 +429,8 @@ export type StackProps = {
 	-- Adds the `value` a drag sets to `pointer` messages: see `Range`.
 	range: Range?,
 	-- Sent as the wheel or trackpad scrolls or pinches over it, with a
-	-- `WheelMsg`'s fields; what is around it does not scroll.
+	-- `WheelMsg`'s fields; what is around it does not scroll. A map with
+	-- `pinch_only = true` sends pinches alone, no message per scroll.
 	wheel: Data,
 	-- Sent as two fingers turn over it, with a `RotateMsg`'s fields. This
 	-- and the next three come from a Mac trackpad; elsewhere never.

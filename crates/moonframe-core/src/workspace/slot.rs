@@ -84,6 +84,12 @@ impl Slot {
             .loaded_components()
     }
 
+    /// A single plain state field for a host interaction such as dragging a
+    /// selection. Avoids materializing unrelated state on the input path.
+    pub fn state_field(&self, key: &str) -> Option<Data> {
+        self.module.as_ref()?.state_field(key)
+    }
+
     /// Its state as data, for the Developer tools; none before it loads,
     /// and an error when the state holds what data cannot (a function).
     pub fn state(&self) -> Option<Result<Data, Error>> {

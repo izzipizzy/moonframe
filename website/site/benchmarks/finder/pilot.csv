@@ -1,0 +1,46 @@
+condition,sample,ms,changed_percent
+macOS Finder,1,24.62,100.0
+macOS Finder,2,38.42,100.0
+macOS Finder,3,24.06,100.0
+macOS Finder,4,32.13,100.0
+macOS Finder,5,35.23,100.0
+macOS Finder,6,38.26,100.0
+macOS Finder,7,26.33,100.0
+macOS Finder,8,45.43,100.0
+macOS Finder,9,82.85,100.0
+macOS Finder,10,49.32,100.0
+macOS Finder,11,32.84,100.0
+macOS Finder,12,38.13,100.0
+macOS Finder,13,43.86,100.0
+macOS Finder,14,30.86,100.0
+macOS Finder,15,39.79,100.0
+Moonframe 7d94d312,1,66.17,90.0
+Moonframe 7d94d312,2,55.55,90.0
+Moonframe 7d94d312,3,40.73,90.0
+Moonframe 7d94d312,4,46.79,90.0
+Moonframe 7d94d312,5,48.52,90.0
+Moonframe 7d94d312,6,52.35,90.0
+Moonframe 7d94d312,7,39.82,90.0
+Moonframe 7d94d312,8,39.56,90.0
+Moonframe 7d94d312,9,41.48,90.0
+Moonframe 7d94d312,10,47.07,90.0
+Moonframe 7d94d312,11,50.69,90.0
+Moonframe 7d94d312,12,50.44,90.0
+Moonframe 7d94d312,13,41.33,90.0
+Moonframe 7d94d312,14,39.91,90.0
+Moonframe 7d94d312,15,43.75,90.0
+Moonframe 7d94d312 without hidden previews,1,81.07,90.0
+Moonframe 7d94d312 without hidden previews,2,50.22,90.0
+Moonframe 7d94d312 without hidden previews,3,43.79,90.0
+Moonframe 7d94d312 without hidden previews,4,36.93,90.0
+Moonframe 7d94d312 without hidden previews,5,40.24,90.0
+Moonframe 7d94d312 without hidden previews,6,43.50,90.0
+Moonframe 7d94d312 without hidden previews,7,53.39,90.0
+Moonframe 7d94d312 without hidden previews,8,38.87,90.0
+Moonframe 7d94d312 without hidden previews,9,55.88,90.0
+Moonframe 7d94d312 without hidden previews,10,39.99,90.0
+Moonframe 7d94d312 without hidden previews,11,50.12,90.0
+Moonframe 7d94d312 without hidden previews,12,50.14,90.0
+Moonframe 7d94d312 without hidden previews,13,43.71,90.0
+Moonframe 7d94d312 without hidden previews,14,53.67,90.0
+Moonframe 7d94d312 without hidden previews,15,43.74,90.0

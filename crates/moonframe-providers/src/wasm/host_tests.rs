@@ -7,7 +7,7 @@ use {
     },
     std::{
         fs,
-        sync::{Arc, Mutex, mpsc},
+        sync::{Arc, mpsc},
         time::Duration,
     },
 };
@@ -57,15 +57,13 @@ const GUEST: &str = r#"(component
     (canon lift (core func $guest "receive") (memory $memory) (realloc $realloc))))"#;
 
 struct Echo {
-    seen: Arc<Mutex<Vec<Caller>>>,
-    delay: Duration,
+    seen: mpsc::SyncSender<Caller>,
     large: bool,
 }
 impl HostCapability for Echo {
     fn call(&self, who: &Caller, method: &str, args: &str) -> Result<String, String> {
         assert_eq!(method, "echo");
-        self.seen.lock().unwrap().push(who.clone());
-        std::thread::sleep(self.delay);
+        self.seen.send(who.clone()).unwrap();
         Ok(if self.large {
             format!("\"{}\"", "x".repeat(100))
         } else {
@@ -101,7 +99,13 @@ fn wasm_host_call_checks_declarations_and_supplies_loader_identity() {
         entries
             .add_entry("acme", "notes", dir.parent().unwrap())
             .unwrap();
-        let seen = Arc::new(Mutex::new(Vec::new()));
+        // A zero-capacity send keeps the timeout handler blocked until the guest
+        // publishes its error. Other modes must be able to return immediately.
+        let (seen, calls) = mpsc::sync_channel(if mode == "timeout" {
+            0
+        } else {
+            1
+        });
         let mut capabilities = Capabilities::default();
         if mode == "args" {
             capabilities.limits.max_bytes = 8;
@@ -114,12 +118,7 @@ fn wasm_host_call_checks_declarations_and_supplies_loader_identity() {
         }
         capabilities
             .capability("acme.entities", Echo {
-                seen: seen.clone(),
-                delay: if mode == "timeout" {
-                    Duration::from_millis(80)
-                } else {
-                    Duration::ZERO
-                },
+                seen,
                 large: mode == "result",
             })
             .unwrap();
@@ -150,22 +149,26 @@ fn wasm_host_call_checks_declarations_and_supplies_loader_identity() {
                         crate::from_json(&serde_json::json!({"id":42})).unwrap()
                     } else {
                         Data::Integer(1)
-                    }
+                    },
+                    "{mode}"
                 );
             },
             other => panic!("{other:?}"),
         }
         if declared && mode != "args" {
-            assert_eq!(seen.lock().unwrap().as_slice(), &[Caller {
-                provider: "acme:notes".into(),
-                folder: dir.clone(),
-                root: root.path().to_owned(),
-                namespace: Some("acme".into()),
-                capabilities: vec!["acme.entities".into()]
-            }]);
-        } else {
-            assert!(seen.lock().unwrap().is_empty());
+            assert_eq!(
+                calls.recv_timeout(Duration::from_secs(20)).unwrap(),
+                Caller {
+                    provider: "acme:notes".into(),
+                    folder: dir.clone(),
+                    root: root.path().to_owned(),
+                    namespace: Some("acme".into()),
+                    capabilities: vec!["acme.entities".into()]
+                },
+                "{mode}"
+            );
         }
         providers.shutdown();
+        assert!(calls.try_recv().is_err(), "unexpected host call in {mode}");
     }
 }

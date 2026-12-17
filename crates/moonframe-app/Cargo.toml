@@ -34,6 +34,7 @@ default = [
   "chat-ui",
   "crash",
   "diagram",
+  "diskmap",
   "displays",
   "dock",
   "docs",
@@ -41,6 +42,7 @@ default = [
   "exec",
   "files",
   "forge",
+  "fs",
   "ghostty",
   "git",
   "gpui",
@@ -102,6 +104,7 @@ chat-ui-primitives = ["moonframe/chat-ui-primitives"]
 chat-ui-voice      = ["moonframe-rune?/chat-ui-voice", "moonframe/chat-ui-voice"]
 crash              = ["moonframe/crash"]
 diagram            = ["moonframe/diagram"]
+diskmap            = ["moonframe/diskmap"]
 displays           = ["moonframe/displays"]
 dock               = ["moonframe/dock"]
 docs               = ["moonframe/docs"]
@@ -109,6 +112,7 @@ documents          = ["moonframe/documents"]
 exec               = ["moonframe/exec"]
 files              = ["moonframe/files"]
 forge              = ["moonframe/forge"]
+fs                 = ["moonframe/fs"]
 ghostty            = ["moonframe/ghostty"]
 git                = ["moonframe/git"]
 # What draws the window: the same Luau on either, and a build names one. `gpui`
@@ -127,7 +131,7 @@ markdown       = ["moonframe/markdown"]
 math           = ["moonframe/math"]
 media          = ["moonframe/media"]
 messaging      = ["moonframe/messaging"]
-moondata       = ["moonframe/moondata"]
+moondata       = ["moonframe-rune?/moondata", "moonframe/moondata"]
 notes          = ["moonframe/notes"]
 pi             = ["moonframe/pi"]
 planner        = ["moonframe/planner"]

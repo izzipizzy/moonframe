@@ -828,6 +828,12 @@ impl Module {
         Data::read(&self.props)
     }
 
+    /// Read only a named field, without invoking a module's metatable.
+    pub(crate) fn state_field(&self, key: &str) -> Option<Data> {
+        let value = self.state.as_table()?.raw_get::<Value>(key).ok()?;
+        Data::read(&value).ok()
+    }
+
     /// The state as plain data, to carry over a reload; an error when it
     /// holds something that cannot cross, such as a function.
     pub(crate) fn state(&self) -> Result<Data, Error> {

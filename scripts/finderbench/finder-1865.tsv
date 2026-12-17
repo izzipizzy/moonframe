@@ -1,0 +1,237 @@
+# Finder 27.0 1865 arm64e
+# universal sha256 5b2f4100170ca2ddf7fb738c2faeeeb3e56e622349328dd193965a8b4f6799b2
+# MenuBar.nib sha256 595c5f892d6920fa5b4cfd9779f1f3fd7586cadb47e932870d1a85dc7cd87ce0
+# menu	object	parent	action	key	modifier_mask
+menu	258	Recent Folders	cmdClearRecentFolders:	<none>	0x100000
+menu	809	Clean Up By	cmdCleanUpByName:	1	0x180000
+menu	813	Clean Up By	cmdCleanUpByKind:	2	0x180000
+menu	817	Clean Up By	cmdCleanUpByLastOpenDate:	3	0x180000
+menu	821	Clean Up By	cmdCleanUpByDateAdded:	4	0x180000
+menu	825	Clean Up By	cmdCleanUpByModDate:	5	0x180000
+menu	830	Clean Up By	cmdCleanUpByCreationDate:	<none>	<none>
+menu	834	Clean Up By	cmdCleanUpByPhysicalSize:	6	0x180000
+menu	839	Clean Up By	cmdCleanUpByLabel:	7	0x180000
+menu	397	Finder	cmdAbout:	<none>	<none>
+menu	403	Finder	cmdPreferences:	,	0x100000
+menu	413	Finder	cmdEmptyTrash:	\x08	0x120000
+menu	423	Finder	cmdEmptyTrashSilently:	\x08	0x1a0000
+menu	428	Finder	hide:	h	0x100000
+menu	439	Finder	hideOtherApplications:	h	0x180000
+menu	445	Finder	unhideAllApplications:	<none>	0x100000
+menu	451	Finder	terminate:	q	0x100000
+menu	653	File	cmdNewFinderWindow:	n	0x100000
+menu	1052	File	cmdNewFinderWindowWithOption:	n	0x180000
+menu	685	File	cmdNewFolder:	N	0x100000
+menu	734	File	cmdGroupAsFolder:	n	0x140000
+menu	641	File	cmdNewBurnableFolder:	<none>	<none>
+menu	647	File	cmdNewSmartFolder:	<none>	<none>
+menu	862	File	cmdNewTab:	t	0x100000
+menu	1047	File	cmdNewTab:	n	0x100000
+menu	728	File	cmdOpen:	o	0x100000
+menu	571	File	cmdOpenAltBrowse:	o	0x140000
+menu	467	File	cmdOpenOptionBrowse:	o	0x180000
+menu	663	File	cmdOpenWith:	<none>	<none>
+menu	557	File	cmdAlwaysOpenWith:	<none>	0x80000
+menu	721	File	performClose:	w	0x100000
+menu	715	File	cmdShowStaticInfo:	i	0x100000
+menu	551	File	cmdShowInspector:	i	0x180000
+menu	541	File	cmdShowStaticInfoSummary:	i	0x140000
+menu	929	File	cmdRename:	<none>	<none>
+menu	586	File	cmdArchive:	<none>	<none>
+menu	938	File	cmdArchiveWithPassword:	<none>	0x80000
+menu	695	File	cmdDuplicate:	d	0x100000
+menu	766	File	cmdDuplicateExactly:	D	0x180000
+menu	676	File	cmdMakeAlias:	a	0x140000
+menu	577	File	cmdQuickLook:	y	0x100000
+menu	531	File	cmdSlideshow:	y	0x180000
+menu	977	File	cmdShare:	<none>	<none>
+menu	1005	File	cmdCreateOrCopyiCloudLink:	<none>	<none>
+menu	1079	File	cmdManageSharedItem:	<none>	<none>
+menu	601	File	cmdBurn:	<none>	<none>
+menu	622	File	cmdShowOriginal:	r	0x100000
+menu	632	File	cmdAddToSidebar:	t	0x140000
+menu	521	File	cmdAddToDock:	T	0x140000
+menu	515	File	cmdShowPackageContents:	<none>	<none>
+menu	616	File	cmdMoveToTrash:	\x08	0x100000
+menu	509	File	cmdDeleteImmediately:	\x08	0x180000
+menu	610	File	cmdEject:	e	0x100000
+menu	503	File	cmdEjectOne:	e	0x140000
+menu	493	File	cmdEjectAll:	e	0x180000
+menu	884	File	cmdEditTags:	<none>	<none>
+menu	944	File	cmdCustomizeFolderPopover:	<none>	<none>
+menu	705	File	cmdPrintItems:	p	0x100000
+menu	24	Edit	undo:	z	0x100000
+menu	293	Edit	redo:	Z	0x100000
+menu	31	Edit	cut:	x	0x100000
+menu	8	Edit	copy:	c	0x100000
+menu	956	Edit	cmdCopyAsPathname:	c	0x180000
+menu	1067	Edit	cmdCopyAsLink:	c	0x1c0000
+menu	740	Edit	paste:	v	0x100000
+menu	38	Edit	cmdMoveItemsHere:	v	0x180000
+menu	756	Edit	cmdPasteExactly:	V	0x180000
+menu	50	Edit	selectAll:	a	0x100000
+menu	300	Edit	cmdDeselectAll:	a	0x180000
+menu	1032	Edit	cmdRotateClockwise:	<none>	0x100000
+menu	999	Edit	cmdRotateCounterclockwise:	r	0x180000
+menu	1014	Edit	cmdRotateCounterclockwise:	l	0x100000
+menu	80	Edit	cmdShowClipboard:	<none>	0x100000
+menu	595	Edit	cmdFindFile:	f	0x100000
+menu	484	Edit	cmdAlternateFindFile:	F	0x140000
+menu	477	Edit	cmdSetFocusToSearchField:	f	0x180000
+menu	90	View	cmdViewAsIcons:	1	0x100000
+menu	60	View	cmdViewAsList:	2	0x100000
+menu	100	View	cmdViewAsColumns:	3	0x100000
+menu	276	View	cmdViewAsGallery:	4	0x100000
+menu	1022	View	cmdUseGroupsOrStacks:	0	0x140000
+menu	119	View	cmdArrange:	<none>	0x100000
+menu	344	View	cmdSortBy:	<none>	0x100000
+menu	306	View	cmdCleanUp:	<none>	<none>
+menu	110	View	cmdCleanUpSelection:	<none>	0x80000
+menu	801	View	cmdCleanUpBy:	<none>	0x100000
+menu	993	View	toggleTabBar:	T	0x100000
+menu	986	View	toggleTabOverview:	\\	0x120000
+menu	133	View	cmdToggleSidebar:	s	0x140000
+menu	1018	View	cmdToggleSidebar:	s	0x180000
+menu	868	View	cmdTogglePreviewPane:	P	0x100000
+menu	286	View	cmdToggleToolbar:	t	0x180000
+menu	913	View	cmdTogglePathBar:	p	0x180000
+menu	152	View	cmdToggleStatusBar:	/	0x100000
+menu	143	View	runToolbarCustomizationPalette:	<none>	0x100000
+menu	893	View	toggleTouchBarCustomizationPalette:	<none>	0x100000
+menu	159	View	cmdToggleViewOptions:	j	0x100000
+menu	950	View	cmdTogglePreviewOptions:	<none>	<none>
+menu	899	View	cmdIncreaseIconSize:	+	0x100000
+menu	906	View	cmdDecreaseIconSize:	-	0x100000
+menu	878	View	toggleFullScreen:	f	0x140000
+menu	70	Go	cmdBack:	[	0x100000
+menu	169	Go	cmdForward:	]	0x100000
+menu	179	Go	cmdOpenParent:	\uf700	0x100000
+menu	463	Go	cmdOpenParent:	\uf700	0x180000
+menu	312	Go	cmdOpenParentAltBrowse:	\uf700	0x140000
+menu	318	Go	cmdSelectStartupDisk:	\uf700	0x120000
+menu	327	Go	cmdOpenWithDownArrow:	\uf701	0x100000
+menu	458	Go	cmdOpenWithOptionDownArrow:	\uf701	0x180000
+menu	364	Go	cmdGoToAllMyFiles:	F	0x100000
+menu	791	Go	cmdGoToDocuments:	O	0x100000
+menu	206	Go	cmdGoToDesktop:	D	0x100000
+menu	746	Go	cmdGoToDownloads:	l	0x180000
+menu	196	Go	cmdGoHome:	H	0x100000
+menu	772	Go	cmdGoToUserLibrary:	<none>	0x80000
+menu	189	Go	cmdGoToComputer:	C	0x100000
+menu	781	Go	cmdGoToAirDrop:	R	0x100000
+menu	334	Go	cmdGoToNetwork:	K	0x100000
+menu	1073	Go	cmdGoToICloud:	I	0x100000
+menu	919	Go	cmdGoToICloudProviders:	I	0x180000
+menu	971	Go	cmdGoToDataSeparatedICloud:	I	0x140000
+menu	1057	Go	cmdGoToSharedDocuments:	S	0x100000
+menu	216	Go	cmdGoToApplications:	A	0x100000
+menu	227	Go	cmdGoToUtilities:	U	0x100000
+menu	247	Go	cmdRecentFolders:	<none>	0x100000
+menu	237	Go	cmdGoTo:	G	0x100000
+menu	266	Go	cmdConnectTo:	k	0x100000
+menu	371	Window	performMiniaturize:	m	0x100000
+menu	378	Window	performZoom:	<none>	<none>
+menu	384	Window	arrangeInFront:	<none>	<none>
+menu	390	Window	_cycleWindows:	`	0x100000
+menu	965	Window	cmdToggleCopyProgressWindow:	<none>	<none>
+menu	354	Help	cmdMacUserGuide:	?	0x100000
+menu	1038	Help	cmdTipsForYourMac:	<none>	<none>
+# kind	address	class_or_branch	selector_or_symbol
+method	0x10012c6b8	TIconCollectionViewController	saveScrollPosition
+method	0x1000aebc0	TRenameUndoRedoOperationDelegate	setNeedToReselectNode:
+method	0x10016a0f0	FIFinderViewGutsController	shouldTypeSelectForEvent:withCurrentSearchString:
+method	0x1001c0324	TIconView	springLoadingActivated:draggingInfo:
+method	0x1002c17f8	TSkipKeepBothReplaceConflictViewController	leftButtonIsSkipButton
+method	0x1002c1a44	TSkipKeepBothReplaceConflictViewController	showKeepBothByDefault
+method	0x1002cbaf4	TProgressStatusViewController	setCancelButtonFunctor:
+method	0x10006b548	TDragAndDrop	updateDropOnNode:withDraggingInfo:actionsAllowed:showDisallowedCursor:
+method	0x1002ed574	TBulkRenameController	formatPathnameForNode:formatter:row:namesToUniqueCheck:
+method	0x1002f8ef4	TGoToAutoCompletionController	filteredSortedCompletionNodesAndNames
+method	0x100324890	TDesktopView	springLoadingActivated:draggingInfo:
+method	0x1003562a0	TListViewSettings	columnPropertiesInOrder
+method	0x100056558	TWindowHistoryEntry	historyEntryForTargetPath:windowState:
+method	0x10002408c	TNodeViewSettings	loadCustomViewStyle
+method	0x10049a02c	TNodeViewSettings	columnPropertiesInOrder
+method	0x1004eaa0c	TDesktopIconView	springLoadingActivated:draggingInfo:
+method	0x100500cfc	TBrowserViewController	setPendingNodesToSelect:startEditing:runNewFolderAnimation:renameOp:
+method	0x100092824	TBrowserViewController	saveScrollPosition
+method	0x100501ee8	TBrowserViewController	springLoadingActivated:draggingInfo:dropTargetView:
+method	0x100502a0c	TBrowserViewController	shouldDelayNextPreviewPaneRetargetForCurrentKey:
+method	0x100502a20	TBrowserViewController	previewPaneDisplayDelay
+method	0x100502a64	TBrowserViewController	shouldDelayNextPreviewPaneRetargetForKeyDownEvent:currentKey:
+method	0x100507400	TBrowserViewController	cmdRestoreTo:
+method	0x1005331c4	TColumnViewController	shouldDelayNextPreviewPaneRetargetForCurrentKey:
+method	0x10053aa08	TColumnViewController	browser:shouldTypeSelectForEvent:withCurrentSearchString:
+method	0x10053ae98	TColumnViewController	browser:sizeToFitWidthOfColumn:
+method	0x100554564	TListViewController	shouldDelayNextPreviewPaneRetargetForCurrentKey:
+method	0x100563488	TListViewController	outlineView:typeSelectStringForTableColumn:item:
+method	0x1005635ac	TListViewController	outlineView:shouldTypeSelectForEvent:withCurrentSearchString:
+method	0x100084794	TListViewController	saveScrollPosition
+method	0x1005beffc	TGalleryCollectionViewController	shouldDelayNextPreviewPaneRetargetForCurrentKey:
+method	0x100632cec	TDesktopViewController	springLoadingActivated:draggingInfo:dropTargetView:
+method	0x100082168	TPromiseDragReceiver	receivePromiseDrag:nodeAddedCallback:completionCallback:
+method	0x100082584	TPromiseDragReceiver	waitForPromisedNodesAsync
+method	0x1006a8cc0	TBrowserContainerController	shouldTypeSelectForEvent:withCurrentSearchString:
+method	0x100093d28	TBaseBrowserViewController	shouldTypeSelectForEvent:withCurrentSearchString:
+method	0x1006b1fe0	TBaseBrowserViewController	springLoadingActivated:draggingInfo:dropTargetView:
+method	0x1006c6d3c	TBaseBrowserViewController	cmdDownloadNow:
+method	0x1006c70a0	TBaseBrowserViewController	cmdRemoveDownload:
+method	0x1006c7814	TBaseBrowserViewController	cmdPin:
+method	0x1000e9600	TBaseBrowserViewController	handleMoveToTrashOrPutBackCommand:
+method	0x10070c154	TAirDropModernUIViewController	saveScrollPosition
+method	0x100745314	TAirDropCollectionViewController	saveScrollPosition
+method	0x10077303c	FIContainerController	shouldTypeSelectForEvent:withCurrentSearchString:
+import	0x10000e28c	bl	_NodeNewEventQueueWithTickleBlock
+import	0x10001be0c	bl	_NodeEventGetNextEvent
+send	0x10003eda4	bl	invalidateThumbnailForKeyNodes:
+send	0x100094f54	bl	previewPaneDisplayDelay
+import	0x1000aa04c	bl	_NodeDSCreateOperation_v2
+import	0x1000dd5e0	bl	_NodeDSCreateOperation_v2
+import	0x1000e9538	bl	_NodeCopyOriginalPath
+send	0x100140e80	bl	invalidateThumbnailForKeyNodes:
+send	0x1001f11c8	bl	coordinateReadingItemAtURL:options:error:byAccessor:
+import	0x10029e51c	bl	_NodeCancelOperation
+send	0x1002bf574	bl	leftButtonIsHiddenHint
+send	0x1002c16d8	bl	leftButtonIsSkipButton
+send	0x1002c180c	bl	leftButtonIsHiddenHint
+send	0x1002c1820	bl	optionKeyDown
+send	0x1002c182c	bl	showKeepBothByDefault
+send	0x1002c19b8	bl	leftButtonIsSkipButton
+send	0x1003a1ab8	bl	generateBestRepresentationForRequest:completionHandler:
+send	0x1003a264c	bl	generateBestRepresentationForRequest:completionHandler:
+send	0x1003a2c0c	bl	cancelRequest:
+send	0x1003a2dd4	bl	cancelRequest:
+import	0x1003dd868	bl	_NodeCopyResumableCopySourcePath
+import	0x1003dd8ac	bl	_NodeCopyResumableCopySourcePath
+import	0x1003dd9e4	bl	_NodeCopyResumableCopySourcePath
+import	0x1003dda24	bl	_NodeCopyResumableCopySourcePath
+import	0x1003e5b04	bl	_MDQueryCreate
+import	0x1003e5b28	bl	_MDQueryExecute
+import	0x1003eff18	bl	_NodeCopyResumableCopySourcePath
+import	0x1003f1450	bl	_NodeAbortResumableCopy
+send	0x10047ca20	bl	coordinateReadingItemAtURL:options:error:byAccessor:
+send	0x1004ef130	bl	initWithFPItem:size:scale:representationTypes:
+send	0x1004ef16c	bl	initWithFileAtURL:size:scale:representationTypes:
+send	0x1004ef324	bl	synchronousGenerateThumbnailForRequest:updateHandler:statusHandler:completionHandler:
+send	0x10050275c	bl	invalidateThumbnailForKeyNodes:
+send	0x100502a98	bl	shouldDelayNextPreviewPaneRetargetForCurrentKey:
+send	0x100502b08	bl	previewPaneDisplayDelay
+send	0x100507b84	bl	shouldDelayNextPreviewPaneRetargetForKeyDownEvent:currentKey:
+send	0x100510a38	bl	shouldDelayNextPreviewPaneRetargetForKeyDownEvent:currentKey:
+send	0x1005af370	bl	localizedStandardCompare:
+send	0x1005d17c0	bl	coordinateReadingItemAtURL:options:error:byAccessor:
+import	0x1005db224	b	_NodeCancelOperation
+import	0x10062e8a8	bl	_FSEventStreamCreate
+import	0x10062e98c	bl	_FSEventStreamSetDispatchQueue
+import	0x100668bdc	b	_NodeInlineProgressCancel
+send	0x100671e48	bl	coordinateReadingItemAtURL:options:error:byAccessor:
+send	0x100676530	bl	coordinateReadingItemAtURL:options:error:byAccessor:
+send	0x10069ddb4	bl	coordinateReadingItemAtURL:options:error:byAccessor:
+send	0x1006ab3cc	bl	delayNextPreviewPaneRetarget
+send	0x1006ab444	bl	previewPaneDisplayDelay
+send	0x1006c59d0	bl	readObjectsForClasses:options:
+send	0x1006d4940	bl	coordinateReadingItemAtURL:options:error:byAccessor:
+import	0x100703050	bl	_MDQueryExecute
+import	0x100703588	bl	_MDQueryCreate
+import	0x1007035f0	bl	_MDQuerySetSearchScope
+import	0x100703e9c	bl	_MDQueryStop
