@@ -3,8 +3,7 @@
 [Rune and GPUI benchmark archive](renderer-benchmarks.md) · [Chart data](../scripts/explorer/tables/comparisons.csv)
 
 17 December 2026. Reviewed [PR 440](https://github.com/moonframehq/moonframe/pull/440)
-through [`3315d225`](https://github.com/moonframehq/moonframe/commit/3315d225acc01bd54e473a727c09ab4a18b77316).
-The findings below include local changes beyond that revision.
+through [`12d713d0`](https://github.com/moonframehq/moonframe/commit/12d713d08fe9406997de21295559bd53bd9c2d3b).
 The [desktop discussion](https://chatgpt.com/share/6b1f9fe1-15c8-83e8-b1d2-3ec56a06a2d2)
 started with the speed and qualities developers valued in earlier frameworks.
 The [follow-up](https://chatgpt.com/s/cx_6b1fa48ceffc819182fdf232d2b162f2)
@@ -14,28 +13,63 @@ kept Luau and both renderers. Explorer provides a repeatable workload.
 
 ## Next milestone
 
-**Observe a person using the [unified Studio journey](unified-integrated.md).**
-GPUI and Rune now support inspecting Friday release while writing a
-reply to Map legend, explaining the hidden time, validating a preview,
-rejecting, approving and undoing after further typing. The new picker
-returns only same-owner public layout identities. The separate
-[private Relay flow](visible-integrated.md) keeps its capture boundary.
+**Can someone change Relay’s layout without opening a private conversation?**
+The [Studio journey](unified-integrated.md) works on GPUI and Rune. It keeps a
+draft through inspection, rejection, approval and undo. The [example host](../crates/moonframe/examples/live_studio/host.rs#L67)
+chooses between two known components in a [temporary project](../crates/moonframe/examples/live_studio/project.rs).
+Every review decision so far was scripted. A third entry in that switch
+would teach us little about the framework.
 
-Ask someone to make a time visible without leaving a draft. Record
-where they click, whether they understand that the change affects
-every row, what they decide, where focus goes and whether they recover
-their work. The current decisions were scripted. Repeat the native
-[focus checks](visible-native.md) in this window.
+Two paths need to meet. [Studio’s picker](unified-pick.md) returns a public
+action and ID to the same owner. [Relay’s private layout offer](relay-offer.md)
+deliberately has no row action. The trusted host can identify the row by
+[point](visible-pick.md) and expose a layout choice without disclosing a
+conversation identifier. Reuse the review UI across these permission
+boundaries. Keep the private hit and the authority to write in the host.
 
-| Original recommendation | What holds up | Next proof |
+1. **Transfer the workflow.** Give an unfamiliar client the live connection
+   and the request “Keep the time visible in a narrow sidebar.” The host
+   may grant a bounded edit. Supply no owner key, file, row ID or patch
+   to the client. Require discovery, an explanation, the actual inert
+   candidate and a visible review of every affected consumer. A changed
+   peer must invalidate approval. Verify unchanged permissions and no
+   conversation activation on both hosts.
+2. **Make the explanation reproducible.** At 260 pt show where the width
+   came from and why the proposed 280 pt rule moves the time. Use 280
+   and 320 pt as controls. Connect the pick, cause, preview and loaded
+   result to their revisions. After exit, replay the permitted case with
+   effects intercepted. Name any missing input. Use synthetic messages
+   for the portable test and keep private values out of the recording.
+3. **Observe someone doing it.** Start with Studio while Relay integration
+   is under way. Ask a person to keep writing while changing the layout.
+   Record what they expect to change, where focus goes, what they reject
+   and what undo preserves. Then repeat in Relay. Verify native focus,
+   keyboard and input method behavior. Measure on a physical display
+   before claiming the 120 Hz target.
+
+| Original recommendation | Evidence today | What would close the gap |
 | --- | --- | --- |
-| 1. Shared semantics | Both hosts bind a visible hit to a checked private row. Clipped or stale hits fail. | A pick, its explanation, preview and accessible bounds refer to the same instance and draw. |
-| 2. Identity and actions | Scoped keys survive reorder. Old revisions and disabled invocations fail. | One authorized declaration drives a pointer, shortcut, menu and client. Observe the provider result separately. |
-| 3. Explain why | [Relay](relay-runtime.md) distinguishes the measured pane, fixed prop and unknown width. | Explain a winning rule and measured allocation. Distinguish a parent-supplied boolean from a measured width. |
-| 4. Isolate and reproduce | Live replay and a [closed cross-process fixture](seven-4.md) work. | Replay the picked case after exit with bounded, approved inputs, effects intercepted and missing resources reported. |
-| 5. Discover and operate | The [shared client](relay-offer.md) handles private offers. [Studio](unified-integrated.md) connects a public pick to review in one window. | Observe an independent user reviewing the change and checking its scope. |
-| 6. Push Luau | Relay and Accordion used [inert trees](relay-preview.md). Studio uses a [checked subtree](visible-review.md). | Preserve input geometry and support more controls without restoring their effects. |
-| 7. Decide on a language | [Ten paired tasks](owner-trials.md) establish feasibility with Luau. | Keep Luau. Compare repeated unfamiliar authors, tokens, allocations, corrections and human reviews before revisiting syntax. |
+| 1. Shared semantics | [Versioned projection](seven-1.md) describes built public actions. Both hosts resolve point hits. | Tie actual visibility, accessible bounds and explanation to the same instance and draw. |
+| 2. Identity and typed actions | [Typed rows](seven-2.md), pinned tabs, stale and disabled checks work. | Drive a pointer, shortcut, menu, accessible action and client from one declaration. Observe the provider result separately. |
+| 3. Explain why | [Guards](explain-inputs.md) and [width rules](relay-runtime.md) explain declared decisions. | Follow an input change to the winning style and actual layout allocation. Preserve unknowns. |
+| 4. Isolate and reproduce | Live captures replay. [Sixteen palette draws](seven-4.md) survived process exit with fixed receipts. | Reproduce the picked interaction in a fresh process, including events and missing resources. |
+| 5. Discover and operate | [Discovery](seven-5.md), invocation and [private review](relay-offer.md) work under separate grants. | Complete the Relay task from a fresh client without project knowledge. |
+| 6. Push Luau | [Typed declarations](seven-6.md) and width decisions serve existing components. | Transfer the review to another owner with no new app-specific Rust routing or duplicate preview. |
+| 7. Language decision | [Ten paired tasks](owner-trials.md) support staying with Luau. | Revisit only for a recurring limitation. Measure corrections, tokens, allocations and readability with independent authors. |
+
+### Fresh client check at 12d713d0
+
+The default `just actions` fixture rejected invocation, explanation and
+capture with distinct errors and left its catalogue unchanged. With
+`--inspect --capture --operate`, `describe` advertised 12 methods. The
+client found three Explorer actions, matched the saved draw, invoked the
+advertised expand example once and received `stale` on retry. After
+rediscovery, explaining the new file row gave the files read, update cause
+and source line. Winning style, allocated bounds, presentation, availability
+reason and effects were explicitly unknown. This fixture mounts the
+[unframed Explorer](../crates/moonframe-docs/examples/actions.rs#L49).
+Only the [framed version](../app/mods/explorer/main.luau#L375) declares
+the width rule. A fresh client should never invent that explanation.
 
 ### Recheck on 17 December
 
@@ -67,7 +101,7 @@ needs a host to offer an editable site.
    checked private row. At 260 pt a generic client requested a 280 pt
    threshold. At 280 and 320 pt the host refused a pointless offer.
    [Point hits](visible-pick.md) replaced the operator’s row lookup.
-   The GPUI host API is internal, with no default window command.
+   The GPUI private hit API is internal. The public picker cannot access private rows.
 2. **Preview and proof.** Candidate and live row geometry agreed on GPUI
    and Rune. An out-of-date peer invalidated approval. Fresh undo kept
    search and selection. The static input changed the vertical origin.
@@ -300,7 +334,9 @@ The [original performance contract](semantic-runtime.md#measurement-contract)
 still stands. The [release shell result](incremental-reload.md) measures
 one core operation. The [guest trials](first-pixel.md) measure compositor
 samples. Neither establishes physical 120 or 240 Hz, and the [launch
-study](presentation-study.md) used a list app. The minimal cold-start fixture still needs a run. Report idle frames separately from wakeups.
+study](presentation-study.md) used a list app. The [minimal guest launches](desktop-responsiveness.md#idle-startup-and-keyboard)
+missed 100 ms on earlier builds. Repeat on current builds after the
+[catalogue changes](catalogue-cost.md). Report idle frames separately from wakeups.
 Keep a blocked producer in one window while exercising the other, and
 check native text composition, accessibility actions and focus through
 reload. Existing keyboard, scroll and [two-window](window-attribution.md)
@@ -405,7 +441,7 @@ question than a feature available to any application.
 | What can I do? | [Scoped actions](live-actions.md) expose identity, selection, disabled state and click support. | Use one typed declaration across controls, shortcuts, menus, accessibility and clients. |
 | What will happen? | Save declares possible effects. A temporary workspace verifies the write and reload separately. | Describe potential effects before dispatch, intercept them in isolation and observe completion separately. |
 | What changed? | Watches report selection changes. Revisions invalidate old commands. | Follow an input through the update, state change and resulting frame. A recent message alone proves no causal relationship. |
-| How can I change it? | [Explorer](vision.md) changes a live threshold. [Studio](live-studio.md) reviews structural edits on generated rows. Both support fresh undo. | Preview the real candidate for an existing shared component and handle conflicts in a persistent project. |
+| How can I change it? | [Explorer](vision.md) changes a live threshold. [Studio](live-studio.md) reviews structural edits on generated rows. Both support fresh undo. | [Relay](relay-integrated.md) previews a shared component in a staged project. Verify conflict recovery in a persistent project. |
 | How do I prove it? | [Portable replay](seven-4.md) verifies 16 palette cases after process exit with approved fixtures. A scoped client checks the [loaded revision](review-outcomes.md) on both hosts. | Replay longer input sequences and verify the requested visible change, native accessibility and time to presentation. |
 
 ## Cross-check on 15 December
