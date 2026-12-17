@@ -167,6 +167,7 @@ class State:
                     self.push(self.current)
                     return
                 self.current = describe(path)
+                self.current["requested_path"] = message["open"]
                 self.current["slow"] = self.current["kind"] in ("video", "audio", "pdf") or (
                     self.current["kind"] == "image" and "dimensions" not in self.current)
                 self.push(self.current)

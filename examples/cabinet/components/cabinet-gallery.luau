@@ -5,12 +5,6 @@ local folder = use "cabinet-folder"
 local file_icon = use "file-icon"
 local ctx_menu = use "cabinet-context-menu"
 
-local IMAGE_EXTS = { png = true, jpg = true, jpeg = true, gif = true, webp = true }
-
-local function is_image(entry: any): boolean
-	return not entry.dir and entry.extension ~= nil and IMAGE_EXTS[entry.extension] == true
-end
-
 return component {
 	title = "Cabinet Gallery View",
 	category = "Data",
@@ -32,7 +26,7 @@ return component {
 		local selected = props.selected
 		local preview = props.preview
 		local selection = props.selection
-		local thumbnails = props.thumbnails
+		local thumbnails = props.thumbnails or {}
 		local covers = props.covers
 
 		if #entries == 0 then
@@ -50,8 +44,8 @@ return component {
 		local active_entry = entries[props.index or 1] or entries[1]
 
 		local stage
-		if preview and preview.preview_kind == "image" then
-			local stage_src = (thumbnails and thumbnails[tostring(preview.path)]) or tostring(preview.path)
+		if preview and preview.preview_kind == "image" and thumbnails[preview.path] then
+			local stage_src = thumbnails[preview.path]
 			stage = ui.column {
 				grow = true,
 				justify = "center",
@@ -147,8 +141,8 @@ return component {
 					align = "center",
 					folder { width = 52, covers = if covers then covers[entry.path] else nil },
 				}
-			elseif is_image(entry) and (thumbnails == nil or thumbnails[entry.path] ~= nil) then
-				local src = if thumbnails then thumbnails[entry.path] else entry.path
+			elseif thumbnails[entry.path] then
+				local src = thumbnails[entry.path]
 				thumb = ui.column {
 					width = 88,
 					height = 60,
@@ -184,6 +178,7 @@ return component {
 				gap = "none",
 				align = "center",
 				border = tile_border,
+				held = true,
 				msg = { pick = entry.path, index = i },
 				carry = { move_path = entry.path, file_drag = true, directory = entry.dir == true or entry.package == true },
 				carry_end = { drag_end = true },

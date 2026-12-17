@@ -127,6 +127,55 @@ fn cabinet_tools_open_without_running_an_agent_or_granting_file_writes() {
 }
 
 #[test]
+fn cabinet_reveals_a_file_and_requests_only_its_preview_row() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path();
+    let file = path.join("photo.png");
+    fs::write(path.join("a.txt"), "other").unwrap();
+    image::RgbImage::new(40, 20).save(&file).unwrap();
+    let mut provider = Provider {
+        active: path.into(),
+        home: path.into(),
+        ..Provider::default()
+    };
+    provider
+        .cache
+        .store(path.into(), Ok(scan(path, || false).unwrap()));
+    let snapshot = provider.snapshot();
+    let mut app = cabinet();
+    app.set_host("fs", snapshot.clone());
+    messages(&mut app);
+    app.send("shell", "shell", "toggle-inspector".into());
+    app.send(
+        "browser",
+        "browser",
+        Data::map([
+            ("go", path.to_str().unwrap().into()),
+            ("select", file.to_str().unwrap().into()),
+        ]),
+    );
+    let open = messages(&mut app);
+    assert!(
+        open.iter()
+            .any(|m| m.get("open_dir").and_then(Data::as_str) == path.to_str())
+    );
+    app.set_host("fs", snapshot);
+    let requests = messages(&mut app);
+    assert!(
+        requests
+            .iter()
+            .any(|m| m.get("preview").and_then(Data::as_str) == file.to_str()),
+        "{requests:?}"
+    );
+    let mut ranges = requests.iter().filter_map(|m| m.get("thumbs"));
+    let thumbs = ranges.next().unwrap();
+    assert!(ranges.next().is_none());
+    assert_eq!(thumbs.get("first").and_then(Data::as_i64), Some(2));
+    assert_eq!(thumbs.get("last").and_then(Data::as_i64), Some(2));
+    assert!(thumbs.get("revision").is_some());
+}
+
+#[test]
 fn icons_request_only_rows_in_the_current_revision() {
     use std::{sync::mpsc, time::Duration};
     let dir = tempfile::tempdir().unwrap();
@@ -388,7 +437,7 @@ fn row_storage(row: &moonframe_core::Node) -> *const moonframe_core::Node {
 
 #[test]
 fn cabinet_reuses_unchanged_rows_and_updates_selection_menus_and_actions() {
-    use moonframe_core::{Action, Node, Paint, Token};
+    use moonframe_core::{Action, Held, Node, Paint, Token};
 
     fn rows(app: &Workspace) -> &[Node] {
         assert!(app.problems().is_empty(), "{:?}", app.problems());
@@ -404,14 +453,18 @@ fn cabinet_reuses_unchanged_rows_and_updates_selection_menus_and_actions() {
             .background
             .is_some_and(|c| c.paint == Paint::Token(Token::Accent))
     }
-    fn target(row: &Node) -> &str {
+    fn click(row: &Node) -> &Data {
         let Node::Stack(stack) = row else {
             panic!("expected a stack")
         };
+        assert!(stack.extras.held, "selection needs the click modifiers");
         let Some(Action::Send { msg, .. }) = &stack.action else {
             panic!("expected a click action")
         };
-        msg.get("pick").and_then(Data::as_str).unwrap()
+        msg
+    }
+    fn target(row: &Node) -> &str {
+        click(row).get("pick").and_then(Data::as_str).unwrap()
     }
 
     let dir = tempfile::tempdir().unwrap();
@@ -439,15 +492,21 @@ fn cabinet_reuses_unchanged_rows_and_updates_selection_menus_and_actions() {
     assert!(!selected(&second[0]) && selected(&second[1]));
     assert_eq!(row_storage(&second[3]), unaffected);
     let third = Data::from(target(&second[2]));
-    app.send(
-        "browser",
-        "browser",
-        Data::map([
-            ("pick", third.clone()),
-            ("index", 3_i64.into()),
-            ("shift", true.into()),
-        ]),
-    );
+    let shift = Held {
+        shift: true,
+        ..Held::default()
+    };
+    let range = shift.added_to(click(&second[2]));
+    app.send("browser", "browser", range);
+    assert!(selected(&rows(&app)[1]) && selected(&rows(&app)[2]));
+    let toggle = Held {
+        secondary: true,
+        ..Held::default()
+    }
+    .added_to(click(&rows(&app)[1]));
+    app.send("browser", "browser", toggle.clone());
+    assert!(!selected(&rows(&app)[1]) && selected(&rows(&app)[2]));
+    app.send("browser", "browser", toggle);
     assert!(selected(&rows(&app)[1]) && selected(&rows(&app)[2]));
     app.send(
         "browser",

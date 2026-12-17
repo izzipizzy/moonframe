@@ -10,6 +10,7 @@ return component {
 	description = "Facts and bounded content for a selected PDF, image, archive, font, Markdown or code file.",
 	when = "Beneath the stage in Cabinet's media pane.",
 	props = {
+		image = "cached preview image path",
 		reading = "state object published by the media provider",
 	},
 	example = { reading = { kind = "code", rows = { { "Size", "1 KB" } }, text = "print('hi')", lang = "py" } },
@@ -29,7 +30,7 @@ return component {
 				style = { radius = 8 },
 				ui.image { src = tostring(r.page_image), fit = "contain", height = 250 },
 			})
-		elseif r.kind == "image" and r.path then
+		elseif r.kind == "image" and props.image then
 			table.insert(parts, ui.column {
 				height = 220,
 				justify = "center",
@@ -37,7 +38,7 @@ return component {
 				surface = "muted",
 				border = "all",
 				style = { radius = 8 },
-				ui.image { src = tostring(r.path), fit = "contain", height = 212 },
+				ui.image { src = props.image, fit = "contain", height = 212 },
 			})
 		end
 		if r.kind == "markdown" and r.text then

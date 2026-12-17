@@ -68,6 +68,7 @@ return component {
 			local idx = state.index or 1
 			table.insert(overlays, cabinet_quicklook {
 				preview = preview,
+				image = fs.thumbnails and fs.thumbnails[preview.path],
 				position = tostring(idx) .. " of " .. tostring(#visible),
 			})
 		end

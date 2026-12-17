@@ -1,6 +1,5 @@
 -- Left sidebar: macOS Finder-style floating rounded sidebar card with
--- traffic-light inset, crisp 14px typography, blue Favorites icons, clean
--- Locations, and Tags.
+-- traffic-light inset, crisp 14px typography, blue Favorites icons, and Locations.
 
 local function section_header(title: string)
 	return ui.row {
@@ -16,21 +15,10 @@ local function normalize_icon(icon: string?): string?
 	return icon
 end
 
-local function nav_row(label: string, icon: string?, active: boolean, path: string, blue_icon: boolean, tag_color: string?)
+local function nav_row(label: string, icon: string?, active: boolean, path: string, blue_icon: boolean)
 	local resolved = normalize_icon(icon)
 	local leading
-	if tag_color then
-		leading = ui.row {
-			width = 24,
-			justify = "center",
-			align = "center",
-			ui.column {
-				width = 11,
-				height = 11,
-				style = { background = tag_color, radius = 999 },
-			},
-		}
-	elseif resolved then
+	if resolved then
 		leading = ui.row {
 			width = 24,
 			justify = "center",
@@ -43,7 +31,7 @@ local function nav_row(label: string, icon: string?, active: boolean, path: stri
 		}
 	end
 
-	local accept_drop: Data = if not tag_color then { drop_into = path } else nil
+	local accept_drop: Data = { drop_into = path }
 	local label_weight: Weight = if active then "semibold" else "medium"
 
 	return ui.row {
@@ -101,7 +89,7 @@ return mod {
 		if locs and locs.favorites and #locs.favorites > 0 then
 			table.insert(items, section_header("Favorites"))
 			for _, fav in locs.favorites do
-				table.insert(items, nav_row(fav.name, fav.icon, current == fav.path, fav.path, true, nil))
+				table.insert(items, nav_row(fav.name, fav.icon, current == fav.path, fav.path, true))
 			end
 		end
 
@@ -109,15 +97,7 @@ return mod {
 			table.insert(items, ui.column { height = 10 })
 			table.insert(items, section_header("Locations"))
 			for _, vol in locs.volumes do
-				table.insert(items, nav_row(vol.name, vol.icon, current == vol.path, vol.path, false, nil))
-			end
-		end
-
-		if locs and locs.tags and #locs.tags > 0 then
-			table.insert(items, ui.column { height = 10 })
-			table.insert(items, section_header("Tags"))
-			for _, tag in locs.tags do
-				table.insert(items, nav_row(tag.name, nil, false, current, false, tag.color))
+				table.insert(items, nav_row(vol.name, vol.icon, current == vol.path, vol.path, false))
 			end
 		end
 

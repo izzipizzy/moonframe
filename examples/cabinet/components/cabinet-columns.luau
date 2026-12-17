@@ -33,6 +33,7 @@ local function column_pane(col: any, width: number, id: string, reveal: any, ctx
 			height = 22,
 			gap = "small",
 			align = "center",
+			held = true,
 			msg = {
 				col_pick = entry.path,
 				col_dir = col_path,
@@ -105,18 +106,18 @@ local function column_pane(col: any, width: number, id: string, reveal: any, ctx
 	}
 end
 
-local function inline_preview(preview: any)
+local function inline_preview(preview: any, image: string?)
 	if not preview or preview.dir then
 		return ui.column { grow = true }
 	end
 
 	local stage
-	if preview.preview_kind == "image" then
+	if preview.preview_kind == "image" and image then
 		stage = ui.column {
 			height = 210,
 			justify = "center",
 			align = "center",
-			ui.image { src = tostring(preview.path), fit = "contain", height = 200 },
+			ui.image { src = image, fit = "contain", height = 200 },
 		}
 	elseif preview.preview_kind == "text" and preview.text then
 		stage = ui.column {
@@ -192,6 +193,7 @@ return component {
 	props = {
 		chain = "ordered list of { path, active_child, is_active, loading?, entries, selection? }",
 		preview = "selected file preview table",
+		image = "cached preview image path",
 		reveal = "optional row index to scroll into view in the active column",
 	},
 	example = { chain = {} },
@@ -205,7 +207,7 @@ return component {
 		for i, col in chain do
 			table.insert(panes, column_pane(col, 224, tostring(i), props.reveal, ctx))
 		end
-		table.insert(panes, inline_preview(props.preview))
+		table.insert(panes, inline_preview(props.preview, props.image))
 
 		return ui.row {
 			grow = true,
