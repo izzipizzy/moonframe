@@ -14,19 +14,24 @@ type State = {
 	path: string,
 	sel: string?,
 	table_mode: boolean,
-	nodes: { any },
-	root: string,
-	focus: string,
 }
+
+-- Keep the provider snapshot available to actions without persisting its rows and tiles.
+local snapshot: any = {}
 
 local function base(path: string): string
 	return string.match(path, "([^/]+)$") or path
 end
 
 local function parent(path: string): string
-	local p = string.match(path, "^(.*)/[^/]+$")
-	if p == nil or p == "" then return "/" end
-	return p
+	-- A backslash is a valid character in a Unix file name.
+	if string.sub(path, 1, 1) == "/" then
+		local p = string.match(path, "^(.*)/[^/]+$")
+		return if p and p ~= "" then p else "/"
+	end
+	local p = string.match(path, "^(.*)[/\\][^/\\]+$")
+	if not p then return path end
+	return if string.match(p, "%a:$") then p .. "\\" else p
 end
 
 local function keyid(path: string): string
@@ -41,21 +46,12 @@ local function index_of(nodes: { any }, path: string?): number
 end
 
 local function step(state: State, by: number): (State, { any })
-	if #state.nodes == 0 then return state, {} end
-	local i = index_of(state.nodes, state.sel) + by
-	if i < 1 then i = #state.nodes elseif i > #state.nodes then i = 1 end
-	state.sel = state.nodes[i].path
+	local nodes = snapshot.nodes or {}
+	if #nodes == 0 then return state, {} end
+	local i = index_of(nodes, state.sel) + by
+	if i < 1 then i = #nodes elseif i > #nodes then i = 1 end
+	state.sel = nodes[i].path
 	return state, {}
-end
-
-local function go_target(state: State, dm: any, path: string): string
-	for _, n in state.nodes do
-		if n.path == path then return if n.dir then path else parent(path) end
-	end
-	for _, t in (dm and dm.tiles) or {} do
-		if t.path == path then return if t.dir then path else parent(path) end
-	end
-	return path
 end
 
 local function node_metric_value(node: any, metric: string): number
@@ -171,6 +167,13 @@ local function find_selected(dm: any, sel: string?): any
 	return nil
 end
 
+local function reveal(state: State, path: string): (State, { any })
+	local entry = find_selected(snapshot, path)
+	if not entry then return state, {} end
+	local folder = if entry.dir then path else parent(path)
+	return state, { { to = "browser", msg = { go = folder } } }
+end
+
 local function findings_section(findings: { any }): any
 	if #findings == 0 then return nil end
 	local rows: { any } = {
@@ -207,9 +210,6 @@ return mod {
 			path = "",
 			sel = nil,
 			table_mode = false,
-			nodes = {},
-			root = "",
-			focus = "",
 		}
 	end,
 
@@ -223,19 +223,15 @@ return mod {
 		["secondary-alt-enter"] = "diskmap-reveal",
 	},
 
-	update = function(state: State, msg: any, app: any)
+	update = function(state: State, msg: any)
 		if msg == "close" then
+			snapshot = {}
 			state.active = false
 			state.sel = nil
 			return state, { { to = PROVIDER, msg = "close" } }
 		end
 		if type(msg) == "table" and msg.topic == "provider/diskmap" then
-			local v = msg.value
-			if v then
-				state.nodes = v.nodes or {}
-				state.root = v.root or ""
-				state.focus = v.focus or ""
-			end
+			snapshot = if state.active then msg.value or {} else {}
 			return state
 		elseif type(msg) == "table" and msg.view ~= nil then
 			local path = tostring(msg.path or "")
@@ -243,6 +239,11 @@ return mod {
 				state.active = false
 				return state, { { to = PROVIDER, msg = "close" } }
 			end
+			-- Refreshing a zoomed folder makes it the new root. Only focus changes keep the old root.
+			local same_root = snapshot.root == nil or snapshot.root == path or snapshot.requested_root == path
+			if state.active and state.path == path and same_root
+				and snapshot.state ~= "error" and snapshot.state ~= "canceled" then return end
+			snapshot = {}
 			state.active = true
 			state.path = path
 			state.sel = nil
@@ -254,31 +255,29 @@ return mod {
 		if type(msg) ~= "table" then
 			if msg == "diskmap-next" then return step(state, 1)
 			elseif msg == "diskmap-prev" then return step(state, -1)
-			elseif msg == "diskmap-out" and state.focus ~= "" and state.focus ~= state.root then
+			elseif msg == "diskmap-out" then
+				local crumbs = snapshot.breadcrumbs or {}
+				if #crumbs < 2 then return end
 				state.sel = nil
-				return state, { { to = PROVIDER, msg = { focus = parent(state.focus) } } }
+				return state, { { to = PROVIDER, msg = { focus = crumbs[#crumbs - 1].path } } }
 			elseif msg == "diskmap-in" and state.sel then
-				for _, n in state.nodes do
-					if n.path == state.sel and n.dir then
-						state.sel = nil
-						return state, { { to = PROVIDER, msg = { focus = n.path } } }
-					end
+				local entry = find_selected(snapshot, state.sel)
+				if entry and entry.dir then
+					state.sel = nil
+					return state, { { to = PROVIDER, msg = { focus = entry.path } } }
 				end
 			elseif msg == "diskmap-reveal" and state.sel then
-				local target = go_target(state, app and app.diskmap, state.sel)
-				return state, { { to = "browser", msg = { go = target } } }
+				return reveal(state, state.sel)
 			end
 			return
 		end
 		if msg.diskmap_pick ~= nil then
 			local picked = tostring(msg.diskmap_pick)
-			if state.sel == picked then
-				for _, n in state.nodes do
-					if n.path == picked and n.dir then
-						state.sel = nil
-						return state, { { to = PROVIDER, msg = { focus = picked } } }
-					end
-				end
+			local entry = find_selected(snapshot, picked)
+			if not entry then return end
+			if state.sel == picked and entry.dir then
+				state.sel = nil
+				return state, { { to = PROVIDER, msg = { focus = picked } } }
 			end
 			state.sel = picked
 			return state
@@ -286,8 +285,7 @@ return mod {
 			state.sel = nil
 			return state, { { to = PROVIDER, msg = { focus = tostring(msg.diskmap_focus) } } }
 		elseif msg.diskmap_open ~= nil then
-			local target = go_target(state, app and app.diskmap, tostring(msg.diskmap_open))
-			return state, { { to = "browser", msg = { go = target } } }
+			return reveal(state, tostring(msg.diskmap_open))
 		elseif msg.diskmap_table ~= nil then
 			state.table_mode = msg.diskmap_table == true
 			return state
@@ -297,6 +295,9 @@ return mod {
 			return state, { { to = PROVIDER, msg = { max_depth = tonumber(msg.diskmap_depth) or 2 } } }
 		elseif msg.diskmap_rescan then
 			state.sel = nil
+			if snapshot.focus and snapshot.focus ~= "" and snapshot.focus ~= snapshot.root then
+				state.path = snapshot.focus
+			end
 			return state, { { to = PROVIDER, msg = { rescan = true } } }
 		elseif msg.diskmap_cancel then
 			return state, { { to = PROVIDER, msg = { cancel = true } } }

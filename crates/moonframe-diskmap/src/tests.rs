@@ -206,6 +206,15 @@ fn persistent_redb_cache_serves_warm_hit_on_second_scan() {
     assert_eq!(second["freshness"], "fresh");
 }
 
+fn cabinet() -> Workspace {
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let roots = Roots::bundled(repo_root.join("app"), vec![], AppLayer {
+        path: repo_root.join("examples/cabinet"),
+        keep: vec![],
+    });
+    Workspace::open_with(roots, false, None)
+}
+
 #[test]
 fn cabinet_storage_map_mod_renders_diskmap_snapshot_without_errors() {
     let dir = tempfile::tempdir().unwrap();
@@ -223,12 +232,7 @@ fn cabinet_storage_map_mod_renders_diskmap_snapshot_without_errors() {
     );
     let (snapshot, _) = wait_until_ready(&mut provider, &host, &published);
 
-    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let roots = Roots::bundled(repo_root.join("app"), vec![], AppLayer {
-        path: repo_root.join("examples/cabinet"),
-        keep: vec![],
-    });
-    let mut app = Workspace::open_with(roots, false, None);
+    let mut app = cabinet();
     let canonical = root.canonicalize().unwrap();
     app.set_host(
         "fs",
@@ -255,5 +259,327 @@ fn cabinet_storage_map_mod_renders_diskmap_snapshot_without_errors() {
     );
     assert!(app.problems().is_empty(), "{:?}", app.problems());
     app.send("shell", "shell", "close-tool".into());
+    assert!(app.problems().is_empty(), "{:?}", app.problems());
+}
+
+#[test]
+fn scanning_a_selected_folder_replaces_the_previous_map_root() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().canonicalize().unwrap();
+    let child = root.join("Artwork");
+    fs::create_dir(&child).unwrap();
+    fs::write(child.join("hero.png"), [1; 4096]).unwrap();
+    fs::write(root.join("outside.txt"), [2; 4096]).unwrap();
+
+    let (mut provider, host, published) =
+        make_provider_and_log(Data::map([("in_memory", Data::Bool(true))]));
+    for path in [&root, &child] {
+        provider.receive(
+            &host,
+            "diskmap",
+            moonframe_providers::from_json(&json!({"scan": path})).unwrap(),
+        );
+        let initial = to_json(published.lock().unwrap().last().unwrap());
+        assert_eq!(initial["root"].as_str(), path.to_str());
+        if path == &child {
+            assert!(
+                initial["nodes"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .all(|node| node["name"] != "outside.txt")
+            );
+        }
+        let (_, ready) = wait_until_ready(&mut provider, &host, &published);
+        assert_eq!(ready["focus"].as_str(), path.to_str());
+        provider.receive(&host, "diskmap", "close".into());
+    }
+}
+
+#[test]
+fn cabinet_storage_map_tracks_single_folder_selections() {
+    let mut app = cabinet();
+    let listing = json!({
+        "path": "/photos",
+        "directories": { "/photos": { "revision": 1, "total": 4, "entries": [
+            {"name":"A", "path":"/photos/A", "dir":true},
+            {"name":"B", "path":"/photos/B", "dir":true},
+            {"name":"notes", "path":"/photos/notes", "dir":false},
+            {"name":"link", "path":"/photos/link", "dir":true, "symlink":true}
+        ]}}
+    });
+    app.set_host("fs", moonframe_providers::from_json(&listing).unwrap());
+    let check = |app: &mut Workspace, target: &str, msg: Value, expected: Option<&str>| {
+        app.send(
+            target,
+            target,
+            moonframe_providers::from_json(&msg).unwrap(),
+        );
+        assert!(app.problems().is_empty(), "{:?}", app.problems());
+        let outbox = app.take_outbox();
+        let scans = outbox
+            .iter()
+            .filter(|(name, ..)| name == "diskmap")
+            .filter_map(|(_, _, data)| data.get("scan")?.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(scans, expected.as_slice(), "{msg}");
+    };
+    let open = || json!({ "tool": "storage" });
+    check(
+        &mut app,
+        "browser",
+        json!({"pick":"/photos/A","index":1}),
+        None,
+    );
+    check(&mut app, "shell", open(), Some("/photos/A"));
+    check(&mut app, "browser", json!("move-down"), Some("/photos/B"));
+    check(&mut app, "browser", json!("move-down"), None);
+    check(&mut app, "browser", json!("move-down"), None);
+    check(&mut app, "shell", open(), None);
+    check(&mut app, "shell", open(), Some("/photos"));
+    check(&mut app, "browser", json!("deselect-all"), None);
+    check(&mut app, "browser", json!("select-all"), None);
+    check(&mut app, "shell", json!("close-tool"), None);
+    check(&mut app, "shell", open(), Some("/photos"));
+    check(&mut app, "shell", json!("close-tool"), None);
+
+    check(&mut app, "browser", json!("deselect-all"), None);
+    check(&mut app, "browser", json!("move-down"), None);
+    check(
+        &mut app,
+        "browser",
+        json!("ctx-storage-map"),
+        Some("/photos/A"),
+    );
+}
+
+#[test]
+fn cabinet_storage_map_reveals_nested_files_and_folders() {
+    let mut app = cabinet();
+    app.set_host("fs", Data::map([("path", "/photos".into())]));
+    app.send("shell", "shell", Data::map([("tool", "storage".into())]));
+    app.set_host(
+        "diskmap",
+        moonframe_providers::from_json(&json!({
+            "root":"/photos", "focus":"/photos",
+            "nodes":[{"name":"A","path":"/photos/A","dir":true}],
+            "tiles":[
+                {"name":"photo.jpg","path":"/photos/B/photo.jpg","dir":false},
+                {"name":"C","path":"/photos/B/C","dir":true},
+                {"name":"notes.txt","path":r"C:\notes.txt","dir":false},
+                {"name":r"raw\1","path":r"/photos/D/raw\1","dir":false}
+            ]
+        }))
+        .unwrap(),
+    );
+    app.take_outbox();
+    app.send("diskmap", "diskmap", "diskmap-next".into());
+    for (action, folder) in [
+        (json!("diskmap-reveal"), "/photos/A"),
+        (json!({"diskmap_open":"/photos/B/photo.jpg"}), "/photos/B"),
+        (json!({"diskmap_open":r"C:\notes.txt"}), r"C:\"),
+        (json!({"diskmap_open":r"/photos/D/raw\1"}), "/photos/D"),
+    ] {
+        app.send(
+            "diskmap",
+            "diskmap",
+            moonframe_providers::from_json(&action).unwrap(),
+        );
+        assert!(app.problems().is_empty(), "{:?}", app.problems());
+        let outbox = app.take_outbox();
+        let opens = outbox
+            .iter()
+            .filter(|(name, ..)| name == "fs")
+            .filter_map(|(_, _, msg)| msg.get("open_dir")?.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(opens, [folder]);
+    }
+
+    // A nested directory is only in the tile list. Opening it stays in the map.
+    let tile = Data::map([("diskmap_pick", "/photos/B/C".into())]);
+    app.send("diskmap", "diskmap", tile.clone());
+    app.send("diskmap", "diskmap", tile);
+    let outbox = app.take_outbox();
+    assert!(outbox.iter().any(|(provider, _, msg)| {
+        provider == "diskmap" && msg.get("focus").and_then(Data::as_str) == Some("/photos/B/C")
+    }));
+    app.send(
+        "diskmap",
+        "diskmap",
+        Data::map([("diskmap_open", "/removed".into())]),
+    );
+    assert!(app.take_outbox().is_empty());
+    assert!(app.problems().is_empty(), "{:?}", app.problems());
+}
+
+#[test]
+fn cabinet_storage_map_pin_survives_navigation_until_unpinned_or_closed() {
+    let mut app = cabinet();
+    let listing = |path: &str, tab: i64| {
+        json!({
+            "path": path, "tab": tab,
+            "directories": { (path): { "revision": 1, "total": 2, "entries": [
+                {"name":"A", "path":format!("{path}/A"), "dir":true},
+                {"name":"B", "path":format!("{path}/B"), "dir":true}
+            ]}}
+        })
+    };
+    let map_requests = |app: &mut Workspace| {
+        assert!(app.problems().is_empty(), "{:?}", app.problems());
+        app.take_outbox()
+            .into_iter()
+            .filter(|(name, ..)| name == "diskmap")
+            .map(|(_, _, data)| to_json(&data))
+            .collect::<Vec<_>>()
+    };
+    fn pin_control(node: &moonframe_core::Node) -> Option<(&Data, bool)> {
+        use moonframe_core::{Action, Node};
+        match node {
+            Node::Stack(row) => {
+                if let Some(Action::Send { to: None, msg }) = &row.action
+                    && msg.as_str() == Some("toggle-storage-pin")
+                {
+                    return Some((msg, row.selected));
+                }
+                row.children.iter().find_map(pin_control)
+            },
+            Node::Split(split) => split
+                .panes
+                .iter()
+                .flat_map(|pane| &pane.children)
+                .find_map(pin_control),
+            _ => None,
+        }
+    }
+    let pin = |app: &mut Workspace, pressed: bool| {
+        let (msg, selected) = pin_control(app.slot("shell").unwrap().view().unwrap()).unwrap();
+        assert_eq!(selected, pressed);
+        app.send("shell", "shell", msg.clone());
+    };
+    let open =
+        |app: &mut Workspace| app.send("shell", "shell", Data::map([("tool", "storage".into())]));
+    app.set_host(
+        "fs",
+        moonframe_providers::from_json(&listing("/photos", 0)).unwrap(),
+    );
+    app.send("browser", "browser", "move-down".into());
+    open(&mut app);
+    assert_eq!(map_requests(&mut app)[0]["scan"], "/photos/A");
+    pin(&mut app, false);
+    app.send("browser", "browser", "move-down".into());
+    assert!(map_requests(&mut app).is_empty());
+    app.send("tabs", "tabs", "new-tab".into());
+    assert_eq!(
+        app.slot("browser")
+            .unwrap()
+            .state_field("tab")
+            .unwrap()
+            .as_i64(),
+        Some(1)
+    );
+    app.set_host(
+        "fs",
+        moonframe_providers::from_json(&listing("/photos", 1)).unwrap(),
+    );
+    app.send("browser", "browser", Data::map([("go", "/work".into())]));
+    app.set_host(
+        "fs",
+        moonframe_providers::from_json(&listing("/work", 1)).unwrap(),
+    );
+    app.send("browser", "browser", "move-down".into());
+    assert!(map_requests(&mut app).is_empty());
+    assert_eq!(
+        app.slot("diskmap")
+            .unwrap()
+            .state_field("path")
+            .unwrap()
+            .as_str(),
+        Some("/photos/A")
+    );
+
+    pin(&mut app, true);
+    let requests = map_requests(&mut app);
+    assert_eq!(requests.len(), 1);
+    assert_eq!(requests[0]["scan"], "/work/A");
+    app.send("browser", "browser", "move-down".into());
+    assert_eq!(map_requests(&mut app)[0]["scan"], "/work/B");
+    pin(&mut app, false);
+    pin(&mut app, true);
+    assert!(
+        map_requests(&mut app).is_empty(),
+        "same folder should keep its map"
+    );
+    pin(&mut app, false);
+    app.send("shell", "shell", "close-tool".into());
+    assert_eq!(map_requests(&mut app), [json!("close")]);
+    open(&mut app);
+    assert_eq!(map_requests(&mut app)[0]["scan"], "/work/B");
+    app.send("browser", "browser", "move-up".into());
+    assert_eq!(map_requests(&mut app)[0]["scan"], "/work/A");
+
+    pin(&mut app, false);
+    app.send("shell", "shell", "toggle-inspector".into());
+    assert_eq!(map_requests(&mut app), [json!("close")]);
+    assert!(pin_control(app.slot("shell").unwrap().view().unwrap()).is_none());
+    open(&mut app);
+    assert_eq!(map_requests(&mut app)[0]["scan"], "/work/A");
+    assert!(
+        !pin_control(app.slot("shell").unwrap().view().unwrap())
+            .unwrap()
+            .1
+    );
+}
+
+#[test]
+fn unpin_keeps_zoom_but_restores_the_browser_root_after_refresh() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().join("Photos");
+    let child = root.join("Exports");
+    fs::create_dir_all(&child).unwrap();
+    fs::write(child.join("cover.png"), [1; 4096]).unwrap();
+    let (mut provider, host, published) =
+        make_provider_and_log(Data::map([("in_memory", Data::Bool(true))]));
+    let mut app = cabinet();
+    app.set_host("fs", Data::map([("path", root.to_str().unwrap().into())]));
+    let mut deliver = |app: &mut Workspace| {
+        let requests = app
+            .take_outbox()
+            .into_iter()
+            .filter(|(name, ..)| name == "diskmap")
+            .collect::<Vec<_>>();
+        assert_eq!(requests.len(), 1);
+        for (_, sender, msg) in requests {
+            provider.receive(&host, &sender, msg);
+        }
+        let (snapshot, ready) = wait_until_ready(&mut provider, &host, &published);
+        app.set_host("diskmap", snapshot);
+        ready
+    };
+    let toggle = |app: &mut Workspace| app.send("shell", "shell", "toggle-storage-pin".into());
+    app.send("shell", "shell", Data::map([("tool", "storage".into())]));
+    let opened = deliver(&mut app);
+    let nested = child.canonicalize().unwrap();
+    app.send(
+        "diskmap",
+        "diskmap",
+        Data::map([("diskmap_focus", nested.to_str().unwrap().into())]),
+    );
+    let zoomed = deliver(&mut app);
+    assert_eq!(zoomed["focus"].as_str(), nested.to_str());
+    assert_eq!(zoomed["root"], opened["root"]);
+    toggle(&mut app);
+    toggle(&mut app);
+    assert!(!app.take_outbox().iter().any(|(name, ..)| name == "diskmap"));
+    app.send(
+        "diskmap",
+        "diskmap",
+        Data::map([("diskmap_rescan", true.into())]),
+    );
+    let refreshed = deliver(&mut app);
+    assert_eq!(refreshed["root"], zoomed["focus"]);
+    toggle(&mut app);
+    toggle(&mut app);
+    let restored = deliver(&mut app);
+    assert_eq!(restored["root"], opened["root"]);
     assert!(app.problems().is_empty(), "{:?}", app.problems());
 }
