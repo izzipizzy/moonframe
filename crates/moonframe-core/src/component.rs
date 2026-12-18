@@ -62,6 +62,7 @@ pub(crate) fn loaded_names(lua: &Lua) -> Result<Vec<String>, Error> {
     Ok(names)
 }
 
+#[derive(Clone)]
 pub(crate) struct LibrarySnapshot {
     sources: Arc<BTreeMap<String, Source>>,
     words: WordSnapshot,

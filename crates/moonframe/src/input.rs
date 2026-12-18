@@ -11,7 +11,7 @@
 //! A multiline field tells and takes how far down it is scrolled (`scrolled`,
 //! `scroll_at`).
 
-mod accessibility;
+pub(crate) mod accessibility;
 mod placeholders;
 #[cfg(feature = "prose")]
 mod prose;
@@ -427,7 +427,7 @@ impl Inputs {
         }
         field.caret = input.caret;
         let placeholder_changed = input.placeholder != field.placeholder;
-        editor.sync_line(input, created || placeholder_changed, window, cx);
+        editor.sync_accessibility(input, created || placeholder_changed, window, cx);
         if placeholder_changed {
             editor.set_placeholder(input.placeholder.as_deref().unwrap_or(""), window, cx);
             field.placeholder = input.placeholder.clone();

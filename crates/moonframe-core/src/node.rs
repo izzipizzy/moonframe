@@ -11,6 +11,11 @@ use {
 // keep-sorted start
 mod access;
 mod blocking;
+mod causal;
+mod causal_query;
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod causal_tests;
 mod document;
 mod embed;
 mod ends;
@@ -28,6 +33,7 @@ mod read;
 mod revision_timeline;
 mod rows;
 mod snapshot;
+mod style_provenance;
 mod text_marks;
 mod tokens;
 mod transition;
@@ -36,10 +42,10 @@ mod width;
 // keep-sorted end
 
 pub use {
-    blocking::*, document::*, embed::*, ends::*, font_size::*, gesture::*, icon::*, input::*,
-    instance::*, layout::*, layout_hit::LayoutHit, list_scroll::*, map::*, pointer::*,
-    revision_timeline::*, rows::*, snapshot::*, tokens::*, transition::*, video::*,
-    width::WidthDecision,
+    blocking::*, causal::*, document::*, embed::*, ends::*, font_size::*, gesture::*, icon::*,
+    input::*, instance::*, layout::*, layout_hit::LayoutHit, list_scroll::*, map::*, pointer::*,
+    revision_timeline::*, rows::*, snapshot::*, style_provenance::*, tokens::*, transition::*,
+    video::*, width::WidthDecision,
 };
 
 pub(crate) use read::{

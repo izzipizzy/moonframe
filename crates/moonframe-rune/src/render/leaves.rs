@@ -230,10 +230,18 @@ impl<'w> Painter<'w> {
         let element = looked(element, &look, None, self.palette);
         // Dimmed whole, as GPUI's: its label keeps its own color, white on
         // a primary button, rather than gray on a faded fill.
+        // Pressing a button leaves keyboard focus in the active text field,
+        // matching GPUI's button behavior so review and toolbar clicks do not
+        // force an extra click to resume typing.
         let element = if button.disabled {
-            element.role("button").disabled(true).opacity(0.5)
+            element
+                .role("button")
+                .disabled(true)
+                .preserve_focus_on_press(true)
+                .opacity(0.5)
         } else {
             self.clicked(element, button.action.as_ref(), button.extras.held, place)
+                .preserve_focus_on_press(true)
         };
         let element = self.named(element, button.accessible_name());
         self.extras(element, &button.extras, place)
