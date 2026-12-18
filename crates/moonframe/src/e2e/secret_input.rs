@@ -55,3 +55,59 @@ fn a_secret_field_sends_its_text_but_never_copies_it(cx: &mut TestAppContext) {
     let copied = copied(cx, true);
     assert!(!copied.contains("hunter2"), "{copied}");
 }
+
+#[gpui_kit::test]
+fn accessibility_follows_the_same_editor_across_mask_changes(cx: &mut TestAppContext) {
+    let mut w = open(
+        cx,
+        r#"
+return mod {
+    init = function() return { log = "", text = "" } end,
+    update = function(state, msg) state.text = msg.value end,
+    view = function(state)
+        return shell(state, ui.input {
+            id = "field", focus = true, change = "advance",
+            secret = state.text == "examplehidden",
+            placeholder = if state.text == "" then nil elseif state.text == "example" then "Search" else "Key",
+        })
+    end,
+}
+"#,
+    );
+    w.cx.simulate_accessibility_activation();
+    w.settle();
+    for (input, role, label, value) in [
+        ("", "TextInput", "", ""),
+        ("example", "TextInput", "Search", "example"),
+        ("hidden", "PasswordInput", "Key", ""),
+        ("again", "TextInput", "Key", "examplehiddenagain"),
+    ] {
+        if !input.is_empty() {
+            w.typed(input);
+        }
+        w.cx.update(|win, _| {
+            let raw = win.debug_a11y_tree_json().unwrap();
+            if role == "PasswordInput" {
+                assert!(!raw.contains("hidden") && !raw.contains("example"));
+            }
+            let tree: serde_json::Value = serde_json::from_str(&raw).unwrap();
+            let mut fields = tree["nodes"]
+                .as_object()
+                .unwrap()
+                .values()
+                .map(|node| &node["aria"])
+                .filter(|aria| {
+                    matches!(aria["role"].as_str(), Some("TextInput" | "PasswordInput"))
+                });
+            let field = fields.next().expect("one accessible editor");
+            assert!(fields.next().is_none());
+            assert_eq!(field["role"], role);
+            assert_eq!(field["label"].as_str().unwrap_or_default(), label);
+            assert_eq!(
+                field["value"].as_str().unwrap_or_default(),
+                value,
+                "{field}"
+            );
+        });
+    }
+}

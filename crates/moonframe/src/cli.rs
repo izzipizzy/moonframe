@@ -647,7 +647,13 @@ pub(crate) fn main(mut launch: Moonframe) -> ExitCode {
                     app
                 });
                 let kept = placement.map(|(path, _)| path);
-                let view = cx.new(|cx| crate::app::MainWindow::new(view, kept, window, cx));
+                let view = cx.new(|cx| {
+                    let mut main = crate::app::MainWindow::new(view, kept, window, cx);
+                    if let Some(capture) = launch.capture {
+                        main.install_capture(capture, cx);
+                    }
+                    main
+                });
                 cx.new(|cx| Root::new(view, window, cx))
             },
             move |opened, cx| {

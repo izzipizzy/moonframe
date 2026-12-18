@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="728" viewBox="0 0 1160 728" role="img" aria-labelledby="title desc">
+<title id="title">Which button receives the action?</title><desc id="desc">GPUI used a hidden center for accessibility clicks. Rune needed both scroll clipping and local transforms to match its pointer grid.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1160.00" height="728" fill="#f9faf8"/>
+<text x="38" y="39" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   HEADLESS   /   ACCESSIBILITY</text>
+<text x="1120" y="39" font-size="14" fill="#486176" font-weight="700" text-anchor="end">16 DEC 2026</text>
+<text x="36" y="86" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Which button receives the action?</text>
+<text x="38" y="122" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">GPUI   /   Only the first 48 points of a 160-point button were visible. The next button began at 48.</text>
+<text x="38" y="169" font-size="15" fill="#486176" font-weight="600" text-anchor="start">Candidate</text>
+<text x="719" y="169" font-size="15" fill="#486176" font-weight="600" text-anchor="start">AX width</text>
+<text x="842" y="169" font-size="15" fill="#486176" font-weight="600" text-anchor="start">Activation</text>
+<text x="1000" y="169" font-size="15" fill="#486176" font-weight="600" text-anchor="start">Hidden row</text>
+<text x="260" y="169" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">0 pt</text>
+<text x="404" y="169" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">48</text>
+<text x="644" y="169" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">128</text>
+<text x="38" y="209" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Original</text>
+<rect x="260.00" y="187" width="144.00" height="34" fill="#d6eeed"/>
+<rect x="404.00" y="187" width="240.00" height="34" fill="#fae6d7"/>
+<text x="332" y="209" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Target</text>
+<text x="524" y="209" font-size="16" fill="#ac481a" font-weight="600" text-anchor="middle">Neighbor</text>
+<path d="M494 229h12l-6 -8z" fill="#132d42"/>
+<text x="719" y="209" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">160 pt</text>
+<text x="842" y="209" font-size="17" fill="#ac481a" font-weight="600" text-anchor="start">Neighbor</text>
+<text x="1000" y="209" font-size="17" fill="#ac481a" font-weight="600" text-anchor="start">Neighbor</text>
+<text x="38" y="262" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Clip reported frame</text>
+<rect x="260.00" y="240" width="144.00" height="34" fill="#d6eeed"/>
+<rect x="404.00" y="240" width="240.00" height="34" fill="#fae6d7"/>
+<text x="332" y="262" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Target</text>
+<text x="524" y="262" font-size="16" fill="#ac481a" font-weight="600" text-anchor="middle">Neighbor</text>
+<path d="M494 282h12l-6 -8z" fill="#132d42"/>
+<text x="719" y="262" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">48 pt</text>
+<text x="842" y="262" font-size="17" fill="#ac481a" font-weight="600" text-anchor="start">Neighbor</text>
+<text x="1000" y="262" font-size="17" fill="#ac481a" font-weight="600" text-anchor="start">Neighbor</text>
+<text x="38" y="315" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Clip frame and click</text>
+<rect x="260.00" y="293" width="144.00" height="34" fill="#d6eeed"/>
+<rect x="404.00" y="293" width="240.00" height="34" fill="#fae6d7"/>
+<text x="332" y="315" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Target</text>
+<text x="524" y="315" font-size="16" fill="#ac481a" font-weight="600" text-anchor="middle">Neighbor</text>
+<path d="M326 335h12l-6 -8z" fill="#132d42"/>
+<text x="719" y="315" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">48 pt</text>
+<text x="842" y="315" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Target</text>
+<text x="1000" y="315" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">No action</text>
+<text x="38" y="372" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Triangles mark the inferred center used for a click. The last column tests a separate row after scrolling.</text>
+<rect x="38.00" y="399" width="1084.00" height="1" fill="#c1cdce"/>
+<text x="38" y="441" font-size="23" fill="#132d42" font-weight="700" text-anchor="start">Rune   /   Where the accessibility tree disagreed with pointer geometry</text>
+<text x="38" y="472" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Each column uses 1,000 sampled positions across four scroll states, including a return to the start.</text>
+<text x="341" y="511" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Plain</text>
+<text x="488" y="511" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Scaled</text>
+<text x="635" y="511" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Rotated</text>
+<text x="782" y="511" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Grouped</text>
+<text x="929" y="511" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Skipped parent</text>
+<text x="1076" y="511" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Total</text>
+<text x="38" y="544" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Original</text>
+<rect x="269.00" y="523" width="144.00" height="32" fill="#fae6d7"/>
+<text x="341" y="544" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">105</text>
+<rect x="416.00" y="523" width="144.00" height="32" fill="#fae6d7"/>
+<text x="488" y="544" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">260</text>
+<rect x="563.00" y="523" width="144.00" height="32" fill="#fae6d7"/>
+<text x="635" y="544" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">607</text>
+<rect x="710.00" y="523" width="144.00" height="32" fill="#fae6d7"/>
+<text x="782" y="544" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">608</text>
+<rect x="857.00" y="523" width="144.00" height="32" fill="#fae6d7"/>
+<text x="929" y="544" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">608</text>
+<rect x="1004.00" y="523" width="144.00" height="32" fill="#fae6d7"/>
+<text x="1076" y="544" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">2,188</text>
+<text x="38" y="579" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Button clip</text>
+<rect x="269.00" y="558" width="144.00" height="32" fill="#fae6d7"/>
+<text x="341" y="579" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">105</text>
+<rect x="416.00" y="558" width="144.00" height="32" fill="#fae6d7"/>
+<text x="488" y="579" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">260</text>
+<rect x="563.00" y="558" width="144.00" height="32" fill="#fae6d7"/>
+<text x="635" y="579" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">607</text>
+<rect x="710.00" y="558" width="144.00" height="32" fill="#fae6d7"/>
+<text x="782" y="579" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">608</text>
+<rect x="857.00" y="558" width="144.00" height="32" fill="#fae6d7"/>
+<text x="929" y="579" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">608</text>
+<rect x="1004.00" y="558" width="144.00" height="32" fill="#fae6d7"/>
+<text x="1076" y="579" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">2,188</text>
+<text x="38" y="614" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Viewport clip</text>
+<rect x="269.00" y="593" width="144.00" height="32" fill="#d6eeed"/>
+<text x="341" y="614" font-size="17" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="416.00" y="593" width="144.00" height="32" fill="#d6eeed"/>
+<text x="488" y="614" font-size="17" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="563.00" y="593" width="144.00" height="32" fill="#fae6d7"/>
+<text x="635" y="614" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">312</text>
+<rect x="710.00" y="593" width="144.00" height="32" fill="#fae6d7"/>
+<text x="782" y="614" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">313</text>
+<rect x="857.00" y="593" width="144.00" height="32" fill="#fae6d7"/>
+<text x="929" y="614" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">313</text>
+<rect x="1004.00" y="593" width="144.00" height="32" fill="#fae6d7"/>
+<text x="1076" y="614" font-size="17" fill="#ac481a" font-weight="700" text-anchor="middle">938</text>
+<text x="38" y="649" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Clip + transforms</text>
+<rect x="269.00" y="628" width="144.00" height="32" fill="#d6eeed"/>
+<text x="341" y="649" font-size="17" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="416.00" y="628" width="144.00" height="32" fill="#d6eeed"/>
+<text x="488" y="649" font-size="17" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="563.00" y="628" width="144.00" height="32" fill="#d6eeed"/>
+<text x="635" y="649" font-size="17" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="710.00" y="628" width="144.00" height="32" fill="#d6eeed"/>
+<text x="782" y="649" font-size="17" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="857.00" y="628" width="144.00" height="32" fill="#d6eeed"/>
+<text x="929" y="649" font-size="17" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="1004.00" y="628" width="144.00" height="32" fill="#d6eeed"/>
+<text x="1076" y="649" font-size="17" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<text x="38" y="700" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Source  /  native-geometry  ·  Separate fixtures and patch candidates. These probes do not exercise VoiceOver.</text>
+</g></svg>

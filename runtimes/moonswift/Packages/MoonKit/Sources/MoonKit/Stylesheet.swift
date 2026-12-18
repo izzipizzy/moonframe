@@ -293,7 +293,7 @@ public struct Stylesheet: Equatable, Sendable {
             let disabled = node.flag("disabled")
             let states = [
                 hovered && !disabled ? "hover" : nil,
-                node.flag("selected") ? "selected" : nil,
+                node.isSelected ? "selected" : nil,
                 disabled ? "disabled" : nil,
                 node.string("state"),
             ].compactMap { $0 }

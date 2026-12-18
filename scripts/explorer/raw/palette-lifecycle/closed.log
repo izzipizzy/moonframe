@@ -1,0 +1,2 @@
+rune: 139 frames at 60 fps, gpu init 46.5 ms, first frame 212.01 ms, frame cpu mean 4.015 ms p50 0.493 p95 8.109 max 324.267, 246 instances
+rune: animating frames 59 (cpu p50 0.804 p95 8.342 ms), at-rest frames 79 (the window draws none; forced cpu p50 0.407 p95 4.460 ms), layout nodes 102, glyphs 208

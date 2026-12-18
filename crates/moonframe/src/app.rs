@@ -292,8 +292,8 @@ impl MoonframeApp {
         // The app's name, as the menu bar shows it: `app.title`.
         workspace.set_host("title", Data::from(crate::title()));
         // What the providers shared before this window opened.
-        for (key, data) in joined.latest {
-            workspace.set_host(&key, data);
+        for (key, (data, input)) in joined.latest {
+            workspace.set_host_input(&key, data, input);
         }
         report(&workspace);
         cx.observe_window_bounds(window, |this, window, cx| {
@@ -701,7 +701,7 @@ impl MoonframeApp {
         cx.notify();
     }
 
-    fn run(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+    fn run(&mut self, from: &str, command: Command, window: &mut Window, cx: &mut Context<Self>) {
         // A panel hides; it is never minimized, closed or opened twice.
         match panel::route(command, window) {
             Some(panel::Route::Hide) => {
@@ -737,7 +737,8 @@ impl MoonframeApp {
             Command::CloseWindow if self.held(guard::Closing::Window, cx) => {},
             Command::CloseWindow => window.remove_window(),
             Command::ShowThemes => self.show_themes(cx),
-            Command::Inspect => self.inspect_for(SHELL, cx),
+            Command::Inspect => self.inspect_for(from, cx),
+            Command::InspectLayout => self.inspect_layout_for(from, cx),
             Command::CheckForUpdates => self.check_for_updates(true, cx),
             Command::ForgetSignIns => crate::browser::forget_sign_ins(window, cx),
             Command::NewWindow => cx.defer(open_main_window),
@@ -784,6 +785,15 @@ impl MoonframeApp {
     /// start, a reload, a provider's data), so a request from `init` or a
     /// topic is not left waiting for a click.
     fn forward(&mut self, from: &str, cx: &mut Context<Self>) {
+        self.forward_requests(from, None, cx);
+    }
+
+    fn forward_requests(
+        &mut self,
+        from: &str,
+        reloaded: Option<watch::ReloadScope<'_>>,
+        cx: &mut Context<Self>,
+    ) {
         // What the views read and the mods hear now may want a provider
         // that hasn't started; one a message is for starts as it is sent.
         let wanted = self.workspace.wanted_providers();
@@ -793,15 +803,12 @@ impl MoonframeApp {
             .update(cx, |hub, _| hub.send(id, wanted, outbox, from));
         let mut requests = self.workspace.take_requests();
         self.refuse_reopening(&mut requests);
-        self.sweep_menu_bar(
-            matches!(from, "reload" | "packages").then_some(&requests[..]),
-            cx,
-        );
+        self.sweep_menu_bar(reloaded, &requests, cx);
         self.sweep_holds(cx);
-        // A reload runs every `init` again, as a new window does: one that
+        // A reload runs `init` again, as a new window does: one that
         // asks for either would loop, so what `init` asks as the app (or a
         // window) starts or reloads reloads nothing and opens no window.
-        if matches!(from, "start" | "reload" | "packages") {
+        if from == "start" || reloaded.is_some() {
             requests.retain(|(asker, request)| {
                 let looping = match request {
                     Request::Command(Command::Reload) => Some("a reload"),
@@ -916,32 +923,6 @@ impl MoonframeApp {
         self.notification_clicked(&from, notice, cx);
     }
 
-    /// Plays what the mod `from` asked for: a file in the app's folders
-    /// (as `ui.image` finds one), or the chime.
-    fn reload(&mut self, cx: &mut Context<Self>) {
-        crate::render::images::forget();
-        #[cfg(all(feature = "video", target_os = "macos"))]
-        crate::video::now_playing::close(self.main_window, cx);
-        self.workspace.reload();
-        crate::assets::reload_app_folders(self.workspace.roots().clone(), cx);
-        self.forward("reload", cx);
-        let before = std::mem::replace(&mut self.asked, self.workspace.chrome());
-        if self.asked != before && self.asked != self.chrome {
-            tracing::warn!(
-                "main.luau asks for {:?}; the window keeps {:?} until the app restarts",
-                self.asked,
-                self.chrome
-            );
-            self.show_toast("The window's title bar changes when the app restarts", cx);
-        }
-        bind_menu_keys(self.workspace.menus(), cx);
-        crate::host_menus::install(self.workspace.menus(), cx);
-        self.apply_theme(cx);
-        report(&self.workspace);
-        self.live.reloaded(self._watcher.is_some());
-        cx.notify();
-    }
-
     /// Lays the app over `layers` (with its entries) from now on, rather
     /// than over the layers its folders give.
     #[cfg(feature = "capture")]
@@ -960,9 +941,10 @@ impl MoonframeApp {
         }
         tracing::info!("packages changed: {roots}");
         crate::render::images::forget();
+        self.cancel_source_files();
         self.workspace.set_roots(roots.clone());
         crate::assets::reload_app_folders(roots.clone(), cx);
-        self.forward("packages", cx);
+        self.forward_requests("packages", Some(watch::ReloadScope::All), cx);
         self.rewatch(cx);
         bind_menu_keys(self.workspace.menus(), cx);
         crate::host_menus::install(self.workspace.menus(), cx);

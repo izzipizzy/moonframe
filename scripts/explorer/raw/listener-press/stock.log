@@ -1,0 +1,80 @@
+
+running 10 tests
+test button_fallback ... 
+thread 'button_fallback' (536995013) panicked at <scratch>/listener_press.rs:221:5:
+assertion `left == right` failed
+  left: [(96.0, ["pointer"]), (96.0, ["neighbor"]), (96.0, ["neighbor"]), (96.0, ["pointer"])]
+ right: [(96.0, ["pointer"]), (16.0, ["pointer"]), (0.0, []), (96.0, ["pointer"])]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+thread 'button_listener' (536995020) panicked at <scratch>/listener_press.rs:221:5:
+assertion `left == right` failed
+  left: [(96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"])]
+ right: [(96.0, ["explicit"]), (16.0, ["explicit"]), (0.0, []), (96.0, ["explicit"])]
+test button_listener ... FAILED
+test disabled_button ... 
+thread 'disabled_button' (536995022) panicked at <scratch>/listener_press.rs:261:9:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+FAILED
+test disabled_link ... 
+thread 'disabled_link' (536995026) panicked at <scratch>/listener_press.rs:261:9:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+FAILED
+test hidden_link_retains_focus_action ... 
+thread 'hidden_link_retains_focus_action' (536995029) panicked at <scratch>/listener_press.rs:309:5:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+FAILED
+test link_fallback ... 
+thread 'link_fallback' (536995031) panicked at <scratch>/listener_press.rs:221:5:
+assertion `left == right` failed
+  left: [(96.0, ["pointer"]), (96.0, ["neighbor"]), (96.0, ["neighbor"]), (96.0, ["pointer"])]
+ right: [(96.0, ["pointer"]), (16.0, ["pointer"]), (0.0, []), (96.0, ["pointer"])]
+FAILED
+test link_listener ... 
+thread 'link_listener' (536995033) panicked at <scratch>/listener_press.rs:221:5:
+assertion `left == right` failed
+  left: [(96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"])]
+ right: [(96.0, ["explicit"]), (16.0, ["explicit"]), (0.0, []), (96.0, ["explicit"])]
+FAILED
+test missing_bounds ... 
+thread 'missing_bounds' (536995034) panicked at <scratch>/listener_press.rs:297:5:
+assertion `left == right` failed
+  left: ["orphan"]
+ right: []
+FAILED
+test moved_to_neighbor ... 
+thread 'moved_to_neighbor' (536995036) panicked at <scratch>/listener_press.rs:341:5:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+FAILED
+test withdrawn_click_does_not_fall_through ... 
+thread 'withdrawn_click_does_not_fall_through' (536995037) panicked at <scratch>/listener_press.rs:332:5:
+assertion `left == right` failed
+  left: ["neighbor"]
+ right: []
+FAILED
+
+failures:
+
+failures:
+    button_fallback
+    button_listener
+    disabled_button
+    disabled_link
+    hidden_link_retains_focus_action
+    link_fallback
+    link_listener
+    missing_bounds
+    moved_to_neighbor
+    withdrawn_click_does_not_fall_through
+
+test result: FAILED. 0 passed; 10 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

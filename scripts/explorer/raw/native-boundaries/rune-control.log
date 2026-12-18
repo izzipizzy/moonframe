@@ -1,0 +1,64 @@
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+   Compiling moonframe-core v1.10.0 (<scratch>/native-study/moon/crates/moonframe-core)
+   Compiling rune-taffy v0.0.1 (<scratch>/native-study/rune/crates/rune)
+   Compiling rune-staging v0.0.1 (<scratch>/native-study/rune/crates/rune)
+   Compiling rune-motion v0.1.0 (<scratch>/native-study/rune/crates/rune)
+   Compiling moonframe-usage v1.10.0 (<scratch>/native-study/moon/crates/moonframe-usage)
+   Compiling rune v0.0.1 (<scratch>/native-study/rune/crates/rune)
+   Compiling moonframe-providers v1.10.0 (<scratch>/native-study/moon/crates/moonframe-providers)
+   Compiling moonframe-activity v1.10.0 (<scratch>/native-study/moon/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<scratch>/native-study/moon/crates/moonframe-store)
+   Compiling moonframe-packages v1.10.0 (<scratch>/native-study/moon/crates/moonframe-packages)
+   Compiling moonframe-git v1.10.0 (<scratch>/native-study/moon/crates/moonframe-git)
+   Compiling moonframe-procs v1.10.0 (<scratch>/native-study/moon/crates/moonframe-procs)
+   Compiling moonframe-docs v1.10.0 (<scratch>/native-study/moon/crates/moonframe-docs)
+   Compiling moonframe-pi v1.10.0 (<scratch>/native-study/moon/crates/moonframe-pi)
+   Compiling moonframe-audio v1.10.0 (<scratch>/native-study/moon/crates/moonframe-audio)
+   Compiling moonframe-projects v1.10.0 (<scratch>/native-study/moon/crates/moonframe-projects)
+   Compiling moonframe-chat v1.10.0 (<scratch>/native-study/moon/crates/moonframe-chat)
+   Compiling moonframe-speech v1.10.0 (<scratch>/native-study/moon/crates/moonframe-speech)
+   Compiling moonframe-acp v1.10.0 (<scratch>/native-study/moon/crates/moonframe-acp)
+   Compiling moonframe-documents v1.10.0 (<scratch>/native-study/moon/crates/moonframe-documents)
+   Compiling moonframe-transcripts v1.10.0 (<scratch>/native-study/moon/crates/moonframe-transcripts)
+   Compiling moonframe-planner v1.10.0 (<scratch>/native-study/moon/crates/moonframe-planner)
+   Compiling moonframe-shell v1.10.0 (<scratch>/native-study/moon/crates/moonframe-shell)
+   Compiling moonframe-terminals v1.10.0 (<scratch>/native-study/moon/crates/moonframe-terminals)
+   Compiling moonframe-forge v1.10.0 (<scratch>/native-study/moon/crates/moonframe-forge)
+   Compiling rune-kit v0.0.1 (https://github.com/anomalyco/rune?rev=a8ca769b944598e179f33cc6843629b90e6ca831#a8ca769b)
+   Compiling moonframe-rune v1.10.0 (<scratch>/native-study/moon/crates/moonframe-rune)
+error: couldn't find file `crates/moonframe-rune/src/tests/command_palette/mounted.rs`
+ --> crates/moonframe-rune/src/tests/command_palette/journey.rs:6:1
+  |
+6 | mod mounted;
+  | ^^^^^^^^^^^^
+
+error: could not compile `moonframe-rune` (lib test) due to 1 previous error

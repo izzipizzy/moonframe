@@ -1,0 +1,9 @@
+2026-12-16 11:44:09.461 gpui[22521:74153] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto
+2026-12-16 11:44:10.004 gpui[22521:74153] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+2026-12-16 11:44:13.600 gpui[22521:74153] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto
+2026-12-16 11:44:28.907 rune[22534:74454] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto
+2026-12-16 11:44:29.455 rune[22534:74454] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+2026-12-16 11:44:33.007 rune[22534:74454] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto
+2026-12-16 11:44:42.240 rune-fixed[22547:74735] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto
+2026-12-16 11:44:42.778 rune-fixed[22547:74735] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+2026-12-16 11:44:46.343 rune-fixed[22547:74735] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto

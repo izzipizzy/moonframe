@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="866" role="img" aria-labelledby="title desc">
+<title id="title">Which controls can receive an accessible press?</title><desc id="desc">Each column runs the same tests. Only the revised candidate passed all custom bounds and synthetic child checks.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1090.00" height="866" fill="#f9faf8"/>
+<text x="36" y="37" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   GPUI 0.3.0   /   HEADLESS ACCESSIBILITY TESTS</text>
+<text x="34" y="83" font-size="36" fill="#132d42" font-weight="700" text-anchor="start">Which controls can receive an accessible press?</text>
+<text x="36" y="118" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">A pass means the action reached the intended target or was correctly suppressed.</text>
+<text x="495" y="159" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">Stock</text>
+<text x="495" y="190" font-size="22" fill="#132d42" font-weight="700" text-anchor="middle">2 / 20</text>
+<text x="653" y="159" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">Button guard</text>
+<text x="653" y="190" font-size="22" fill="#132d42" font-weight="700" text-anchor="middle">6 / 20</text>
+<text x="811" y="159" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">Listener guard</text>
+<text x="811" y="190" font-size="22" fill="#132d42" font-weight="700" text-anchor="middle">12 / 20</text>
+<text x="969" y="159" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">Revised</text>
+<text x="969" y="190" font-size="22" fill="#132d42" font-weight="700" text-anchor="middle">20 / 20</text>
+<text x="36" y="190" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Original listener cases</text>
+<text x="36" y="221" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Button with pointer fallback</text>
+<rect x="418.00" y="204" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="221" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="204" width="154.00" height="23" fill="#daeeea"/>
+<text x="653" y="221" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="734.00" y="204" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="221" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="204" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="221" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="248" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Button with explicit listener</text>
+<rect x="418.00" y="231" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="248" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="231" width="154.00" height="23" fill="#daeeea"/>
+<text x="653" y="248" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="734.00" y="231" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="248" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="231" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="248" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="275" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Disabled button</text>
+<rect x="418.00" y="258" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="275" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="258" width="154.00" height="23" fill="#daeeea"/>
+<text x="653" y="275" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="734.00" y="258" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="275" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="258" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="275" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="302" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Link with pointer fallback</text>
+<rect x="418.00" y="285" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="302" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="285" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="302" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="285" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="302" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="285" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="302" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="329" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Link with explicit listener</text>
+<rect x="418.00" y="312" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="329" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="312" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="329" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="312" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="329" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="312" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="329" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="356" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Disabled link</text>
+<rect x="418.00" y="339" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="356" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="339" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="356" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="339" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="356" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="339" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="356" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="383" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Focus action on a hidden link</text>
+<rect x="418.00" y="366" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="383" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="366" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="383" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="366" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="383" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="366" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="383" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="410" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Target moved near another control</text>
+<rect x="418.00" y="393" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="410" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="393" width="154.00" height="23" fill="#daeeea"/>
+<text x="653" y="410" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="734.00" y="393" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="410" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="393" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="410" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="437" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">New identity at the same position</text>
+<rect x="418.00" y="420" width="154.00" height="23" fill="#daeeea"/>
+<text x="495" y="437" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="576.00" y="420" width="154.00" height="23" fill="#daeeea"/>
+<text x="653" y="437" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="734.00" y="420" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="437" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="420" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="437" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="464" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Listener left behind after removal</text>
+<rect x="418.00" y="447" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="464" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="447" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="464" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="447" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="464" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="447" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="464" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="491" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Click withdrawn with listener attached</text>
+<rect x="418.00" y="474" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="491" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="474" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="491" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="474" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="491" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="474" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="491" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="518" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Click withdrawn with pointer fallback</text>
+<rect x="418.00" y="501" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="518" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="501" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="518" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="501" width="154.00" height="23" fill="#daeeea"/>
+<text x="811" y="518" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="892.00" y="501" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="518" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="555" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Custom and synthetic controls</text>
+<text x="36" y="587" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Custom bounds read and override</text>
+<rect x="418.00" y="570" width="154.00" height="23" fill="#daeeea"/>
+<text x="495" y="587" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="576.00" y="570" width="154.00" height="23" fill="#daeeea"/>
+<text x="653" y="587" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<rect x="734.00" y="570" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="811" y="587" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="892.00" y="570" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="587" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="614" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Clipped custom pointer fallback</text>
+<rect x="418.00" y="597" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="614" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="597" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="614" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="597" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="811" y="614" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="892.00" y="597" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="614" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="641" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Visibility set by a custom hook</text>
+<rect x="418.00" y="624" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="641" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="624" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="641" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="624" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="811" y="641" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="892.00" y="624" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="641" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="668" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Late change to parent geometry or state</text>
+<rect x="418.00" y="651" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="668" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="651" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="668" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="651" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="811" y="668" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="892.00" y="651" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="668" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="695" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Late change invalidates child targets</text>
+<rect x="418.00" y="678" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="695" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="678" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="695" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="678" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="811" y="695" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="892.00" y="678" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="695" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="722" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Synthetic child visibility</text>
+<rect x="418.00" y="705" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="722" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="705" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="722" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="705" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="811" y="722" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="892.00" y="705" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="722" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="749" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Synthetic child without a live listener</text>
+<rect x="418.00" y="732" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="749" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="732" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="749" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="732" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="811" y="749" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="892.00" y="732" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="749" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="776" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Translated and skewed child bounds</text>
+<rect x="418.00" y="759" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="495" y="776" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="576.00" y="759" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="653" y="776" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="734.00" y="759" width="154.00" height="23" fill="#f7e4dc"/>
+<text x="811" y="776" font-size="15" fill="#9a401f" font-weight="600" text-anchor="middle">Fail</text>
+<rect x="892.00" y="759" width="154.00" height="23" fill="#daeeea"/>
+<text x="969" y="776" font-size="15" fill="#096c74" font-weight="600" text-anchor="middle">Pass</text>
+<text x="36" y="837" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Each column represents one run. This matrix describes regression coverage and says nothing about failure rates in use.</text>
+</g></svg>

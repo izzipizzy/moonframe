@@ -1,0 +1,68 @@
+1ace8dd71b7c4b3f7ff49ced4c1d16f02977bf05223617826546618ab3973429  <scratch>/native/patched-tests
+e2e::interrupt::pointer_interrupt: test
+
+running 4 tests
+test e2e::interrupt::keyboard_interrupt ... BUTTON {"input":"keyboard","case":"interrupt","step":"seed","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":16}
+BUTTON {"input":"keyboard","case":"interrupt","step":"down","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":21}
+BUTTON {"input":"keyboard","case":"interrupt","step":"middle","count":1,"disabled":true,"revision":1,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":false,"frame":26}
+BUTTON {"input":"keyboard","case":"interrupt","step":"ready","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":31}
+BUTTON {"input":"keyboard","case":"interrupt","step":"up","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":35}
+BUTTON {"input":"keyboard","case":"interrupt","step":"fresh","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":39}
+BUTTON {"input":"keyboard","case":"interrupt","step":"repeat","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":43}
+
+thread 'e2e::interrupt::keyboard_interrupt' (549652304) panicked at crates/moonframe/src/e2e/interrupt.rs:108:9:
+assertion `left == right` failed
+  left: Bool(false)
+ right: true
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test e2e::interrupt::keyboard_redraw ... BUTTON {"input":"keyboard","case":"redraw","step":"seed","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":16}
+BUTTON {"input":"keyboard","case":"redraw","step":"down","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":21}
+BUTTON {"input":"keyboard","case":"redraw","step":"middle","count":1,"disabled":false,"revision":1,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":26}
+BUTTON {"input":"keyboard","case":"redraw","step":"ready","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":31}
+BUTTON {"input":"keyboard","case":"redraw","step":"up","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":35}
+BUTTON {"input":"keyboard","case":"redraw","step":"fresh","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":39}
+BUTTON {"input":"keyboard","case":"redraw","step":"repeat","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":43}
+
+thread 'e2e::interrupt::keyboard_redraw' (549652418) panicked at crates/moonframe/src/e2e/interrupt.rs:108:9:
+assertion `left == right` failed
+  left: Bool(false)
+ right: true
+FAILED
+test e2e::interrupt::pointer_interrupt ... BUTTON {"input":"pointer","case":"interrupt","step":"seed","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":16}
+BUTTON {"input":"pointer","case":"interrupt","step":"down","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":21}
+BUTTON {"input":"pointer","case":"interrupt","step":"middle","count":1,"disabled":true,"revision":1,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":false,"frame":26}
+BUTTON {"input":"pointer","case":"interrupt","step":"ready","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":31}
+BUTTON {"input":"pointer","case":"interrupt","step":"up","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":36}
+BUTTON {"input":"pointer","case":"interrupt","step":"fresh","count":2,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":42}
+BUTTON {"input":"pointer","case":"interrupt","step":"repeat","count":3,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":48}
+
+thread 'e2e::interrupt::pointer_interrupt' (549652809) panicked at crates/moonframe/src/e2e/interrupt.rs:108:9:
+assertion `left == right` failed
+  left: Bool(false)
+ right: true
+FAILED
+test e2e::interrupt::pointer_redraw ... BUTTON {"input":"pointer","case":"redraw","step":"seed","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":16}
+BUTTON {"input":"pointer","case":"redraw","step":"down","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":21}
+BUTTON {"input":"pointer","case":"redraw","step":"middle","count":1,"disabled":false,"revision":1,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":26}
+BUTTON {"input":"pointer","case":"redraw","step":"ready","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":31}
+BUTTON {"input":"pointer","case":"redraw","step":"up","count":2,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":36}
+BUTTON {"input":"pointer","case":"redraw","step":"fresh","count":3,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":42}
+BUTTON {"input":"pointer","case":"redraw","step":"repeat","count":4,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":48}
+
+thread 'e2e::interrupt::pointer_redraw' (549654302) panicked at crates/moonframe/src/e2e/interrupt.rs:108:9:
+assertion `left == right` failed
+  left: Bool(false)
+ right: true
+FAILED
+
+failures:
+
+failures:
+    e2e::interrupt::keyboard_interrupt
+    e2e::interrupt::keyboard_redraw
+    e2e::interrupt::pointer_interrupt
+    e2e::interrupt::pointer_redraw
+
+test result: FAILED. 0 passed; 4 failed; 0 ignored; 0 measured; 709 filtered out; finished in 2.51s
+

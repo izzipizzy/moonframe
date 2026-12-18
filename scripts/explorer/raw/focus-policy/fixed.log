@@ -1,0 +1,52 @@
+
+running 7 tests
+test tests::guarded ... focus=Some("Before") events=[]
+focus=Some("Target") events=[]
+focus=Some("Target") events=["click Target"]
+focus=Some("Target") events=["enabled false"]
+focus=Some("Target") events=[]
+focus=Some("Target") events=[]
+focus=Some("Target") events=[]
+focus=Some("After") events=[]
+focus=Some("Before") events=[]
+focus=Some("After") events=[]
+focus=Some("Target") events=[]
+focus=Some("Target") events=[]
+focus=Some("Target") events=["enabled true", "click Target"]
+ok
+test tests::keyboard_interrupted ... focus=Some("Target") events=[]
+focus=Some("Target") events=["enabled false", "enabled true"]
+focus=Some("Target") events=["click Target"]
+ok
+test tests::keyboard_redraw ... focus=Some("Target") events=[]
+focus=Some("Target") events=["click Target"]
+focus=Some("Target") events=["click Target"]
+ok
+test tests::keyboard_started_disabled ... focus=Some("Target") events=["enabled false", "enabled true"]
+focus=Some("Target") events=["click Target"]
+ok
+test tests::pointer_interrupted ... focus=Some("Target") events=[]
+focus=Some("Target") events=["enabled false", "enabled true"]
+focus=Some("Target") events=["click Target"]
+ok
+test tests::pointer_redraw ... focus=Some("Target") events=[]
+focus=Some("Target") events=["click Target"]
+focus=Some("Target") events=["click Target"]
+ok
+test tests::semantic ... focus=Some("Before") events=[]
+focus=Some("Target") events=[]
+focus=Some("Target") events=["click Target"]
+focus=Some("Target") events=["enabled false"]
+focus=Some("Target") events=[]
+focus=Some("Target") events=["click Target"]
+focus=Some("Target") events=["click Target"]
+focus=Some("After") events=[]
+focus=Some("Target") events=[]
+focus=Some("Target") events=[]
+focus=Some("Target") events=[]
+focus=Some("Target") events=["click Target"]
+focus=Some("Target") events=["enabled true", "click Target"]
+ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

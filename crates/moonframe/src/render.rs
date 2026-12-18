@@ -770,7 +770,13 @@ impl<'w> Draw<'w> for Node {
         let Some(sink) = painter.sink.clone() else {
             return painter.draw_lifted(self, place, cx);
         };
-        let crumb = Crumb::node(self, &place.path, place.crumb.clone());
+        let crumb = Crumb::node(
+            self,
+            &place.path,
+            place.crumb.clone(),
+            place.owner,
+            painter.workspace,
+        );
         let place = Place {
             crumb: Some(crumb.clone()),
             ..place.clone()

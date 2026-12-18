@@ -1,0 +1,9 @@
+mode,step,owner,first,expected,observed
+full,grow,left,50000,10,10
+full,grow,right,50002,11,11
+full,retry,left,50000,10,10
+full,retry,right,50002,11,11
+trim,grow,left,50000,10,7
+trim,grow,right,50002,11,7
+trim,retry,left,50000,10,10
+trim,retry,right,50002,11,11

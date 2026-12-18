@@ -99,10 +99,26 @@ mod project;
 mod render;
 #[cfg(feature = "capture")]
 mod render_entry;
+#[cfg(all(
+    test,
+    feature = "studio",
+    feature = "markdown",
+    any(target_os = "macos", target_os = "linux")
+))]
+#[path = "../examples/review/controller.rs"]
+mod review_controller;
 mod screen_capture;
 mod settings;
 mod share;
 mod status_item;
+#[cfg(all(
+    test,
+    unix,
+    feature = "studio",
+    feature = "capture",
+    feature = "markdown"
+))]
+mod studio_window;
 mod terminal;
 mod theme_picker;
 mod themes;
@@ -119,6 +135,15 @@ mod web_page;
 mod window_flags;
 mod window_material;
 mod zoom;
+
+#[cfg(all(
+    test,
+    unix,
+    feature = "studio",
+    feature = "capture",
+    feature = "markdown"
+))]
+use studio_window::{edit, review};
 
 #[cfg(feature = "tokio")]
 pub use moonframe_providers::AsyncHostCapability;
@@ -144,7 +169,9 @@ pub use {
         schema,
     },
     moonframe_providers::{
-        Caller, Capabilities, Handle, HostCallLimits, HostCapability, Native, Portable, check_entry,
+        Caller, Capabilities, Handle, HostCallLimits, HostCapability, Native, Portable,
+        check_entry,
+        window_agent::{AgentClient, EditPermission, WindowAgent},
     },
     rust_embed,
 };

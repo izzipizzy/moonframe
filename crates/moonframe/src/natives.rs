@@ -27,6 +27,7 @@ pub(crate) fn natives() -> Natives {
         ("diskmap", diskmap),
         ("docs", docs),
         ("edit", edit),
+        ("files", files),
         ("fs", fs),
         ("git", git),
         ("github", github),
@@ -80,6 +81,11 @@ fn diskmap() -> Box<dyn Native> {
 #[cfg(feature = "docs")]
 fn docs() -> Box<dyn Native> {
     moonframe_docs::native()
+}
+
+#[cfg(feature = "docs")]
+fn files() -> Box<dyn Native> {
+    moonframe_docs::explorer::native()
 }
 
 #[cfg(all(feature = "fs", target_os = "macos"))]
@@ -247,6 +253,11 @@ fn diskmap() -> Box<dyn Native> {
 
 #[cfg(not(feature = "docs"))]
 fn docs() -> Box<dyn Native> {
+    Box::new(LeftOut)
+}
+
+#[cfg(not(feature = "docs"))]
+fn files() -> Box<dyn Native> {
     Box::new(LeftOut)
 }
 
@@ -424,6 +435,7 @@ mod tests {
             "diskmap",
             "docs",
             "edit",
+            "files",
             "git",
             "github",
             "gitlab",

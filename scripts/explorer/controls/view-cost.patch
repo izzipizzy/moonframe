@@ -1,0 +1,143 @@
+--- a/crates/moonframe-core/src/module.rs
++++ b/crates/moonframe-core/src/module.rs
+@@ -227,6 +227,7 @@
+ }
+
+ pub(crate) struct Module {
++    pub(crate) costs: [u128; 6],
+     lua: Lua,
+     meter: Meter,
+     peaks: Peaks,
+@@ -370,6 +371,7 @@
+             None => (previous, Vec::new()),
+         };
+         let mut module = Self {
++            costs: [0; 6],
+             pending,
+             lens: Lens::new(&lua)?,
+             lua,
+@@ -524,10 +526,21 @@
+         strict: bool,
+     ) -> Result<(Node, Vec<Error>, Reads), Error> {
+         self.lists.clear();
++        let start = std::time::Instant::now();
+         let tree = self.run_view(app)?;
++        let root = start.elapsed();
++        let reading = std::time::Instant::now();
+         // A list's rows are built as it is read, and may read `app` too.
+         let read = node::read_view(&tree, sheet, windows, strict, self.scratch)
+             .map_err(|error| error.context("view"))?;
++        self.costs = [
++            root.as_nanos(),
++            reading.elapsed().as_nanos(),
++            read.calls,
++            read.children,
++            read.rows,
++            read.total_nodes as u128,
++        ];
+         self.read_peaks();
+         let problems = self
+             .lists
+--- a/crates/moonframe-core/src/node/read.rs
++++ b/crates/moonframe-core/src/node/read.rs
+@@ -88,6 +88,9 @@
+
+ /// The full result of reading a module's view tree.
+ pub(crate) struct ReadView {
++    pub(crate) calls: u128,
++    pub(crate) children: u128,
++    pub(crate) rows: u128,
+     pub(crate) node: Node,
+     /// Non-fatal problems outside any retained `ui.list`.
+     pub(crate) base_problems: Vec<Error>,
+@@ -107,6 +110,9 @@
+     scratch: bool,
+ ) -> Result<ReadView, Error> {
+     let mut tree = Tree {
++        calls: 0,
++        children: 0,
++        rows: 0,
+         nodes: 0,
+         problems: Vec::new(),
+         halted: false,
+@@ -120,6 +126,9 @@
+     let node = tree.node(value, &Cx::root(sheet.names()))?;
+     tree.unstyled();
+     Ok(ReadView {
++        calls: tree.calls,
++        children: tree.children,
++        rows: tree.rows,
+         node,
+         base_problems: tree.problems,
+         lists: tree.captured_lists,
+@@ -144,6 +153,9 @@
+         .call::<Value>(index + 1)
+         .map_err(|error| Error::from(error).context(format!("row({})", index + 1)))?;
+     let mut tree = Tree {
++        calls: 0,
++        children: 0,
++        rows: 0,
+         nodes: *nodes_used,
+         problems: Vec::new(),
+         halted: false,
+@@ -250,6 +262,9 @@
+ /// The reader's state across a tree: how many elements it has read, and
+ /// the children it could not.
+ struct Tree<'w> {
++    calls: u128,
++    children: u128,
++    rows: u128,
+     nodes: usize,
+     problems: Vec<Error>,
+     /// Past a limit: the whole view fails rather than marking a spot.
+--- a/crates/moonframe-core/src/node/read/layout.rs
++++ b/crates/moonframe-core/src/node/read/layout.rs
+@@ -356,10 +356,17 @@
+                 let problems_before = tree.problems.len();
+                 let used_before = tree.strict.as_ref().map_or(0, |(_, used)| used.len());
+                 // Rows count from 1 in Lua.
++                let start = std::time::Instant::now();
+                 let value = row
+                     .call::<Value>(index + 1)
+                     .map_err(|error| Error::from(error).context(format!("row({})", index + 1)))?;
++                let called = std::time::Instant::now();
+                 let child = tree.child(&value, &cx.index(index + 1))?;
++                if capture {
++                    tree.calls += called.duration_since(start).as_nanos();
++                    tree.children += called.elapsed().as_nanos();
++                    tree.rows += 1;
++                }
+                 if capture {
+                     row_nodes.push((index, tree.nodes.saturating_sub(nodes_before)));
+                     let problems = tree.drain_row_problems(problems_before, used_before);
+--- a/crates/moonframe-core/src/workspace/slot.rs
++++ b/crates/moonframe-core/src/workspace/slot.rs
+@@ -3,6 +3,10 @@
+ use {super::*, std::fs};
+
+ impl Slot {
++    pub fn costs(&self) -> Option<[u128; 6]> {
++        Some(self.module.as_ref()?.costs)
++    }
++
+     pub(crate) fn requested_rows(&self, id: &str) -> ListWindow {
+         self.lists.get(id).copied().unwrap_or(ListWindow::FIRST)
+     }
+--- a/crates/moonframe-docs/examples/inbox/stages.rs
++++ b/crates/moonframe-docs/examples/inbox/stages.rs
+@@ -85,6 +85,15 @@
+             )
+             .into());
+         }
++        let [root, read, calls, children, count, nodes] = slot.costs().ok_or("missing probe")?;
++        self.fields.extend([
++            (owner, "root_ns", root),
++            (owner, "read_ns", read),
++            (owner, "calls_ns", calls),
++            (owner, "children_ns", children),
++            (owner, "count", count),
++            (owner, "nodes", nodes),
++        ]);
+         let other = apply
+             .checked_sub(view.elapsed + rows.elapsed)
+             .ok_or("trace exceeds apply")?;

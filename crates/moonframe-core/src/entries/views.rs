@@ -9,6 +9,8 @@ use {
 /// An entry's view as it was last drawn: see [`Entries::snapshot_view`].
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewSnapshot {
+    /// First reason the previous cached view could not be reused.
+    pub cause: Option<crate::ViewCause>,
     /// The entry, `<namespace>:<id>`.
     pub name: String,
     /// The drawn tree as data, from [`Node::snapshot`](crate::Node::snapshot):

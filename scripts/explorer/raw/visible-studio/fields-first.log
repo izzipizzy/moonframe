@@ -1,0 +1,25 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 27.98s
+     Running unittests src/lib.rs (target/debug/build/moonframe/4d7e1f59b04646c1/out/moonframe-4d7e1f59b04646c1)
+
+running 3 tests
+test e2e::secret_input::a_plain_field_copies_what_is_typed ... ok
+test e2e::secret_input::a_secret_field_sends_its_text_but_never_copies_it ... ok
+test e2e::secret_input::accessibility_follows_the_same_editor_across_mask_changes ... 
+thread 'e2e::secret_input::accessibility_follows_the_same_editor_across_mask_changes' (587028995) panicked at crates/moonframe/src/e2e/secret_input.rs:97:13:
+assertion `left == right` failed
+  left: "Key"
+ right: "Search"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    e2e::secret_input::accessibility_follows_the_same_editor_across_mask_changes
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 789 filtered out; finished in 1.11s
+
+error: test failed, to rerun pass `-p moonframe --lib`

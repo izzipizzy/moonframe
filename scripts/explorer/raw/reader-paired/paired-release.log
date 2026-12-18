@@ -1,0 +1,4 @@
+reader bodies and fixture verified against reader-hosts
+   Compiling moonframe-core v1.10.0 (<work>/project/crates/moonframe-core)
+    Finished `release` profile [optimized] target(s) in 54.15s
+08acb79912663def050d18fb14b1857de6a8bf510724aabb3b9a46a1ecb208b7  <work>/reader_pairs

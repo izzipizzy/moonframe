@@ -1,0 +1,62 @@
+--- a/windows.rs
++++ b/windows.rs
+@@ -251,10 +251,15 @@
+     /// Tells the other windows this one changed the workspace: they draw
+     /// again, and the main one does what mods now ask of the app.
+     pub(crate) fn changed_workspace(&self) {
++        self.notify_workspace(false);
++    }
++
++    pub(crate) fn notify_workspace(&self, skip_main: bool) {
+         let generation = self.shared.generation.get() + 1;
+         self.shared.generation.set(generation);
+         self.seen.set(generation);
+-        for handle in self.shared.handles.borrow().iter() {
++        // add() stores the main handle first. Keep every sibling notification.
++        for handle in self.shared.handles.borrow().iter().skip(usize::from(skip_main)) {
+             handle.wake();
+         }
+     }
+--- a/lib.rs
++++ b/lib.rs
+@@ -186,6 +186,7 @@
+     /// The main window's: the windows mods open, by the mod each shows.
+     pub(crate) mod_windows: windows::ModWindows,
+     /// The workspace changed since the last poll: other windows draw it.
++    skip_self: bool,
+     pub(crate) touched: Cell<bool>,
+     /// The poll is running: a change it makes is handed on as it ends.
+     pub(crate) polling: Cell<bool>,
+@@ -708,6 +709,7 @@
+             opened: false,
+             titlebar: Titlebar::System,
+             mod_windows: windows::ModWindows::new(),
++            skip_self: std::env::var_os("MF_SKIP_MAIN").is_some(),
+             touched: Cell::new(false),
+             polling: Cell::new(false),
+             seen: Cell::new(0),
+@@ -865,6 +867,8 @@
+ 
+ /// The poll's work; see [`poll`].
+ fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
++    let prior = ui.touched.take();
++    let outgoing = prior && ui.workspace().has_outgoing();
+     let mut changed = false;
+     // The first frames started what the view shows: let it answer, once.
+     if (!ui.terminals.views.get_mut().is_empty() || ui.map_tiles.fetching())
+@@ -971,8 +975,13 @@
+     }
+     // What a handler since the last poll, or this poll, changed in the
+     // workspace, the other windows draw too.
+-    if ui.touched.take() {
+-        ui.changed_workspace();
++    let during = ui.touched.take();
++    if prior || during {
++        let eligible = ui.is_main() && prior && !during && !changed && !outgoing
++            && !ui.workspace().has_outgoing();
++        let skip = ui.skip_self && eligible;
++        eprintln!("mf_rule {} {} {} {}", prior as u8, during as u8, eligible as u8, skip as u8);
++        ui.notify_workspace(skip);
+         changed = true;
+     }
+     changed | ui.others_changed()

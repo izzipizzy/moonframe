@@ -1,0 +1,125 @@
+{
+  "pin": "a8ca769b944598e179f33cc6843629b90e6ca831",
+  "host": "aarch64-apple-darwin",
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25), LLVM 23.1.5",
+  "cargo": "1.100.1 (3acc79c0c 2026-11-05)",
+  "date": "2026-12-16 PST",
+  "env": {
+    "CARGO_TARGET_DIR": "<scratch>/target",
+    "CARGO_PROFILE_DEV_DEBUG": "0",
+    "CARGO_INCREMENTAL": "0"
+  },
+  "timeout_seconds": 270,
+  "attempts": [
+    {
+      "name": "baseline",
+      "exit": 1,
+      "marker": "failed to load manifest",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --no-run",
+      "note": "Partial workspace omitted www/app"
+    },
+    {
+      "name": "full",
+      "exit": 124,
+      "marker": "Compiling rune v0.0.1",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --no-run",
+      "note": "After copying www/app. Full codegen stopped at timeout."
+    },
+    {
+      "name": "hot",
+      "exit": 1,
+      "marker": "const_format v0.2.36",
+      "command": "cargo tree --locked --offline -p rune --features hot",
+      "note": "Uncached locked sources"
+    },
+    {
+      "name": "hot-locked",
+      "exit": 0,
+      "marker": "Downloaded const_format v0.2.36",
+      "command": "cargo tree --locked --target aarch64-apple-darwin -p rune --features hot",
+      "note": "Authorized fetch of existing locked transitive sources"
+    },
+    {
+      "name": "control",
+      "exit": 0,
+      "marker": "65 passed",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --manifest-path focused/Cargo.toml --features hot -- --test-threads=1 runtime::timer_wake_tests:: runtime::on_key_tests:: runtime::tests::app_ime:: runtime::tests::window_wake:: platform::display_link::tests:: runtime::tests::pointer_drag::",
+      "note": "Unpatched focused upstream"
+    },
+    {
+      "name": "apply",
+      "exit": 0,
+      "marker": "patching file",
+      "command": "patch -d focused -p1 < rune.patch",
+      "note": "First prototype"
+    },
+    {
+      "name": "candidate",
+      "exit": 1,
+      "marker": "error[E0308]",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --manifest-path focused/Cargo.toml --features hot -- --test-threads=1 runtime::timer_wake_tests:: runtime::on_key_tests:: runtime::tests::app_ime:: runtime::tests::window_wake:: platform::display_link::tests:: runtime::tests::pointer_drag:: runtime::restart_tests:: hot::tests::restart_press_waits_for_handler_replacement",
+      "note": "Test helper update_if return types"
+    },
+    {
+      "name": "clock",
+      "exit": 1,
+      "marker": "71 passed; 2 failed",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --manifest-path focused/Cargo.toml --features hot -- --test-threads=1 runtime::timer_wake_tests:: runtime::on_key_tests:: runtime::tests::app_ime:: runtime::tests::window_wake:: platform::display_link::tests:: runtime::tests::pointer_drag:: runtime::restart_tests:: hot::tests::restart_press_waits_for_handler_replacement",
+      "note": "No prior pointer move, zero duration frames"
+    },
+    {
+      "name": "diagnose",
+      "exit": 1,
+      "marker": "queue=2 captured=false anim=true",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --manifest-path focused/Cargo.toml --features hot -- --test-threads=1 runtime::timer_wake_tests:: runtime::on_key_tests:: runtime::tests::app_ime:: runtime::tests::window_wake:: platform::display_link::tests:: runtime::tests::pointer_drag:: runtime::restart_tests:: hot::tests::restart_press_waits_for_handler_replacement",
+      "note": "Resume step, no prior pointer move. Observed two actions and active motion"
+    },
+    {
+      "name": "move",
+      "exit": 0,
+      "marker": "74 passed",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --manifest-path focused/Cargo.toml --features hot -- --test-threads=1 runtime::timer_wake_tests:: runtime::on_key_tests:: runtime::tests::app_ime:: runtime::tests::window_wake:: platform::display_link::tests:: runtime::tests::pointer_drag:: runtime::restart_tests:: hot::tests::restart_press_waits_for_handler_replacement",
+      "note": "Enter first, wait for rest, down frame, up"
+    },
+    {
+      "name": "dry",
+      "exit": 0,
+      "marker": "patching file",
+      "command": "patch -C -d <clean-copy> -p1 < rune.patch",
+      "note": "Unfocused dry apply"
+    },
+    {
+      "name": "stage",
+      "exit": 0,
+      "marker": "excluded test registrations 1631",
+      "command": "python3 -IB stage.py <pin> clean --candidate",
+      "note": "Fresh copy, strengthen hot and cold fallback tests, remove diagnostics"
+    },
+    {
+      "name": "final",
+      "exit": 0,
+      "marker": "74 passed",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --manifest-path clean/Cargo.toml --features hot -- --test-threads=1 runtime::timer_wake_tests:: runtime::on_key_tests:: runtime::tests::app_ime:: runtime::tests::window_wake:: platform::display_link::tests:: runtime::tests::pointer_drag:: runtime::restart_tests:: hot::tests::restart_press_waits_for_handler_replacement",
+      "note": "Clean candidate with hot feature"
+    },
+    {
+      "name": "default",
+      "exit": 0,
+      "marker": "73 passed",
+      "command": "cargo test --locked --offline -j4 -p rune --lib --manifest-path clean/Cargo.toml -- --test-threads=1 runtime::timer_wake_tests:: runtime::on_key_tests:: runtime::tests::app_ime:: runtime::tests::window_wake:: platform::display_link::tests:: runtime::tests::pointer_drag:: runtime::restart_tests::",
+      "note": "Same clean candidate, default features"
+    }
+  ],
+  "binaries": {
+    "final": "102a37e5bfcba097c8cd01bb917268132322e133d17c28c99533b95ebc68d2a1",
+    "default": "f5cb6acbcf0095e981710db81baae1cdc9e698e07b8603988c15611fcd844064"
+  },
+  "binary_note": "Control and pilots used the same Cargo artifact path as final hot. Only surviving clean candidate executables were hashed.",
+  "exit_note": "Bounded shell wrapper status. Cargo failures mapped to 1.",
+  "sources": {
+    "rune.patch": "a31c23ed9d6cb90d2c24db65b36a7e6ed377d48cc2fa991b39514b8aa59efa22",
+    "focus.py": "8f0499d4c4f0c73747d75b117a9aa6f6d46d0638ce6722e78a8508547ab90efd",
+    "stage.py": "dcdf343a9b997a868298eab52fbfd61f5fd0bf677488f1e3a3f2addcd4d1e72f"
+  },
+  "lock_sha256": "a563b4559c680a41a1352e3c893403140c67d0227e549c5ea4b428e6d1728bb0"
+}

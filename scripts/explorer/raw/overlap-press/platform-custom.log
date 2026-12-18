@@ -1,0 +1,12 @@
+libgpui-625b8de02edcc69c.rlib b6bec6bcbfd4e1bb79787f7feb1d4c36cb3237e4d7120476d903578f247b707a
+platform gpui_platform_apple ['default', 'font-kit', 'runtime_shaders', 'test-support']
+libgpui_platform_apple.rlib 64170c18ca5b4da548ca2539f97150146c0e37617fc1e3316fdec4cd8689a9ce
+platform gpui_platform_macos ['font-kit', 'runtime_shaders', 'test-support']
+Traceback (most recent call last):
+  File "<workspace>/scripts/explorer/overlap-press/link.py", line 77, in <module>
+    build(cmd,sorted(deps),env)
+    ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "<workspace>/scripts/explorer/overlap-press/link.py", line 47, in build
+    cmd.extend(["--extern",key+"="+str(libs[key])])
+                                       ~~~~^^^^^
+KeyError: 'objc2_core_media'

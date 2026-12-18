@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="790" height="590" role="img" aria-labelledby="title desc"><title id="title">Two Rune windows</title><desc id="desc">Metal commits after eight local sends per build, split by window.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="790.00" height="590" fill="#f9faf8"/>
+<text x="35" y="44" font-size="16" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   RUNE   /   TWO WINDOWS</text>
+<text x="34" y="96" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">Did the second window keep up?</text>
+<text x="35" y="136" font-size="21" fill="#132d42" font-weight="400" text-anchor="start">Eight sends from the main window per build, across two launches.</text>
+<text x="35" y="169" font-size="21" fill="#132d42" font-weight="400" text-anchor="start">Each bar counts Metal commits during those sends.</text>
+<text x="35" y="225" font-size="24" fill="#132d42" font-weight="700" text-anchor="start">Main window</text>
+<text x="35" y="266" font-size="20" fill="#486176" font-weight="500" text-anchor="start">Original</text>
+<rect x="155.00" y="245" width="512.00" height="28" fill="#486176"/>
+<text x="681" y="267" font-size="21" fill="#486176" font-weight="700" text-anchor="start">32</text>
+<text x="35" y="308" font-size="20" fill="#096c74" font-weight="500" text-anchor="start">Revised</text>
+<rect x="155.00" y="287" width="384.00" height="28" fill="#096c74"/>
+<text x="553" y="309" font-size="21" fill="#096c74" font-weight="700" text-anchor="start">24</text>
+<text x="35" y="380" font-size="24" fill="#132d42" font-weight="700" text-anchor="start">Second window</text>
+<text x="35" y="421" font-size="20" fill="#486176" font-weight="500" text-anchor="start">Original</text>
+<rect x="155.00" y="400" width="288.00" height="28" fill="#486176"/>
+<text x="457" y="422" font-size="21" fill="#486176" font-weight="700" text-anchor="start">18</text>
+<text x="35" y="463" font-size="20" fill="#096c74" font-weight="500" text-anchor="start">Revised</text>
+<rect x="155.00" y="442" width="288.00" height="28" fill="#096c74"/>
+<text x="457" y="464" font-size="21" fill="#096c74" font-weight="700" text-anchor="start">18</text>
+<rect x="35.00" y="505" width="720.00" height="1" fill="#c9d2d4"/>
+<text x="35" y="539" font-size="22" fill="#132d42" font-weight="600" text-anchor="start">Both windows produced the expected color on every send.</text>
+<text x="35" y="571" font-size="18" fill="#486176" font-weight="400" text-anchor="start">macOS VM. A completed drawable gives no time for display scanout.</text>
+</g></svg>

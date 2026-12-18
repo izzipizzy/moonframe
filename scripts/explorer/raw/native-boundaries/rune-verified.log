@@ -1,0 +1,83 @@
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<scratch>/native-study/moon/crates/moonframe-core)
+   Compiling moonframe-usage v1.10.0 (<scratch>/native-study/moon/crates/moonframe-usage)
+   Compiling moonframe-providers v1.10.0 (<scratch>/native-study/moon/crates/moonframe-providers)
+   Compiling moonframe-activity v1.10.0 (<scratch>/native-study/moon/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<scratch>/native-study/moon/crates/moonframe-store)
+   Compiling moonframe-packages v1.10.0 (<scratch>/native-study/moon/crates/moonframe-packages)
+   Compiling moonframe-git v1.10.0 (<scratch>/native-study/moon/crates/moonframe-git)
+   Compiling moonframe-transcripts v1.10.0 (<scratch>/native-study/moon/crates/moonframe-transcripts)
+   Compiling moonframe-shell v1.10.0 (<scratch>/native-study/moon/crates/moonframe-shell)
+   Compiling moonframe-pi v1.10.0 (<scratch>/native-study/moon/crates/moonframe-pi)
+   Compiling moonframe-docs v1.10.0 (<scratch>/native-study/moon/crates/moonframe-docs)
+   Compiling moonframe-audio v1.10.0 (<scratch>/native-study/moon/crates/moonframe-audio)
+   Compiling moonframe-procs v1.10.0 (<scratch>/native-study/moon/crates/moonframe-procs)
+   Compiling moonframe-chat v1.10.0 (<scratch>/native-study/moon/crates/moonframe-chat)
+   Compiling moonframe-planner v1.10.0 (<scratch>/native-study/moon/crates/moonframe-planner)
+   Compiling moonframe-documents v1.10.0 (<scratch>/native-study/moon/crates/moonframe-documents)
+   Compiling moonframe-acp v1.10.0 (<scratch>/native-study/moon/crates/moonframe-acp)
+   Compiling moonframe-projects v1.10.0 (<scratch>/native-study/moon/crates/moonframe-projects)
+   Compiling moonframe-speech v1.10.0 (<scratch>/native-study/moon/crates/moonframe-speech)
+   Compiling moonframe-forge v1.10.0 (<scratch>/native-study/moon/crates/moonframe-forge)
+   Compiling moonframe-terminals v1.10.0 (<scratch>/native-study/moon/crates/moonframe-terminals)
+   Compiling moonframe-rune v1.10.0 (<scratch>/native-study/moon/crates/moonframe-rune)
+    Finished `test` profile [unoptimized] target(s) in 2m 24s
+     Running unittests src/lib.rs (<repo>/target/debug/build/moonframe-rune/6200c084cc91e2fb/out/moonframe_rune-6200c084cc91e2fb)
+
+running 2 tests
+test tests::guard_visibility::native_ime_boundary ... ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+IME preedit=かんじ editor_utf8=Some(("かんじ", Some((9, 9))))
+ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+IME preedit=感じ editor_utf8=Some(("感じ", Some((6, 6))))
+IME composing_enter editor_utf8=Some(("感じ", Some((6, 6)))) no_receipt=true
+ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+ICU4X data error: No segmentation model for complex script: Chinese/Japanese
+IME commit+enter editor_utf8=None
+IME separate_enter log:|edit=感じ|submit=感じ
+ok
+test tests::guard_visibility::one_draw_joins_guard_clip_and_accessibility ... CONSUMER online=false bounds=Rect { x0: 0.0, y0: 36.0, x1: 160.0, y1: 64.0 } hit20.5=true hit81=false hit83=false hit121=true
+
+thread 'tests::guard_visibility::one_draw_joins_guard_clip_and_accessibility' (528131365) panicked at crates/moonframe-rune/src/tests/guard_visibility.rs:222:9:
+assertion failed: hit(20.5) && hit(81.)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    tests::guard_visibility::one_draw_joins_guard_clip_and_accessibility
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.30s
+
+error: test failed, to rerun pass `-p moonframe-rune --lib`

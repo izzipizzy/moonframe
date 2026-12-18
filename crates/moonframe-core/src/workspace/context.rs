@@ -12,6 +12,8 @@ use {
 /// What a mod's last view was drawn from.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewContext {
+    /// Why the latest evaluation or list refresh ran, even if it failed.
+    pub cause: Option<ViewCause>,
     /// Its state; none before it loads, and an error when the state holds
     /// what data cannot (a function).
     pub state: Option<Result<Data, Error>>,
@@ -65,6 +67,7 @@ impl Workspace {
             .map(ToString::to_string)
             .collect();
         Some(ViewContext {
+            cause: slot.cause.clone(),
             state: slot.state(),
             props: slot.props.clone(),
             reads,
@@ -127,6 +130,9 @@ impl ViewContext {
     /// drew, values written as Luau and cut to fit.
     pub fn report(&self, owner: &str) -> String {
         let mut out = String::new();
+        if let Some(cause) = &self.cause {
+            let _ = writeln!(out, "- last view work for {owner}: {cause}");
+        }
         match &self.state {
             Some(Ok(Data::Nil)) | None => {},
             Some(Ok(state)) => {

@@ -1,0 +1,50 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling moonframe-core v1.10.0 (<workspace>)
+   Compiling moonframe-providers v1.10.0 (<workspace>)
+   Compiling moonframe-packages v1.10.0 (<workspace>)
+   Compiling moonframe-git v1.10.0 (<workspace>)
+   Compiling moonframe-activity v1.10.0 (<workspace>)
+   Compiling moonframe-forge v1.10.0 (<workspace>)
+   Compiling moonframe-acp v1.10.0 (<workspace>)
+   Compiling moonframe-terminals v1.10.0 (<workspace>)
+   Compiling moonframe-chat v1.10.0 (<workspace>)
+   Compiling moonframe-transcripts v1.10.0 (<workspace>)
+   Compiling moonframe-usage v1.10.0 (<workspace>)
+   Compiling moonframe-documents v1.10.0 (<workspace>)
+   Compiling moonframe-pi v1.10.0 (<workspace>)
+   Compiling moonframe-projects v1.10.0 (<workspace>)
+   Compiling moonframe-speech v1.10.0 (<workspace>)
+   Compiling moonframe-planner v1.10.0 (<workspace>)
+   Compiling moonframe-shell v1.10.0 (<workspace>)
+   Compiling moonframe-docs v1.10.0 (<workspace>)
+   Compiling moonframe-audio v1.10.0 (<workspace>)
+   Compiling moonframe-procs v1.10.0 (<workspace>)
+   Compiling moonframe-store v1.10.0 (<workspace>)
+   Compiling moonframe-rune v1.10.0 (<workspace>)
+    Finished `test` profile [unoptimized] target(s) in 24.72s
+     Running unittests examples/live_studio.rs (target/debug/build/moonframe-rune/e70fba4cdc6bd0e5/out/live_studio-e70fba4cdc6bd0e5)
+
+running 3 tests
+ready in 1.365083ms
+ready in 1.393042ms
+answer in 2.053ms
+test matrix::live_inspector_agrees_with_public_width_decision ... ok
+preview in 11.824625ms
+declined in 2.126791ms
+preview in 9.119666ms
+preview in 8.9605ms
+preview in 10.844792ms
+preview in 9.234208ms
+preview in 8.587667ms
+applied in 10.232583ms
+test tests::inspection_requires_an_active_same_shell_visible_row_and_expires_old_reviews ... ok
+preview in 9.777041ms
+preview in 9.618166ms
+undone in 11.365958ms
+reader preserved through inspect, why, reject, sample, apply, updated draft, undo and reopen
+test tests::inspecting_another_thread_keeps_the_open_reader_through_apply_and_undo ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.18s
+

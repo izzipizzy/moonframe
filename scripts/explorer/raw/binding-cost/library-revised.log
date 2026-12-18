@@ -1,0 +1,14 @@
+patching file 'src/elements/div.rs'
+patching file 'src/elements/div/bindings.rs'
+args.json 173ba3f5dec552089b1d021a01dd90500ae51eeb8028265070c3809eb96c7a52
+artifacts.jsonl 4c6ef4d3634f3f5a1b0acf5e2d24ee69ddcf24ebbd3d2f13b49809812ae75955
+gpui.patch a75c7a89fedaed997c0539a0100be4ca5b69fa4d464db35a30409e65393609a7
+div.rs 92509fb1e62bda43d243ce960905ce56b325bb2466f74efafb9474ac992dcdcd
+warning: extern crate `backtrace` is unused in crate `gpui`
+  |
+  = help: remove the dependency or add `use backtrace as _;` to the crate root
+  = note: requested on the command line with `--force-warn unused-crate-dependencies`
+
+warning: 1 warning emitted
+
+libgpui-625b8de02edcc69c.rlib 662e53e05f3c030fe353d6cca5a42d2fb6d35fed7317038bb7e4ada011f067c8

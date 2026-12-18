@@ -1,0 +1,11 @@
+{"changed": ["src/elements/div.rs", "src/elements/div/lifecycle.rs"], "stock": "1774c5aef529b8bd64c129c6918c7e215779c90d4b1988c5e646bce055e49b86", "patched": "6fb2a30f2d217c44002fa86bc1b48e0463127ec2a27d9b80cb4ef50e968cb562", "lock": "bd1fdcffc7d4c3a10ef859a1493429258b5d12dbf6e9f6a04b05236eff2c84f6", "patch": "841b2e27acc671ceb3b5fdd9673fbed22795c207391072b86153844588f9c2b7"}
+{"file": "src/render/elements.rs", "sha256": "41828fb067c487c85a3885823240002fcb43e32cbf21bd70dd33868651ac3beb"}
+{"file": "src/e2e/interrupt.rs", "sha256": "f8050956c262fa6b45027c4951cb1267ebb8ac5ee24b4ad8aae59ca320c9e221"}
+{"file": "src/e2e/main.luau", "sha256": "6c8989cb23ce2ee3491cd8cf32a4a7b0e42ff8a75b579fa185ec22f93ebfb6fe"}
+{"file": "src/app.rs", "sha256": "44c761870b8fc0d72d97539f55d645b6e8d8bb551bb8c42850e64a29355e3b6c"}
+{"file": "examples/gesture.rs", "sha256": "3eceb2d4a6ddd6063c975a439cce1644bf4b84bff8eecdc6f9ecb297744944af"}
+{"file": "src/gesture_pipe.rs", "sha256": "2a99c85694e805afbeace716b5b52862c8034a5dd314d6de5f3d842642ca8394"}
+{"file": "stock", "sha256": "60c36aa014deedad818c564bceb4144907efec8618f6a48bad3cbd2f992b1ab6", "registry_source": true, "patched_source": false}
+{"file": "stock-tests", "sha256": "347ae6ffa2c0cd2b12dda99edd499ac8d5bdddcadaabe1e1b7ad3d56e5a3258f", "registry_source": true, "patched_source": false}
+{"file": "patched", "sha256": "6c35bf7bb87ea9c405c612814b15bcbdec098f068665f6c126f09dc43629c210", "registry_source": false, "patched_source": true}
+{"file": "patched-tests", "sha256": "f047291f78e884d4582e6dad85ba0e4eaebdde4c773c824e18ea3232b70dcf07", "registry_source": false, "patched_source": true}

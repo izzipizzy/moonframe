@@ -1,15 +1,38 @@
+#![allow(clippy::unwrap_used)]
 use {
-    super::{Anchor, Built, Pad, anchor, anchored, target},
-    moonframe_core::{ListScroll, RowHeights},
+    crate::render::list::scroll::{Anchor, Pad, anchor, anchored, target},
+    moonframe_core::{List, ListAnchor, ListScroll, ListWindow, RowHeights, SHELL, Workspace},
 };
 
 const ROW: RowHeights = RowHeights::Same(20.0);
 
-fn built<'a>(start: usize, keys: &[&'a str]) -> Built<'a> {
-    Built {
+fn rows(start: usize, len: usize, body: &str) -> List {
+    let dir = tempfile::tempdir().unwrap();
+    let source = format!(
+        r#"return mod {{view=function()
+        return ui.list {{id="rows", count=100, row_height=20, row=function(i)
+            {body}
+        end}}
+    end}}"#
+    );
+    std::fs::write(dir.path().join("main.luau"), source).unwrap();
+    let mut ws = Workspace::open(dir.path(), false);
+    ws.set_list_window(SHELL, "rows", ListWindow { start, len });
+    ws.list(SHELL, "rows").unwrap().clone()
+}
+
+fn built(start: usize, keys: &[&str]) -> List {
+    rows(
         start,
-        keys: keys.iter().map(|key| Some(*key)).collect(),
-    }
+        keys.len(),
+        &format!(
+            "return ui.row {{key=({{{}}})[i-{start}]}}",
+            keys.iter()
+                .map(|key| format!("{key:?}"))
+                .collect::<Vec<_>>()
+                .join(",")
+        ),
+    )
 }
 
 #[test]
@@ -63,43 +86,44 @@ fn a_row_taller_than_the_box_shows_its_top() {
 #[test]
 fn the_first_row_showing_is_followed_while_scrolled_down() {
     let rows = built(10, &["k10", "k11", "k12", "k13"]);
-    assert_eq!(anchor(0.0, Pad::default(), &rows, &ROW, 100), None);
+    assert_eq!(anchor(0.0, Pad::default(), &rows), None);
     assert_eq!(
-        anchor(225.0, Pad::default(), &rows, &ROW, 100),
+        anchor(225.0, Pad::default(), &rows),
         Some(Anchor {
-            key: "k11".into(),
+            key: ListAnchor::Explicit("k11".into()),
             index: 11,
             top: 220.0,
             count: 100
         })
     );
     // A row without a key is not followed.
-    let plain = Built {
-        start: 10,
-        keys: vec![None, None],
-    };
-    assert_eq!(anchor(225.0, Pad::default(), &plain, &ROW, 100), None);
+    let mut plain = rows.clone();
+    plain.rows.clear();
+    assert_eq!(anchor(225.0, Pad::default(), &plain), None);
 }
 
 #[test]
 fn rows_arriving_above_keep_the_followed_row_in_its_place() {
     let followed = Anchor {
-        key: "k11".into(),
+        key: ListAnchor::Explicit("k11".into()),
         index: 11,
         top: 220.0,
         count: 100,
     };
     // Three rows came above: it is the 15th now, 60 further down.
-    let now = built(10, &["new", "new2", "new3", "k10", "k11"]);
-    assert_eq!(anchored(&followed, 225.0, &now, &ROW, 103), Some(285.0));
+    let mut now = built(10, &["new", "new2", "new3", "k10", "k11"]);
+    now.count = 103;
+    assert_eq!(anchored(&followed, 225.0, &now), Some(285.0));
     // Where it was: nothing to do.
     let same = built(10, &["k10", "k11"]);
-    assert_eq!(anchored(&followed, 225.0, &same, &ROW, 100), None);
+    assert_eq!(anchored(&followed, 225.0, &same), None);
     // Out of the rows built after many arrived: as many rows down.
-    let far = built(10, &["a", "b"]);
-    assert_eq!(anchored(&followed, 225.0, &far, &ROW, 150), Some(1225.0));
+    let mut far = built(10, &["a", "b"]);
+    far.count = 150;
+    assert_eq!(anchored(&followed, 225.0, &far), Some(1225.0));
     // Gone, with fewer rows: left where it is.
-    assert_eq!(anchored(&followed, 225.0, &far, &ROW, 90), None);
+    far.count = 90;
+    assert_eq!(anchored(&followed, 225.0, &far), None);
 }
 
 #[test]
@@ -116,7 +140,36 @@ fn padding_above_the_rows_moves_where_they_are() {
     // Scrolled 245, 225 into the rows: row 12 shows first.
     let rows = built(10, &["k10", "k11", "k12"]);
     assert_eq!(
-        anchor(245.0, pad, &rows, &ROW, 100).map(|anchor| anchor.index),
+        anchor(245.0, pad, &rows).map(|anchor| anchor.index),
         Some(11)
     );
+}
+
+#[test]
+fn semantic_anchors_require_a_unique_action_and_id_in_both_windows() {
+    let before = rows(
+        10,
+        2,
+        r#"return ui.row {msg=i, semantic={action="open", id=if i==12 then "same" else "other"}}"#,
+    );
+    let followed = anchor(225., Pad::default(), &before).unwrap();
+    let mut after = rows(
+        10,
+        3,
+        r#"
+        if i==11 then return ui.row {key="same"} end
+        return ui.row {msg=i, semantic={action=if i==12 then "archive" else "open", id="same"}}"#,
+    );
+    after.count = 101;
+    assert_eq!(anchored(&followed, 225., &after), Some(245.));
+    for count in [100, 102] {
+        after.count = count;
+        assert_eq!(anchored(&followed, 225., &after), None);
+    }
+    after.count = 101;
+    after.rows.push(after.rows.last().unwrap().clone());
+    assert_eq!(anchored(&followed, 225., &after), None);
+    assert_eq!(anchor(245., Pad::default(), &after), None);
+    after.rows.truncate(2);
+    assert_eq!(anchored(&followed, 225., &after), None);
 }

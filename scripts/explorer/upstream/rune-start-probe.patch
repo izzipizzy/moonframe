@@ -1,0 +1,19 @@
+--- a/crates/moonframe-rune/src/launch.rs
++++ b/crates/moonframe-rune/src/launch.rs
+@@ -343,6 +343,16 @@
+                 }
+             });
+             app = app.on_frame_encoded(|frame| {
++                let now = std::time::Instant::now();
++                let at = moonframe_core::perf::unix_micros();
++                let stamp = |time: Option<std::time::Instant>| time.map_or(0, |t| {
++                    at.saturating_sub(now.saturating_duration_since(t).as_micros())
++                });
++                let s = frame.start();
++                tracing::trace!(target: "moonframe::interaction", renderer="rune",
++                    stage="frame_start", at_us=%at, seq=frame.seq(), outcome=?frame.outcome(),
++                    wakes=s.wakes, app_event=%stamp(s.last_wake), paced=s.paced_waits,
++                    draw=%stamp(s.draw), acquiring=%stamp(s.acquiring), acquired=%stamp(s.acquired));
+                 if frame.outcome() == rune::FrameOutcome::Drawn {
+                     moonframe_core::perf::mark("submitted", "rune");
+                     // Only the main app installs this hook. A submission has no

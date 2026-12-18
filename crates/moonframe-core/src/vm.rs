@@ -13,6 +13,7 @@ use {
         cell::{Cell, RefCell},
         collections::HashMap,
         rc::Rc,
+        sync::Arc,
         time::{Duration, Instant},
     },
 };
@@ -70,6 +71,17 @@ pub(crate) fn open(
     library: &Library,
     memory: usize,
 ) -> mlua::Result<Lua> {
+    open_with_log(name, meter, library, memory, Some(name))
+}
+
+/// Replay runs the same sandbox without a channel for logging private data.
+pub(crate) fn open_with_log(
+    name: &str,
+    meter: &Meter,
+    library: &Library,
+    memory: usize,
+    log_name: Option<&str>,
+) -> mlua::Result<Lua> {
     let libs =
         StdLib::STRING | StdLib::TABLE | StdLib::MATH | StdLib::UTF8 | StdLib::BIT | StdLib::BUFFER;
     let lua = Lua::new_with(libs, LuaOptions::new())?;
@@ -79,6 +91,9 @@ pub(crate) fn open(
     let globals = lua.globals();
     for removed in REMOVED {
         globals.raw_set(*removed, Value::Nil)?;
+    }
+    if log_name.is_none() {
+        globals.raw_set("warn", Value::Nil)?;
     }
     lua.set_memory_limit(memory)?;
     let count = meter.0.clone();
@@ -91,24 +106,43 @@ pub(crate) fn open(
         Ok(VmState::Continue)
     });
 
-    // Install proxy-aware stdlib wrappers before evaluating `PRELUDE` so
-    // `prelude.luau` helpers (`ui.memo`, `ui.diagram`, `element`) see them.
+    // Give element constructors the native checks for ordinary tables.
+    // Only the trusted prelude gets them. Mods see the proxy-aware library.
+    let raw_type = globals.get::<mlua::Function>("type")?;
+    let table = globals.get::<mlua::Table>("table")?;
+    let raw_isfrozen = table.get::<mlua::Function>("isfrozen")?;
+    let raw_clone = table.get::<mlua::Function>("clone")?;
     crate::data::proxy::install(&lua, memory)?;
 
-    // The prelude keeps this for itself and the global goes: `ui` stamps
-    // each element with the line that built it, for the inspector.
-    globals.raw_set(CALLER_LINE, caller_line(&lua, name)?)?;
     let (ui, define, style, component, send): (Value, Value, Value, Value, Value) =
-        text(&lua, PRELUDE, "prelude").eval()?;
-    globals.raw_set(CALLER_LINE, Value::Nil)?;
+        text(&lua, PRELUDE, "prelude").call((
+            caller_line(&lua, name)?,
+            raw_type,
+            raw_isfrozen,
+            raw_clone,
+            record_guard(&lua, name)?,
+            crate::WidthDecision::recorder(&lua)?,
+        ))?;
     globals.raw_set("ui", ui)?;
     globals.raw_set("mod", define)?;
     globals.raw_set("style", style)?;
     globals.raw_set("component", component)?;
     globals.raw_set("send", send)?;
     library.install(&lua)?;
+    let log = if let Some(log_name) = log_name {
+        logger(&lua, log_name)?
+    } else {
+        lua.create_function(|_, ()| Ok(()))?
+    };
+    globals.raw_set("log", log)?;
+    meter.reset();
+    lua.sandbox(true)?;
+    Ok(lua)
+}
+
+fn logger(lua: &Lua, name: &str) -> mlua::Result<mlua::Function> {
     let prefix = format!("[{name}]");
-    let log = lua.create_function(move |_, values: Variadic<Value>| {
+    lua.create_function(move |_, values: Variadic<Value>| {
         let line = values
             .iter()
             .map(|value| match value {
@@ -130,14 +164,58 @@ pub(crate) fn open(
             .join(" ");
         eprintln!("{prefix} {}", printable(&line));
         Ok(())
-    })?;
-    globals.raw_set("log", log)?;
-    meter.reset();
-    lua.sandbox(true)?;
-    Ok(lua)
+    })
 }
 
-const CALLER_LINE: &str = "__caller_line";
+// Keep the evidence out of mutable Luau fields. A handmade declaration
+// or a clone cannot supply its own line. Weak keys let the VM collect a
+// discarded declaration. Only explicit opt-ins carry a named boolean and
+// its original target. Never retain a callback or an arbitrary state table.
+const GUARDS: &str = "moonframe.availability_lines";
+
+fn record_guard(lua: &Lua, name: &str) -> mlua::Result<mlua::Function> {
+    let chunk = format!("={name}");
+    type Guard = (mlua::Table, Value, Option<mlua::Table>);
+    lua.create_function(move |lua, (declaration, guard, input): Guard| {
+        let Value::Function(function) = guard else {
+            return Ok(());
+        };
+        let info = function.info();
+        let Some(line) = info.line_defined.filter(|&line| line > 0) else {
+            return Ok(());
+        };
+        if info.source.as_deref() != Some(chunk.as_str()) {
+            return Ok(());
+        }
+        let sites = match lua.named_registry_value::<Option<mlua::Table>>(GUARDS)? {
+            Some(sites) => sites,
+            None => {
+                let sites = lua.create_table()?;
+                let meta = lua.create_table()?;
+                meta.raw_set("__mode", "k")?;
+                sites.set_metatable(Some(meta))?;
+                lua.set_named_registry_value(GUARDS, &sites)?;
+                sites
+            },
+        };
+        if let Some(input) = input {
+            input.raw_set("line", line)?;
+            sites.raw_set(declaration, input)
+        } else {
+            sites.raw_set(declaration, line)
+        }
+    })
+}
+
+pub(crate) fn guard_site(value: &Value) -> Option<Value> {
+    let Value::Table(declaration) = value else {
+        return None;
+    };
+    let lua = declaration.weak_lua().try_upgrade()?;
+    let sites = lua.named_registry_value::<mlua::Table>(GUARDS).ok()?;
+    sites.raw_get(declaration).ok()
+}
+
 /// Frames looked through for the module's own code.
 const MAX_FRAMES: usize = 64;
 
@@ -192,13 +270,15 @@ fn compiler() -> Compiler {
 }
 
 /// Sources whose bytecode is kept; past it, the cache starts over.
-const MAX_COMPILED: usize = 512;
+pub(crate) const MAX_COMPILED: usize = 512;
+
+type BytecodeCache = HashMap<Rc<str>, Arc<[u8]>>;
 
 thread_local! {
     /// Bytecode by the source text it was compiled from, with [`compiler`]:
     /// every state compiles the prelude, and every instance of a mod its
     /// file, so a tab switch would compile both again.
-    static COMPILED: RefCell<HashMap<String, Rc<[u8]>>> = RefCell::new(HashMap::new());
+    static COMPILED: RefCell<BytecodeCache> = RefCell::new(HashMap::new());
     static COMPILE_TIME: Cell<Duration> = const { Cell::new(Duration::ZERO) };
 }
 
@@ -207,23 +287,89 @@ pub(crate) fn compile_time() -> Duration {
     COMPILE_TIME.get()
 }
 
-/// `source`'s bytecode, compiled once; `None` when it does not compile, so
-/// the error comes from loading the text as before.
-fn compiled(source: &str) -> Option<Rc<[u8]>> {
+/// Only this module can pair compiler output with its exact source.
+/// Catalogue workers move bytecode between caches, never a Lua state.
+pub(crate) struct CachedChunk<'a> {
+    source: &'a str,
+    bytecode: Arc<[u8]>,
+}
+
+impl<'a> CachedChunk<'a> {
+    pub(crate) fn get(source: &'a str) -> Option<Self> {
+        COMPILED.with_borrow(|cache| {
+            Some(Self {
+                source,
+                bytecode: cache.get(source)?.clone(),
+            })
+        })
+    }
+
+    pub(crate) fn install(self) {
+        COMPILED.with_borrow_mut(|cache| {
+            if !cache.contains_key(self.source) {
+                remember(cache, self.source.into(), self.bytecode);
+            }
+        });
+    }
+}
+
+fn remember(cache: &mut BytecodeCache, source: Rc<str>, bytecode: Arc<[u8]>) {
+    if cache.len() >= MAX_COMPILED {
+        cache.clear();
+    }
+    cache.insert(source, bytecode);
+}
+
+/// Live instances and captures retain the same source allocation as the
+/// cache key, even when a later load clears the cache.
+struct Compiled {
+    source: Rc<str>,
+    bytecode: Arc<[u8]>,
+}
+
+fn compiled(source: &str) -> Option<Compiled> {
     COMPILED.with_borrow_mut(|cache| {
-        if let Some(bytecode) = cache.get(source) {
-            return Some(bytecode.clone());
+        if let Some((source, bytecode)) = cache.get_key_value(source) {
+            return Some(Compiled {
+                source: source.clone(),
+                bytecode: bytecode.clone(),
+            });
         }
         let started = Instant::now();
         let result = compiler().compile(source);
         COMPILE_TIME.set(compile_time() + started.elapsed());
-        let bytecode: Rc<[u8]> = result.ok()?.into();
-        if cache.len() >= MAX_COMPILED {
-            cache.clear();
-        }
-        cache.insert(source.to_owned(), bytecode.clone());
-        Some(bytecode)
+        let bytecode: Arc<[u8]> = result.ok()?.into();
+        let source: Rc<str> = source.into();
+        remember(cache, source.clone(), bytecode.clone());
+        Some(Compiled { source, bytecode })
     })
+}
+
+/// A watcher can seed a fresh worker from code compiled at registration.
+/// Keep the exact source and compiler output together, sharing allocations.
+/// Changed text cannot hit these keys. Never carry a Lua value across threads.
+#[derive(Clone, Default)]
+pub(crate) struct PreviewCache(Arc<HashMap<Arc<str>, Arc<[u8]>>>);
+
+impl PreviewCache {
+    pub(crate) fn capture<'a>(sources: impl Iterator<Item = &'a Arc<str>>) -> Self {
+        COMPILED.with_borrow(|cache| {
+            let entries = sources
+                .filter_map(|source| Some((source.clone(), cache.get(source.as_ref())?.clone())))
+                .collect();
+            Self(Arc::new(entries))
+        })
+    }
+
+    pub(crate) fn install(&self) {
+        for (source, bytecode) in self.0.iter() {
+            CachedChunk {
+                source,
+                bytecode: bytecode.clone(),
+            }
+            .install();
+        }
+    }
 }
 
 /// A table of globals for one chunk: it reads the shared ones, and what it
@@ -242,9 +388,120 @@ pub(crate) fn own_globals(lua: &Lua) -> mlua::Result<mlua::Table> {
 /// syntax error. What loads as bytecode is what this process compiled from
 /// that text, kept so the same text is compiled once ([`compiled`]).
 pub(crate) fn text<'a>(lua: &Lua, source: &'a str, name: &str) -> Chunk<'a> {
-    let chunk = match compiled(source) {
-        Some(bytecode) => lua.load(bytecode.to_vec()).set_mode(ChunkMode::Binary),
-        None => lua.load(source).set_mode(ChunkMode::Text),
+    text_with_source(lua, source, name).0
+}
+
+pub(crate) fn text_with_source<'a>(lua: &Lua, source: &'a str, name: &str) -> (Chunk<'a>, Rc<str>) {
+    let (chunk, source) = match compiled(source) {
+        Some(compiled) => (
+            lua.load(compiled.bytecode.to_vec())
+                .set_mode(ChunkMode::Binary),
+            compiled.source,
+        ),
+        None => (lua.load(source).set_mode(ChunkMode::Text), source.into()),
     };
-    chunk.set_name(format!("={name}"))
+    (chunk.set_name(format!("={name}")), source)
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        Data,
+        component::Library,
+        data::{SharedData, proxy::DataProxy},
+        vm::{self, Meter},
+    };
+
+    #[test]
+    fn constructors_preserve_identity_and_source_lines_without_mutating_readonly_props()
+    -> mlua::Result<()> {
+        let lua = vm::open("props", &Meter::default(), &Library::default(), vm::MEMORY)?;
+        let props = DataProxy::new(
+            &lua,
+            SharedData::new(Data::map([("text", Data::from("proxy"))])),
+        )?;
+        let source = r#"local proxy = ...
+local plain = { "plain" }
+local first = ui.text(plain)
+local frozen = table.freeze({ "frozen" })
+local second = ui.text(frozen)
+local third = ui.text(proxy)
+assert(first == plain and first.text == "plain" and first.__line == 3)
+assert(second ~= frozen and second.text == "frozen" and second.__line == 5)
+assert(frozen[1] == "frozen" and frozen.type == nil and frozen.__line == nil)
+assert(third ~= proxy and third.text == "proxy" and third.__line == 6)
+assert(type(proxy) == "table" and table.isfrozen(proxy))
+local kind, freeze = type, table.freeze
+assert(kind(nil) == "nil" and kind(false, proxy) == "boolean")
+assert(kind(proxy, plain) == "table" and freeze(proxy, plain) == proxy)
+assert(select('#', freeze(proxy, plain)) == 1)
+assert(not table.isfrozen(plain) and freeze(plain) == plain and table.isfrozen(plain))
+assert(not pcall(freeze, plain) and not pcall(freeze, nil) and not pcall(freeze))
+assert(not pcall(kind) and not pcall(function() proxy.text = "changed" end))
+assert(proxy.type == nil and proxy.__line == nil)
+assert(ui.spacer().type == "spacer" and ui.text("label").text == "label")
+assert(not pcall(ui.row, "no primary") and not pcall(ui.text, 42))
+assert(__caller_line == nil and raw_type == nil and raw_isfrozen == nil and raw_clone == nil)
+"#;
+        vm::text(&lua, source, "props").call(props)
+    }
+
+    #[test]
+    fn discarded_disabled_guards_leave_no_registry_entries() -> mlua::Result<()> {
+        let lua = vm::open(
+            "actions",
+            &Meter::default(),
+            &Library::default(),
+            vm::MEMORY,
+        )?;
+        let source = r#"local pick = ui.declare_action {
+            action = "pick", id = "one", effects = { "send" },
+            available = function() return false, "unavailable" end,
+        }
+        return pick.row({}, ui.row {}).declaration"#;
+        let declaration = vm::text(&lua, source, "actions").eval::<mlua::Value>()?;
+        lua.gc_collect()?;
+        assert_eq!(vm::guard_site(&declaration), Some(mlua::Value::Integer(3)));
+        drop(declaration);
+        lua.gc_collect()?;
+        let sites = lua.named_registry_value::<mlua::Table>(vm::GUARDS)?;
+        assert!(sites.is_empty());
+
+        let opted = source
+            .replace("effects =", "guard_input = \"pinned\", effects =")
+            .replace("pick.row({},", "pick.row(true,");
+        let declaration = vm::text(&lua, &opted, "actions").eval::<mlua::Value>()?;
+        lua.gc_collect()?;
+        assert!(matches!(
+            vm::guard_site(&declaration),
+            Some(mlua::Value::Table(_))
+        ));
+        drop(declaration);
+        lua.gc_collect()?;
+        assert!(sites.is_empty());
+        Ok(())
+    }
+
+    #[test]
+    fn named_click_leaves_shared_controls_alone_and_rejects_conflicts() -> mlua::Result<()> {
+        let lua = vm::open(
+            "actions",
+            &Meter::default(),
+            &Library::default(),
+            vm::MEMORY,
+        )?;
+        let source = r#"local shared = table.freeze(ui.button { "Save" })
+local first = ui.action("doc.save", "one", shared)
+local second = ui.action("doc.save", "two", shared)
+assert(first.__line == 1 and first.label == "Save" and first.msg == first.semantic)
+assert(first.msg.id == "one" and second.msg.id == "two" and shared.msg == nil)
+assert(not pcall(function() first.msg.id = "three" end))
+for _, key in { "msg", "semantic", "to", "command", "browser", "window", "copy" } do
+    assert(not pcall(ui.action, "doc.save", "id", ui.button { [key] = false }))
+end
+assert(not pcall(ui.action, "doc.save", "id", ui.text("Save")))
+assert(not pcall(ui.action, "doc.save", 42, shared))
+"#;
+        vm::text(&lua, source, "actions").call(())
+    }
 }

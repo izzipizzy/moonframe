@@ -1,0 +1,534 @@
+[
+  {
+    "options": [
+      "--inspect",
+      "--app",
+      "target/explain-inputs/app",
+      "--owner",
+      "shell"
+    ],
+    "exchanges": [
+      {
+        "request": {
+          "method": "query",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "api"
+        },
+        "response": {
+          "item": {
+            "action": "demo.close",
+            "ambiguous": false,
+            "disabled": true,
+            "id": "api",
+            "selected": false,
+            "supported": false
+          },
+          "owner": "shell",
+          "permission": "read",
+          "revision": "203a8e052e59cf98"
+        }
+      },
+      {
+        "request": {
+          "method": "query",
+          "owner": "other",
+          "action": "demo.close",
+          "id": "api"
+        },
+        "response": {
+          "error": {
+            "code": "unauthorized",
+            "hint": "Use an owner listed by describe. Invocation requires --operate."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "api",
+          "revision": "203a8e052e59cf98"
+        },
+        "response": {
+          "declared": {
+            "action": {
+              "availability_line": 25,
+              "effects": [],
+              "enabled": false,
+              "reason": "unavailable",
+              "source_line": 33
+            },
+            "classes": [],
+            "classes_omitted": true
+          },
+          "observed": {
+            "disabled": true,
+            "display_sites": {
+              "incomplete": false,
+              "text_owner_lines": []
+            },
+            "draw_cause": "initial evaluation",
+            "last_event": null,
+            "module_path": null,
+            "owner_has_error": false,
+            "reads": [],
+            "reads_omitted": false,
+            "selected": false,
+            "source_line": 123
+          },
+          "unknown": [
+            "selection_predicate",
+            "winning_style",
+            "allocated_bounds",
+            "presentation",
+            "availability_inputs",
+            "effect_outcome",
+            "reason_display"
+          ],
+          "version": 1
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "api",
+          "revision": "203a8e052e59cf98",
+          "guard_input": "pinned"
+        },
+        "response": {
+          "error": {
+            "code": "invalid_request",
+            "hint": "Send one JSON object matching a request in describe, without extra fields."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "api",
+          "revision": "old"
+        },
+        "response": {
+          "error": {
+            "code": "stale",
+            "hint": "Use the saved revision for replay or release, otherwise query the current draw."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "query",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs"
+        },
+        "response": {
+          "item": {
+            "action": "demo.close",
+            "ambiguous": false,
+            "disabled": false,
+            "id": "docs",
+            "selected": false,
+            "supported": true
+          },
+          "owner": "shell",
+          "permission": "read",
+          "revision": "203a8e052e59cf98"
+        }
+      },
+      {
+        "request": {
+          "method": "query",
+          "owner": "other",
+          "action": "demo.close",
+          "id": "docs"
+        },
+        "response": {
+          "error": {
+            "code": "unauthorized",
+            "hint": "Use an owner listed by describe. Invocation requires --operate."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs",
+          "revision": "203a8e052e59cf98"
+        },
+        "response": {
+          "declared": {
+            "action": {
+              "availability_line": null,
+              "effects": [],
+              "enabled": true,
+              "reason": "available",
+              "source_line": 33
+            },
+            "classes": [],
+            "classes_omitted": true
+          },
+          "observed": {
+            "disabled": false,
+            "display_sites": null,
+            "draw_cause": "initial evaluation",
+            "last_event": null,
+            "module_path": null,
+            "owner_has_error": false,
+            "reads": [],
+            "reads_omitted": false,
+            "selected": false,
+            "source_line": 123
+          },
+          "unknown": [
+            "selection_predicate",
+            "winning_style",
+            "allocated_bounds",
+            "presentation",
+            "availability_inputs",
+            "effect_outcome"
+          ],
+          "version": 1
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs",
+          "revision": "203a8e052e59cf98",
+          "guard_input": "pinned"
+        },
+        "response": {
+          "error": {
+            "code": "invalid_request",
+            "hint": "Send one JSON object matching a request in describe, without extra fields."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs",
+          "revision": "old"
+        },
+        "response": {
+          "error": {
+            "code": "stale",
+            "hint": "Use the saved revision for replay or release, otherwise query the current draw."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "capture",
+          "owner": "shell",
+          "revision": "203a8e052e59cf98"
+        },
+        "response": {
+          "error": {
+            "code": "capture_disabled",
+            "hint": "Start with --capture to enable private component replay."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "invoke",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs",
+          "revision": "203a8e052e59cf98"
+        },
+        "response": {
+          "error": {
+            "code": "unauthorized",
+            "hint": "Use an owner listed by describe. Invocation requires --operate."
+          }
+        }
+      }
+    ]
+  },
+  {
+    "options": [
+      "--inspect",
+      "--app",
+      "target/explain-inputs/app",
+      "--owner",
+      "shell",
+      "--guard-input",
+      "demo.close",
+      "api",
+      "pinned"
+    ],
+    "exchanges": [
+      {
+        "request": {
+          "method": "query",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "api"
+        },
+        "response": {
+          "item": {
+            "action": "demo.close",
+            "ambiguous": false,
+            "disabled": true,
+            "id": "api",
+            "selected": false,
+            "supported": false
+          },
+          "owner": "shell",
+          "permission": "read",
+          "revision": "9abc0547fe88c32b"
+        }
+      },
+      {
+        "request": {
+          "method": "query",
+          "owner": "other",
+          "action": "demo.close",
+          "id": "api"
+        },
+        "response": {
+          "error": {
+            "code": "unauthorized",
+            "hint": "Use an owner listed by describe. Invocation requires --operate."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "api",
+          "revision": "9abc0547fe88c32b"
+        },
+        "response": {
+          "declared": {
+            "action": {
+              "availability_line": 25,
+              "effects": [],
+              "enabled": false,
+              "reason": "unavailable",
+              "source_line": 33
+            },
+            "availability_input": {
+              "name": "pinned",
+              "revision": "9abc0547fe88c32b",
+              "source": "guard_argument",
+              "value": true
+            },
+            "classes": [],
+            "classes_omitted": true
+          },
+          "observed": {
+            "disabled": true,
+            "display_sites": {
+              "incomplete": false,
+              "text_owner_lines": []
+            },
+            "draw_cause": "initial evaluation",
+            "last_event": null,
+            "module_path": null,
+            "owner_has_error": false,
+            "reads": [],
+            "reads_omitted": false,
+            "selected": false,
+            "source_line": 123
+          },
+          "unknown": [
+            "selection_predicate",
+            "winning_style",
+            "allocated_bounds",
+            "presentation",
+            "other_availability_inputs",
+            "effect_outcome",
+            "reason_display"
+          ],
+          "version": 1
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "api",
+          "revision": "9abc0547fe88c32b",
+          "guard_input": "pinned"
+        },
+        "response": {
+          "error": {
+            "code": "invalid_request",
+            "hint": "Send one JSON object matching a request in describe, without extra fields."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "api",
+          "revision": "old"
+        },
+        "response": {
+          "error": {
+            "code": "stale",
+            "hint": "Use the saved revision for replay or release, otherwise query the current draw."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "query",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs"
+        },
+        "response": {
+          "item": {
+            "action": "demo.close",
+            "ambiguous": false,
+            "disabled": false,
+            "id": "docs",
+            "selected": false,
+            "supported": true
+          },
+          "owner": "shell",
+          "permission": "read",
+          "revision": "9abc0547fe88c32b"
+        }
+      },
+      {
+        "request": {
+          "method": "query",
+          "owner": "other",
+          "action": "demo.close",
+          "id": "docs"
+        },
+        "response": {
+          "error": {
+            "code": "unauthorized",
+            "hint": "Use an owner listed by describe. Invocation requires --operate."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs",
+          "revision": "9abc0547fe88c32b"
+        },
+        "response": {
+          "declared": {
+            "action": {
+              "availability_line": null,
+              "effects": [],
+              "enabled": true,
+              "reason": "available",
+              "source_line": 33
+            },
+            "classes": [],
+            "classes_omitted": true
+          },
+          "observed": {
+            "disabled": false,
+            "display_sites": null,
+            "draw_cause": "initial evaluation",
+            "last_event": null,
+            "module_path": null,
+            "owner_has_error": false,
+            "reads": [],
+            "reads_omitted": false,
+            "selected": false,
+            "source_line": 123
+          },
+          "unknown": [
+            "selection_predicate",
+            "winning_style",
+            "allocated_bounds",
+            "presentation",
+            "availability_inputs",
+            "effect_outcome"
+          ],
+          "version": 1
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs",
+          "revision": "9abc0547fe88c32b",
+          "guard_input": "pinned"
+        },
+        "response": {
+          "error": {
+            "code": "invalid_request",
+            "hint": "Send one JSON object matching a request in describe, without extra fields."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "explain",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs",
+          "revision": "old"
+        },
+        "response": {
+          "error": {
+            "code": "stale",
+            "hint": "Use the saved revision for replay or release, otherwise query the current draw."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "capture",
+          "owner": "shell",
+          "revision": "9abc0547fe88c32b"
+        },
+        "response": {
+          "error": {
+            "code": "capture_disabled",
+            "hint": "Start with --capture to enable private component replay."
+          }
+        }
+      },
+      {
+        "request": {
+          "method": "invoke",
+          "owner": "shell",
+          "action": "demo.close",
+          "id": "docs",
+          "revision": "9abc0547fe88c32b"
+        },
+        "response": {
+          "error": {
+            "code": "unauthorized",
+            "hint": "Use an owner listed by describe. Invocation requires --operate."
+          }
+        }
+      }
+    ]
+  }
+]

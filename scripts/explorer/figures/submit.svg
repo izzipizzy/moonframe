@@ -1,0 +1,155 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="800" viewBox="0 0 1160 800" role="img" aria-labelledby="title desc">
+<title id="title">From a posted click to a changed buffer</title><desc id="desc">Each row links an input and a Metal commit to a changed frame via a pixel tag. The tick marks an independent control launch.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1160.00" height="800" fill="#f9faf8"/>
+<text x="36" y="41" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   macOS GUEST   /   METAL</text>
+<text x="1124" y="41" font-size="14" fill="#486176" font-weight="700" text-anchor="end">16 DEC 2026</text>
+<text x="34" y="90" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">From a posted click to a changed buffer</text>
+<text x="36" y="125" font-size="19" fill="#132d42" font-weight="400" text-anchor="start">The longest interval from shell dispatch to Metal commit was 0.790 ms across 12 tagged frames.</text>
+<rect x="36.00" y="155" width="16.00" height="16" fill="#a9bec8"/>
+<text x="60" y="169" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">To mouse-down</text>
+<rect x="215.00" y="155" width="16.00" height="16" fill="#11766c"/>
+<text x="239" y="169" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">To shell dispatch</text>
+<rect x="400.00" y="155" width="16.00" height="16" fill="#c4531a"/>
+<text x="424" y="169" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">To commit</text>
+<rect x="540.00" y="155" width="16.00" height="16" fill="#76b1da"/>
+<text x="564" y="169" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">To callback</text>
+<rect x="699.00" y="151" width="3.00" height="23" fill="#132d42"/>
+<text x="714" y="169" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Separate control launch, callback without Metal probe</text>
+<text x="36" y="220" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Host</text>
+<text x="151" y="220" font-size="15" fill="#486176" font-weight="400" text-anchor="end">Block</text>
+<text x="177.0" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="177.00" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="250.125" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">10 ms</text>
+<rect x="250.12" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="323.25" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">20 ms</text>
+<rect x="323.25" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="396.375" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">30 ms</text>
+<rect x="396.38" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="469.5" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">40 ms</text>
+<rect x="469.50" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="542.625" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">50 ms</text>
+<rect x="542.62" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="615.75" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">60 ms</text>
+<rect x="615.75" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="688.875" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">70 ms</text>
+<rect x="688.88" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="762.0" y="220" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">80 ms</text>
+<rect x="762.00" y="232" width="1.00" height="464" fill="#d5dfdf"/>
+<text x="901" y="220" font-size="14" fill="#486176" font-weight="600" text-anchor="end">Dispatch (ms)</text>
+<text x="1006" y="220" font-size="14" fill="#486176" font-weight="600" text-anchor="end">Commit (ms)</text>
+<text x="1124" y="220" font-size="14" fill="#486176" font-weight="600" text-anchor="end">Callback (ms)</text>
+<text x="36" y="261" font-size="20" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="151" y="261" font-size="16" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="177.00" y="248" width="124.74" height="16" fill="#a9bec8"/>
+<rect x="301.74" y="248" width="2.66" height="16" fill="#11766c"/>
+<rect x="304.39" y="248" width="5.55" height="16" fill="#c4531a"/>
+<rect x="309.95" y="248" width="143.82" height="16" fill="#76b1da"/>
+<rect x="401.41" y="244" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="261" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">17.422</text>
+<text x="1006" y="261" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">18.181</text>
+<text x="1124" y="261" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">37.849</text>
+<text x="151" y="297" font-size="16" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<rect x="177.00" y="284" width="197.01" height="16" fill="#a9bec8"/>
+<rect x="374.01" y="284" width="3.35" height="16" fill="#11766c"/>
+<rect x="377.36" y="284" width="5.72" height="16" fill="#c4531a"/>
+<rect x="383.08" y="284" width="120.85" height="16" fill="#76b1da"/>
+<rect x="386.97" y="280" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="297" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">27.400</text>
+<text x="1006" y="297" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">28.182</text>
+<text x="1124" y="297" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">44.709</text>
+<text x="151" y="333" font-size="16" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<rect x="177.00" y="320" width="103.54" height="16" fill="#a9bec8"/>
+<rect x="280.54" y="320" width="2.61" height="16" fill="#11766c"/>
+<rect x="283.15" y="320" width="5.14" height="16" fill="#c4531a"/>
+<rect x="288.30" y="320" width="104.71" height="16" fill="#76b1da"/>
+<rect x="616.56" y="316" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="333" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">14.517</text>
+<text x="1006" y="333" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">15.220</text>
+<text x="1124" y="333" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">29.539</text>
+<text x="151" y="369" font-size="16" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<rect x="177.00" y="356" width="67.08" height="16" fill="#a9bec8"/>
+<rect x="244.08" y="356" width="2.61" height="16" fill="#11766c"/>
+<rect x="246.69" y="356" width="5.78" height="16" fill="#c4531a"/>
+<rect x="252.47" y="356" width="138.36" height="16" fill="#76b1da"/>
+<rect x="469.54" y="352" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="369" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">9.530</text>
+<text x="1006" y="369" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">10.320</text>
+<text x="1124" y="369" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">29.241</text>
+<text x="151" y="405" font-size="16" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<rect x="177.00" y="392" width="61.25" height="16" fill="#a9bec8"/>
+<rect x="238.25" y="392" width="2.26" height="16" fill="#11766c"/>
+<rect x="240.51" y="392" width="4.66" height="16" fill="#c4531a"/>
+<rect x="245.17" y="392" width="135.22" height="16" fill="#76b1da"/>
+<rect x="504.83" y="388" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="405" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">8.684</text>
+<text x="1006" y="405" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">9.322</text>
+<text x="1124" y="405" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">27.813</text>
+<text x="151" y="441" font-size="16" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<rect x="177.00" y="428" width="58.21" height="16" fill="#a9bec8"/>
+<rect x="235.21" y="428" width="2.95" height="16" fill="#11766c"/>
+<rect x="238.16" y="428" width="4.46" height="16" fill="#c4531a"/>
+<rect x="242.62" y="428" width="140.25" height="16" fill="#76b1da"/>
+<rect x="393.79" y="424" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="441" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">8.364</text>
+<text x="1006" y="441" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">8.973</text>
+<text x="1124" y="441" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">28.152</text>
+<rect x="36.00" y="459" width="1088.00" height="1" fill="#b1c3c6"/>
+<text x="36" y="489" font-size="20" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="151" y="489" font-size="16" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="177.00" y="476" width="58.75" height="16" fill="#a9bec8"/>
+<rect x="235.75" y="476" width="184.43" height="16" fill="#11766c"/>
+<rect x="420.18" y="476" width="2.68" height="16" fill="#c4531a"/>
+<rect x="422.85" y="476" width="84.69" height="16" fill="#76b1da"/>
+<rect x="510.07" y="472" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="489" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">33.255</text>
+<text x="1006" y="489" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">33.621</text>
+<text x="1124" y="489" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">45.202</text>
+<text x="151" y="525" font-size="16" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<rect x="177.00" y="512" width="71.95" height="16" fill="#a9bec8"/>
+<rect x="248.95" y="512" width="38.41" height="16" fill="#11766c"/>
+<rect x="287.36" y="512" width="3.34" height="16" fill="#c4531a"/>
+<rect x="290.70" y="512" width="99.05" height="16" fill="#76b1da"/>
+<rect x="504.98" y="508" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="525" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">15.092</text>
+<text x="1006" y="525" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">15.549</text>
+<text x="1124" y="525" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">29.094</text>
+<text x="151" y="561" font-size="16" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<rect x="177.00" y="548" width="64.01" height="16" fill="#a9bec8"/>
+<rect x="241.01" y="548" width="43.55" height="16" fill="#11766c"/>
+<rect x="284.56" y="548" width="2.75" height="16" fill="#c4531a"/>
+<rect x="287.31" y="548" width="102.35" height="16" fill="#76b1da"/>
+<rect x="630.50" y="544" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="561" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">14.710</text>
+<text x="1006" y="561" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">15.085</text>
+<text x="1124" y="561" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">29.082</text>
+<text x="151" y="597" font-size="16" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<rect x="177.00" y="584" width="73.87" height="16" fill="#a9bec8"/>
+<rect x="250.87" y="584" width="184.12" height="16" fill="#11766c"/>
+<rect x="434.99" y="584" width="2.62" height="16" fill="#c4531a"/>
+<rect x="437.61" y="584" width="76.16" height="16" fill="#76b1da"/>
+<rect x="370.94" y="580" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="597" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">35.281</text>
+<text x="1006" y="597" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">35.639</text>
+<text x="1124" y="597" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">46.054</text>
+<text x="151" y="633" font-size="16" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<rect x="177.00" y="620" width="63.26" height="16" fill="#a9bec8"/>
+<rect x="240.26" y="620" width="34.90" height="16" fill="#11766c"/>
+<rect x="275.16" y="620" width="2.27" height="16" fill="#c4531a"/>
+<rect x="277.43" y="620" width="106.62" height="16" fill="#76b1da"/>
+<rect x="720.79" y="616" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="633" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">13.424</text>
+<text x="1006" y="633" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">13.734</text>
+<text x="1124" y="633" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">28.314</text>
+<text x="151" y="669" font-size="16" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<rect x="177.00" y="656" width="150.24" height="16" fill="#a9bec8"/>
+<rect x="327.24" y="656" width="164.96" height="16" fill="#11766c"/>
+<rect x="492.19" y="656" width="4.55" height="16" fill="#c4531a"/>
+<rect x="496.74" y="656" width="94.63" height="16" fill="#76b1da"/>
+<rect x="404.08" y="652" width="2.00" height="24" fill="#132d42"/>
+<text x="901" y="669" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">43.103</text>
+<text x="1006" y="669" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">43.725</text>
+<text x="1124" y="669" font-size="16" fill="#132d42" font-weight="500" text-anchor="end">56.666</text>
+<text x="36" y="745" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Each bar ends when ScreenCaptureKit delivers the first changed buffer. The columns use the same click as time zero.</text>
+<text x="36" y="772" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Source  /  frame-submit  ·  Separate processes in each block. Physical display timing remains unknown.</text>
+</g></svg>

@@ -1,0 +1,89 @@
+--- a/crates/rune/src/a11y/actions.rs
++++ b/crates/rune/src/a11y/actions.rs
+@@ -12,6 +12,8 @@
+ pub(super) enum A11yAct {
+     /// Focus the element, or one of its text's links.
+     Focus(Option<usize>),
++    /// Never turn a request made while hidden into a later press.
++    Press { id: NodeId, visible: bool },
+     Step(i32),
+     SetValue(String),
+     Replace(String),
+@@ -45,6 +47,11 @@
+         let (input, editable) = (n.input.is_some(), n.input.as_ref().is_some_and(|i| i.access.is_some()));
+         let (expanded, steps, scrolls) = (n.a11y.expanded, n.focus.step.is_some(), n.scroll.is_some());
+         let focusable = self.can_focus(i);
++        if pressable && matches!(request.action, Ak::Click | Ak::Expand | Ak::Collapse)
++            && (n.a11y.disabled || n.a11y.hidden)
++        {
++            return false;
++        }
+         let action = match (request.action, link) {
+             (Ak::Click, Some(k)) => Action::Link(path, k),
+             (Ak::ShowContextMenu, Some(k)) => {
+@@ -52,11 +59,11 @@
+                 Action::LinkSecondary(path, k, self.pointer_event(i, r[0], r[3]))
+             }
+             (Ak::Focus, Some(k)) if focusable => Action::A11y(path, A11yAct::Focus(Some(k))),
+-            (Ak::Click, None) if pressable => Action::Press(path, crate::PointerButton::Primary),
++            (Ak::Click, None) if pressable => Action::A11y(path, A11yAct::Press { id, visible: self.a11y_press_visible(i) }),
+             (Ak::Click, None) if input => Action::A11y(path, A11yAct::Focus(None)),
+             (Ak::Focus, None) if focusable => Action::A11y(path, A11yAct::Focus(None)),
+             (Ak::Expand | Ak::Collapse, None) if pressable && expanded == Some(request.action == Ak::Collapse) => {
+-                Action::Press(path, crate::PointerButton::Primary)
++                Action::A11y(path, A11yAct::Press { id, visible: self.a11y_press_visible(i) })
+             }
+             (Ak::ShowContextMenu, None) if secondary => {
+                 let r = self.drawn_box(i);
+@@ -124,9 +131,21 @@
+         self.a11y_action(&ActionRequest { action, target_tree: accesskit::TreeId::ROOT, target_node, data })
+     }
+ 
++    /// Require a point in the drawn intersection that also passes the pointer's
++    /// local clip test. A rotated bounding box alone can overlap a clipped row.
++    pub(super) fn a11y_press_visible(&self, i: usize) -> bool {
++        let Some(&[x, y, w, h]) = self.drawn.get(i) else { return false };
++        let [l, t, r, b] = self.screen_clip_of_parent(self.nodes[i].parent).map(|v| v / self.env.scale);
++        let (x0, y0) = (x.max(l).max(0.0), y.max(t).max(0.0));
++        let (x1, y1) = ((x + w).min(r).min(self.viewport.0), (y + h).min(b).min(self.viewport.1));
++        x0 < x1 && y0 < y1 && self.node_contains(i, (x0 + x1) * 0.5, (y0 + y1) * 0.5)
++    }
++
+     /// Runs a queued accessibility action in its frame.
+     pub(super) fn run_a11y(&mut self, path: String, act: A11yAct, tx: &mut Tx) -> bool {
+         match act {
++            // Only the normal action dispatcher can authorize an accessibility press.
++            A11yAct::Press { .. } => false,
+             A11yAct::Focus(link) => {
+                 log_event!(self, "a11y focus {path}");
+                 self.set_focus(Some(path), true);
+--- a/crates/rune/src/runtime/input/action.rs
++++ b/crates/rune/src/runtime/input/action.rs
+@@ -250,6 +250,27 @@
+ impl<S: 'static> Runtime<S> {
+     /// Runs `action`'s handlers; debug builds warn when they block the main thread.
+     pub(super) fn run_action(&mut self, action: Action, tx: &mut Tx) -> bool {
++        // Revalidate the exact node before timing or dispatch. Visible requests
++        // use the existing press path, including its logging and live-only Tx.
++        let action = match action {
++            Action::A11y(path, A11yAct::Press { id, visible }) => {
++                let Some(&i) = self.node_index.get(&id) else { return false };
++                let n = &self.nodes[i];
++                if n.path != path || n.a11y.disabled || n.a11y.hidden || !self.allowed(i)
++                    || self.subtree_exiting(i) || self.subtree_unmounted(i)
++                    || !self.inh_scratch.get(i).is_some_and(|h| h.opacity > 0.0)
++                    || n.handlers.on_press.is_none()
++                {
++                    return false;
++                }
++                if visible && self.a11y_press_visible(i) {
++                    Action::Press(path, crate::PointerButton::Primary)
++                } else {
++                    Action::A11y(path, A11yAct::ScrollIntoView)
++                }
++            }
++            other => other,
++        };
+         #[cfg(debug_assertions)]
+         let (name, path, at) = (handler_name(&action), stall_path(&action).map(str::to_owned), self.handler_location(&action));
+         let stall = crate::tooling::perf_warn::Stall::start();

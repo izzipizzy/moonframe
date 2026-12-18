@@ -1,0 +1,23 @@
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 11.17s
+     Running unittests src/lib.rs (target/debug/build/moonframe/4d7e1f59b04646c1/out/moonframe-4d7e1f59b04646c1)
+
+running 1 test
+test studio_window::review_from_pointer ... studio_window phase=ready app="files" id=""
+studio_window phase=pick app="files" id="main.rs"
+studio_window phase=preview app="files" id="main.rs"
+studio_window live_detail="12 KB" visible=false
+studio_window phase=declined app="files" id="main.rs"
+studio_window phase=preview app="files" id="main.rs"
+studio_window phase=applied app="files" id="main.rs"
+studio_window live_detail="12 KB" visible=true
+studio_window phase=open app="files" id="main.rs"
+studio_window phase=select app="files" id="docs/notes.txt"
+studio_window live_detail="2 KB" visible=true
+studio_window phase=preview app="files" id="docs/notes.txt"
+studio_window phase=undone app="files" id="docs/notes.txt"
+studio_window live_detail="2 KB" visible=false
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 789 filtered out; finished in 0.94s
+

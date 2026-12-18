@@ -1,0 +1,14 @@
+test_extracted (__main__.Replay.test_extracted) ... samples.csv 24 rows verified
+controls.csv 24 rows verified
+summary.csv 30 rows verified
+draws.csv 156 rows verified
+processes.csv 16 rows verified
+ok
+test_reject_corrupt_evidence (__main__.Replay.test_reject_corrupt_evidence) ... ok
+test_reject_order_thread_or_source_drift (__main__.Replay.test_reject_order_thread_or_source_drift) ... ok
+test_tables (__main__.Replay.test_tables) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.204s
+
+OK

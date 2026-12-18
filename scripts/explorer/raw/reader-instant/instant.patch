@@ -1,0 +1,34 @@
+diff --git a/crates/moonframe-core/src/style.rs b/crates/moonframe-core/src/style.rs
+index 70f62742..9ea94e19 100644
+--- a/crates/moonframe-core/src/style.rs
++++ b/crates/moonframe-core/src/style.rs
+@@ -752,6 +752,11 @@ impl Stylesheet {
+         &self.names
+     }
+ 
++    /// Whether a renderer should animate changes with its own default motion.
++    pub fn animations_enabled(&self) -> bool {
++        self.names.animation_speed > 0.0
++    }
++
+     /// A duration as the app runs it, after `animation_speed`: zero when
+     /// animations are off.
+     pub fn scaled(&self, duration: Duration) -> Duration {
+diff --git a/crates/moonframe-rune/src/render.rs b/crates/moonframe-rune/src/render.rs
+index dc701d7d..c69b5968 100644
+--- a/crates/moonframe-rune/src/render.rs
++++ b/crates/moonframe-rune/src/render.rs
+@@ -154,6 +154,13 @@ pub(crate) fn window(ui: &Ui) -> El {
+             ui.terminals.paste(text);
+         })
+         .child(shell);
++    // Explicit transitions already have scaled durations. Rune also springs
++    // default colors and geometry, even on nodes with no transition rule.
++    let root = if workspace.stylesheet().animations_enabled() {
++        root
++    } else {
++        root.instant_changes().token_motion(rune::Spring::NONE)
++    };
+     let root = painter
+         .floating
+         .into_inner()

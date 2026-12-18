@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="760" role="img" aria-labelledby="title desc">
+<title id="title">Dispatch and search under repeated input</title><desc id="desc">Each row compares one pair of Rune launches. Negative changes favor the early press candidate. Each panel has its own scale.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1100.00" height="760" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / RUNE / macOS GUEST</text>
+<text x="38" y="88" font-size="36" fill="#132d42" font-weight="700" text-anchor="start">What gets faster when clicks arrive in bursts?</text>
+<text x="40" y="124" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Each row compares two windows. Time starts at native mouse-up return for each click.</text>
+<text x="40" y="154" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Change in median time per window, in milliseconds. Negative means earlier. The panels use different scales.</text>
+<text x="40" y="251" font-size="15" fill="#486176" font-weight="600" text-anchor="start">Block</text>
+<text x="60" y="300" font-size="18" fill="#132d42" font-weight="500" text-anchor="middle">0</text>
+<text x="60" y="354" font-size="18" fill="#132d42" font-weight="500" text-anchor="middle">1</text>
+<text x="60" y="408" font-size="18" fill="#132d42" font-weight="500" text-anchor="middle">2</text>
+<text x="60" y="462" font-size="18" fill="#132d42" font-weight="500" text-anchor="middle">3</text>
+<text x="60" y="516" font-size="18" fill="#132d42" font-weight="500" text-anchor="middle">4</text>
+<text x="60" y="570" font-size="18" fill="#132d42" font-weight="500" text-anchor="middle">5</text>
+<rect x="40.00" y="577" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="616" font-size="16" fill="#132d42" font-weight="600" text-anchor="start">Median</text>
+<text x="144" y="211" font-size="22" fill="#132d42" font-weight="600" text-anchor="start">Luau dispatch</text>
+<text x="144" y="251" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">-5</text>
+<rect x="144.00" y="264" width="1.00" height="313" fill="#d5e0e1"/>
+<text x="310" y="251" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0</text>
+<rect x="310.00" y="264" width="1.00" height="313" fill="#486176"/>
+<text x="476" y="251" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">+5</text>
+<rect x="476.00" y="264" width="1.00" height="313" fill="#d5e0e1"/>
+<rect x="145.93" y="285" width="164.07" height="18" fill="#096c74"/>
+<text x="563" y="300" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">-4.94</text>
+<rect x="243.09" y="339" width="66.91" height="18" fill="#096c74"/>
+<text x="563" y="354" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">-2.02</text>
+<rect x="295.16" y="393" width="14.84" height="18" fill="#096c74"/>
+<text x="563" y="408" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">-0.45</text>
+<rect x="205.37" y="447" width="104.63" height="18" fill="#096c74"/>
+<text x="563" y="462" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">-3.15</text>
+<rect x="215.86" y="501" width="94.14" height="18" fill="#096c74"/>
+<text x="563" y="516" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">-2.84</text>
+<rect x="232.08" y="555" width="77.92" height="18" fill="#096c74"/>
+<text x="563" y="570" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">-2.35</text>
+<text x="563" y="616" font-size="19" fill="#132d42" font-weight="700" text-anchor="end">-2.59 ms</text>
+<text x="624" y="211" font-size="22" fill="#132d42" font-weight="600" text-anchor="start">Worker finished ranking</text>
+<text x="624" y="251" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">-60</text>
+<rect x="624.00" y="264" width="1.00" height="313" fill="#d5e0e1"/>
+<text x="790" y="251" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0</text>
+<rect x="790.00" y="264" width="1.00" height="313" fill="#486176"/>
+<text x="956" y="251" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">+60</text>
+<rect x="956.00" y="264" width="1.00" height="313" fill="#d5e0e1"/>
+<rect x="777.99" y="285" width="12.01" height="18" fill="#096c74"/>
+<text x="1043" y="300" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">-4.34</text>
+<rect x="790.00" y="339" width="42.08" height="18" fill="#aa502c"/>
+<text x="1043" y="354" font-size="17" fill="#aa502c" font-weight="600" text-anchor="end">+15.21</text>
+<rect x="790.00" y="393" width="44.10" height="18" fill="#aa502c"/>
+<text x="1043" y="408" font-size="17" fill="#aa502c" font-weight="600" text-anchor="end">+15.94</text>
+<rect x="790.00" y="447" width="12.00" height="18" fill="#aa502c"/>
+<text x="1043" y="462" font-size="17" fill="#aa502c" font-weight="600" text-anchor="end">+4.34</text>
+<rect x="748.02" y="501" width="41.98" height="18" fill="#096c74"/>
+<text x="1043" y="516" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">-15.17</text>
+<rect x="790.00" y="555" width="150.34" height="18" fill="#aa502c"/>
+<text x="1043" y="570" font-size="17" fill="#aa502c" font-weight="600" text-anchor="end">+54.34</text>
+<text x="1043" y="616" font-size="19" fill="#132d42" font-weight="700" text-anchor="end">+9.77 ms</text>
+<rect x="40.00" y="638" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="675" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">192 actions from 192 clicks   /   0 missed   /   0 duplicates   /   0 idle ticks   /   0 idle commits</text>
+<text x="40" y="715" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Two bursts per window. The worker handles a queue of searches. Neither clock measures pixel presentation.</text>
+</g></svg>

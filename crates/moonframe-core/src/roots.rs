@@ -465,3 +465,47 @@ fn files_in<'a>(
     }
     found
 }
+
+#[cfg(test)]
+mod tests {
+    use {crate::Roots, std::fs};
+
+    #[test]
+    fn a_directory_with_the_right_suffix_cannot_shadow_a_lower_file() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let low = dir.path().join("low");
+        let high = dir.path().join("high");
+        fs::create_dir_all(low.join("components"))?;
+        fs::create_dir_all(high.join("components/card.luau"))?;
+        let card = low.join("components/card.luau");
+        fs::write(&card, "lower")?;
+        fs::write(high.join("components/card.txt"), "ignored")?;
+        let roots = Roots::new([low, high]);
+        assert_eq!(
+            roots.entries("components", "luau"),
+            [("card".into(), card)].into()
+        );
+        Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_file_link_overrides_until_its_target_goes_away() -> std::io::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let low = dir.path().join("low");
+        let high = dir.path().join("high");
+        fs::create_dir_all(low.join("components"))?;
+        fs::create_dir_all(high.join("components"))?;
+        let lower = low.join("components/card.luau");
+        let link = high.join("components/card.luau");
+        let target = high.join("upper");
+        fs::write(&lower, "lower")?;
+        fs::write(&target, "upper")?;
+        std::os::unix::fs::symlink(&target, &link)?;
+        let roots = Roots::new([low, high]);
+        assert_eq!(roots.entries("components", "luau")["card"], link);
+        fs::remove_file(target)?;
+        assert_eq!(roots.entries("components", "luau")["card"], lower);
+        Ok(())
+    }
+}

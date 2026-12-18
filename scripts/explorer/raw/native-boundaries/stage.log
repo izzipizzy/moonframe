@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<repo>/scripts/explorer/native-boundaries/stage.py", line 10, in <module>
+    base.mkdir()
+    ~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/pathlib/__init__.py", line 1011, in mkdir
+    os.mkdir(self, mode)
+    ~~~~~~~~^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: '<scratch>/native'

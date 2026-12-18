@@ -12,9 +12,9 @@ fn overlays_share_inherited_sources_without_sharing_overrides() -> std::io::Resu
         ("row".into(), common.clone()),
     ]));
     let overlay = base.with(BTreeMap::from([("row".into(), local.clone())]));
-    assert!(Rc::ptr_eq(&base.sources["icon"], &overlay.sources["icon"]));
+    assert!(Arc::ptr_eq(&base.sources["icon"], &overlay.sources["icon"]));
     assert_eq!(base.path("row"), Some(common));
     assert_eq!(overlay.path("row"), Some(local));
-    assert!(!Rc::ptr_eq(&base.sources["row"], &overlay.sources["row"]));
+    assert!(!Arc::ptr_eq(&base.sources["row"], &overlay.sources["row"]));
     Ok(())
 }

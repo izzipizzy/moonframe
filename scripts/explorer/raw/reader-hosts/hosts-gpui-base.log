@@ -1,0 +1,10 @@
+staged baseline
+   Compiling moonframe-core v1.10.0 (<work>/project/crates/moonframe-core)
+   Compiling moonframe v1.10.0 (<work>/project/crates/moonframe)
+   Compiling moonframe-providers v1.10.0 (<work>/project/crates/moonframe-providers)
+   Compiling moonframe-activity v1.10.0 (<work>/project/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<work>/project/crates/moonframe-store)
+   Compiling moonframe-packages v1.10.0 (<work>/project/crates/moonframe-packages)
+   Compiling moonframe-app v1.10.0 (<work>/project/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 26.51s
+e35bf674149d2166c1007146fc4743eab2d88688c1719507b8a4ad6e62ee4346  <work>/gpui-baseline

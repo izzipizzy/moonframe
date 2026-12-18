@@ -1,10 +1,9 @@
-//! Keys Rune hands over, offered as `crates/moonframe/src/keys.rs` offers
-//! GPUI's: the topmost open overlay or popover first, then the shell's menu
-//! shortcuts, then each mod's `keys`.
+//! Rune element handlers take focused stack bindings. The window handles
+//! remaining keys, including layers, terminal fallback, menus and mods.
 
 use {
     crate::Ui,
-    moonframe_core::{Action, Data, Held, KeyChord, Keys, MenuEntry, Pressed},
+    moonframe_core::{Action, Data, Held, KeyAnswer, KeyChord, Keys, MenuEntry, Pressed},
     rune::{Key, KeyEvent, Mods, Tx},
 };
 
@@ -112,6 +111,38 @@ pub(crate) fn chord_name(pressed: &Pressed) -> Option<String> {
 }
 
 impl Ui {
+    pub(crate) fn stack_key(
+        &mut self,
+        owner: &str,
+        keys: &Keys,
+        event: &KeyEvent,
+        tx: &mut Tx,
+    ) -> bool {
+        pressed(event, |key| {
+            let answer = keys.answer(None, key, MAC, false, tx.key_repeat());
+            if answer == KeyAnswer::Free {
+                return false;
+            }
+            // Element handlers run before the window. Let a carry or
+            // the top layer take a conflicting key first.
+            if self.priority_key(key, false) {
+                return true;
+            }
+            if let KeyAnswer::Send(msg) | KeyAnswer::SendOnce(msg) = answer {
+                self.act(
+                    owner,
+                    &Action::Send {
+                        to: None,
+                        msg: msg.clone(),
+                    },
+                    tx,
+                );
+            }
+            true
+        })
+        .unwrap_or(false)
+    }
+
     /// Shares Rune's held modifier keys as `app.modifiers` so views and
     /// `carry_on` elements arm or disarm immediately.
     pub(crate) fn sync_modifiers(&mut self, mods: Mods) {
@@ -124,11 +155,8 @@ impl Ui {
             self.sync_modifiers(event.mods);
             return false;
         }
-        if event.key == Key::Escape && self.cancel_carry() {
-            return true;
-        }
         let typing = tx.focused().is_some();
-        let taken = pressed(event, |pressed| self.offer_layers(pressed, typing)).unwrap_or(false);
+        let taken = pressed(event, |pressed| self.priority_key(pressed, typing)).unwrap_or(false);
         if taken {
             return true;
         }
@@ -145,7 +173,10 @@ impl Ui {
         pressed(event, |pressed| self.offer(pressed, tx)).unwrap_or(false)
     }
 
-    fn offer_layers(&mut self, pressed: &Pressed, typing: bool) -> bool {
+    fn priority_key(&mut self, pressed: &Pressed, typing: bool) -> bool {
+        if pressed.key == "escape" && self.cancel_carry() {
+            return true;
+        }
         let topmost = self.layers.get_mut().last().and_then(|layer| {
             let msg = layer
                 .keys

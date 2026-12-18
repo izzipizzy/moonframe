@@ -1,0 +1,64 @@
+
+running 12 tests
+test button_fallback ... ok
+test button_listener ... ok
+test disabled_button ... ok
+test disabled_link ... 
+thread 'disabled_link' (537044096) panicked at <scratch>/listener_press.rs:268:9:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test hidden_link_retains_focus_action ... 
+thread 'hidden_link_retains_focus_action' (537044100) panicked at <scratch>/listener_press.rs:316:5:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+FAILED
+test link_fallback ... 
+thread 'link_fallback' (537044103) panicked at <scratch>/listener_press.rs:228:5:
+assertion `left == right` failed
+  left: [(96.0, ["pointer"]), (96.0, ["neighbor"]), (96.0, ["neighbor"]), (96.0, ["pointer"])]
+ right: [(96.0, ["pointer"]), (16.0, ["pointer"]), (0.0, []), (96.0, ["pointer"])]
+FAILED
+test link_listener ... 
+thread 'link_listener' (537044104) panicked at <scratch>/listener_press.rs:228:5:
+assertion `left == right` failed
+  left: [(96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"])]
+ right: [(96.0, ["explicit"]), (16.0, ["explicit"]), (0.0, []), (96.0, ["explicit"])]
+FAILED
+test missing_bounds ... 
+thread 'missing_bounds' (537044105) panicked at <scratch>/listener_press.rs:304:5:
+assertion `left == right` failed
+  left: ["orphan"]
+ right: []
+FAILED
+test moved_to_neighbor ... ok
+test stale_id_at_reused_position ... ok
+test stale_listener_without_advertised_click ... 
+thread 'stale_listener_without_advertised_click' (537044113) panicked at <scratch>/listener_press.rs:389:5:
+assertion `left == right` failed
+  left: ["stale"]
+ right: []
+FAILED
+test withdrawn_click_does_not_fall_through ... 
+thread 'withdrawn_click_does_not_fall_through' (537044115) panicked at <scratch>/listener_press.rs:339:5:
+assertion `left == right` failed
+  left: ["neighbor"]
+ right: []
+FAILED
+
+failures:
+
+failures:
+    disabled_link
+    hidden_link_retains_focus_action
+    link_fallback
+    link_listener
+    missing_bounds
+    stale_listener_without_advertised_click
+    withdrawn_click_does_not_fall_through
+
+test result: FAILED. 5 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

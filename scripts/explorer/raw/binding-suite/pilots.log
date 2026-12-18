@@ -1,0 +1,430 @@
+== pilot.log ==
+error: the generated executable for the input file "src/gpui.rs" conflicts with the existing directory "SCRATCH/stock/crates/gpui"
+
+error: aborting due to 1 previous error
+
+
+== pilot2.log ==
+error: crate `accesskit` required to be available in rlib format, but was not found in this form
+
+error: crate `http_client` required to be available in rlib format, but was not found in this form
+
+error: crate `proptest` required to be available in rlib format, but was not found in this form
+
+error: crate `gpui_scheduler` required to be available in rlib format, but was not found in this form
+
+error: crate `gpui_util` required to be available in rlib format, but was not found in this form
+
+error: crate `itertools` required to be available in rlib format, but was not found in this form
+
+error: crate `schemars` required to be available in rlib format, but was not found in this form
+
+error: crate `derive_more` required to be available in rlib format, but was not found in this form
+
+error: crate `slotmap` required to be available in rlib format, but was not found in this form
+
+error: crate `image` required to be available in rlib format, but was not found in this form
+
+error: crate `futures_concurrency` required to be available in rlib format, but was not found in this form
+
+error: crate `postage` required to be available in rlib format, but was not found in this form
+
+error: crate `refineable` required to be available in rlib format, but was not found in this form
+
+error: crate `thiserror` required to be available in rlib format, but was not found in this form
+
+error: crate `sum_tree` required to be available in rlib format, but was not found in this form
+
+error: crate `objc2_core_foundation` required to be available in rlib format, but was not found in this form
+
+error: crate `objc2_core_video` required to be available in rlib format, but was not found in this form
+
+error: crate `taffy` required to be available in rlib format, but was not found in this form
+
+error: crate `etagere` required to be available in rlib format, but was not found in this form
+
+error: crate `lyon_path` required to be available in rlib format, but was not found in this form
+
+error: crate `raw_window_handle` required to be available in rlib format, but was not found in this form
+
+error: crate `seahash` required to be available in rlib format, but was not found in this form
+
+error: crate `strum` required to be available in rlib format, but was not found in this form
+
+error: crate `waker_fn` required to be available in rlib format, but was not found in this form
+
+error: crate `resvg` required to be available in rlib format, but was not found in this form
+
+error: crate `unicode_segmentation` required to be available in rlib format, but was not found in this form
+
+error: crate `inventory` required to be available in rlib format, but was not found in this form
+
+error: crate `gpui_shared_string` required to be available in rlib format, but was not found in this form
+
+error: crate `pollster` required to be available in rlib format, but was not found in this form
+
+error: crate `profiling` required to be available in rlib format, but was not found in this form
+
+error: crate `spin` required to be available in rlib format, but was not found in this form
+
+error: crate `num_cpus` required to be available in rlib format, but was not found in this form
+
+error: crate `regex` required to be available in rlib format, but was not found in this form
+
+error: crate `ttf_parser` required to be available in rlib format, but was not found in this form
+
+error: crate `icu_segmenter` required to be available in rlib format, but was not found in this form
+
+error: crate `async_channel` required to be available in rlib format, but was not found in this form
+
+error: crate `jiff` required to be available in rlib format, but was not found in this form
+
+error: aborting due to 37 previous errors
+
+
+== pilot3.log ==
+error: crate `accesskit` required to be available in rlib format, but was not found in this form
+
+error: crate `http_client` required to be available in rlib format, but was not found in this form
+
+error: crate `proptest` required to be available in rlib format, but was not found in this form
+
+error: crate `gpui_scheduler` required to be available in rlib format, but was not found in this form
+
+error: crate `gpui_util` required to be available in rlib format, but was not found in this form
+
+error: crate `itertools` required to be available in rlib format, but was not found in this form
+
+error: crate `schemars` required to be available in rlib format, but was not found in this form
+
+error: crate `derive_more` required to be available in rlib format, but was not found in this form
+
+error: crate `slotmap` required to be available in rlib format, but was not found in this form
+
+error: crate `image` required to be available in rlib format, but was not found in this form
+
+error: crate `futures_concurrency` required to be available in rlib format, but was not found in this form
+
+error: crate `postage` required to be available in rlib format, but was not found in this form
+
+error: crate `refineable` required to be available in rlib format, but was not found in this form
+
+error: crate `thiserror` required to be available in rlib format, but was not found in this form
+
+error: crate `sum_tree` required to be available in rlib format, but was not found in this form
+
+error: crate `objc2_core_foundation` required to be available in rlib format, but was not found in this form
+
+error: crate `objc2_core_video` required to be available in rlib format, but was not found in this form
+
+error: crate `taffy` required to be available in rlib format, but was not found in this form
+
+error: crate `etagere` required to be available in rlib format, but was not found in this form
+
+error: crate `lyon_path` required to be available in rlib format, but was not found in this form
+
+error: crate `raw_window_handle` required to be available in rlib format, but was not found in this form
+
+error: crate `seahash` required to be available in rlib format, but was not found in this form
+
+error: crate `strum` required to be available in rlib format, but was not found in this form
+
+error: crate `waker_fn` required to be available in rlib format, but was not found in this form
+
+error: crate `resvg` required to be available in rlib format, but was not found in this form
+
+error: crate `unicode_segmentation` required to be available in rlib format, but was not found in this form
+
+error: crate `inventory` required to be available in rlib format, but was not found in this form
+
+error: crate `gpui_shared_string` required to be available in rlib format, but was not found in this form
+
+error: crate `pollster` required to be available in rlib format, but was not found in this form
+
+error: crate `profiling` required to be available in rlib format, but was not found in this form
+
+error: crate `spin` required to be available in rlib format, but was not found in this form
+
+error: crate `num_cpus` required to be available in rlib format, but was not found in this form
+
+error: crate `regex` required to be available in rlib format, but was not found in this form
+
+error: crate `ttf_parser` required to be available in rlib format, but was not found in this form
+
+error: crate `icu_segmenter` required to be available in rlib format, but was not found in this form
+
+error: crate `async_channel` required to be available in rlib format, but was not found in this form
+
+error: crate `jiff` required to be available in rlib format, but was not found in this form
+
+error: aborting due to 37 previous errors
+
+
+== pilot4.log ==
+
+== pilot5.log ==
+error[E0463]: can't find crate for `gpui`
+ --> SCRATCH/stock/crates/gpui/tests/action_macros.rs:1:5
+  |
+1 | use gpui::{Action, actions};
+  |     ^^^^ can't find crate
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0463`.
+
+== both/partial.exit ==
+143
+
+== both/partial.log ==
+
+running 614 tests
+test app::entity_map::test::test_accessed_entity_scopes ... ok
+test app::entity_map::test::test_entity_map_slot_assignment_before_cleanup ... ok
+test app::entity_map::test::test_entity_map_weak_upgrade_before_cleanup ... ok
+test app::entity_map::test::test_leak_detector_snapshot_detects_new_leak - should panic ... ok
+test app::entity_map::test::test_leak_detector_snapshot_no_leaks ... ok
+test app::test::active_display_is_available_during_window_update ... ok
+test app::test::app_borrow_diagnostics ... ok
+test app::test::async_app_refresh_flushes_refresh_effect ... ok
+test app::test::missing_glyph_callbacks_follow_subscription_lifetime ... ok
+test app::test::open_window_rechecks_quitting_when_request_executes ... ok
+test app::test::open_window_rejects_requests_while_quitting ... ok
+test app::test::test_add_tab_after_sync_keeps_existing_groups ... ok
+test app::test::test_gpui_borrow ... ok
+test app::test::test_restart_arguments_can_be_set_after_launch ... ok
+test app::test::test_restart_preserves_path_and_arguments ... ok
+test app::test::test_sync_tab_group_follows_platform_grouping ... ok
+test app::test::test_sync_tab_group_keeps_dragged_order ... ok
+test app::test_app::tests::test_basic_usage ... ok
+test app::test_app::tests::test_entity_creation ... ok
+test app::test_app::tests::test_globals ... ok
+test app::test_app::tests::test_simulate_scale_factor_change ... ok
+test app::test_context::tests::test_memory_warning_subscriptions ... ok
+test app::test_context::tests::test_mobile_lifecycle_subscriptions ... ok
+test app::test_context::tests::test_open_with_system_and_register_url_scheme ... ok
+test app::test_context::tests::test_simulate_path_prompt_cancellation ... ok
+test app::test_context::tests::test_simulate_path_prompt_response ... ok
+test app::test_context::tests::test_system_notification_body_and_action_responses ... ok
+test app::test_context::tests::test_system_notification_response_handler_can_be_replaced ... ok
+test app::test_context::tests::test_system_notification_response_handler_can_reenter_app ... ok
+test app::test_context::tests::test_system_notifications_require_identity_and_replace_matching_tags ... ok
+test arena::tests::test_arena ... ok
+test arena::tests::test_arena_alignment ... ok
+test arena::tests::test_arena_grow ... ok
+test arena::tests::test_arena_use_after_clear - should panic ... ok
+test arena::tests::test_clear_deferred_while_scope_active ... ok
+test arena::tests::test_clear_without_scope_is_immediate ... ok
+test arena::tests::test_unbalanced_end_scope_panics - should panic ... ok
+test asset_cache::tests::cached_load_caches_success_and_error ... ok
+test asset_cache::tests::completed_load_without_subscribers_is_cached_and_deduplicated ... ok
+test asset_cache::tests::eviction_after_worker_completion_does_not_publish_into_replacement ... ok
+test asset_cache::tests::load_completion_notifies_each_observing_entity_once ... ok
+test asset_cache::tests::removing_pending_asset_cancels_it_and_replacement_ignores_stale_completion ... ok
+test asset_cache::tests::removing_pending_asset_notifies_waiting_views ... ok
+test assets::tests::empty_render_image_does_not_panic ... ok
+test bounds_tree::tests::test_clear_reuse ... ok
+test bounds_tree::tests::test_insert ... ok
+test bounds_tree::tests::test_negative_coordinates ... ok
+test bounds_tree::tests::test_nested_bounds_are_subsumed ... ok
+test bounds_tree::tests::test_oracle_clusters ... ok
+test bounds_tree::tests::test_oracle_grid ... ok
+test bounds_tree::tests::test_oracle_nested_growing ... ok
+test bounds_tree::tests::test_oracle_nested_shrinking ... 
+== gesture/partial.exit ==
+143
+
+== gesture/partial.log ==
+
+running 588 tests
+test app::entity_map::test::test_accessed_entity_scopes ... ok
+test app::entity_map::test::test_entity_map_slot_assignment_before_cleanup ... ok
+test app::entity_map::test::test_entity_map_weak_upgrade_before_cleanup ... ok
+test app::entity_map::test::test_leak_detector_snapshot_detects_new_leak - should panic ... ok
+test app::entity_map::test::test_leak_detector_snapshot_no_leaks ... ok
+test app::test::active_display_is_available_during_window_update ... ok
+test app::test::app_borrow_diagnostics ... ok
+test app::test::async_app_refresh_flushes_refresh_effect ... ok
+test app::test::missing_glyph_callbacks_follow_subscription_lifetime ... ok
+test app::test::open_window_rechecks_quitting_when_request_executes ... ok
+test app::test::open_window_rejects_requests_while_quitting ... ok
+test app::test::test_add_tab_after_sync_keeps_existing_groups ... ok
+test app::test::test_gpui_borrow ... ok
+test app::test::test_restart_arguments_can_be_set_after_launch ... ok
+test app::test::test_restart_preserves_path_and_arguments ... ok
+test app::test::test_sync_tab_group_follows_platform_grouping ... ok
+test app::test::test_sync_tab_group_keeps_dragged_order ... ok
+test app::test_app::tests::test_basic_usage ... ok
+test app::test_app::tests::test_entity_creation ... ok
+test app::test_app::tests::test_globals ... ok
+test app::test_app::tests::test_simulate_scale_factor_change ... ok
+test app::test_context::tests::test_memory_warning_subscriptions ... ok
+test app::test_context::tests::test_mobile_lifecycle_subscriptions ... ok
+test app::test_context::tests::test_open_with_system_and_register_url_scheme ... ok
+test app::test_context::tests::test_simulate_path_prompt_cancellation ... ok
+test app::test_context::tests::test_simulate_path_prompt_response ... ok
+test app::test_context::tests::test_system_notification_body_and_action_responses ... ok
+test app::test_context::tests::test_system_notification_response_handler_can_be_replaced ... ok
+test app::test_context::tests::test_system_notification_response_handler_can_reenter_app ... ok
+test app::test_context::tests::test_system_notifications_require_identity_and_replace_matching_tags ... ok
+test arena::tests::test_arena ... ok
+test arena::tests::test_arena_alignment ... ok
+test arena::tests::test_arena_grow ... ok
+test arena::tests::test_arena_use_after_clear - should panic ... ok
+test arena::tests::test_clear_deferred_while_scope_active ... ok
+test arena::tests::test_clear_without_scope_is_immediate ... ok
+test arena::tests::test_unbalanced_end_scope_panics - should panic ... ok
+test asset_cache::tests::cached_load_caches_success_and_error ... ok
+test asset_cache::tests::completed_load_without_subscribers_is_cached_and_deduplicated ... ok
+test asset_cache::tests::eviction_after_worker_completion_does_not_publish_into_replacement ... ok
+test asset_cache::tests::load_completion_notifies_each_observing_entity_once ... ok
+test asset_cache::tests::removing_pending_asset_cancels_it_and_replacement_ignores_stale_completion ... ok
+test asset_cache::tests::removing_pending_asset_notifies_waiting_views ... ok
+test assets::tests::empty_render_image_does_not_panic ... ok
+test bounds_tree::tests::test_clear_reuse ... ok
+test bounds_tree::tests::test_insert ... ok
+test bounds_tree::tests::test_negative_coordinates ... ok
+test bounds_tree::tests::test_nested_bounds_are_subsumed ... ok
+test bounds_tree::tests::test_oracle_clusters ... ok
+test bounds_tree::tests::test_oracle_grid ... ok
+test bounds_tree::tests::test_oracle_nested_growing ... ok
+test bounds_tree::tests::test_oracle_nested_shrinking ... ok
+test bounds_tree::tests::test_oracle_overlap ... 
+== overlap/partial.exit ==
+143
+
+== overlap/partial.log ==
+
+running 568 tests
+test app::entity_map::test::test_accessed_entity_scopes ... ok
+test app::entity_map::test::test_entity_map_slot_assignment_before_cleanup ... ok
+test app::entity_map::test::test_entity_map_weak_upgrade_before_cleanup ... ok
+test app::entity_map::test::test_leak_detector_snapshot_detects_new_leak - should panic ... ok
+test app::entity_map::test::test_leak_detector_snapshot_no_leaks ... ok
+test app::test::active_display_is_available_during_window_update ... ok
+test app::test::app_borrow_diagnostics ... ok
+test app::test::async_app_refresh_flushes_refresh_effect ... ok
+test app::test::missing_glyph_callbacks_follow_subscription_lifetime ... ok
+test app::test::open_window_rechecks_quitting_when_request_executes ... ok
+test app::test::open_window_rejects_requests_while_quitting ... ok
+test app::test::test_add_tab_after_sync_keeps_existing_groups ... ok
+test app::test::test_gpui_borrow ... ok
+test app::test::test_restart_arguments_can_be_set_after_launch ... ok
+test app::test::test_restart_preserves_path_and_arguments ... ok
+test app::test::test_sync_tab_group_follows_platform_grouping ... ok
+test app::test::test_sync_tab_group_keeps_dragged_order ... ok
+test app::test_app::tests::test_basic_usage ... ok
+test app::test_app::tests::test_entity_creation ... ok
+test app::test_app::tests::test_globals ... ok
+test app::test_app::tests::test_simulate_scale_factor_change ... ok
+test app::test_context::tests::test_memory_warning_subscriptions ... ok
+test app::test_context::tests::test_mobile_lifecycle_subscriptions ... ok
+test app::test_context::tests::test_open_with_system_and_register_url_scheme ... ok
+test app::test_context::tests::test_simulate_path_prompt_cancellation ... ok
+test app::test_context::tests::test_simulate_path_prompt_response ... ok
+test app::test_context::tests::test_system_notification_body_and_action_responses ... ok
+test app::test_context::tests::test_system_notification_response_handler_can_be_replaced ... ok
+test app::test_context::tests::test_system_notification_response_handler_can_reenter_app ... ok
+test app::test_context::tests::test_system_notifications_require_identity_and_replace_matching_tags ... ok
+test arena::tests::test_arena ... ok
+test arena::tests::test_arena_alignment ... ok
+test arena::tests::test_arena_grow ... ok
+test arena::tests::test_arena_use_after_clear - should panic ... ok
+test arena::tests::test_clear_deferred_while_scope_active ... ok
+test arena::tests::test_clear_without_scope_is_immediate ... ok
+test arena::tests::test_unbalanced_end_scope_panics - should panic ... ok
+test asset_cache::tests::cached_load_caches_success_and_error ... ok
+test asset_cache::tests::completed_load_without_subscribers_is_cached_and_deduplicated ... ok
+test asset_cache::tests::eviction_after_worker_completion_does_not_publish_into_replacement ... ok
+test asset_cache::tests::load_completion_notifies_each_observing_entity_once ... ok
+test asset_cache::tests::removing_pending_asset_cancels_it_and_replacement_ignores_stale_completion ... ok
+test asset_cache::tests::removing_pending_asset_notifies_waiting_views ... ok
+test assets::tests::empty_render_image_does_not_panic ... ok
+test bounds_tree::tests::test_clear_reuse ... ok
+test bounds_tree::tests::test_insert ... ok
+test bounds_tree::tests::test_negative_coordinates ... ok
+test bounds_tree::tests::test_nested_bounds_are_subsumed ... ok
+test bounds_tree::tests::test_oracle_clusters ... ok
+test bounds_tree::tests::test_oracle_grid ... ok
+test bounds_tree::tests::test_oracle_nested_growing ... ok
+test bounds_tree::tests::test_oracle_nested_shrinking ... ok
+test bounds_tree::tests::test_oracle_overlap ... 
+== stock/partial.exit ==
+143
+
+== stock/partial.log ==
+
+running 542 tests
+test app::entity_map::test::test_accessed_entity_scopes ... ok
+test app::entity_map::test::test_entity_map_slot_assignment_before_cleanup ... ok
+test app::entity_map::test::test_entity_map_weak_upgrade_before_cleanup ... ok
+test app::entity_map::test::test_leak_detector_snapshot_detects_new_leak - should panic ... ok
+test app::entity_map::test::test_leak_detector_snapshot_no_leaks ... ok
+test app::test::active_display_is_available_during_window_update ... ok
+test app::test::app_borrow_diagnostics ... ok
+test app::test::async_app_refresh_flushes_refresh_effect ... ok
+test app::test::missing_glyph_callbacks_follow_subscription_lifetime ... ok
+test app::test::open_window_rechecks_quitting_when_request_executes ... ok
+test app::test::open_window_rejects_requests_while_quitting ... ok
+test app::test::test_add_tab_after_sync_keeps_existing_groups ... ok
+test app::test::test_gpui_borrow ... ok
+test app::test::test_restart_arguments_can_be_set_after_launch ... ok
+test app::test::test_restart_preserves_path_and_arguments ... ok
+test app::test::test_sync_tab_group_follows_platform_grouping ... ok
+test app::test::test_sync_tab_group_keeps_dragged_order ... ok
+test app::test_app::tests::test_basic_usage ... ok
+test app::test_app::tests::test_entity_creation ... ok
+test app::test_app::tests::test_globals ... ok
+test app::test_app::tests::test_simulate_scale_factor_change ... ok
+test app::test_context::tests::test_memory_warning_subscriptions ... ok
+test app::test_context::tests::test_mobile_lifecycle_subscriptions ... ok
+test app::test_context::tests::test_open_with_system_and_register_url_scheme ... ok
+test app::test_context::tests::test_simulate_path_prompt_cancellation ... ok
+test app::test_context::tests::test_simulate_path_prompt_response ... ok
+test app::test_context::tests::test_system_notification_body_and_action_responses ... ok
+test app::test_context::tests::test_system_notification_response_handler_can_be_replaced ... ok
+test app::test_context::tests::test_system_notification_response_handler_can_reenter_app ... ok
+test app::test_context::tests::test_system_notifications_require_identity_and_replace_matching_tags ... ok
+test arena::tests::test_arena ... ok
+test arena::tests::test_arena_alignment ... ok
+test arena::tests::test_arena_grow ... ok
+test arena::tests::test_arena_use_after_clear - should panic ... ok
+test arena::tests::test_clear_deferred_while_scope_active ... ok
+test arena::tests::test_clear_without_scope_is_immediate ... ok
+test arena::tests::test_unbalanced_end_scope_panics - should panic ... ok
+test asset_cache::tests::cached_load_caches_success_and_error ... ok
+test asset_cache::tests::completed_load_without_subscribers_is_cached_and_deduplicated ... ok
+test asset_cache::tests::eviction_after_worker_completion_does_not_publish_into_replacement ... ok
+test asset_cache::tests::load_completion_notifies_each_observing_entity_once ... ok
+test asset_cache::tests::removing_pending_asset_cancels_it_and_replacement_ignores_stale_completion ... ok
+test asset_cache::tests::removing_pending_asset_notifies_waiting_views ... ok
+test assets::tests::empty_render_image_does_not_panic ... ok
+test bounds_tree::tests::test_clear_reuse ... ok
+test bounds_tree::tests::test_insert ... ok
+test bounds_tree::tests::test_negative_coordinates ... ok
+test bounds_tree::tests::test_nested_bounds_are_subsumed ... ok
+test bounds_tree::tests::test_oracle_clusters ... ok
+test bounds_tree::tests::test_oracle_grid ... ok
+test bounds_tree::tests::test_oracle_nested_growing ... ok
+test bounds_tree::tests::test_oracle_nested_shrinking ... ok
+test bounds_tree::tests::test_oracle_overlap ... ok
+test bounds_tree::tests::test_oracle_overlay ... ok
+test bounds_tree::tests::test_oracle_random ... ok
+test bounds_tree::tests::test_oracle_stripes ... ok
+test bounds_tree::tests::test_random_iterations ... ok
+test bounds_tree::tests::test_scaled_pixels_edge_values ... ok
+test bounds_tree::tests::test_touching_edges ... ok
+test bounds_tree::tests::test_union_keeps_exact_corners ... ok
+test bounds_tree::tests::test_zero_and_negative_sizes ... ok
+test color::tests::test_background_linear_gradient ... ok
+test color::tests::test_background_solid ... ok
+test color::tests::test_deserialize_eight_value_hex_to_rgba ... ok
+test color::tests::test_deserialize_eight_value_hex_with_mixed_case_to_rgba ... ok
+test color::tests::test_deserialize_eight_value_hex_with_padding_to_rgba ... ok
+test color::tests::test_deserialize_four_value_hex_to_rgba ... ok
+test color::tests::test_deserialize_six_value_hex_to_rgba ... ok
+test color::tests::test_deserialize_three_value_hex_to_rgba ... ok
+test color::tests::test_rgba_alpha ... ok
+test color::tests::test_rgba_opacity ... ok
+test element::global_element_id_tests::equal_paths_are_equal_and_hash_alike ... ok
+test element::global_element_id_tests::frame_cost ... 

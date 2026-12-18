@@ -1,0 +1,198 @@
+{
+  "change": {
+    "file": "mods/explorer/main.luau",
+    "from": "(state.paneWidth or 0) >= 0",
+    "to": "(state.paneWidth or 0) >= 240"
+  },
+  "conversation": {
+    "action": "inbox.open",
+    "change": {
+      "file": "components/conversation-list.luau",
+      "from": "preview = \"Draft: \" .. preview",
+      "to": "preview = \"Unsent draft\""
+    },
+    "explanation": {
+      "declared": {
+        "classes": [
+          "conversation-list-row"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "left"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": null
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "intercepted": {
+      "live": [
+        {
+          "message": {
+            "open": "a"
+          },
+          "sender": "left",
+          "target": "left"
+        },
+        {
+          "message": {
+            "open": "b"
+          },
+          "sender": "right",
+          "target": "right"
+        }
+      ],
+      "preview": [
+        {
+          "message": {
+            "open": "a"
+          },
+          "sender": "left",
+          "target": "left"
+        },
+        {
+          "message": {
+            "open": "b"
+          },
+          "sender": "right",
+          "target": "right"
+        }
+      ],
+      "reload_and_undo": []
+    },
+    "owner": "left",
+    "selected_by_owner": {
+      "left": "a",
+      "right": "b"
+    },
+    "snippets": {
+      "applied": {
+        "left": [
+          "Unsent draft",
+          "You: On my way"
+        ],
+        "right": [
+          "Bring lunch",
+          "You: See you"
+        ]
+      },
+      "before": {
+        "left": [
+          "Draft: Meet at nine",
+          "You: On my way"
+        ],
+        "right": [
+          "Bring lunch",
+          "You: See you"
+        ]
+      },
+      "preview": {
+        "left": [
+          "Unsent draft",
+          "You: On my way"
+        ],
+        "right": [
+          "Bring lunch",
+          "You: See you"
+        ]
+      },
+      "undone": {
+        "left": [
+          "Draft: Meet at nine",
+          "You: On my way"
+        ],
+        "right": [
+          "Bring lunch",
+          "You: See you"
+        ]
+      }
+    },
+    "stale_action_rejected_after_apply_and_undo": true
+  },
+  "explanation": {
+    "declared": {
+      "classes": [
+        "tree-row",
+        "tree-selected"
+      ],
+      "classes_omitted": false
+    },
+    "observed": {
+      "disabled": false,
+      "draw_cause": "message delivered to update",
+      "last_event": {
+        "cause": "message delivered to update",
+        "kind": "draw",
+        "succeeded": true
+      },
+      "module_path": null,
+      "owner_has_error": false,
+      "reads": [
+        "files"
+      ],
+      "reads_omitted": false,
+      "selected": true,
+      "source_line": 230
+    },
+    "unknown": [
+      "selection_predicate",
+      "winning_style",
+      "allocated_bounds",
+      "presentation"
+    ],
+    "version": 1
+  },
+  "intercepted_requests": {
+    "live": 3,
+    "preview": 1
+  },
+  "owner": "explorer#files",
+  "selected": "/sample/main.rs",
+  "simulated_width_pt": [
+    239,
+    240,
+    241
+  ],
+  "size_visible": {
+    "applied": [
+      false,
+      true,
+      true
+    ],
+    "before": [
+      true,
+      true,
+      true
+    ],
+    "preview": [
+      false,
+      true,
+      true
+    ],
+    "undone": [
+      true,
+      true,
+      true
+    ]
+  },
+  "stale_action_rejected_after_apply_and_undo": true,
+  "version": 1
+}

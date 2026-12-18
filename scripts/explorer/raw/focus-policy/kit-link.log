@@ -1,0 +1,13 @@
+error[E0502]: cannot borrow `*cx` as mutable because it is also borrowed as immutable
+  --> <workspace>/scripts/explorer/focus-policy/kit.rs:51:13
+   |
+51 |             controls.read(cx).handles[0].focus(w, cx);
+   |             ^^^^^^^^^^^^^^--^^^^^^^^^^^^^-----^^^^^^^
+   |             |             |              |
+   |             |             |              immutable borrow later used by call
+   |             |             immutable borrow occurs here
+   |             mutable borrow occurs here
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0502`.

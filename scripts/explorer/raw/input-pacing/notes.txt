@@ -1,0 +1,52 @@
+16 December 2026 PST. Dedicated moonframe-cast guest, VirtualMac2,1, macOS 27.2 build 26B123, four vCPUs, 8 GiB, 2560 x 1440 pixels at 2x. Apple clang 21.0.0 (clang-2100.4.1.1), Swift 6.4.2, Python 3.9.6. App binaries from target/memory16, pinned parallel catalogue and deferred Rune demos. See plans/launch-memory.md for the release build provenance. Shared synthetic startup-phases/click.luau and toolbox, --no-user. The toolbox tree is not included in guest.sha256. All host input and UI were left untouched. An initial guest scratch request during resume returned "not running". Retried after the agent answered. Only the private guest directory contained the executable hooks and generated inputs.
+
+The pilot is a separate four-launch sequence at block -1. The remaining 64 launches follow eight Williams design blocks ordered by pacing.py. These compare the minimum scheduling delay and a 250 ms wait after marker detection for Rune with normal callbacks, one withheld callback, or one declined start, and for GPUI with normal callbacks. Each trial uses a fresh process and one down/up pair. There is no attempt to flush machine caches. Other tracks agreed to defer CPU-heavy builds from 18:08:30 until VM release. Host counters are aggregate and unrelated workloads can still run.
+
+Follow ../input-route/notes.txt for the route and AppKit records and ../frame-delivery/notes.txt for the ScreenCaptureKit sample and patch arrays. Times use guest monotonic microseconds unless identified as epoch or CoreVideo units. Shell, build and submit markers use guest epoch microseconds. The request bracket supplies the wall clock offset. Host and guest monotonic values are never subtracted.
+
+The additional process-local hook records the following route entries as [kind,t,a,b]. All timestamps are local to one PID. Never assume the order of log writes is the order of events.
+period records callback entry, videoRefreshPeriod and videoTimeScale, including for withheld callbacks. Their ratio is seconds per nominal refresh.
+stop records attempted CVDisplayLinkStop entry, return and result code. Last successful start or stop completed by application up entry supplies last_link_event in routes.csv.
+armed records the point after forwarding window up, validity in microseconds (60000) and zero. The once mode declines just the first matching executable CVDisplayLinkStart attempt within this window. declined gives time of decision, return timestamp and kCVReturnError. No CoreVideo start is called for that attempt. A successful subsequent start is recorded normally. This is an intentional diagnostic of Rune's start-failure path. Neither stop nor creation is overridden by the experiment. The inherited fallback mode is never selected.
+skip forwards the window event then withholds the next callback without calling the renderer. The timestamp relative to shell send determines whether the withheld callback could have delayed dispatch. In particular, a callback arriving after dispatch can still affect later frames.
+
+In routes.csv the preceding submission age uses the guest epoch difference at application mouse-up entry. up_return_to_dispatch is signed relative to application mouse-up return. submit, first, first_callback, exact, tick, withheld, declined and restarted are relative to the beginning of posting. tick means first forwarded callback starting at or after up return. A blank means that boundary was unavailable. first is stream display metadata at the first changed sample, first_callback is that sample's arrival at the observer and exact is the first display label at the final stable exact green. Stream timestamps do not measure physical presentation. The first Rune submission marker after the first post-settle build is an ordering proxy. This run does not write an identifier to the drawable.
+
+Reproduction
+Wrap each command with /Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270. Use only an authorized, isolated macOS VM with existing screen capture and input permissions. Reserve it and start in the background. Use fresh local and guest paths. On host from the repository root, run the following and copy the contents of the stage privately to GUEST after verifying the transfer digest.
+
+s=scripts/explorer
+python3 -B "$s/frame-delivery/stage.py" target/pacing-stage --binaries target/memory16
+cp "$s"/input-route/{match.py,Match.m} "$s"/input-pacing/pacing.py target/pacing-stage/
+
+Inside GUEST, use these commands in order. The harness only changes the process-local hook relative to the input-route matched release stage. Do not run the app or poster outside the VM.
+
+clang -Wall -Wextra -Werror -O2 -dynamiclib -framework AppKit -framework QuartzCore Receipt.m -o Receipt.dylib
+python3 -B frames.py stage
+swiftc -O -D PIXEL -parse-as-library observe.swift stamps.swift -o pixel
+python3 -B match.py stage
+python3 -B pacing.py stage
+clang -Wall -Wextra -Werror -Wno-deprecated-declarations -O2 -dynamiclib -framework AppKit -framework QuartzCore -framework CoreVideo Pacing.m -o Route.dylib
+
+On host use a fresh OUT directory. Inspect pilot coverage of armed, declined, withheld and period before proceeding to paired.
+
+S=/Applications/Sheprd.app/Contents/MacOS/sheprd
+batch() {
+  python3 -B scripts/explorer/frame-delivery/load.py "$OUT/$1-load.jsonl" \
+    "$S" machine exec moonframe-cast --timeout 190 --cwd "$GUEST" -- \
+    /bin/bash -ec "set -o noclobber; python3 -B pacing.py $2 > $1.jsonl"
+}
+batch pilot -1
+batch paired '0 1 2 3 4 5 6 7'
+
+In GUEST, verify the hashes. Transfer guest.sha256 and the two JSONL files to OUT. Check the copied digests before removing the private guest files and suspending and releasing. Record the host sampler and output hashes separately. New runs must use a separate output directory and manifests.
+
+shasum -a 256 gpui-parallel rune-parallel app/main.luau run.py run_native.py measure.py first.swift trace.swift dispatch.py Receipt.m delivery.py Receipt.dylib frames.py trial.py observe.swift stamps.swift pixel Match.m match.py routed.py pacing.py Pacing.m Route.dylib *.jsonl > guest.sha256
+shasum -a 256 -c guest.sha256
+
+Outcome and offline interpretation
+All 68 launches completed. All four pilot and 64 matched rows have first change and color threshold data. One paired row (block 7, rune-skip-early) finished with RGB (12,255,8). Its exact timestamp and paired exact differences are left missing. The prior study's assumptions of two main-thread wakes per button and complete before-waiting callback coverage did not hold on every launch. Six matched early Rune downs record three wakes. Block 5 rune-trace-early has no post-up clear observed in the bounded window. Three matched Rune launches lack an earlier successful display-link operation. Counts and blanks preserve those cases. No trials were rerun or discarded. Guest hashes and transferred JSONL files checked before guest cleanup, suspension and release.
+
+All new duration columns use microseconds. age_band compares prev_submit_age with 1.5 times the median recorded nominal period within each process. last_link_event is the last completed successful display-link transition at application up entry. link_age is time since its completion. tick_before_dispatch compares the first forwarded callback after up return to the shell send. up_anchor_dispatch is relative to posting, independently calibrated at application up. up_anchor_tick_to_dispatch subtracts tick from that time. The up-to-send and up-to-callback columns in age.csv use application up return as origin. first_clear and send_clear in routes.csv are the post-relative entries of the first recorded before-waiting observer after up return and the one enclosing dispatch, respectively. A blank send_clear does not establish that winit never ran. The halves and per-block host load context are exploratory and use counter samples inside the corresponding guest launch epoch range, with no sub-second cross-machine synchronization assumed.
+
+A first local diagnostic after transfer pointed the load summarizer at the launch log instead of the sampler and stopped. The corrected diagnostic then surfaced the wake, coverage and exact-color differences described above. A temporary summary that required exact color on every launch also stopped on that row. The reported replay uses available pairs per metric and regression checks for all missing data, without changing any samples.

@@ -1,0 +1,15 @@
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+    Finished `test` profile [unoptimized] target(s) in 10.29s
+     Running tests/explain_width.rs (target/debug/build/moonframe-core/5b3c2f07b7201e0a/out/explain_width-5b3c2f07b7201e0a)
+
+running 7 tests
+test width_cost ... ignored, manual Explorer redraw and inspection timing
+test private_toolbar_caption_needs_a_distinct_revision_bound_grant ... ok
+test rejects_forged_or_malformed_evidence ... ok
+test explorer_measured_and_pending_decisions_follow_the_built_row ... ok
+test ambiguous_or_missing_constant_has_no_minimum_site ... ok
+test explorer_fixed_inputs_take_precedence_without_inventing_a_band_width ... ok
+test threshold_review_requires_the_same_public_rule_and_operand ... ok
+
+test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.07s
+

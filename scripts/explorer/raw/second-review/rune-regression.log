@@ -1,0 +1,14 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-rune v1.10.0 (<repo>/crates/moonframe-rune)
+    Finished `test` profile [unoptimized] target(s) in 37.05s
+     Running unittests src/lib.rs (target/debug/build/moonframe-rune/d94de27cd5ca9a8a/out/moonframe_rune-d94de27cd5ca9a8a)
+
+running 2 tests
+test tests::command_palette::journey::interactive::interactive_review ... ok
+test tests::inbox::interactive::interactive_review ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 256 filtered out; finished in 0.46s
+

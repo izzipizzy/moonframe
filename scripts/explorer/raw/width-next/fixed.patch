@@ -1,0 +1,50 @@
+--- base.luau
++++ fixed.luau
+@@ -35,11 +34,0 @@
+-		-- Include padding, but stop measuring at the size threshold so a
+-		-- wider pane can resize without rebuilding rows. Only the empty
+-		-- strip needs scroll for measure, so the list keeps the wheel.
+-		table.insert(children, ui.row {
+-			float = { left = 0, right = 0, top = 0 },
+-			height = 0,
+-			max_width = 240,
+-			scroll = true,
+-			scrollbar = false,
+-			measure = { pane = true },
+-		})
+@@ -229 +218,4 @@
+-	local size = if framed and (state.paneWidth or 0) >= 240 and entry.size then sizeLabel(entry.size) else nil
++	local size = if framed and entry.size then sizeLabel(entry.size) else nil
++	local name = ui.text { if state.query ~= "" then at.path else entry.name, truncate = true }
++	local indent = ui.row { width = INDENT * at.depth }
++	if size then table.insert(classes, "file-wrap") end
+@@ -231,0 +224,2 @@
++		wrap = size ~= nil,
++		height = if size then ROW_HEIGHT else nil,
+@@ -239,4 +233,10 @@
+-		ui.row { width = INDENT * at.depth },
+-		lead,
+-		icon,
+-		ui.text { if state.query ~= "" then at.path else entry.name, truncate = true },
++		if size then ui.row {
++			class = if entry.size == 0 then "zero-name" else "file-name",
++			width = 156,
++			height = 20,
++			align = "center",
++			indent, lead, icon, name,
++		} else indent,
++		if not size then lead else nil,
++		if not size then icon else nil,
++		if not size then name else nil,
+@@ -244 +244,8 @@
+-		if size then ui.text { size, size = "small", tone = "muted" } else nil,
++		if size then ui.row {
++			class = if entry.size == 0 then "zero-size" else "file-size",
++			width = 56,
++			height = 20,
++			align = "center",
++			justify = "end",
++			ui.text { size, size = "small", tone = "muted" },
++		} else nil,
+@@ -273,0 +281 @@
++		[".file-wrap"] = { clip = true },

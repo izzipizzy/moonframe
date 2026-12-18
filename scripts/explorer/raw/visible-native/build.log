@@ -1,0 +1,41 @@
+--- visible-gpui
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe-app v1.10.0 (<repo>/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 14.02s
+15c7f31848db8bdcfcc3d6fac2a93762f741299cf0d14b27d7f5faa9d0749d2e  <scratch>/gpui-parallel
+--- visible-rune
+   Compiling moonframe-rune v1.10.0 (<repo>/crates/moonframe-rune)
+   Compiling moonframe-app v1.10.0 (<repo>/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 6.42s
+58c3d3a1cba853049db64a6745e6afc45373a26ae54e642d9b69fed74f2dcb2b  <scratch>/rune-parallel
+--- visible-build3
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+   Compiling moonframe-app v1.10.0 (<repo>/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 28.63s
+4530ea874dfaef0c494e519f04e7ef75f115a8bb6873d4852ec3e3888d2eafb5  <scratch>/gpui-parallel
+   Compiling moonframe-rune v1.10.0 (<repo>/crates/moonframe-rune)
+   Compiling moonframe-app v1.10.0 (<repo>/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 4.48s
+dfae923e392e321164f5fb6a4ec97a311ea0f4b0a69ce3eb910c3b7b3e89c8f7  <scratch>/rune-parallel
+--- visible-gpui4
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+   Compiling moonframe-app v1.10.0 (<repo>/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 31.84s
+9a97da4466daee29908755f40f9e9f116c79548012d09ca0d180b193bb4b2966  <scratch>/gpui-parallel

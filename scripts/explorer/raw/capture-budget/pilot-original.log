@@ -1,0 +1,48 @@
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+    Finished `test` profile [unoptimized] target(s) in 11.21s
+     Running unittests src/lib.rs (target/debug/build/moonframe-core/3016eed688c4b5db/out/moonframe_core-3016eed688c4b5db)
+
+running 1 test
+test workspace::capture::collect::tests::scale::split ... budget_split dense 8 111017 0 316250 362250 77542
+budget_split dense 8 111017 1 314125 327166 42916
+budget_split dense 8 111017 2 336500 324833 40375
+budget_split dense 8 111017 3 342542 335625 40042
+budget_split dense 8 111017 4 336458 335042 40459
+budget_split dense 8 111017 5 333959 334625 39834
+budget_split dense 8 111017 6 337625 326667 39916
+budget_split dense 8 111017 7 334750 335708 40375
+budget_split dense 8 111017 8 342625 336083 40166
+budget_split dense 8 111017 9 340667 355084 51625
+budget_split dense 8 111017 10 316417 314583 40958
+budget_split dense 8 111017 11 324709 336625 40459
+budget_split dense 8 111017 12 335791 325083 40125
+budget_split dense 96 1306967 0 3654417 3708333 646834
+budget_split dense 96 1306967 1 3848416 3987375 547791
+budget_split dense 96 1306967 2 3858542 3866458 502916
+budget_split dense 96 1306967 3 3895125 3883750 476958
+budget_split dense 96 1306967 4 3696917 3715959 502250
+budget_split dense 96 1306967 5 3794500 3781166 498125
+budget_split dense 96 1306967 6 3684958 3830542 482584
+budget_split dense 96 1306967 7 3709750 3680458 516500
+budget_split dense 96 1306967 8 3950958 3699625 490084
+budget_split dense 96 1306967 9 3938791 3849167 504000
+budget_split dense 96 1306967 10 3921125 3931917 501167
+budget_split dense 96 1306967 11 4012708 4037708 492708
+budget_split dense 96 1306967 12 3744667 3922166 469042
+budget_split virtual 1024 867822 0 2507417 2577584 333375
+budget_split virtual 1024 867822 1 2426166 2526083 313333
+budget_split virtual 1024 867822 2 2510208 2449334 310292
+budget_split virtual 1024 867822 3 2520208 2511291 307541
+budget_split virtual 1024 867822 4 2429125 2435166 313667
+budget_split virtual 1024 867822 5 2428500 2430042 313375
+budget_split virtual 1024 867822 6 2473750 2626417 321125
+budget_split virtual 1024 867822 7 2665291 2532459 331667
+budget_split virtual 1024 867822 8 2525041 2511417 319375
+budget_split virtual 1024 867822 9 2460458 2522125 315000
+budget_split virtual 1024 867822 10 2515875 2624708 337917
+budget_split virtual 1024 867822 11 2596084 2590750 359125
+budget_split virtual 1024 867822 12 2660708 2499958 331541
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 814 filtered out; finished in 0.26s
+

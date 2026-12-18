@@ -1,0 +1,4 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-rune v1.10.0 (<work>/project/crates/moonframe-rune)
+    Finished `test` profile [unoptimized] target(s) in 28.57s
+76c6454b26e660aa5f8fc86760264a4dfc2f97938f895694659ede7594d1c3a9  <work>/rune-window

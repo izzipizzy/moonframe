@@ -1,0 +1,4 @@
+ INFO taplo:format_files:load_config: found configuration file path="<repo>/taplo.toml"
+ INFO taplo:format_files:collect_files: found files total=1 excluded=0 files=["<repo>/scripts/explorer/reader-present/provider.toml"] cwd="<repo>"
+ INFO taplo:format_files:load_config: found configuration file path="<repo>/taplo.toml"
+ INFO taplo:format_files:collect_files: found files total=1 excluded=0 files=["<repo>/scripts/explorer/reader-present/provider.toml"] cwd="<repo>"

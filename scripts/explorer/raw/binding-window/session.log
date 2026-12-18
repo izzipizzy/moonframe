@@ -1,0 +1,6 @@
+17 December 2026 PST, operator log. Dedicated moonframe-cast only. First cache clone failed because the previous scratch target/debug no longer existed. Local target/debug cloned in a separate worktree-external scratch folder via cp -cR.
+06:51:06 perf.release and native.go observed. Exclusive claim succeeded. Start without tab. Three machine agent probes returned connection reset by peer while resuming. Machine list reported running with this pane's lease. Fourth agent probe confirmed 2560x1440 at 2x, Accessibility and Screen Recording already allowed. No permission, keyboard layout, audio or VoiceOver changes.
+06:51:47 Guest trials started after Swift compilation and SHA verification. All 3 runs returned status 0 and 9 completed sequences each. Standard error empty. No guest pilot was discarded. Guest 27.2.
+06:52:43 Guest manifest and probe rechecked. Removed only these trial files, including the temporary results copy. Removed both now-empty private directories.
+06:52:50 Guest suspended. Release succeeded. Final machine list row after release:
+moonframe-cast suspended 4 CPUs 8 GB 2560x1440 47.0 GB on disk unreserved

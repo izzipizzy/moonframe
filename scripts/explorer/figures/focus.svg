@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1070" height="876" role="img" aria-labelledby="title desc">
+<title id="title">Where did the next character go?</title><desc id="desc">Each trial starts by restoring focus. The table shows the focused control after an action and whether the draft then grew by one character.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1070.00" height="876" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   GPUI   /   MACOS GUEST</text>
+<text x="38" y="85" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Where did the next character go?</text>
+<text x="40" y="121" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">After each action the guest typed d. The focus columns show the active control just before typing.</text>
+<text x="380" y="170" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Previous fallback</text>
+<text x="380" y="199" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Focus</text>
+<text x="522" y="199" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Draft changed?</text>
+<text x="721" y="170" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Bound handler</text>
+<text x="721" y="199" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Focus</text>
+<text x="863" y="199" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Draft changed?</text>
+<text x="40" y="199" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">AXPress</text>
+<rect x="40.00" y="210" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="234" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Plain button</text>
+<rect x="370.00" y="213" width="294.00" height="29" fill="#ebedee"/>
+<text x="380" y="234" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Plain</text>
+<text x="522" y="234" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">No</text>
+<rect x="711.00" y="213" width="294.00" height="29" fill="#daeeea"/>
+<text x="721" y="234" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Draft</text>
+<text x="863" y="234" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Yes</text>
+<rect x="40.00" y="245" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="269" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Explicit handler</text>
+<text x="380" y="269" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="522" y="269" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<text x="721" y="269" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="863" y="269" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<rect x="40.00" y="280" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="304" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Handler requests focus</text>
+<text x="380" y="304" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">OptIn</text>
+<text x="522" y="304" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<text x="721" y="304" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">OptIn</text>
+<text x="863" y="304" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<rect x="40.00" y="315" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="339" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Mouse focus suppressed</text>
+<text x="380" y="339" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="522" y="339" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<text x="721" y="339" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="863" y="339" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<rect x="40.00" y="350" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="374" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Parent button</text>
+<rect x="370.00" y="353" width="294.00" height="29" fill="#ebedee"/>
+<text x="380" y="374" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Child</text>
+<text x="522" y="374" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">No</text>
+<rect x="711.00" y="353" width="294.00" height="29" fill="#daeeea"/>
+<text x="721" y="374" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Draft</text>
+<text x="863" y="374" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Yes</text>
+<rect x="40.00" y="385" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="409" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Nested button</text>
+<rect x="370.00" y="388" width="294.00" height="29" fill="#ebedee"/>
+<text x="380" y="409" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Child</text>
+<text x="522" y="409" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">No</text>
+<rect x="711.00" y="388" width="294.00" height="29" fill="#daeeea"/>
+<text x="721" y="409" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Draft</text>
+<text x="863" y="409" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Yes</text>
+<rect x="40.00" y="420" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="444" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Blocked center</text>
+<rect x="370.00" y="423" width="294.00" height="29" fill="#ebedee"/>
+<text x="380" y="444" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Front</text>
+<text x="522" y="444" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">No</text>
+<rect x="711.00" y="423" width="294.00" height="29" fill="#daeeea"/>
+<text x="721" y="444" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Draft</text>
+<text x="863" y="444" font-size="17" fill="#096c74" font-weight="600" text-anchor="start">Yes</text>
+<rect x="40.00" y="455" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="479" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Disabled button</text>
+<text x="380" y="479" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="522" y="479" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<text x="721" y="479" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="863" y="479" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<text x="40" y="520" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Explicit AX focus</text>
+<rect x="40.00" y="531" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="555" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Focus plain button</text>
+<text x="380" y="555" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Plain</text>
+<text x="522" y="555" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<text x="721" y="555" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Plain</text>
+<text x="863" y="555" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<rect x="40.00" y="566" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="590" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Focus disabled button</text>
+<text x="380" y="590" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Disabled</text>
+<text x="522" y="590" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<text x="721" y="590" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Disabled</text>
+<text x="863" y="590" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<rect x="40.00" y="601" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="625" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Focus draft</text>
+<text x="380" y="625" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="522" y="625" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<text x="721" y="625" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="863" y="625" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<text x="40" y="666" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Mouse click</text>
+<rect x="40.00" y="677" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="701" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Click plain button</text>
+<text x="380" y="701" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Plain</text>
+<text x="522" y="701" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<text x="721" y="701" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Plain</text>
+<text x="863" y="701" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<rect x="40.00" y="712" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="736" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Mouse focus suppressed</text>
+<text x="380" y="736" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="522" y="736" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<text x="721" y="736" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draft</text>
+<text x="863" y="736" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Yes</text>
+<rect x="40.00" y="747" width="990.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="771" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Click covered center</text>
+<text x="380" y="771" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Front</text>
+<text x="522" y="771" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<text x="721" y="771" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Front</text>
+<text x="863" y="771" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">No</text>
+<text x="40" y="817" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Highlighted rows changed. Each trial started in Draft except Focus draft, which started on Plain.</text>
+<text x="40" y="846" font-size="16" fill="#486176" font-weight="400" text-anchor="start">One run per patch. Focus comes from each control’s AXFocused flag. VoiceOver was off.</text>
+</g></svg>

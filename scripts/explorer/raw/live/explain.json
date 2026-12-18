@@ -1,0 +1,194 @@
+{
+  "inputs": {
+    "expanded": {
+      "available": true,
+      "cwd": "/sample",
+      "dirs": {
+        "": [
+          {
+            "dir": true,
+            "name": "src"
+          },
+          {
+            "dir": false,
+            "name": "readme.md"
+          }
+        ],
+        "src": [
+          {
+            "dir": false,
+            "name": "main.rs"
+          }
+        ]
+      },
+      "expanded": {
+        "": [
+          1
+        ]
+      },
+      "path": "/sample",
+      "root": "sample"
+    },
+    "initial": {
+      "available": true,
+      "cwd": "/sample",
+      "dirs": {
+        "": [
+          {
+            "dir": true,
+            "name": "src"
+          },
+          {
+            "dir": false,
+            "name": "readme.md"
+          }
+        ]
+      },
+      "expanded": {},
+      "path": "/sample",
+      "root": "sample"
+    }
+  },
+  "kind": "explorer-explain",
+  "source": {
+    "components/empty-state.luau": "fnv1a64-15960551afe4204a",
+    "components/file-icon.luau": "fnv1a64-3ccb55e705c21959",
+    "components/icon-button.luau": "fnv1a64-166e72cbbc4cd969",
+    "components/pane-frame.luau": "fnv1a64-5a80cb747e1abaac",
+    "components/split-tree.luau": "fnv1a64-1676a1d3fe38f09b",
+    "components/status-dot.luau": "fnv1a64-b9efc27d634292a8",
+    "components/tab-view.luau": "fnv1a64-18e9c6dc0a05bf38",
+    "main.luau": "fnv1a64-23066057b24432e7",
+    "mods/editor/main.luau": "fnv1a64-9d0856cd33845a60",
+    "mods/explorer/main.luau": "fnv1a64-b621e2a84b2b68f8"
+  },
+  "steps": [
+    {
+      "action": "explorer.expand",
+      "id": "/sample/src",
+      "request": {
+        "open": "src",
+        "owner": "",
+        "query": "",
+        "sizes": false
+      }
+    },
+    {
+      "action": "explorer.select",
+      "after": {
+        "declared": {
+          "classes": [
+            "tree-row",
+            "tree-selected"
+          ],
+          "classes_omitted": false
+        },
+        "observed": {
+          "disabled": false,
+          "draw_cause": "message delivered to update",
+          "last_event": {
+            "cause": "message delivered to update",
+            "kind": "draw",
+            "succeeded": true
+          },
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [
+            "files"
+          ],
+          "reads_omitted": false,
+          "selected": true,
+          "source_line": 230
+        },
+        "unknown": [
+          "selection_predicate",
+          "winning_style",
+          "allocated_bounds",
+          "presentation"
+        ],
+        "version": 1
+      },
+      "before": {
+        "declared": {
+          "classes": [
+            "tree-row"
+          ],
+          "classes_omitted": false
+        },
+        "observed": {
+          "disabled": false,
+          "draw_cause": "app[\"files\"] changed (revision 12)",
+          "last_event": {
+            "cause": "app[\"files\"] changed (revision 12)",
+            "kind": "draw",
+            "succeeded": true
+          },
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [
+            "files"
+          ],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 230
+        },
+        "unknown": [
+          "selection_predicate",
+          "winning_style",
+          "allocated_bounds",
+          "presentation"
+        ],
+        "version": 1
+      },
+      "id": "/sample/src/main.rs",
+      "tab_request": null
+    },
+    {
+      "action": "explorer.open",
+      "after": {
+        "declared": {
+          "classes": [
+            "tree-row",
+            "tree-selected"
+          ],
+          "classes_omitted": false
+        },
+        "observed": {
+          "disabled": false,
+          "draw_cause": "message delivered to update",
+          "last_event": {
+            "cause": "message delivered to update",
+            "kind": "draw",
+            "succeeded": true
+          },
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [
+            "files"
+          ],
+          "reads_omitted": false,
+          "selected": true,
+          "source_line": 230
+        },
+        "unknown": [
+          "selection_predicate",
+          "winning_style",
+          "allocated_bounds",
+          "presentation"
+        ],
+        "version": 1
+      },
+      "id": "/sample/readme.md",
+      "tab_request": {
+        "kind": "component:markdown-editor",
+        "n": 1,
+        "props": {
+          "path": "readme.md",
+          "root": "/sample"
+        },
+        "title": "readme.md"
+      }
+    }
+  ],
+  "version": 1
+}

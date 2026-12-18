@@ -1,0 +1,3 @@
+# These inputs are checksummed in the native study manifests.
+native-boundaries.md whitespace=-blank-at-eof
+native-validation.md whitespace=-blank-at-eof

@@ -1,0 +1,42 @@
+--- a/crates/rune/src/platform/display_link.rs
++++ b/crates/rune/src/platform/display_link.rs
+@@ -166,7 +166,7 @@
+         let now = Instant::now();
+         let tick = (host_target != 0).then(|| target_time(now, CVGetCurrentHostTime(), host_target, self.callback.host_frequency));
+         let next = opportunity(tick, self.last_present, self.last_target, now, self.frame_period());
+-        eprintln!("drain {} pace {}", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), 10 * u8::from(stopped) + match next { Opportunity::Wait => 0, Opportunity::Now => 1, Opportunity::Tick(_) => 2 });
++        { let line = format!("drain {} pace {}\n", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), 10 * u8::from(stopped) + match next { Opportunity::Wait => 0, Opportunity::Now => 1, Opportunity::Tick(_) => 2 }); let _ = std::io::Write::write_all(&mut std::io::stderr().lock(), line.as_bytes()); }
+         match next {
+             Opportunity::Tick(target) => self.last_target = Some(target),
+             Opportunity::Now => self.last_target = Some(now),
+--- a/crates/rune/src/runtime/frame.rs
++++ b/crates/rune/src/runtime/frame.rs
+@@ -300,7 +300,7 @@
+     /// a timer, a hot handler swap or motion catch-up stays with frame_step.
+     #[cfg(target_os = "macos")]
+     pub(crate) fn drain_restart_press(&mut self) {
+-        eprintln!("drain {} guard {}", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), self.queue.len() * 65536 + (self.tracing()) as usize * 1 + (crate::tooling::interaction::on()) as usize * 2 + (self.animating) as usize * 4 + (!self.can_advance_poll()) as usize * 8 + (self.needs_commit()) as usize * 16 + (self.relayout) as usize * 32 + (self.pointer_captured()) as usize * 64 + (self.playground.is_some()) as usize * 128 + (self.live_pending()) as usize * 256 + (!matches!(self.queue.iter().next(), Some(Action::Press(_, crate::PointerButton::Primary)))) as usize * 512 + (!self.surfaces.is_empty()) as usize * 1024 + (self.loop_wake.is_some()) as usize * 2048 + (!self.hover_pending.is_empty()) as usize * 4096 + (self.tooltip_waiting()) as usize * 8192 + (self.settle) as usize * 16384 + (self.window_frame.is_some()) as usize * 32768);
++        { let line = format!("drain {} guard {}\n", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), self.queue.len() * 65536 + (self.tracing()) as usize * 1 + (crate::tooling::interaction::on()) as usize * 2 + (self.animating) as usize * 4 + (!self.can_advance_poll()) as usize * 8 + (self.needs_commit()) as usize * 16 + (self.relayout) as usize * 32 + (self.pointer_captured()) as usize * 64 + (self.playground.is_some()) as usize * 128 + (self.live_pending()) as usize * 256 + (!matches!(self.queue.iter().next(), Some(Action::Press(_, crate::PointerButton::Primary)))) as usize * 512 + (!self.surfaces.is_empty()) as usize * 1024 + (self.loop_wake.is_some()) as usize * 2048 + (!self.hover_pending.is_empty()) as usize * 4096 + (self.tooltip_waiting()) as usize * 8192 + (self.settle) as usize * 16384 + (self.window_frame.is_some()) as usize * 32768); let _ = std::io::Write::write_all(&mut std::io::stderr().lock(), line.as_bytes()); }
+         if self.queue.len() != 1 || !matches!(self.queue.iter().next(), Some(Action::Press(_, crate::PointerButton::Primary)))
+             || self.pointer_captured() || self.playground.is_some() || !self.can_advance_poll()
+             || self.commits == 0 || self.tracing() || crate::tooling::interaction::on() { return; }
+@@ -323,7 +323,7 @@
+             self.dirty |= self.run_action(action, &mut tx);
+             self.run_pick_reads(&mut tx);
+         }
+-        eprintln!("drain {} early {}", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), 0);
++        { let line = format!("drain {} early {}\n", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), 0); let _ = std::io::Write::write_all(&mut std::io::stderr().lock(), line.as_bytes()); }
+         // The next admitted frame owns latching, wake scheduling, motion and commit.
+         self.pending = tx;
+     }
+--- a/crates/rune/src/runtime/input/action.rs
++++ b/crates/rune/src/runtime/input/action.rs
+@@ -386,7 +386,7 @@
+                 true
+             }
+             Action::Press(path, button) => {
+-                eprintln!("drain {} press {}", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), 0);
++                { let line = format!("drain {} press {}\n", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), 0); let _ = std::io::Write::write_all(&mut std::io::stderr().lock(), line.as_bytes()); }
+                 let Some(f) = self.node(&path).and_then(|n| n.handlers.on_press.clone()) else { return false };
+                 log_event!(self, "press {path}");
+                 one.button = button;

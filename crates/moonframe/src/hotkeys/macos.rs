@@ -108,8 +108,14 @@ impl Drop for Registered {
         // SAFETY: a registration RegisterEventHotKey returned, given back
         // once, on the main thread where it was made.
         unsafe { UnregisterEventHotKey(self.hot_key) };
-        KEYS.with_borrow_mut(|keys| keys.remove(&self.id));
+        forget(self.id);
     }
+}
+
+fn forget(id: u32) {
+    // During thread teardown KEYS can be gone before the claims that own
+    // the Carbon registrations. In that case there is no mapping to remove.
+    let _ = KEYS.try_with(|keys| keys.borrow_mut().remove(&id));
 }
 
 /// Registers `chord` as `keys`: `None` when another app holds it for
@@ -276,6 +282,29 @@ fn key_code(key: &str) -> Option<u32> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_claim_can_outlive_the_key_map() {
+        struct Cleanup;
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                forget(7);
+            }
+        }
+        thread_local! {
+            static CLAIM: Cleanup = const { Cleanup };
+        }
+        // Initialize the owner first, as when claim_with calls register.
+        std::thread::spawn(|| {
+            CLAIM.with(|_| {});
+            KEYS.with_borrow_mut(|keys| keys.insert(7, "cmd-a".into()));
+            forget(7);
+            assert!(KEYS.with_borrow(|keys| keys.is_empty()));
+            KEYS.with_borrow_mut(|keys| keys.insert(7, "cmd-b".into()));
+        })
+        .join()
+        .unwrap();
+    }
 
     #[test]
     fn keys_are_found_where_they_sit() {

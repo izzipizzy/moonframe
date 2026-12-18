@@ -1,0 +1,19 @@
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+VirtualMac2,1
+Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+Target: arm64-apple-macosx27.2.0
+Python 3.9.6
+616cfd485c65fc986c19f0a7cd3fa65082cd062a4b05b086a8adedcd9ea34bc8  gpui-parallel
+d698d6973e73faef43a314fe482420e68ced090a1f03224d8bdb98141b811df4  rune-parallel
+05d095dd86d6ae5eee1720fe9377698af6b6cb7663d03105ad1d8b32cec0fdbe  probe
+7ba4ea1ef8e1fc197f0554221992407e45d97f32d2ef17c516396c7ee40d39f8  observe
+a055a48b9607ca093840601755571234fbd21c41241e54e32c78ba7827e5b34c  main.swift
+75858d6301d22181528711661c69021e13f215236f8fbd5b4a9e88989a10acac  observe.swift
+206a0c308242e690d7f009986adfc44a4e2d2251f6a2a055ca77d41d78c47393  run.py
+778fa065ed88dbef8d69025aad6bec780341c7302a2d0a5ffc9e9cb83db767cf  guard.luau
+92ead46aec8ed1c4b8eb7c133f8c2bc5ac0b87a43fc30477e624a3581a6ed01e  ime.luau
+415495c0a5162dd3ed1790305d507845db56e50ba157de348951f32d47300eb6  app/providers/gate/provider.toml
+5c6ff4ce7228c8ea715d3050ce776556e18a3d84922c1777a447e3f91809564c  app/providers/gate/worker.py
+swift-driver version: 1.168.6 

@@ -1,0 +1,78 @@
+Diff in <scratch>/upstream_tests.rs:100:
+         let adjacent = self.log.clone();
+         let focus = self.log.clone();
+         let target = div()
+Warning: can't set `normalize_comments = true`, unstable features are only available in nightly channel.
+Warning: can't set `normalize_doc_attributes = true`, unstable features are only available in nightly channel.
+-            .id(if self.replacement {
+-                "next"
+-            } else {
+-                "target"
+-            })
++            .id(if self.replacement { "next" } else { "target" })
+             .role(self.role)
+             .aria_label("Target")
+             .w(px(96.))
+Diff in <scratch>/upstream_tests.rs:217:
+ fn clipped(cx: &mut TestAppContext, role: Role, explicit: bool) {
+     let (view, log, cx) = open(cx, role, explicit);
+     let id = target(cx);
+-    let expected = if explicit {
+-        "explicit"
+-    } else {
+-        "pointer"
+-    };
++    let expected = if explicit { "explicit" } else { "pointer" };
+     let scale = cx.update(|window, _| f64::from(window.scale_factor()));
+     let mut frames = Vec::new();
+     for offset in [0., 80., 104., 0.] {
+Diff in <scratch>/upstream_tests.rs:278:
+             .1;
+         assert_eq!(node.is_disabled(), state);
+         request(cx, id, Action::Click);
+-        assert_eq!(
+-            log.take(),
+-            if state {
+-                vec![]
+-            } else {
+-                vec!["explicit"]
+-            }
+-        );
++        assert_eq!(log.take(), if state { vec![] } else { vec!["explicit"] });
+     }
+ }
+ 
+Diff in <scratch>/upstream_tests.rs:433:
+         Change::Withdrawn => node.remove_action(Action::Click),
+         Change::Translate => node.set_transform(Affine::translate((80. * scale, 0.))),
+         Change::Skew => node.set_transform(Affine::new([1., 0.5, 0., 1., 0., 0.])),
+-        Change::Remove => {},
++        Change::Remove => {}
+     }
+ }
+ 
+Diff in <scratch>/upstream_tests.rs:467:
+             .flex_shrink_0()
+             .on_click(move |_, _, _| pointer.borrow_mut().push("owner"))
+             .a11y_synthetic_children(move |builder| match source {
+-                Source::Hook => {},
++                Source::Hook => {}
+                 Source::Parent => customize(builder.parent_node(), change, scale),
+                 Source::Leaf => {
+                     if matches!(change, Change::Remove) {
+Diff in <scratch>/upstream_tests.rs:480:
+                     customize(&mut node, change, scale);
+                     let id = builder.synthetic_node_id("leaf");
+                     assert!(builder.push_child(id, node));
+-                },
++                }
+             });
+         let control = Control {
+             inner: owner,
+Warning: can't set `format_macro_matchers = false`, unstable features are only available in nightly channel.
+Warning: can't set `format_macro_bodies = false`, unstable features are only available in nightly channel.
+Warning: can't set `imports_granularity = One`, unstable features are only available in nightly channel.
+Warning: can't set `group_imports = Preserve`, unstable features are only available in nightly channel.
+Warning: can't set `reorder_impl_items = true`, unstable features are only available in nightly channel.
+Warning: can't set `overflow_delimited_expr = true`, unstable features are only available in nightly channel.
+Warning: can't set `condense_wildcard_suffixes = true`, unstable features are only available in nightly channel.

@@ -1,0 +1,16 @@
+run,case,receipt,weight,receipt_us,event_us,reload_start_us,reload_end_us
+0,trial,Ok(()),Semibold,873,11487,11496,158412
+0,trial-conflict,Err(Conflict),Bold,664,11766,11778,156957
+0,trial-replaced,Ok(()),Bold,994,12054,12063,155840
+1,trial,Ok(()),Semibold,743,11802,11817,156772
+1,trial-conflict,Err(Conflict),Bold,495,12014,12027,163321
+1,trial-replaced,Ok(()),Bold,828,12195,12208,154399
+2,trial,Ok(()),Semibold,801,10651,10662,151887
+2,trial-conflict,Err(Conflict),Bold,480,11027,11039,152812
+2,trial-replaced,Ok(()),Bold,814,11431,11452,161082
+3,trial,Ok(()),Semibold,836,12539,12555,161917
+3,trial-conflict,Err(Conflict),Bold,420,11468,11481,159716
+3,trial-replaced,Ok(()),Bold,846,11195,11203,157796
+4,trial,Ok(()),Semibold,838,10850,10859,154039
+4,trial-conflict,Err(Conflict),Bold,468,12601,12612,166200
+4,trial-replaced,Ok(()),Bold,782,13063,13073,160713

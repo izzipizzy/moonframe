@@ -1,0 +1,17 @@
+hardware detached 0 24 0 0
+hardware detached 0 3 0 0
+hardware detached 0 3 0 0
+hardware detached 0 24 0 0
+hardware detached 0 24 0 0
+hardware detached 0 3 0 0
+hardware detached 0 3 0 0
+hardware detached 0 24 0 0
+hardware detached 0 24 0 0
+hardware detached 0 3 0 0
+Traceback (most recent call last):
+  File "<string>", line 7, in <module>
+    runs = [parse(label, Path(label+".log").read_text()) for label in TRIALS]
+            ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/reader-hardware/timing.py", line 108, in parse
+    raise ValueError("unexpected direct receipt")
+ValueError: unexpected direct receipt

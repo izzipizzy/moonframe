@@ -10,10 +10,16 @@
 //! ```
 
 // keep-sorted start
+mod capture;
+mod cause;
 mod context;
 mod diagnose;
+mod explain;
+mod history;
+mod incremental;
 mod load;
 mod messages;
+mod preview;
 mod render;
 mod scope;
 mod slot;
@@ -22,7 +28,18 @@ mod windows;
 // keep-sorted end
 
 pub(crate) use scope::read_style;
-pub use {context::ViewContext, diagnose::ViewDiagnostics};
+pub use {
+    capture::{
+        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, ComponentReplay, EditPreview,
+        EditUndo, ReplayJob, ReplayResult, ReplayedEdit,
+    },
+    cause::ViewCause,
+    context::ViewContext,
+    diagnose::ViewDiagnostics,
+    history::{ViewSample, ViewWork},
+    incremental::{PreparedCatalogue, PreparedShell, ShellLoader, ShellReload},
+    preview::InertView,
+};
 
 use {
     crate::{
@@ -83,6 +100,10 @@ pub struct Workspace {
     /// was published at.
     shared: Option<(crate::entries::Entries, BTreeMap<String, u64>)>,
     roots: Roots,
+    /// A static checked shell must stay isolated even when a host
+    /// reconciles package roots or requests a full reload at launch.
+    inert: bool,
+    shell_generation: std::sync::Arc<std::sync::atomic::AtomicUsize>,
     /// The components mods can `use`.
     library: Library,
     /// Each miniapp entry's own components and stylesheet, by mod name.
@@ -101,7 +122,8 @@ pub struct Workspace {
     /// Mod and component instances drawn in the last render, by key
     /// ([`Instance::key`]).
     instances: BTreeMap<String, Mounted>,
-    stylesheet: Stylesheet,
+    capture_picker: Option<CapturePicker>,
+    stylesheet: Rc<Stylesheet>,
     style_error: Option<Error>,
     /// The languages the user prefers, most preferred first, and the
     /// app's words in the best of them.
@@ -164,6 +186,9 @@ pub struct Workspace {
 /// raised when any does.
 #[derive(Default)]
 struct Versions {
+    // Native worker revision last installed for a host key. Kept separate
+    // from cache invalidation, which compares actual data.
+    sources: BTreeMap<String, crate::perf::ProviderInput>,
     keys: BTreeMap<String, u64>,
     any: u64,
 }
@@ -194,16 +219,6 @@ impl Versions {
                     .map(|key| (key.clone(), self.keys.get(key).copied().unwrap_or(0)))
                     .collect(),
             ),
-        }
-    }
-
-    /// Whether nothing `stamp` read has changed since.
-    fn current(&self, stamp: &Stamp) -> bool {
-        match stamp {
-            Stamp::All(any) => *any == self.any,
-            Stamp::Keys(keys) => keys
-                .iter()
-                .all(|(key, at)| self.keys.get(key).copied().unwrap_or(0) == *at),
         }
     }
 }
@@ -314,6 +329,8 @@ pub struct Slot {
     loads: u64,
     /// Counts the views it drew.
     draws: u64,
+    /// Distinguishes a remounted owner even when its counters start over.
+    action_key: std::hash::RandomState,
     /// The keys of `app` its last view read.
     reads: Reads,
     /// The state saved from an earlier run, for its first load.
@@ -326,7 +343,10 @@ pub struct Slot {
     fresh: bool,
     /// Its state, props or lists changed since it was last drawn, or it
     /// was never drawn: its view must run again.
-    dirty: bool,
+    dirty: Option<ViewCause>,
+    /// The last cache miss, kept across cache hits.
+    cause: Option<ViewCause>,
+    history: Option<Box<history::History>>,
     /// What its view read when last drawn; while that is current and it is
     /// not `dirty`, drawing again would draw the same.
     drawn: Option<Drawn>,
@@ -381,14 +401,30 @@ impl Workspace {
         capabilities: BTreeMap<String, bool>,
         demos_shown: bool,
     ) -> Self {
-        let mut workspace = Self {
+        let mut workspace = Self::blank(roots.into(), dark, persist, capabilities, demos_shown);
+        workspace.languages = crate::words::requested();
+        workspace.shell.restored = workspace.restore(SHELL);
+        workspace.reload();
+        workspace
+    }
+
+    fn blank(
+        roots: Roots,
+        dark: bool,
+        persist: Option<Box<dyn Persist>>,
+        capabilities: BTreeMap<String, bool>,
+        demos_shown: bool,
+    ) -> Self {
+        Self {
             entry_statuses: None,
             view_diagnostics: None,
             told: BTreeMap::new(),
             reloading: false,
             strict: false,
             shared: None,
-            roots: roots.into(),
+            roots,
+            inert: false,
+            shell_generation: Default::default(),
             library: Library::default(),
             scopes: BTreeMap::new(),
             components: Vec::new(),
@@ -399,9 +435,10 @@ impl Workspace {
             activated: BTreeSet::new(),
             demos: BTreeMap::new(),
             instances: BTreeMap::new(),
-            stylesheet: Stylesheet::default(),
+            capture_picker: None,
+            stylesheet: Rc::default(),
             style_error: None,
-            languages: crate::words::requested(),
+            languages: Vec::new(),
             words: crate::words::Words::default(),
             words_errors: Vec::new(),
             dark,
@@ -429,10 +466,7 @@ impl Workspace {
             // its Components window opens.
             demos_shown,
             demos_stale: false,
-        };
-        workspace.shell.restored = workspace.restore(SHELL);
-        workspace.reload();
-        workspace
+        }
     }
 
     /// The state `module` saved in an earlier run.
@@ -497,7 +531,14 @@ impl Workspace {
 
     /// Loads the app from `roots` instead, such as when a package is
     /// installed, keeping the state of mods that stay.
+    /// Static preview workspaces never accept source roots.
     pub fn set_roots(&mut self, roots: Roots) {
+        if self.inert {
+            return;
+        }
+        if roots != self.roots {
+            self.shell_generation = Default::default();
+        }
         self.roots = roots;
         self.reload();
     }
@@ -506,7 +547,40 @@ impl Workspace {
     /// views that read it or heard it; how many, so a window can skip a
     /// frame when none did.
     pub fn set_host(&mut self, key: &str, value: Data) -> usize {
+        self.set_host_revision(key, value, None)
+    }
+
+    /// The last worker revision installed under this key in this workspace.
+    /// Numbers are local to the provider's current lifetime.
+    pub fn host_revision(&self, key: &str) -> Option<crate::perf::ProviderRevision> {
+        self.versions.sources.get(key).map(|input| input.revision)
+    }
+
+    /// Install an accepted worker result. Its revision is metadata only:
+    /// equal data still reuses cached views.
+    pub fn set_host_revision(
+        &mut self,
+        key: &str,
+        value: Data,
+        revision: Option<crate::perf::ProviderRevision>,
+    ) -> usize {
+        self.set_host_input(key, value, revision.map(Into::into))
+    }
+
+    /// Preserve the worker identity as well as the counters for live hosts.
+    pub fn set_host_input(
+        &mut self,
+        key: &str,
+        value: Data,
+        input: Option<crate::perf::ProviderInput>,
+    ) -> usize {
         let (started, before) = (Instant::now(), self.views_run);
+        crate::perf::mark("apply", key);
+        if let Some(source) = input {
+            self.versions.sources.insert(key.to_owned(), source);
+        } else {
+            self.versions.sources.remove(key);
+        }
         // Pushed to whoever subscribes to `provider/<key>`, then drawn.
         let topic = format!("{PROVIDER_TOPIC}{key}");
         let deliveries = self.deliveries(&topic, &value);
@@ -514,7 +588,13 @@ impl Workspace {
         self.host_problems.remove(key);
         self.process(deliveries.into());
         self.settle();
+        crate::perf::mark("applied", key);
         let drawn = self.views_run - before;
+        if let Some(source) = input {
+            tracing::trace!(target: "moonframe::interaction", stage="applied", at_us=%crate::perf::unix_micros(),
+                scope=%key.escape_debug(), worker=?source.worker, dispatch=?source.dispatch,
+                request=source.revision.request, generation=source.revision.generation, drawn, "applied revision");
+        }
         let elapsed = started.elapsed();
         crate::perf!(
             elapsed,
@@ -547,6 +627,7 @@ impl Workspace {
 
     /// Stops sharing `app.<key>`, with the reason when there is one.
     pub fn clear_host(&mut self, key: &str, problem: Option<Error>) {
+        self.versions.sources.remove(key);
         self.host.remove(key);
         match problem {
             Some(problem) => self.host_problems.insert(key.to_owned(), problem),
@@ -606,6 +687,12 @@ impl Workspace {
         self.host_problems
             .iter()
             .map(|(key, problem)| (key.as_str(), problem))
+    }
+
+    /// Pending destinations in dispatch order. A host can check whether a
+    /// whole batch can go to existing workers without starting a provider.
+    pub fn outbox_targets(&self) -> impl Iterator<Item = &str> {
+        self.outbox.iter().map(|(name, ..)| name.as_str())
     }
 
     /// Messages mods sent to providers since the last call, as
@@ -724,24 +811,6 @@ impl Workspace {
             .as_ref()
             .and_then(Module::window)
             .unwrap_or_default()
-    }
-
-    /// Shares the main window's state with the views as `app.window`, and
-    /// lets what they mount for it (a narrow layout's drawer) start in step.
-    /// Each change is told to the modules that subscribe to `app/window`
-    /// (but those drawn in a mod's own window, which hear that window's),
-    /// so one can act as the window comes to the front, not only draw it.
-    pub fn set_window(&mut self, window: WindowState) {
-        if self.window != window {
-            self.window = window;
-            let deliveries: VecDeque<_> = self
-                .deliveries(&format!("{APP_TOPIC}window"), &window.data())
-                .into_iter()
-                .filter(|(_, key, _)| self.window_owner(key).is_none())
-                .collect();
-            self.process(deliveries);
-            self.settle();
-        }
     }
 
     pub fn shell(&self) -> &Slot {

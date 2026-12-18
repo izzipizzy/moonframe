@@ -1,6 +1,6 @@
 //! A scrolling stack's or list's `at_end`, `scroll_end` and `reach_end`.
 
-use super::*;
+use crate::node::read::*;
 
 /// The keys [`Ends`] reads.
 pub(super) const ENDS: &[&str] = &["at_end", "scroll_end", "reach_end", "reach_end_within"];

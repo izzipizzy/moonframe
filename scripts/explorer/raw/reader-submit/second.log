@@ -1,0 +1,18 @@
+gpui B 5 27 29 ok
+rune A 5 27 29 ok
+rune B 6 27 29 ok
+gpui A 6 27 29 ok
+gpui A 7 27 29 ok
+rune B 7 27 29 ok
+rune A 8 27 29 ok
+gpui B 8 27 29 ok
+second.jsonl 46605df4e885c790a48002d800a9a4438b56852bcf95bc81408ad8e5f7d56af0
+batch host launch pid tagged acquisitions commits shown nonzero_shown draws decoded linked warm linked_warm missing missing_warm linked_shown linked_nonzero_shown
+second gpui 5 1111 1 30 30 30 0 28 27 27 24 24 1 0 27 0
+second rune 5 1134 1 247 246 246 0 28 27 27 24 24 1 0 27 0
+second rune 6 1153 1 244 244 243 0 28 27 27 24 24 1 0 27 0
+second gpui 6 1156 1 29 29 29 0 28 27 27 24 24 1 0 27 0
+second gpui 7 1175 1 29 29 29 0 28 27 27 24 24 1 0 27 0
+second rune 7 1196 1 226 225 225 0 28 27 27 24 24 1 0 27 0
+second rune 8 1201 1 225 225 224 0 28 27 27 24 24 1 0 27 0
+second gpui 8 1204 1 29 29 29 0 28 27 27 24 24 1 0 27 0

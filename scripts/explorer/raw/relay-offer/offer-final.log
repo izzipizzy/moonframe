@@ -1,0 +1,34 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-providers v1.10.0 (<workspace>)
+    Finished `test` profile [unoptimized] target(s) in 5.93s
+     Running unittests src/lib.rs (target/debug/build/moonframe-providers/cce776294a4b7ea0/out/moonframe_providers-cce776294a4b7ea0)
+
+running 20 tests
+test window_agent::client::tests::ambiguous_or_incomplete_intent_tables_have_no_winner ... ok
+test window_agent::proposal::module::tests::inert_review_rejects_unsupported_descendants_and_oversize_candidates ... ok
+test window_agent::proposal::module::tests::only_the_matching_replay_can_approve_and_every_input_is_rechecked ... ok
+test window_agent::proposal::module::tests::relay::capture_client_cannot_request_private_preview_or_approval ... ok
+test window_agent::proposal::module::tests::relay::checked_sidebar_rejects_stale_peer_and_undo_keeps_current_work ... relay_preview widths=260,280,320 peer_stale=finish,display,approve apply=below,inline,inline undo_stale=rejected undo=inline,inline,inline search=kept selection=kept source=restored
+ok
+test window_agent::proposal::module::tests::relay::offer::fresh_clients_discover_request_and_verify_both_directions ... layout_discovery {"layout":{"comparison":">=","feature":"time_inline","input":"prop","minimum":0,"shown":true,"width":260.0},"offer":{"choices":["threshold"],"field":"threshold","intents":{"threshold":"Move time below the name under 280 points"},"method":"propose_site","mode":"apply","next":280,"site":"time_inline"},"permission":"none","scope":"picked_layout"}
+layout_offer undo=false action_permission=none feature=time_inline width=260 queued=true checked=true written=true loaded=true private_fields=absent
+layout_discovery {"layout":{"comparison":"<","feature":"time_inline","input":"prop","minimum":280,"shown":false,"width":260.0},"offer":{"field":"threshold","method":"propose_site_undo","mode":"undo","next":0,"site":"time_inline"},"permission":"none","scope":"picked_layout"}
+layout_offer undo=true action_permission=none feature=time_inline width=260 queued=true checked=true written=true loaded=true private_fields=absent
+ok
+test window_agent::proposal::module::tests::relay::offer::no_peer_authority_or_reuse_and_stale_approval_is_terminal ... ok
+test window_agent::proposal::module::tests::relay::offer::only_a_current_private_row_and_fully_granted_consumers_can_offer ... ok
+test window_agent::proposal::module::tests::relay::offer::publication_alone_cannot_issue_undo_for_a_displaced_file ... ok
+test window_agent::proposal::module::tests::relay::offer::rejection_and_disconnect_cannot_approve_a_checked_job ... ok
+test window_agent::tests::threshold::deny_missing_inspection_wrong_source_target_choice_and_stale_pick ... ok
+test window_agent::tests::threshold::independent_module_can_hide_a_trailing_label_without_mount_or_publication ... ok
+test window_agent::tests::threshold::measured_width_supports_review_but_a_band_or_unknown_width_does_not ... ok
+test window_agent::tests::threshold::only_unique_integer_sites_and_closed_public_choices ... ok
+test window_agent::tests::threshold::racing_writer_wins_after_approval ... ok
+test window_agent::tests::threshold::reject_unrelated_message_change_even_when_the_label_appears ... ok
+test window_agent::tests::threshold::shipped_threshold_and_fresh_undo_keep_new_selection ... ok
+test window_agent::tests::threshold::undo_rejects_source_with_an_intervening_edit ... ok
+test window_agent::tests::threshold::unreviewed_mount_or_missing_base_grant_blocks_review ... ok
+test window_agent::tests::threshold::wrong_worker_disk_mismatch_and_update_during_replay_are_stale ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 184 filtered out; finished in 0.62s
+

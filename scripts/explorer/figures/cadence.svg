@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="850" height="730" role="img" aria-labelledby="title desc"><title id="title">Rune submissions between clicks</title><desc id="desc">Change in each matched pair at equal observation time, with and without motion.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="850.00" height="730" fill="#f9faf8"/>
+<text x="35" y="43" font-size="16" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   RUNE   /   TWO RUNS</text>
+<text x="34" y="92" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">What changed with motion on?</text>
+<text x="35" y="131" font-size="20" fill="#132d42" font-weight="400" text-anchor="start">Each bar shows the change in Metal submissions for one pair of windows.</text>
+<text x="35" y="163" font-size="20" fill="#132d42" font-weight="400" text-anchor="start">We matched the observation time after each of 24 color changes.</text>
+<text x="39" y="219" font-size="25" fill="#132d42" font-weight="700" text-anchor="start">Motion off</text>
+<text x="79" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">-25</text>
+<rect x="79.00" y="269" width="1.00" height="312" fill="#d5dddf"/>
+<text x="169" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">-15</text>
+<rect x="169.00" y="269" width="1.00" height="312" fill="#d5dddf"/>
+<text x="259" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">-5</text>
+<rect x="259.00" y="269" width="1.00" height="312" fill="#d5dddf"/>
+<text x="304" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">0</text>
+<rect x="304.00" y="269" width="1.00" height="312" fill="#132d42"/>
+<rect x="88.00" y="281" width="216.00" height="18" fill="#096c74"/>
+<text x="82" y="296" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-24</text>
+<rect x="97.00" y="315" width="207.00" height="18" fill="#096c74"/>
+<text x="91" y="330" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-23</text>
+<rect x="88.00" y="349" width="216.00" height="18" fill="#096c74"/>
+<text x="82" y="364" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-24</text>
+<rect x="70.00" y="383" width="234.00" height="18" fill="#096c74"/>
+<text x="64" y="398" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-26</text>
+<rect x="106.00" y="445" width="198.00" height="18" fill="#096c74"/>
+<text x="100" y="460" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-22</text>
+<rect x="88.00" y="479" width="216.00" height="18" fill="#096c74"/>
+<text x="82" y="494" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-24</text>
+<rect x="97.00" y="513" width="207.00" height="18" fill="#096c74"/>
+<text x="91" y="528" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-23</text>
+<rect x="97.00" y="547" width="207.00" height="18" fill="#096c74"/>
+<text x="91" y="562" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-23</text>
+<text x="439" y="219" font-size="25" fill="#132d42" font-weight="700" text-anchor="start">Motion on</text>
+<text x="514" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">-15</text>
+<rect x="514.00" y="269" width="1.00" height="312" fill="#d5dddf"/>
+<text x="604" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">-5</text>
+<rect x="604.00" y="269" width="1.00" height="312" fill="#d5dddf"/>
+<text x="649" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">0</text>
+<rect x="649.00" y="269" width="1.00" height="312" fill="#132d42"/>
+<text x="739" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">+10</text>
+<rect x="739.00" y="269" width="1.00" height="312" fill="#d5dddf"/>
+<text x="784" y="256" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">+15</text>
+<rect x="784.00" y="269" width="1.00" height="312" fill="#d5dddf"/>
+<rect x="649.00" y="281" width="126.00" height="18" fill="#ac431d"/>
+<text x="781" y="296" font-size="16" fill="#ac431d" font-weight="600" text-anchor="start">+14</text>
+<rect x="649.00" y="315" width="72.00" height="18" fill="#ac431d"/>
+<text x="727" y="330" font-size="16" fill="#ac431d" font-weight="600" text-anchor="start">+8</text>
+<rect x="649.00" y="349" width="27.00" height="18" fill="#ac431d"/>
+<text x="682" y="364" font-size="16" fill="#ac431d" font-weight="600" text-anchor="start">+3</text>
+<rect x="649.00" y="383" width="45.00" height="18" fill="#ac431d"/>
+<text x="700" y="398" font-size="16" fill="#ac431d" font-weight="600" text-anchor="start">+5</text>
+<rect x="631.00" y="445" width="18.00" height="18" fill="#096c74"/>
+<text x="625" y="460" font-size="16" fill="#096c74" font-weight="600" text-anchor="end">-2</text>
+<rect x="649.00" y="479" width="72.00" height="18" fill="#ac431d"/>
+<text x="727" y="494" font-size="16" fill="#ac431d" font-weight="600" text-anchor="start">+8</text>
+<rect x="649.00" y="513" width="27.00" height="18" fill="#ac431d"/>
+<text x="682" y="528" font-size="16" fill="#ac431d" font-weight="600" text-anchor="start">+3</text>
+<rect x="649.00" y="547" width="108.00" height="18" fill="#ac431d"/>
+<text x="763" y="562" font-size="16" fill="#ac431d" font-weight="600" text-anchor="start">+12</text>
+<rect x="35.00" y="424" width="780.00" height="1" fill="#c9d2d4"/>
+<rect x="35.00" y="592" width="780.00" height="1" fill="#c9d2d4"/>
+<text x="35" y="632" font-size="19" fill="#132d42" font-weight="400" text-anchor="start">Top four pairs per panel are the first run. Bottom four are the repeat.</text>
+<text x="35" y="666" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">Fewer submissions in all eight motion-off pairs. More in seven with motion on.</text>
+<text x="35" y="699" font-size="18" fill="#486176" font-weight="400" text-anchor="start">macOS VM. Counts alone cannot tell us whether an animation looked smoother.</text>
+</g></svg>

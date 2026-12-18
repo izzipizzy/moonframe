@@ -210,6 +210,7 @@ fn snapshot(workspace: &Workspace, name: &str, slot: &Slot) -> crate::entries::V
             Reads::Keys(keys) => Some(keys.iter().cloned().collect()),
         },
         error: slot.error().map(ToString::to_string),
+        cause: slot.cause.clone(),
         draws: slot.draws,
     }
 }

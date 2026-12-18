@@ -8,6 +8,9 @@ use {
 
 impl Render for MoonframeApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        tracing::trace!(target: "moonframe::interaction",
+            at_us=%moonframe_core::perf::unix_micros(), renderer="gpui", stage="build_entry",
+            window=window.window_handle().window_id().as_u64());
         #[cfg(all(feature = "fs", target_os = "macos"))]
         {
             self.file_surface.preview.sync(&self.workspace, window);
@@ -19,6 +22,7 @@ impl Render for MoonframeApp {
         crate::capture::schedule(window, cx);
         #[cfg(feature = "profiler")]
         crate::frame_log::schedule(window, cx);
+        moonframe_core::perf::mark("build", "gpui");
         let started = std::time::Instant::now();
         if let Some(created) = self.first_frame.take() {
             // An event-loop milestone, not proof the compositor displayed
@@ -105,6 +109,7 @@ impl Render for MoonframeApp {
         // paints it after. Slow frames are worth seeing in the log; fast
         // ones while animating would flood even `debug`.
         let built = started.elapsed();
+        moonframe_core::perf::mark("built", "gpui");
         if built >= moonframe_core::perf::SLOW || !animating {
             moonframe_core::perf!(built, "frame: built in {built:.1?}");
         }

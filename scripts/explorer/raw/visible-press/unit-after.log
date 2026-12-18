@@ -1,0 +1,8 @@
+
+running 3 tests
+test disabled_handler_neither_reveals_nor_fires ... ok
+test two_hidden_requests_in_one_turn_are_not_confirmation ... ok
+test visible_partial_hidden_and_return ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

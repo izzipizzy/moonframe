@@ -8,6 +8,8 @@
 -- name becomes the classes `.command-palette-<look>` and
 -- `.command-palette-<look>-row`, so a stylesheet can define one with rules.
 
+local DISABLED_REASON_PREFIX = ""
+
 local kbd = use "kbd"
 local key_hints = use "key-hints"
 
@@ -22,12 +24,18 @@ type Command = {
 	group: string?,
 	-- More words it matches on, not shown.
 	keywords: string?,
+	-- Only commands with an action publish their action name and id.
+	action: string?,
 	disabled: boolean?,
+	disabled_reason: string?,
 }
 
 type State = {
 	query: string,
-	-- Index of the highlighted command among those that match.
+	-- Keep a keyboard choice across reorders. Before navigation the first
+	-- match wins. Older instances may have only the numeric index.
+	cursor: string?,
+	cursor_action: string?,
 	highlighted: number,
 }
 
@@ -130,11 +138,41 @@ local function matches(commands: { Command }, query: string): { Command }
 	return out
 end
 
-local function clamp(index: number, count: number): number
-	if count == 0 then
-		return 1
+local function highlight(state: State, found: { Command }): number
+	if state.cursor then
+		for index, command in found do
+			if command.id == state.cursor and command.action == state.cursor_action then
+				return index
+			end
+		end
+		-- A replacement at the same position must not inherit Return.
+		return 0
 	end
-	return math.clamp(index, 1, count)
+	return math.clamp(state.highlighted, 1, math.max(1, #found))
+end
+
+-- The parent receives only an id. Even a hidden or private duplicate
+-- makes that id ambiguous. Build the index once for the whole draw.
+local function availability(commands: { Command }): { [string]: boolean }
+	local enabled: { [string]: boolean } = {}
+	for _, command in commands do
+		enabled[command.id] = enabled[command.id] == nil and not command.disabled
+	end
+	return enabled
+end
+
+local function declaration(command: Command): DeclaredAction<boolean>?
+	if not command.action then
+		return nil
+	end
+	return ui.declare_action {
+		action = command.action,
+		id = command.id,
+		effects = { "send" },
+		available = function(enabled: boolean): (boolean, "available" | "unavailable")
+			return enabled, if enabled then "available" else "unavailable"
+		end,
+	}
 end
 
 local EXAMPLE: { any } = {
@@ -156,7 +194,7 @@ return component {
 	props = {
 		["id"] = "keeps its query and highlight; one per id (default \"main\")",
 		["open"] = "show it; reopening starts with an empty query",
-		["commands"] = "list of { id, label, icon?, detail?, shortcut? (kbd keys, \"cmd-t\"), group?, keywords?, disabled? }",
+		["commands"] = "list of { id, label, icon?, detail?, shortcut? (kbd keys, \"cmd-t\"), group?, keywords?, disabled?, disabled_reason?, action? }. Use unique ids. An action name publishes that command by id. While disabled, a nonempty disabled_reason replaces detail.",
 		["placeholder"] = "grey text in the empty field (default \"Type a command…\")",
 		["look"] = "spotlight (default), classic, compact or cards, or a look the stylesheet defines; else the stylesheet's `looks.palette`",
 		["dismiss"] = "message sent to the parent on Esc or a click outside",
@@ -241,41 +279,68 @@ command_palette {
 	end,
 
 	update = function(state: State, msg, props: Props)
-		local commands: { Command } = props.commands or {}
-		local found = matches(commands, state.query)
-		local function close(sends: { any })
-			state.query = ""
-			state.highlighted = 1
-			return state, sends
-		end
-		if type(msg) ~= "table" then
+		if type(msg) ~= "table" or not props.open then
 			return
 		end
-		if msg.msg == "query" then
+		local commands: { Command } = props.commands or {}
+		local function move(index: number, command: Command?)
+			state.highlighted = index
+			state.cursor = command and command.id
+			state.cursor_action = command and command.action
+		end
+		local function close(sends: { any })
+			state.query = ""
+			move(1, nil)
+			return state, sends
+		end
+		if msg.msg == "close" then
+			return close(if props.dismiss ~= nil then { { to = "parent", msg = props.dismiss } } else {})
+		elseif msg.msg == "query" then
 			state.query = msg.value or ""
-			state.highlighted = 1
-		elseif msg.msg == "previous" then
-			state.highlighted = if state.highlighted <= 1 then #found else state.highlighted - 1
-		elseif msg.msg == "next" then
-			state.highlighted = if state.highlighted >= #found then 1 else state.highlighted + 1
-		elseif msg.msg == "run" or msg.pick then
-			local command = if msg.pick
-				then nil
-				else found[clamp(state.highlighted, #found)]
-			if msg.pick then
-				for _, candidate in commands do
-					if candidate.id == msg.pick then
-						command = candidate
-					end
-				end
+			move(1, matches(commands, state.query)[1])
+			return
+		end
+
+		local found = matches(commands, state.query)
+		if msg.msg == "previous" or msg.msg == "next" then
+			local index = highlight(state, found)
+			if msg.msg == "previous" then
+				index = if index <= 1 then #found else index - 1
+			else
+				index = if index >= #found then 1 else index + 1
 			end
-			if not command or command.disabled then
+			move(index, found[index])
+			return
+		end
+
+		-- Resolve all three routes against the current results and props.
+		local command: Command? = nil
+		if msg.msg == "run" then
+			command = found[highlight(state, found)]
+			if not command or msg.value ~= state.query or msg.id ~= command.id or msg.action ~= command.action then
 				return
 			end
-			return close { { to = "parent", msg = { [props.event or "run"] = command.id } } }
-		elseif msg.msg == "close" then
-			return close(if props.dismiss ~= nil then { { to = "parent", msg = props.dismiss } } else {})
+		else
+			for _, candidate in found do
+				if candidate.id == (msg.pick or msg.id) then
+					command = candidate
+					break
+				end
+			end
 		end
+		if not command then
+			return
+		end
+		local enabled = availability(commands)[command.id]
+		local action = declaration(command)
+		if action then
+			if not action.matches(msg) or not action.available(enabled) then
+				return
+			end
+		elseif msg.action ~= nil or (msg.msg ~= "run" and msg.pick ~= command.id) or not enabled then
+			return
+		end
+		return close { { to = "parent", msg = { [props.event or "run"] = command.id } } }
 	end,
 
 	build = function(props: Props, kept: any, app)
@@ -286,8 +351,11 @@ command_palette {
 			return { `command-palette-{part}`, `command-palette-{look}-{part}` }
 		end
 
-		local found = matches(props.commands or {}, state.query)
-		local highlighted = clamp(state.highlighted, #found)
+		local commands = props.commands or {}
+		local enabled = availability(commands)
+		local found = matches(commands, state.query)
+		local highlighted = highlight(state, found)
+		local current = found[highlighted]
 		local grouped = shape.headings and state.query == ""
 
 		local rows: { Element } = {}
@@ -312,17 +380,26 @@ command_palette {
 					command.icon and ui.icon { name = command.icon :: any },
 				}
 			end
+			local detail_text: Element? = nil
+			local reason = command.disabled_reason
+			if command.disabled and reason and reason ~= "" then
+				detail_text = ui.text {
+					DISABLED_REASON_PREFIX .. reason,
+					reason_display = if command.action then "disabled_reason_prefix" else nil,
+					class = cls "detail",
+					truncate = true,
+				}
+			else
+				local detail = command.detail or (if shape.tiles and not grouped then command.group else nil)
+				detail_text = detail and ui.text { detail, class = cls "detail", truncate = true }
+			end
 			local label: any
 			if shape.tiles then
 				label = ui.column {
 					grow = true,
 					gap = "none",
 					ui.text { command.label, truncate = true, weight = "medium" },
-					(command.detail or not grouped and command.group) and ui.text {
-						command.detail or command.group :: string,
-						class = cls "detail",
-						truncate = true,
-					},
+					detail_text,
 				}
 			else
 				label = ui.row {
@@ -330,28 +407,28 @@ command_palette {
 					gap = "normal",
 					align = "center",
 					ui.text { command.label, truncate = true },
-					command.detail and ui.text { command.detail, class = cls "detail", truncate = true },
+					detail_text,
 				}
 			end
 			local row_class = { "command-palette-row", `command-palette-{look}-row` }
-			if command.disabled then
+			local can_run = enabled[command.id]
+			if not can_run then
 				table.insert(row_class, "command-palette-disabled")
 			end
-			table.insert(
-				rows,
-				ui.row {
-					class = row_class,
-					height = shape.row_height,
-					align = "center",
-					shrink = false,
-					selected = on and not command.disabled,
-					msg = if command.disabled then nil else { pick = command.id },
-					icon,
-					label,
-					shape.group_tags and not grouped and command.group and ui.text { command.group, class = cls "tag" },
-					command.shortcut and kbd { keys = command.shortcut, small = true, plain = not shape.tiles },
-				}
-			)
+			local action = declaration(command)
+			local row = ui.row {
+				class = row_class,
+				height = shape.row_height,
+				align = "center",
+				shrink = false,
+				selection = ui.selection("keyboard_cursor", on and can_run),
+				msg = if not action and can_run then { pick = command.id } else nil,
+				icon,
+				label,
+				shape.group_tags and not grouped and command.group and ui.text { command.group, class = cls "tag" },
+				command.shortcut and kbd { keys = command.shortcut, small = true, plain = not shape.tiles },
+			}
+			table.insert(rows, if action then action.row(can_run, row) else row)
 		end
 
 		local most = props.rows or 8
@@ -380,7 +457,7 @@ command_palette {
 				value = state.query,
 				placeholder = props.placeholder or (if look == "classic" then "> " else "Type a command…"),
 				change = "query",
-				submit = "run",
+				submit = if current then { msg = "run", id = current.id, action = current.action } else nil,
 				focus = props.open,
 				grow = true,
 				keys = { up = "previous", down = "next", escape = "close", ["ctrl-p"] = "previous", ["ctrl-n"] = "next" },

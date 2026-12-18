@@ -1,0 +1,9 @@
+patching file 'src/element.rs'
+patching file 'src/element.rs'
+patching file 'src/window.rs'
+patching file 'crates/rune/src/a11y/actions.rs'
+patching file 'crates/rune/src/runtime/input/action.rs'
+gpui src/element.rs 278a57b56ca2019c5b22cdff72da5897c9460de3118689da312adf2511852967 06df4f246b4cae325cb4f7ebe7c77fb705eac126bfee5421b5c88eae82eca4a3
+gpui src/window.rs b31a1adb7031f8b19e09bdcf19c18d83d1d637a1148b97177aee5b4040c89ccf d7a9e28de5d81bddee61a51b8950eac47bdcf26c5e2ed708e6a54266d7dab878
+rune crates/rune/src/a11y/actions.rs 584186c041aa80d57b72bbec22e93798606a6ad3988a7da43aad92ac8f176eb0 f860cc9b6c6c97ae81bdb9ce422d45b6d769d7395dd5af15d4e8df364d540928
+rune crates/rune/src/runtime/input/action.rs df7269a005de3c33815abeaf5fb654d50675cd2b89430b6ec5446515a59f704f f0a2d809689d47238313c1b511460b6605c753c9bf57420015f3013d7bb79b58

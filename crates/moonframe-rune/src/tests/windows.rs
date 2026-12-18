@@ -2,8 +2,7 @@
 //! drawing from one workspace.
 
 use {
-    super::*,
-    crate::windows,
+    crate::{tests::*, windows},
     moonframe_core::{Edit, EditChange},
 };
 
@@ -44,8 +43,11 @@ fn windows(dir: &Path) -> (Runtime<Ui>, Runtime<Ui>) {
     let side = Ui::for_window(&main, "counter");
     let mut main = Runtime::new(main, view, (800., 600.), Env::new(true, 2.));
     let mut side = Runtime::new(side, view, (300., 200.), Env::new(true, 2.));
+    // The first main poll publishes the system appearance. Let both windows
+    // consume that generation before measuring the wakes caused by a click.
     settle(&mut main);
-    settle(&mut side);
+    polled(&mut main);
+    polled(&mut side);
     (main, side)
 }
 
@@ -74,6 +76,93 @@ fn a_mods_window_draws_the_mod_and_its_clicks_reach_the_main_window() {
     assert!(shows(&main, "count 1"), "the main window draws the click");
     assert!(!drawn_again(&mut main), "and only once");
     assert!(!drawn_again(&mut side), "nor does its own change come back");
+}
+
+#[test]
+fn only_an_instant_local_change_can_skip_the_second_main_wake() {
+    for speed in [0, 1] {
+        let dir = app();
+        std::fs::write(
+            dir.path().join("style.luau"),
+            format!("return style {{ animation_speed = {speed} }}"),
+        )
+        .unwrap();
+        let mut ui = Ui::open(dir.path(), None);
+        let spec = rune::AppSpec::new("test", (800., 600.), unused_init, view);
+        let mut host = rune::App::new(spec);
+        windows::add(&mut host, &mut ui);
+        let side = Ui::for_window(&ui, "counter");
+        let peers = ui.mod_windows.len();
+        assert!(peers > 0);
+        let mut main = Runtime::new(ui, view, (800., 600.), Env::new(true, 2.));
+        settle(&mut main);
+        polled(&mut main);
+        side.others_changed();
+
+        let (trace, records) = interactions::capture(&["workspace_notify"]);
+        let _trace = tracing::dispatcher::set_default(&trace.dispatch());
+        main.update(|ui, _| ui.send("shell", "shell", Data::from("add")));
+        settle(&mut main);
+        assert!(drawn_again(&mut main));
+        settle(&mut main);
+        assert!(shows(&main, "count 1"));
+        assert!(side.others_changed());
+        assert!(!side.others_changed());
+        assert!(!drawn_again(&mut main));
+        let wake = records.try_recv().unwrap();
+        assert_eq!(wake["wake_main"], (speed != 0).to_string());
+        assert_eq!(
+            wake["windows"],
+            (peers + usize::from(speed != 0)).to_string()
+        );
+        assert!(records.try_recv().is_err());
+
+        main.update(|ui, _| ui.send("shell", "provider:files", Data::from("refresh")));
+        assert!(main.state.workspace().has_outgoing());
+        assert!(drawn_again(&mut main));
+        let wake = records.try_recv().unwrap();
+        assert_eq!(wake["wake_main"], "true");
+        assert_eq!(wake["windows"], (peers + 1).to_string());
+    }
+}
+
+#[test]
+fn a_provider_reply_during_a_local_poll_still_wakes_the_main_window() {
+    let dir = app();
+    std::fs::write(
+        dir.path().join("style.luau"),
+        "return style { animation_speed = 0 }",
+    )
+    .unwrap();
+    let (mut main, mut side) = windows(dir.path());
+    let (wake, wakes) = channel();
+    let (notify, events) = provider_events(Arc::new(move || wake.send(()).unwrap()));
+    main.state.events = Some(events);
+    let provider = Handle::new("feed", dir.path(), Data::Nil, notify);
+    let (trace, records) = interactions::capture(&["workspace_notify"]);
+    let _trace = tracing::dispatcher::set_default(&trace.dispatch());
+
+    main.update(|ui, _| ui.send("shell", "shell", Data::from("add")));
+    provider.send("shell", Data::from("add"));
+    wakes.try_recv().unwrap();
+    assert!(drawn_again(&mut main));
+    settle(&mut main);
+    assert!(shows(&main, "count 2"));
+    assert_eq!(records.try_recv().unwrap()["wake_main"], "true");
+    assert!(drawn_again(&mut side));
+    assert!(!drawn_again(&mut side));
+    assert!(!drawn_again(&mut main));
+
+    // The next local action can use the fast path again.
+    main.update(|ui, _| ui.send("shell", "shell", Data::from("add")));
+    assert!(drawn_again(&mut main));
+    settle(&mut main);
+    assert!(shows(&main, "count 3"));
+    assert_eq!(records.try_recv().unwrap()["wake_main"], "false");
+    assert!(drawn_again(&mut side));
+    assert!(!drawn_again(&mut main));
+    assert!(records.try_recv().is_err());
+    assert!(wakes.try_recv().is_err());
 }
 
 /// Whether a poll would draw the window again.
@@ -240,4 +329,23 @@ fn closed_on_a_mods_window_is_refused_on_rune() {
         "{:?}",
         problems(&main)
     );
+}
+
+#[test]
+fn a_windowless_mod_cannot_override_the_main_windows_system_appearance() {
+    let dir = app();
+    let main = Ui::open(dir.path(), None);
+    let side = Ui::for_window(&main, "counter");
+    let mut main = Runtime::new(main, view, (800., 600.), Env::new(false, 2.));
+    // A not-yet-opened window can poll with its initial environment.
+    let mut side = Runtime::new(side, view, (300., 200.), Env::new(true, 2.));
+    settle(&mut main);
+    for _ in 0..3 {
+        polled(&mut main);
+        polled(&mut side);
+    }
+    assert_eq!(main.state.workspace().system_dark(), Some(false));
+    assert!(!side.state.dark);
+    assert!(!drawn_again(&mut main));
+    assert!(!drawn_again(&mut side));
 }

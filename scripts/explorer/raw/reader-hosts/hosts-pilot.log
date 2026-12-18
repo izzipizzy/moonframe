@@ -1,0 +1,5 @@
+rune baseline -1 12 14 ok
+rune candidate 0 12 14 ok
+gpui baseline -1 12 14 ok
+gpui candidate 0 12 14 ok
+pilot.jsonl a80b39bb4aa30d239b396494c24c141c5b5c3f080676b6072d7ccc7fd6acebdb

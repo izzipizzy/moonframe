@@ -1,0 +1,1368 @@
+--- a/src/element.rs
++++ b/src/element.rs
+@@ -439,7 +439,7 @@
+                 }
+ 
+                 let bounds = window.layout_bounds(layout_id);
+-                let mut pushed_a11y_node = false;
++                let mut click_scope = None;
+                 if window.a11y.is_active() {
+                     if let Some(global_id) = global_id.as_ref() {
+                         if let Some(role) = self.element.a11y_role() {
+@@ -453,10 +453,13 @@
+                                 y1: ((bounds.origin.y.0 + bounds.size.height.0) * scale) as f64,
+                             });
+                             self.element.write_a11y_info(&mut node);
+-                            window.a11y.node_bounds.insert(node_id, bounds);
+-                            pushed_a11y_node = window.a11y.nodes.push(node_id, node);
++                            if window.a11y.nodes.push(node_id, node) {
++                                click_scope = window.a11y.nodes.current_node_mut().map(|node| {
++                                    window.a11y.click_targets.enter(node)
++                                });
++                            }
+                             #[cfg(debug_assertions)]
+-                            if pushed_a11y_node {
++                            if click_scope.is_some() {
+                                 let view = window
+                                     .a11y
+                                     .view_type_names
+@@ -488,7 +491,7 @@
+                 );
+                 window.next_frame.dispatch_tree.pop_node();
+ 
+-                if pushed_a11y_node {
++                if let Some(scope) = click_scope {
+                     if let Some(global_id) = global_id.as_ref() {
+                         #[cfg(debug_assertions)]
+                         let creator = crate::window::a11y::debug::NodeCreator {
+@@ -500,6 +503,8 @@
+                             element_id: global_id.last().map(|id| format!("{id:?}")),
+                             source_location: self.element.source_location(),
+                         };
++                        let visible = bounds.intersect(&window.content_mask().bounds);
++                        let scale = window.scale_factor();
+                         let mut builder = A11ySubtreeBuilder::new(
+                             global_id.accesskit_node_id(),
+                             &mut window.a11y.nodes,
+@@ -510,6 +515,12 @@
+                         }
+                         self.element
+                             .a11y_synthetic_children(&mut prepaint, &mut builder);
++                        builder.finish_clicks(
++                            visible,
++                            scale,
++                            scope,
++                            &mut window.a11y.click_targets,
++                        );
+                     }
+                     window.a11y.nodes.pop();
+                 }
+--- a/src/elements/div.rs
++++ b/src/elements/div.rs
+@@ -2700,6 +2700,17 @@
+                                                 );
+                                             }
+ 
++                                            #[cfg(not(target_family = "wasm"))]
++                                            if window.a11y.is_active()
++                                                && !self.click_listeners.is_empty()
++                                                && let Some(id) = global_id
++                                            {
++                                                window.a11y.click_targets.bind(
++                                                    id.accesskit_node_id(),
++                                                    hitbox.id,
++                                                    &self.click_listeners,
++                                                );
++                                            }
+                                             self.paint_mouse_listeners(
+                                                 hitbox,
+                                                 element_state.as_mut(),
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -8067,6 +8067,13 @@
+ 
+     #[cfg(not(target_family = "wasm"))]
+     pub(crate) fn handle_a11y_action(&mut self, request: accesskit::ActionRequest, cx: &mut App) {
++        // Validate both dispatch paths against the current accessibility frame.
++        if request.action == accesskit::Action::Click
++            && self.a11y.click_targets.get(&request.target_node).is_none()
++        {
++            return;
++        }
++
+         // Take listeners out temporarily so the closures can borrow Window
+         // mutably, then restore them afterward.
+         if let Some(mut listeners) = self.a11y.action_listeners.remove(&request.target_node) {
+@@ -8089,23 +8096,39 @@
+         // Fall back to built-in action handling.
+         match request.action {
+             accesskit::Action::Click => {
+-                if let Some(bounds) = self.a11y.node_bounds.get(&request.target_node).copied() {
+-                    let center = bounds.center();
+-                    let mouse_down = PlatformInput::MouseDown(crate::MouseDownEvent {
++                let Some(a11y::press::ClickTarget::Bound {
++                    center,
++                    hitbox,
++                    listeners,
++                }) = self.a11y.click_targets.get(&request.target_node)
++                else {
++                    return;
++                };
++                let center = *center;
++                let hits = self.rendered_frame.hit_test(center);
++                if !hits.ids[..hits.hover_hitbox_count].contains(hitbox) {
++                    return;
++                }
++
++                // Keep the historical click payload without broadcasting down/up
++                // events to unrelated controls or disturbing pointer capture.
++                let event = crate::ClickEvent::Mouse(crate::MouseClickEvent {
++                    down: crate::MouseDownEvent {
+                         button: MouseButton::Left,
+                         position: center,
+                         modifiers: Modifiers::default(),
+                         click_count: 1,
+                         first_mouse: false,
+-                    });
+-                    let mouse_up = PlatformInput::MouseUp(MouseUpEvent {
++                    },
++                    up: MouseUpEvent {
+                         button: MouseButton::Left,
+                         position: center,
+                         modifiers: Modifiers::default(),
+                         click_count: 1,
+-                    });
+-                    self.dispatch_event(mouse_down, cx);
+-                    self.dispatch_event(mouse_up, cx);
++                    },
++                });
++                for listener in listeners.clone() {
++                    listener(&event, self, cx);
+                 }
+             }
+             accesskit::Action::Focus => {
+--- a/src/window/a11y.rs
++++ b/src/window/a11y.rs
+@@ -103,8 +103,9 @@
+ use crate::*;
+ 
+ pub(crate) mod debug;
+-
+-use crate::{App, Bounds, FocusId, Pixels, SharedString, Window};
++pub(crate) mod press;
++
++use crate::{App, FocusId, SharedString, Window};
+ use accesskit::{Action, NodeId, TreeUpdate};
+ use gpui_util::collections::{FxHashMap, FxHashSet};
+ use smallvec::SmallVec;
+@@ -149,7 +150,7 @@
+     active_this_frame: bool,
+     pub(crate) nodes: A11yNodeBuilder,
+     pub(crate) focus_ids: FxHashMap<NodeId, FocusId>,
+-    pub(crate) node_bounds: FxHashMap<NodeId, Bounds<Pixels>>,
++    pub(crate) click_targets: press::ClickTargets,
+     pub(crate) action_listeners: FxHashMap<NodeId, Vec<(Action, A11yActionListener)>>,
+     /// The window's title, used to label the root node so assistive
+     /// technology can tell windows apart.
+@@ -177,7 +178,7 @@
+             active_this_frame: false,
+             nodes: A11yNodeBuilder::new(),
+             focus_ids: FxHashMap::default(),
+-            node_bounds: FxHashMap::default(),
++            click_targets: press::ClickTargets::default(),
+             action_listeners: FxHashMap::default(),
+             window_title,
+             last_focus_without_node: None,
+@@ -276,7 +277,7 @@
+     /// Clear per-frame state and push the root node to start a new frame.
+     pub(crate) fn begin_frame(&mut self) {
+         self.focus_ids.clear();
+-        self.node_bounds.clear();
++        self.click_targets.clear();
+         self.action_listeners.clear();
+         self.nodes.begin_frame(self.window_title.as_ref());
+     }
+@@ -305,6 +306,7 @@
+ /// [`Element::a11y_synthetic_children`].
+ pub struct A11ySubtreeBuilder<'a> {
+     parent_id: NodeId,
++    leaves_from: usize,
+     nodes: &'a mut A11yNodeBuilder,
+     /// Provenance of the real element whose `a11y_synthetic_children` is
+     /// running.
+@@ -316,6 +318,7 @@
+     pub(crate) fn new(parent_id: NodeId, nodes: &'a mut A11yNodeBuilder) -> Self {
+         Self {
+             parent_id,
++            leaves_from: nodes.all_nodes.len(),
+             nodes,
+             #[cfg(debug_assertions)]
+             creator: debug::NodeCreator::default(),
+--- /dev/null
++++ b/src/window/a11y/press.rs
+@@ -0,0 +1,192 @@
++//! Resolve click eligibility only after both element hooks have finished.
++//! AccessKit uses physical pixels, while GPUI dispatches in logical pixels.
++use crate::{A11ySubtreeBuilder, Bounds, Pixels, Point, point, px};
++use accesskit::{Action, Affine, Node, NodeId, Rect, Role};
++use gpui_util::collections::FxHashMap;
++
++pub(crate) enum ClickTarget {
++    ListenerOnly,
++    Element(Point<Pixels>),
++    #[cfg(not(target_family = "wasm"))]
++    Bound {
++        center: Point<Pixels>,
++        hitbox: crate::HitboxId,
++        listeners: smallvec::SmallVec<[crate::ClickListener; 1]>,
++    },
++}
++
++#[derive(Default)]
++pub(crate) struct ClickTargets {
++    by_id: FxHashMap<NodeId, ClickTarget>,
++    order: Vec<NodeId>,
++    ancestors: Context,
++}
++
++#[derive(Default, Clone, Copy, PartialEq)]
++struct Context {
++    transform: Affine,
++    blocked: bool,
++}
++
++impl Context {
++    fn child(self, node: &Node) -> Self {
++        Self {
++            transform: node
++                .transform()
++                .map_or(self.transform, |local| self.transform * *local),
++            blocked: self.blocked || node.is_hidden() || node.is_disabled(),
++        }
++    }
++}
++
++pub(crate) struct Scope {
++    parent: Context,
++    start: usize,
++}
++
++impl ClickTargets {
++    pub(crate) fn clear(&mut self) {
++        self.by_id.clear();
++        self.order.clear();
++        self.ancestors = Context::default();
++    }
++
++    pub(crate) fn get(&self, id: &NodeId) -> Option<&ClickTarget> {
++        self.by_id.get(id)
++    }
++
++    // Bind only this element's own click callbacks. Hit testing a point alone
++    // cannot identify a target when siblings or ancestors overlap.
++    #[cfg(not(target_family = "wasm"))]
++    pub(crate) fn bind(
++        &mut self,
++        id: NodeId,
++        hitbox: crate::HitboxId,
++        listeners: &[crate::ClickListener],
++    ) {
++        if let Some(target) = self.by_id.get_mut(&id)
++            && let ClickTarget::Element(center) = target
++        {
++            *target = ClickTarget::Bound {
++                center: *center,
++                hitbox,
++                listeners: listeners.iter().cloned().collect(),
++            };
++        }
++    }
++
++    fn insert(&mut self, id: NodeId, target: ClickTarget) {
++        self.order.push(id);
++        self.by_id.insert(id, target);
++    }
++
++    pub(crate) fn enter(&mut self, node: &Node) -> Scope {
++        let parent = self.ancestors;
++        self.ancestors = parent.child(node);
++        Scope {
++            parent,
++            start: self.order.len(),
++        }
++    }
++}
++
++impl A11ySubtreeBuilder<'_> {
++    pub(crate) fn finish_clicks(
++        self,
++        visible: Bounds<Pixels>,
++        scale: f32,
++        scope: Scope,
++        targets: &mut ClickTargets,
++    ) {
++        let initial = std::mem::replace(&mut targets.ancestors, scope.parent);
++        let Some(parent) = self.nodes.nodes_stack.last_mut() else {
++            return;
++        };
++        let context = scope.parent.child(parent);
++        // parent_node() can mutate the ancestor after real children prepaint.
++        // Discard obsolete registrations once, without walking the subtree.
++        if initial != context {
++            for id in targets.order.drain(scope.start..) {
++                targets.by_id.remove(&id);
++            }
++        }
++        let children = &mut self.nodes.all_nodes[self.leaves_from..];
++        if scope.parent.blocked || (!needs_bounds(parent) && children.is_empty()) {
++            return;
++        }
++
++        let clip = Rect::new(
++            f64::from(visible.origin.x.0 * scale),
++            f64::from(visible.origin.y.0 * scale),
++            f64::from(visible.bottom_right().x.0 * scale),
++            f64::from(visible.bottom_right().y.0 * scale),
++        );
++        let transform = context.transform;
++        if let Some(center) = clip_target(parent, transform, clip) {
++            targets.insert(
++                self.parent_id,
++                ClickTarget::Element(point(
++                    px(center.x as f32 / scale),
++                    px(center.y as f32 / scale),
++                )),
++            );
++        }
++        if parent.is_hidden() || parent.is_disabled() {
++            return;
++        }
++        for (id, child) in children {
++            let local = child.transform().copied().unwrap_or_default();
++            if clip_target(child, transform * local, clip).is_some() {
++                // Synthetic leaves never had their own GPUI hitbox. A pointer
++                // fallback could activate the owning element or a sibling.
++                targets.insert(*id, ClickTarget::ListenerOnly);
++            }
++        }
++    }
++}
++
++fn needs_bounds(node: &Node) -> bool {
++    node.supports_action(Action::Click) || node.role() == Role::Button
++}
++
++fn clip_target(node: &mut Node, transform: Affine, clip: Rect) -> Option<accesskit::Point> {
++    if !needs_bounds(node) || node.is_hidden() {
++        return None;
++    }
++    let bounds = node.bounds()?;
++    let [_, b, c, _, _, _] = transform.as_coeffs();
++    // A rotated or skewed bounding box can include points outside the target.
++    if b != 0.
++        || c != 0.
++        || !transform.is_finite()
++        || !transform.inverse().is_finite()
++        || ![bounds.x0, bounds.y0, bounds.x1, bounds.y1]
++            .into_iter()
++            .all(f64::is_finite)
++        || bounds.width() <= 0.
++        || bounds.height() <= 0.
++    {
++        return None;
++    }
++
++    let screen = if transform == Affine::IDENTITY {
++        bounds
++    } else {
++        transform.transform_rect_bbox(bounds)
++    };
++    let visible = screen.intersect(clip);
++    if screen != visible {
++        node.set_bounds(if transform == Affine::IDENTITY {
++            visible
++        } else {
++            transform.inverse().transform_rect_bbox(visible)
++        });
++    }
++    if visible.is_empty() || node.is_disabled() || !node.supports_action(Action::Click) {
++        return None;
++    }
++    Some(accesskit::Point::new(
++        visible.x0.midpoint(visible.x1),
++        visible.y0.midpoint(visible.y1),
++    ))
++}
+--- a/src/window/a11y/debug.rs
++++ b/src/window/a11y/debug.rs
+@@ -330,3 +330,10 @@
+     bytes.reverse();
+     String::from_utf8(bytes).unwrap_or_default()
+ }
++
++#[cfg(all(test, not(target_family = "wasm")))]
++mod listener_press;
++#[cfg(all(test, not(target_family = "wasm")))]
++mod overlap;
++#[cfg(all(test, not(target_family = "wasm")))]
++mod pointer;
+--- /dev/null
++++ b/src/window/a11y/debug/listener_press.rs
+@@ -0,0 +1,681 @@
++use gpui::{
++    App, Bounds, Context, Div, Element, ElementId, GlobalElementId, InspectorElementId,
++    IntoElement, LayoutId, Pixels, Render, Stateful, TestAppContext, VisualTestContext, Window,
++    accesskit::{Action, ActionRequest, NodeId, Role, TreeId, TreeUpdate},
++    div, point,
++    prelude::*,
++    px,
++};
++use std::{cell::RefCell, rc::Rc};
++
++// Keep the real listeners installed as the control becomes disabled.
++struct Control {
++    inner: Stateful<Div>,
++    hook: Option<BoundsHook>,
++    disabled: bool,
++}
++
++impl Element for Control {
++    type RequestLayoutState = <Stateful<Div> as Element>::RequestLayoutState;
++    type PrepaintState = <Stateful<Div> as Element>::PrepaintState;
++    fn id(&self) -> Option<ElementId> {
++        Element::id(&self.inner)
++    }
++    fn source_location(&self) -> Option<&'static std::panic::Location<'static>> {
++        self.inner.source_location()
++    }
++    fn a11y_role(&self) -> Option<Role> {
++        self.inner.a11y_role()
++    }
++    fn write_a11y_info(&self, node: &mut gpui::accesskit::Node) {
++        self.inner.write_a11y_info(node);
++        if let Some(hook) = &self.hook {
++            hook(node);
++        }
++        if self.disabled {
++            node.set_disabled();
++        }
++    }
++    fn a11y_synthetic_children(
++        &mut self,
++        state: &mut Self::PrepaintState,
++        builder: &mut gpui::A11ySubtreeBuilder,
++    ) {
++        Element::a11y_synthetic_children(&mut self.inner, state, builder);
++    }
++
++    fn request_layout(
++        &mut self,
++        id: Option<&GlobalElementId>,
++        inspector: Option<&InspectorElementId>,
++        window: &mut Window,
++        cx: &mut App,
++    ) -> (LayoutId, Self::RequestLayoutState) {
++        self.inner.request_layout(id, inspector, window, cx)
++    }
++    fn prepaint(
++        &mut self,
++        id: Option<&GlobalElementId>,
++        inspector: Option<&InspectorElementId>,
++        bounds: Bounds<Pixels>,
++        layout: &mut Self::RequestLayoutState,
++        window: &mut Window,
++        cx: &mut App,
++    ) -> Self::PrepaintState {
++        self.inner
++            .prepaint(id, inspector, bounds, layout, window, cx)
++    }
++    fn paint(
++        &mut self,
++        id: Option<&GlobalElementId>,
++        inspector: Option<&InspectorElementId>,
++        bounds: Bounds<Pixels>,
++        layout: &mut Self::RequestLayoutState,
++        state: &mut Self::PrepaintState,
++        window: &mut Window,
++        cx: &mut App,
++    ) {
++        self.inner
++            .paint(id, inspector, bounds, layout, state, window, cx)
++    }
++}
++
++type Log = Rc<RefCell<Vec<&'static str>>>;
++
++struct Fixture {
++    role: Role,
++    offset: f32,
++    disabled: bool,
++    explicit: bool,
++    pointer: bool,
++    removed: bool,
++    replacement: bool,
++    log: Log,
++}
++
++impl Render for Fixture {
++    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
++        let click = self.log.clone();
++        let fallback = self.log.clone();
++        let adjacent = self.log.clone();
++        let focus = self.log.clone();
++        let target = div()
++            .id(if self.replacement {
++                "next"
++            } else {
++                "target"
++            })
++            .role(self.role)
++            .aria_label("Target")
++            .w(px(96.))
++            .h(px(32.))
++            .flex_shrink_0()
++            .when(self.pointer, |d| {
++                d.on_click(move |_, _, _| fallback.borrow_mut().push("pointer"))
++            })
++            .on_a11y_action(Action::Focus, move |_, _, _| {
++                focus.borrow_mut().push("focus")
++            })
++            .when(self.explicit, |d| {
++                d.on_a11y_action(Action::Click, move |_, _, _| {
++                    click.borrow_mut().push("explicit")
++                })
++            });
++        div()
++            .flex()
++            .flex_row()
++            .child(
++                div()
++                    .w(px(96.))
++                    .h(px(32.))
++                    .overflow_hidden()
++                    .flex_shrink_0()
++                    .child(div().w(px(96.)).h(px(32.)).ml(px(self.offset)).when(
++                        !self.removed,
++                        |d| {
++                            d.child(Control {
++                                inner: target,
++                                hook: None,
++                                disabled: self.disabled,
++                            })
++                        },
++                    )),
++            )
++            .child(
++                div()
++                    .id("neighbor")
++                    .role(Role::Button)
++                    .aria_label("Neighbor")
++                    .w(px(180.))
++                    .h(px(32.))
++                    .on_click(move |_, _, _| adjacent.borrow_mut().push("neighbor")),
++            )
++    }
++}
++
++fn tree(cx: &mut VisualTestContext) -> TreeUpdate {
++    cx.update(|window, _| window.a11y.debug.last_tree_update.clone().unwrap())
++}
++
++fn request(cx: &mut VisualTestContext, target_node: NodeId, action: Action) {
++    cx.update(|window, cx| {
++        window.handle_a11y_action(
++            ActionRequest {
++                target_tree: TreeId::ROOT,
++                target_node,
++                action,
++                data: None,
++            },
++            cx,
++        )
++    });
++    cx.run_until_parked();
++}
++
++fn target(cx: &mut VisualTestContext) -> NodeId {
++    tree(cx)
++        .nodes
++        .iter()
++        .find(|(_, node)| node.label() == Some("Target"))
++        .unwrap()
++        .0
++}
++
++fn open(
++    cx: &mut TestAppContext,
++    role: Role,
++    explicit: bool,
++) -> (gpui::Entity<Fixture>, Log, &mut VisualTestContext) {
++    let log = Log::default();
++    let (view, cx) = cx.add_window_view(|_, _| Fixture {
++        role,
++        explicit,
++        log: log.clone(),
++        disabled: false,
++        pointer: true,
++        removed: false,
++        replacement: false,
++        offset: 0.,
++    });
++    cx.simulate_accessibility_activation();
++    cx.run_until_parked();
++    (view, log, cx)
++}
++
++fn update(
++    view: &gpui::Entity<Fixture>,
++    cx: &mut VisualTestContext,
++    edit: impl FnOnce(&mut Fixture),
++) {
++    view.update(cx, |this, cx| {
++        edit(this);
++        cx.notify();
++    });
++    cx.run_until_parked();
++}
++
++fn clipped(cx: &mut TestAppContext, role: Role, explicit: bool) {
++    let (view, log, cx) = open(cx, role, explicit);
++    let id = target(cx);
++    let expected = if explicit {
++        "explicit"
++    } else {
++        "pointer"
++    };
++    let scale = cx.update(|window, _| f64::from(window.scale_factor()));
++    let mut frames = Vec::new();
++    for offset in [0., 80., 104., 0.] {
++        update(&view, cx, |f| f.offset = offset);
++        assert_eq!(target(cx), id);
++        request(cx, id, Action::Click);
++        let rect = tree(cx)
++            .nodes
++            .into_iter()
++            .find(|(key, _)| *key == id)
++            .unwrap()
++            .1
++            .bounds()
++            .unwrap();
++        frames.push((rect.width() / scale, log.take()));
++    }
++    assert_eq!(
++        frames,
++        [
++            (96., vec![expected]),
++            (16., vec![expected]),
++            (0., vec![]),
++            (96., vec![expected]),
++        ]
++    );
++}
++
++#[gpui::test]
++fn button_listener(cx: &mut TestAppContext) {
++    clipped(cx, Role::Button, true);
++}
++
++#[gpui::test]
++fn link_listener(cx: &mut TestAppContext) {
++    clipped(cx, Role::Link, true);
++}
++
++#[gpui::test]
++fn link_fallback(cx: &mut TestAppContext) {
++    clipped(cx, Role::Link, false);
++}
++
++fn disabled(cx: &mut TestAppContext, role: Role) {
++    let (view, log, cx) = open(cx, role, true);
++    let id = target(cx);
++    for state in [false, true, false] {
++        update(&view, cx, |f| f.disabled = state);
++        assert_eq!(target(cx), id);
++        let node = tree(cx)
++            .nodes
++            .into_iter()
++            .find(|(key, _)| *key == id)
++            .unwrap()
++            .1;
++        assert_eq!(node.is_disabled(), state);
++        request(cx, id, Action::Click);
++        assert_eq!(
++            log.take(),
++            if state {
++                vec![]
++            } else {
++                vec!["explicit"]
++            }
++        );
++    }
++}
++
++#[gpui::test]
++fn disabled_button(cx: &mut TestAppContext) {
++    disabled(cx, Role::Button);
++}
++
++#[gpui::test]
++fn disabled_link(cx: &mut TestAppContext) {
++    disabled(cx, Role::Link);
++}
++
++#[gpui::test]
++fn missing_bounds(cx: &mut TestAppContext) {
++    let (view, log, cx) = open(cx, Role::Link, true);
++    let id = target(cx);
++    update(&view, cx, |f| f.removed = true);
++    assert!(tree(cx).nodes.iter().all(|(key, _)| *key != id));
++    request(cx, id, Action::Click);
++    assert!(log.take().is_empty());
++    let orphan = log.clone();
++    cx.update(|window, _| {
++        window.on_a11y_action(id, Action::Click, move |_, _, _| {
++            orphan.borrow_mut().push("orphan")
++        })
++    });
++    request(cx, id, Action::Click);
++    assert_eq!(log.take(), Vec::<&str>::new());
++}
++
++#[gpui::test]
++fn hidden_link_retains_focus_action(cx: &mut TestAppContext) {
++    let (view, log, cx) = open(cx, Role::Link, true);
++    let id = target(cx);
++    update(&view, cx, |f| f.offset = 104.);
++    assert_eq!(target(cx), id);
++    request(cx, id, Action::Focus);
++    assert_eq!(log.take(), ["focus"]);
++    request(cx, id, Action::Click);
++    assert_eq!(log.take(), Vec::<&str>::new());
++    cx.simulate_click(point(px(152.), px(16.)), Default::default());
++    assert_eq!(log.take(), ["neighbor"]);
++}
++
++#[gpui::test]
++fn button_fallback(cx: &mut TestAppContext) {
++    clipped(cx, Role::Button, false);
++}
++
++#[gpui::test]
++fn withdrawn_click_does_not_fall_through(cx: &mut TestAppContext) {
++    let (view, log, cx) = open(cx, Role::Link, true);
++    let id = target(cx);
++    update(&view, cx, |f| f.pointer = false);
++    request(cx, id, Action::Click);
++    assert_eq!(log.take(), ["explicit"]);
++    update(&view, cx, |f| {
++        f.explicit = false;
++        f.offset = 104.;
++    });
++    assert_eq!(target(cx), id);
++    request(cx, id, Action::Click);
++    assert_eq!(log.take(), Vec::<&str>::new());
++}
++
++#[gpui::test]
++fn moved_to_neighbor(cx: &mut TestAppContext) {
++    let (view, log, cx) = open(cx, Role::Button, true);
++    let id = target(cx);
++    update(&view, cx, |f| f.offset = 104.);
++    request(cx, id, Action::Click);
++    assert_eq!(log.take(), Vec::<&str>::new());
++    cx.simulate_click(point(px(152.), px(16.)), Default::default());
++    assert_eq!(log.take(), ["neighbor"]);
++}
++
++#[gpui::test]
++fn stale_id_at_reused_position(cx: &mut TestAppContext) {
++    let (view, log, cx) = open(cx, Role::Button, true);
++    let old = target(cx);
++    update(&view, cx, |f| f.replacement = true);
++    let new = target(cx);
++    assert_ne!(old, new);
++    request(cx, old, Action::Click);
++    assert!(log.take().is_empty());
++    request(cx, new, Action::Click);
++    assert_eq!(log.take(), ["explicit"]);
++}
++
++#[gpui::test]
++fn stale_listener_without_advertised_click(cx: &mut TestAppContext) {
++    let (view, log, cx) = open(cx, Role::Link, true);
++    let id = target(cx);
++    update(&view, cx, |f| {
++        f.explicit = false;
++        f.pointer = false;
++    });
++    let node = tree(cx)
++        .nodes
++        .into_iter()
++        .find(|(key, _)| *key == id)
++        .unwrap()
++        .1;
++    assert!(!node.supports_action(Action::Click));
++    assert!(node.bounds().unwrap().width() > 0.);
++    let stale = log.clone();
++    cx.update(|window, _| {
++        window.on_a11y_action(id, Action::Click, move |_, _, _| {
++            stale.borrow_mut().push("stale")
++        })
++    });
++    request(cx, id, Action::Click);
++    assert_eq!(log.take(), Vec::<&str>::new());
++}
++
++use gpui::accesskit::{Affine, Node, Rect};
++type BoundsHook = Box<dyn Fn(&mut Node)>;
++
++#[derive(Clone, Copy, PartialEq)]
++enum Source {
++    Hook,
++    Parent,
++    Leaf,
++}
++
++#[derive(Clone, Copy)]
++enum Change {
++    Rect(f64, f64),
++    Missing,
++    Hidden,
++    Disabled,
++    Withdrawn,
++    Translate,
++    Skew,
++    Remove,
++}
++
++fn customize(node: &mut Node, change: Change, scale: f64) {
++    match change {
++        Change::Rect(x, end) => node.set_bounds(Rect::new(x * scale, 0., end * scale, 32. * scale)),
++        Change::Missing => node.clear_bounds(),
++        Change::Hidden => node.set_hidden(),
++        Change::Disabled => node.set_disabled(),
++        Change::Withdrawn => node.remove_action(Action::Click),
++        Change::Translate => node.set_transform(Affine::translate((80. * scale, 0.))),
++        Change::Skew => node.set_transform(Affine::new([1., 0.5, 0., 1., 0., 0.])),
++        Change::Remove => {},
++    }
++}
++
++struct CustomView {
++    source: Source,
++    change: Change,
++    ancestor: Option<Change>,
++    input: Rc<std::cell::Cell<Option<Rect>>>,
++    log: Log,
++}
++
++impl Render for CustomView {
++    fn render(&mut self, window: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
++        let input = self.input.clone();
++        let scale = f64::from(window.scale_factor());
++        let source = self.source;
++        let change = self.change;
++        let ancestor = self.ancestor;
++        let pointer = self.log.clone();
++        let neighbor = self.log.clone();
++        let owner = div()
++            .id("owner")
++            .role(Role::Link)
++            .aria_label(if source == Source::Leaf {
++                "Owner"
++            } else {
++                "Target"
++            })
++            .w(px(200.))
++            .h(px(32.))
++            .flex_shrink_0()
++            .on_click(move |_, _, _| pointer.borrow_mut().push("owner"))
++            .a11y_synthetic_children(move |builder| match source {
++                Source::Hook => {},
++                Source::Parent => customize(builder.parent_node(), change, scale),
++                Source::Leaf => {
++                    if matches!(change, Change::Remove) {
++                        return;
++                    }
++                    let mut node = Node::new(Role::Link);
++                    node.set_label("Target");
++                    node.add_action(Action::Click);
++                    node.set_bounds(Rect::new(0., 0., 64. * scale, 32. * scale));
++                    customize(&mut node, change, scale);
++                    let id = builder.synthetic_node_id("leaf");
++                    assert!(builder.push_child(id, node));
++                },
++            });
++        let control = Control {
++            inner: owner,
++            disabled: false,
++            hook: Some(Box::new(move |node| {
++                input.set(node.bounds());
++                if source == Source::Hook {
++                    customize(node, change, scale)
++                }
++            })),
++        };
++        div()
++            .flex()
++            .flex_row()
++            .child(
++                div()
++                    .id("clip")
++                    .role(Role::Group)
++                    .w(px(96.))
++                    .h(px(32.))
++                    .flex_shrink_0()
++                    .overflow_hidden()
++                    .a11y_synthetic_children(move |builder| {
++                        if let Some(change) = ancestor {
++                            customize(builder.parent_node(), change, scale);
++                        }
++                    })
++                    .child(control),
++            )
++            .child(
++                div()
++                    .id("neighbor")
++                    .role(Role::Button)
++                    .w(px(180.))
++                    .h(px(32.))
++                    .on_click(move |_, _, _| neighbor.borrow_mut().push("neighbor")),
++            )
++    }
++}
++
++struct Trial<'a> {
++    cx: &'a mut VisualTestContext,
++    view: gpui::Entity<CustomView>,
++    id: NodeId,
++    log: Log,
++    input: Rc<std::cell::Cell<Option<Rect>>>,
++}
++
++impl<'a> Trial<'a> {
++    fn new(cx: &'a mut TestAppContext, source: Source, scale: f32) -> Self {
++        let input = Rc::new(std::cell::Cell::new(None));
++        let log = Log::default();
++        let (view, cx) = cx.add_window_view(|_, _| CustomView {
++            input: input.clone(),
++            log: log.clone(),
++            source,
++            change: Change::Rect(16., 48.),
++            ancestor: None,
++        });
++        cx.simulate_scale_factor_change(scale);
++        cx.simulate_accessibility_activation();
++        cx.run_until_parked();
++        Self {
++            id: target(cx),
++            cx,
++            view,
++            log,
++            input,
++        }
++    }
++    fn change(&mut self, change: Change, ancestor: Option<Change>) {
++        self.view.update(self.cx, |view, cx| {
++            view.change = change;
++            view.ancestor = ancestor;
++            cx.notify();
++        });
++        self.cx.run_until_parked();
++        if !matches!(change, Change::Remove) {
++            assert_eq!(target(self.cx), self.id);
++        }
++    }
++    fn bounds(&mut self) -> Option<Rect> {
++        tree(self.cx)
++            .nodes
++            .into_iter()
++            .find(|(id, _)| *id == self.id)
++            .unwrap()
++            .1
++            .bounds()
++    }
++    fn click(&mut self, register: bool) -> Vec<&'static str> {
++        if register {
++            let log = self.log.clone();
++            self.cx.update(|window, _| {
++                window.on_a11y_action(self.id, Action::Click, move |_, _, _| {
++                    log.borrow_mut().push("listener")
++                })
++            });
++        }
++        request(self.cx, self.id, Action::Click);
++        self.log.take()
++    }
++}
++
++#[gpui::test]
++fn custom_hook_reads_layout_and_overrides(cx: &mut TestAppContext) {
++    let mut t = Trial::new(cx, Source::Hook, 2.);
++    assert_eq!(t.input.get(), Some(Rect::new(0., 0., 400., 64.)));
++    assert_eq!(t.bounds(), Some(Rect::new(32., 0., 96., 64.)));
++    assert_eq!(t.click(true), ["listener"]);
++}
++
++#[gpui::test]
++fn custom_fallback_respects_clip(cx: &mut TestAppContext) {
++    let mut t = Trial::new(cx, Source::Hook, 1.);
++    t.change(Change::Rect(80., 140.), None);
++    assert_eq!(t.click(false), ["owner"]);
++    assert_eq!(t.bounds(), Some(Rect::new(80., 0., 96., 32.)));
++    t.change(Change::Rect(100., 160.), None);
++    assert!(t.click(false).is_empty());
++    t.cx.simulate_click(point(px(130.), px(16.)), Default::default());
++    assert_eq!(t.log.take(), ["neighbor"]);
++}
++
++fn eligibility(cx: &mut TestAppContext, source: Source) {
++    let mut t = Trial::new(cx, source, 2.);
++    let mut received = Vec::new();
++    for change in [
++        Change::Rect(80., 144.),
++        Change::Rect(104., 140.),
++        Change::Missing,
++        Change::Hidden,
++        Change::Disabled,
++        Change::Withdrawn,
++        Change::Rect(12., 24.),
++    ] {
++        t.change(change, None);
++        received.push(t.click(true));
++    }
++    assert_eq!(
++        received,
++        [
++            vec!["listener"],
++            vec![],
++            vec![],
++            vec![],
++            vec![],
++            vec![],
++            vec!["listener"]
++        ]
++    );
++}
++
++#[gpui::test]
++fn custom_hook_visibility(cx: &mut TestAppContext) {
++    eligibility(cx, Source::Hook);
++}
++
++#[gpui::test]
++fn late_parent_changes(cx: &mut TestAppContext) {
++    eligibility(cx, Source::Parent);
++}
++
++#[gpui::test]
++fn synthetic_visibility(cx: &mut TestAppContext) {
++    eligibility(cx, Source::Leaf);
++}
++
++#[gpui::test]
++fn synthetic_no_pointer_or_stale_dispatch(cx: &mut TestAppContext) {
++    let mut t = Trial::new(cx, Source::Leaf, 1.);
++    assert!(t.click(false).is_empty());
++    assert_eq!(t.click(true), ["listener"]);
++    t.change(Change::Remove, None);
++    assert!(tree(t.cx).nodes.iter().all(|(id, _)| *id != t.id));
++    assert!(t.click(true).is_empty());
++}
++
++#[gpui::test]
++fn translated_and_skewed_leaf(cx: &mut TestAppContext) {
++    let mut t = Trial::new(cx, Source::Leaf, 2.);
++    t.change(Change::Translate, None);
++    assert_eq!(t.bounds(), Some(Rect::new(0., 0., 32., 64.)));
++    assert_eq!(t.click(true), ["listener"]);
++    t.change(Change::Skew, None);
++    assert!(t.click(true).is_empty());
++}
++
++#[gpui::test]
++fn late_ancestor_revokes_descendants(cx: &mut TestAppContext) {
++    let mut t = Trial::new(cx, Source::Hook, 1.);
++    for ancestor in [Change::Hidden, Change::Disabled, Change::Translate] {
++        t.change(Change::Rect(20., 40.), Some(ancestor));
++        assert!(t.click(true).is_empty());
++    }
++    t.change(Change::Rect(20., 40.), None);
++    assert_eq!(t.click(true), ["listener"]);
++}
+--- /dev/null
++++ b/src/window/a11y/debug/overlap.rs
+@@ -0,0 +1,182 @@
++use gpui::{
++    Context, IntoElement, Render, Role, Window, accesskit::Action, div, prelude::*, px, rgb,
++};
++use std::rc::Rc;
++
++pub(crate) type Sink = Rc<dyn Fn(&'static str)>;
++
++pub(crate) struct Layers {
++    pub(crate) send: Sink,
++}
++
++fn layer(
++    send: &Sink,
++    name: &'static str,
++    cover: &'static str,
++    blocked: bool,
++    explicit: bool,
++) -> impl IntoElement {
++    let base = send.clone();
++    let overlay = send.clone();
++    let custom = send.clone();
++    div()
++        .relative()
++        .w(px(240.))
++        .h(px(44.))
++        .flex_shrink_0()
++        .child(
++            div()
++                .id(name)
++                .role(Role::Button)
++                .aria_label(name)
++                .size_full()
++                .bg(rgb(0x337799))
++                .on_click(move |_, _, _| base(name))
++                .when(explicit, |d| {
++                    d.on_a11y_action(Action::Click, move |_, _, _| custom("Explicit"))
++                }),
++        )
++        .child(
++            div()
++                .id(cover)
++                .role(Role::Button)
++                .aria_label(cover)
++                .absolute()
++                .left(px(80.))
++                .top_0()
++                .w(px(80.))
++                .h(px(44.))
++                .bg(rgb(0x996633))
++                .when(blocked, |d| d.occlude())
++                .on_click(move |_, _, cx| {
++                    overlay(cover);
++                    cx.stop_propagation();
++                }),
++        )
++}
++
++impl Render for Layers {
++    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
++        let outer = self.send.clone();
++        let inner = self.send.clone();
++        div()
++            .size_full()
++            .flex()
++            .flex_col()
++            .pt(px(96.))
++            .pl(px(48.))
++            .gap(px(12.))
++            .child(layer(&self.send, "Back", "Front", true, false))
++            .child(layer(&self.send, "Custom", "Shield", true, true))
++            .child(layer(&self.send, "Shared", "Glass", false, false))
++            .child(
++                div()
++                    .id("Parent")
++                    .role(Role::Button)
++                    .aria_label("Parent")
++                    .relative()
++                    .w(px(240.))
++                    .h(px(44.))
++                    .bg(rgb(0x335577))
++                    .on_click(move |_, _, _| outer("Parent"))
++                    .child(
++                        div()
++                            .id("Child")
++                            .role(Role::Button)
++                            .aria_label("Child")
++                            .absolute()
++                            .left(px(80.))
++                            .top_0()
++                            .w(px(80.))
++                            .h(px(44.))
++                            .bg(rgb(0x997733))
++                            .on_click(move |_, _, _| inner("Child")),
++                    ),
++            )
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use gpui::{
++        TestAppContext, VisualTestContext,
++        accesskit::{Action, ActionRequest, TreeId},
++        point, px,
++    };
++    use std::{cell::RefCell, rc::Rc};
++    type Receipts = Rc<RefCell<Vec<&'static str>>>;
++
++    fn setup(cx: &mut TestAppContext) -> (Receipts, &mut VisualTestContext) {
++        let log = Receipts::default();
++        let record = log.clone();
++        let (_, cx) = cx.add_window_view(|_, _| crate::window::a11y::debug::overlap::Layers {
++            send: Rc::new(move |name| record.borrow_mut().push(name)),
++        });
++        cx.simulate_accessibility_activation();
++        cx.run_until_parked();
++        (log, cx)
++    }
++
++    fn press(cx: &mut VisualTestContext, name: &str) {
++        cx.update(|window, cx| {
++            let tree = window.a11y.debug.last_tree_update.clone().unwrap();
++            let target_node = tree
++                .nodes
++                .iter()
++                .find(|(_, node)| node.label() == Some(name))
++                .unwrap()
++                .0;
++            window.handle_a11y_action(
++                ActionRequest {
++                    action: Action::Click,
++                    target_node,
++                    target_tree: TreeId::ROOT,
++                    data: None,
++                },
++                cx,
++            );
++        });
++        cx.run_until_parked();
++    }
++
++    #[gpui::test]
++    fn blocked_center_cannot_redirect(cx: &mut TestAppContext) {
++        let (log, cx) = setup(cx);
++        press(cx, "Back");
++        assert_eq!(log.take(), Vec::<&str>::new());
++        press(cx, "Front");
++        assert_eq!(log.take(), ["Front"]);
++    }
++
++    #[gpui::test]
++    fn explicit_listener_wins(cx: &mut TestAppContext) {
++        let (log, cx) = setup(cx);
++        press(cx, "Custom");
++        assert_eq!(log.take(), ["Explicit"]);
++    }
++
++    #[gpui::test]
++    fn shared_hit_does_not_activate_sibling(cx: &mut TestAppContext) {
++        let (log, cx) = setup(cx);
++        press(cx, "Shared");
++        assert_eq!(log.take(), ["Shared"]);
++    }
++
++    #[gpui::test]
++    fn nested_click_is_targeted(cx: &mut TestAppContext) {
++        let (log, cx) = setup(cx);
++        press(cx, "Child");
++        let child = log.take();
++        press(cx, "Parent");
++        assert_eq!((child, log.take()), (vec!["Child"], vec!["Parent"]));
++    }
++
++    #[gpui::test]
++    fn real_pointer_still_obeys_layers(cx: &mut TestAppContext) {
++        let (log, cx) = setup(cx);
++        for (x, expected) in [(168., "Front"), (72., "Back")] {
++            cx.simulate_click(point(px(x), px(118.)), Default::default());
++            assert_eq!(log.take(), [expected]);
++        }
++    }
++}
+--- /dev/null
++++ b/src/window/a11y/debug/pointer.rs
+@@ -0,0 +1,88 @@
++use gpui::{
++    Context, HitboxId, IntoElement, MouseButton, Render, Role, TestAppContext, Window,
++    accesskit::{Action, ActionRequest, TreeId},
++    canvas, div, point,
++    prelude::*,
++    px,
++};
++use std::{
++    cell::{Cell, RefCell},
++    rc::Rc,
++};
++
++#[derive(Default, Clone)]
++struct Capture {
++    active: Rc<Cell<Option<HitboxId>>>,
++    log: Rc<RefCell<Vec<&'static str>>>,
++}
++
++impl Render for Capture {
++    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
++        let active = self.active.clone();
++        let down = self.log.clone();
++        let up = self.log.clone();
++        let click = self.log.clone();
++        div()
++            .flex()
++            .flex_row()
++            .child(
++                div()
++                    .id("activate")
++                    .role(Role::Button)
++                    .aria_label("Activate")
++                    .size(px(60.))
++                    .on_mouse_down(MouseButton::Left, move |_, _, _| {
++                        down.borrow_mut().push("down")
++                    })
++                    .on_mouse_up(MouseButton::Left, move |_, _, _| up.borrow_mut().push("up"))
++                    .on_click(move |_, _, _| click.borrow_mut().push("click")),
++            )
++            .child(
++                canvas(
++                    move |bounds, window, _| {
++                        active.set(Some(window.insert_hitbox(bounds, Default::default()).id));
++                    },
++                    |_, _, _, _| {},
++                )
++                .size(px(40.)),
++            )
++    }
++}
++
++#[gpui::test]
++fn activation_preserves_capture_and_skips_pointer_phases(cx: &mut TestAppContext) {
++    let record = Capture::default();
++    let (_, cx) = cx.add_window_view(|_, _| record.clone());
++    cx.simulate_accessibility_activation();
++    cx.run_until_parked();
++    let id = record.active.get().unwrap();
++    let retained = cx.update(|window, cx| {
++        let tree = window.a11y.debug.last_tree_update.clone().unwrap();
++        let target_node = tree
++            .nodes
++            .iter()
++            .find(|(_, node)| node.label() == Some("Activate"))
++            .unwrap()
++            .0;
++        window.capture_pointer(id);
++        window.handle_a11y_action(
++            ActionRequest {
++                action: Action::Click,
++                target_node,
++                target_tree: TreeId::ROOT,
++                data: None,
++            },
++            cx,
++        );
++        let retained = window.captured_hitbox() == Some(id);
++        window.release_pointer();
++        retained
++    });
++    cx.run_until_parked();
++    let activated = record.log.take();
++    cx.simulate_click(point(px(20.), px(20.)), Default::default());
++    assert_eq!(
++        (retained, activated, record.log.take()),
++        (true, vec!["click"], vec!["down", "click", "up"])
++    );
++}

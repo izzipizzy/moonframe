@@ -107,6 +107,28 @@ struct CompatTests {
         #expect(tree.children.map(\.text) == ["new", "hi"])
     }
 
+    @Test func declaredSelectionDrivesTheSelectedStyle() throws {
+        let app = try Sandbox([
+            "style.luau": #"return style { rules = { [".entry:selected"] = { radius = 9 } } }"#,
+            "main.luau": """
+            return mod { view = function()
+                return ui.column {
+                    ui.row { class = "entry", selection = ui.selection("keyboard_cursor", true) },
+                    ui.row { class = "entry", selection = ui.selection("open_item", false) },
+                    ui.item { class = "entry", label = "File", selection = ui.selection("selected_item", true) },
+                    ui.row { class = "entry", selected = true },
+                }
+            end }
+            """,
+        ])
+        let workspace = app.workspace()
+        workspace.reload()
+        let tree = try #require(workspace.trees["shell"])
+        #expect(tree.children.first?.props["selection"]?["predicate"] == .string("keyboard_cursor"))
+        let radii = tree.children.map { workspace.stylesheet.resolve($0).radius }
+        #expect(radii == [9, nil, 9, 9])
+    }
+
     @Test func aModsStylesSitUnderTheStylesheet() throws {
         let app = try Sandbox([
             "style.luau": #"return style { rules = { [".card"] = { radius = 4 } } }"#,
