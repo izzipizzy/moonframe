@@ -19,6 +19,8 @@
 //! shells that end with it, as two windows keeping the same state would
 //! overwrite each other's.
 
+mod files;
+
 use {
     super::*,
     crate::{
@@ -52,6 +54,8 @@ pub(crate) struct Launch {
     pub(crate) windows: Windows,
 }
 
+type Publication = (Data, Option<moonframe_core::perf::ProviderInput>);
+
 pub(crate) struct Hub {
     /// The app's providers, which publish data as `app.<name>`.
     providers: Providers,
@@ -60,7 +64,7 @@ pub(crate) struct Hub {
     /// How each provider's run stands: `app.providers`.
     run_states: BTreeMap<String, Data>,
     /// The last of each `app.<key>` shared app-wide.
-    latest: BTreeMap<String, Data>,
+    latest: BTreeMap<String, Publication>,
     /// The main windows, the one active last first.
     windows: Vec<Member>,
     /// The number the next window joining takes.
@@ -97,7 +101,7 @@ pub(super) struct Joined {
     /// The first window, which keeps state and terminals across launches.
     pub(super) first: bool,
     /// What was shared app-wide before it opened.
-    pub(super) latest: BTreeMap<String, Data>,
+    pub(super) latest: BTreeMap<String, Publication>,
     pub(super) history: Option<Arc<Kept>>,
     pub(super) activity: Option<Arc<moonframe_activity::ActivityLog>>,
     /// How the windows open already look.
@@ -106,7 +110,7 @@ pub(super) struct Joined {
 
 /// What a provider event does in one window.
 pub(super) enum Delivery {
-    Share(String, Data),
+    Share(String, Data, Option<moonframe_core::perf::ProviderInput>),
     Failed(String, Error),
     Send { from: String, to: String, msg: Data },
 }
@@ -234,7 +238,7 @@ impl Hub {
                 let Ok(windows) = hub.update(cx, |hub: &mut Self, _| {
                     hub.tailor = Some(opened);
                     for provider in ["acp", "usage"] {
-                        if let Some(data) = hub.latest.get(provider).cloned() {
+                        if let Some((data, _)) = hub.latest.get(provider).cloned() {
                             hub.observe_tailor_published(provider, &data);
                         }
                     }
@@ -256,7 +260,10 @@ impl Hub {
                 providers,
                 links: BTreeMap::new(),
                 run_states: BTreeMap::new(),
-                latest: last_crash().into_iter().collect(),
+                latest: last_crash()
+                    .map(|(key, data)| (key, (data, None)))
+                    .into_iter()
+                    .collect(),
                 windows: Vec::new(),
                 next: 0,
                 launch,
@@ -274,12 +281,20 @@ impl Hub {
         cx.on_window_closed(|cx, id| {
             if let Some(hub) = hub_of(cx) {
                 hub.update(cx, |hub, _| {
-                    if let Some(member) =
-                        hub.windows.iter().find(|m| m.window == id && m.local_files)
-                    {
-                        let _ = hub
-                            .providers
-                            .send_for("fs", "@window", member.id, "close".into());
+                    if let Some(member) = hub.windows.iter().find(|m| m.window == id) {
+                        if member.local_files {
+                            let _ =
+                                hub.providers
+                                    .send_for("fs", "@window", member.id, "close".into());
+                        }
+                        if hub.latest.contains_key("files") {
+                            let _ = hub.providers.send_for(
+                                "files",
+                                "",
+                                member.id,
+                                Data::map([("closed", Data::Bool(true))]),
+                            );
+                        }
                     }
                     hub.windows.retain(|member| member.window != id)
                 });
@@ -322,8 +337,11 @@ impl Hub {
                 local_files: false,
             });
             let mut latest = this.latest.clone();
+            if let Some((data, _)) = latest.get_mut("files") {
+                *data = files::for_window(data, id);
+            }
             if id != 0
-                && let Some(data) = latest.get("fs")
+                && let Some((data, _)) = latest.get("fs")
                 && this.local_files(data)
             {
                 latest.remove("fs");
@@ -450,6 +468,16 @@ impl Hub {
         self.providers.tell_project();
     }
 
+    /// Let a headless test choose when to drain a real provider wake.
+    #[cfg(all(test, unix, feature = "markdown", feature = "messaging"))]
+    pub(crate) fn drain_event(event: Event, cx: &mut App) {
+        let Some(hub) = hub_of(cx) else {
+            panic!("missing test hub")
+        };
+        let deliveries = hub.update(cx, |hub, _| hub.route(event));
+        deliver(deliveries, cx);
+    }
+
     /// What `event` does in each window it is for.
     fn route(&mut self, event: Event) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
         match event {
@@ -459,10 +487,10 @@ impl Hub {
             },
             // The newest there is by now, not what was first sent.
             Event::Newest { provider, newest } => newest
-                .take()
-                .map(|data| {
+                .take_with_input()
+                .map(|(data, input)| {
                     self.observe_tailor_published(&provider, &data);
-                    self.share(provider, data)
+                    self.share_input(provider, data, input)
                 })
                 .unwrap_or_default(),
             Event::Link { provider, link } => {
@@ -508,7 +536,7 @@ impl Hub {
                         .map(|member| {
                             (
                                 member.app.clone(),
-                                Delivery::Share(provider.clone(), msg.clone()),
+                                Delivery::Share(provider.clone(), msg.clone(), None),
                             )
                         })
                         .collect();
@@ -554,7 +582,16 @@ impl Hub {
     /// Shares `data` as `app.<key>` with every window, and with those that
     /// open later.
     fn share(&mut self, key: String, data: Data) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
-        self.latest.insert(key.clone(), data.clone());
+        self.share_input(key, data, None)
+    }
+
+    fn share_input(
+        &mut self,
+        key: String,
+        data: Data,
+        input: Option<moonframe_core::perf::ProviderInput>,
+    ) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
+        self.latest.insert(key.clone(), (data.clone(), input));
         if key == "fs" && self.local_files(&data) {
             return self
                 .windows
@@ -563,12 +600,24 @@ impl Hub {
                 .map(|member| {
                     (
                         member.app.clone(),
-                        Delivery::Share(key.clone(), data.clone()),
+                        Delivery::Share(key.clone(), data.clone(), input),
                     )
                 })
                 .collect();
         }
-        self.to_each(|| Delivery::Share(key.clone(), data.clone()))
+        if key == "files" {
+            return self
+                .windows
+                .iter()
+                .map(|member| {
+                    (
+                        member.app.clone(),
+                        Delivery::Share(key.clone(), files::for_window(&data, member.id), input),
+                    )
+                })
+                .collect();
+        }
+        self.to_each(|| Delivery::Share(key.clone(), data.clone(), input))
     }
 
     fn to_each(
@@ -587,7 +636,7 @@ impl Hub {
 pub(super) fn deliver(deliveries: Vec<(WeakEntity<MoonframeApp>, Delivery)>, cx: &mut App) {
     for (app, delivery) in deliveries {
         let _ = app.update(cx, |app, cx| match delivery {
-            Delivery::Share(key, data) => app.published(&key, data, cx),
+            Delivery::Share(key, data, input) => app.published_input(&key, data, input, cx),
             Delivery::Failed(provider, problem) => {
                 app.workspace.clear_host(&provider, Some(problem));
                 // The views drawn without it may have run mods: pass on

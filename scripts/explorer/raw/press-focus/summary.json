@@ -1,0 +1,298 @@
+{
+  "custom": {
+    "ax-Plain": {
+      "before": "Draft",
+      "after": "Plain",
+      "clicks": [
+        "Plain"
+      ],
+      "accepted": false,
+      "from_length": 5,
+      "to_length": 5,
+      "status": 0
+    },
+    "ax-Explicit": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Explicit"
+      ],
+      "accepted": true,
+      "from_length": 5,
+      "to_length": 6,
+      "status": 0
+    },
+    "ax-OptIn": {
+      "before": "Draft",
+      "after": "OptIn",
+      "clicks": [
+        "OptIn"
+      ],
+      "accepted": false,
+      "from_length": 6,
+      "to_length": 6,
+      "status": 0
+    },
+    "ax-Keep": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Keep"
+      ],
+      "accepted": true,
+      "from_length": 6,
+      "to_length": 7,
+      "status": 0
+    },
+    "ax-Parent": {
+      "before": "Draft",
+      "after": "Child",
+      "clicks": [
+        "Child",
+        "Parent"
+      ],
+      "accepted": false,
+      "from_length": 7,
+      "to_length": 7,
+      "status": 0
+    },
+    "ax-Child": {
+      "before": "Draft",
+      "after": "Child",
+      "clicks": [
+        "Child",
+        "Parent"
+      ],
+      "accepted": false,
+      "from_length": 7,
+      "to_length": 7,
+      "status": 0
+    },
+    "ax-Back": {
+      "before": "Draft",
+      "after": "Front",
+      "clicks": [
+        "Front"
+      ],
+      "accepted": false,
+      "from_length": 7,
+      "to_length": 7,
+      "status": 0
+    },
+    "ax-Disabled": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [],
+      "accepted": true,
+      "from_length": 7,
+      "to_length": 8,
+      "status": 0
+    },
+    "focus-Plain": {
+      "before": "Draft",
+      "after": "Plain",
+      "clicks": [],
+      "accepted": false,
+      "from_length": 8,
+      "to_length": 8,
+      "status": 0
+    },
+    "focus-Disabled": {
+      "before": "Draft",
+      "after": "Disabled",
+      "clicks": [],
+      "accepted": false,
+      "from_length": 8,
+      "to_length": 8,
+      "status": 0
+    },
+    "focus-Draft": {
+      "before": "Plain",
+      "after": "Draft",
+      "clicks": [],
+      "accepted": true,
+      "from_length": 8,
+      "to_length": 9,
+      "status": 0
+    },
+    "pointer-Plain": {
+      "before": "Draft",
+      "after": "Plain",
+      "clicks": [
+        "Plain"
+      ],
+      "accepted": false,
+      "from_length": 9,
+      "to_length": 9,
+      "status": null
+    },
+    "pointer-Keep": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Keep"
+      ],
+      "accepted": true,
+      "from_length": 9,
+      "to_length": 10,
+      "status": null
+    },
+    "pointer-Back": {
+      "before": "Draft",
+      "after": "Front",
+      "clicks": [
+        "Front"
+      ],
+      "accepted": false,
+      "from_length": 10,
+      "to_length": 10,
+      "status": null
+    }
+  },
+  "revised": {
+    "ax-Plain": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Plain"
+      ],
+      "accepted": true,
+      "from_length": 5,
+      "to_length": 6,
+      "status": 0
+    },
+    "ax-Explicit": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Explicit"
+      ],
+      "accepted": true,
+      "from_length": 6,
+      "to_length": 7,
+      "status": 0
+    },
+    "ax-OptIn": {
+      "before": "Draft",
+      "after": "OptIn",
+      "clicks": [
+        "OptIn"
+      ],
+      "accepted": false,
+      "from_length": 7,
+      "to_length": 7,
+      "status": 0
+    },
+    "ax-Keep": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Keep"
+      ],
+      "accepted": true,
+      "from_length": 7,
+      "to_length": 8,
+      "status": 0
+    },
+    "ax-Parent": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Parent"
+      ],
+      "accepted": true,
+      "from_length": 8,
+      "to_length": 9,
+      "status": 0
+    },
+    "ax-Child": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Child"
+      ],
+      "accepted": true,
+      "from_length": 9,
+      "to_length": 10,
+      "status": 0
+    },
+    "ax-Back": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [],
+      "accepted": true,
+      "from_length": 10,
+      "to_length": 11,
+      "status": 0
+    },
+    "ax-Disabled": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [],
+      "accepted": true,
+      "from_length": 11,
+      "to_length": 12,
+      "status": 0
+    },
+    "focus-Plain": {
+      "before": "Draft",
+      "after": "Plain",
+      "clicks": [],
+      "accepted": false,
+      "from_length": 12,
+      "to_length": 12,
+      "status": 0
+    },
+    "focus-Disabled": {
+      "before": "Draft",
+      "after": "Disabled",
+      "clicks": [],
+      "accepted": false,
+      "from_length": 12,
+      "to_length": 12,
+      "status": 0
+    },
+    "focus-Draft": {
+      "before": "Plain",
+      "after": "Draft",
+      "clicks": [],
+      "accepted": true,
+      "from_length": 12,
+      "to_length": 13,
+      "status": 0
+    },
+    "pointer-Plain": {
+      "before": "Draft",
+      "after": "Plain",
+      "clicks": [
+        "Plain"
+      ],
+      "accepted": false,
+      "from_length": 13,
+      "to_length": 13,
+      "status": null
+    },
+    "pointer-Keep": {
+      "before": "Draft",
+      "after": "Draft",
+      "clicks": [
+        "Keep"
+      ],
+      "accepted": true,
+      "from_length": 13,
+      "to_length": 14,
+      "status": null
+    },
+    "pointer-Back": {
+      "before": "Draft",
+      "after": "Front",
+      "clicks": [
+        "Front"
+      ],
+      "accepted": false,
+      "from_length": 14,
+      "to_length": 14,
+      "status": null
+    }
+  }
+}

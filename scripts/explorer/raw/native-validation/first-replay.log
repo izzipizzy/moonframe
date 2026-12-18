@@ -1,0 +1,79 @@
+gpui patched 82 hit [True, True, False, False] scan ['ffffff', 'ebebeb', 'eeeeee', 'd3d3d3', 'eeeeee', 'ffffff', 'ffffff', 'ffffff'] [('connect', 0), ('ready-press', 1), ('ready-inside', 2), ('decoy', 102)]
+gpui.jsonl converted
+gpui quick hook
+   -2769790 insert (1, None)
+   -1015546 mark (1, Some(0..1))
+    -818310 mark (1, Some(0..1))
+    -579415 mark (2, Some(0..2))
+    -411042 mark (3, Some(0..3))
+    -197148 mark (2, Some(0..2))
+          0 space 
+      19655 mark (2, Some(0..2))
+      39798 return-1 
+      58588 return-before 1 1 0 2
+      58846 return-marked Some(0..2)
+      75281 return-context true
+      75358 return-2 
+      75379 return-after 1 1 0 2
+      80206 return-before 2 1 0 2
+      80536 return-marked Some(0..2)
+      88497 insert (2, None)
+      88531 receipt {'edit': '感じ'}
+      92110 return-context true
+      93335 return-after 2 1 -1 0
+    1705708 us-return 
+    1707679 return-before 3 1 -1 0
+    1708199 return-marked None
+    1709236 receipt {'submit': '感じ'}
+    1710182 return-after 3 1 -1 0
+gpui.jsonl converted
+gpui paced hook
+   -2781961 insert (1, None)
+   -1011336 mark (1, Some(0..1))
+    -812258 mark (1, Some(0..1))
+    -601393 mark (2, Some(0..2))
+    -400635 mark (3, Some(0..3))
+    -194681 mark (2, Some(0..2))
+          0 space 
+      18613 mark (2, Some(0..2))
+     455197 return-1 
+     471452 return-before 1 1 0 2
+     471770 return-marked Some(0..2)
+     477018 return-context true
+     477116 return-after 1 1 0 2
+     911119 return-2 
+     913205 return-before 2 1 0 2
+     913550 return-marked Some(0..2)
+     925570 insert (2, None)
+     925666 receipt {'edit': '感じ'}
+     929986 return-context true
+     931278 return-after 2 1 -1 0
+    2550507 us-return 
+    2555174 return-before 3 1 -1 0
+    2555920 return-marked None
+    2557084 receipt {'submit': '感じ'}
+    2558111 return-after 3 1 -1 0
+original-paced.jsonl no conversion
+rune paced hook
+          0 space 
+      15196 receipt {'edit': 'other'}
+     457671 return-1 
+     460722 return-before 1 1 -1 0
+     463039 return-after 1 1 -1 0
+     467372 receipt {'submit': 'other'}
+     916514 return-2 
+     920541 return-before 2 1 -1 0
+     920902 return-after 2 1 -1 0
+     938517 receipt {'submit': 'other'}
+    2557064 us-return 
+    2559191 return-before 3 1 -1 0
+    2559793 return-after 3 1 -1 0
+    2561198 receipt {'submit': 'other'}
+Traceback (most recent call last):
+  File "<repo>/scripts/explorer/native-validation/replay.py", line 98, in <module>
+    replay(Path(sys.argv[1]))
+    ~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/native-validation/replay.py", line 75, in replay
+    assert row["observerReady"] and row["observerStatus"] == 0
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

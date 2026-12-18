@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="676" role="img" aria-labelledby="title desc">
+<title id="title">When did Rune send the click?</title><desc id="desc">Seven sends after a forwarded tick, all with a recent submission. The other twenty-five sends preceded the tick.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1120.00" height="676" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   RUNE   /   32 GUEST LAUNCHES</text>
+<text x="38" y="84" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">When did Rune send the click?</text>
+<text x="40" y="119" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Each mark is one launch. Color shows when the shell dispatched the message relative to the next forwarded tick.</text>
+<text x="40" y="160" font-size="16" fill="#132d42" font-weight="600" text-anchor="start">Mouse-up return to dispatch  ·  ms</text>
+<rect x="595.00" y="147" width="13.00" height="13" fill="#096c74"/>
+<text x="617" y="160" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Before tick</text>
+<rect x="734.00" y="147" width="13.00" height="13" fill="#b44415"/>
+<text x="756" y="160" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">After tick</text>
+<text x="868" y="160" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">● Trace     ◆ Skip one tick</text>
+<rect x="76.00" y="190.55" width="196.58" height="352.45" fill="#f9ede2"/>
+<rect x="76.00" y="543.0" width="988.00" height="1" fill="#ccd8d9"/>
+<text x="62" y="548.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="76.00" y="476.5" width="988.00" height="1" fill="#ccd8d9"/>
+<text x="62" y="481.5" font-size="15" fill="#486176" font-weight="400" text-anchor="end">10</text>
+<rect x="76.00" y="410.0" width="988.00" height="1" fill="#ccd8d9"/>
+<text x="62" y="415.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">20</text>
+<rect x="76.00" y="343.5" width="988.00" height="1" fill="#ccd8d9"/>
+<text x="62" y="348.5" font-size="15" fill="#486176" font-weight="400" text-anchor="end">30</text>
+<rect x="76.00" y="277.0" width="988.00" height="1" fill="#ccd8d9"/>
+<text x="62" y="282.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">40</text>
+<rect x="76.00" y="210.5" width="988.00" height="1" fill="#ccd8d9"/>
+<text x="62" y="215.5" font-size="15" fill="#486176" font-weight="400" text-anchor="end">50</text>
+<rect x="76.00" y="190.55" width="1.00" height="352.45" fill="#ccd8d9"/>
+<text x="76.0" y="569" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">10</text>
+<rect x="272.58" y="190.55" width="1.00" height="352.45" fill="#b44415"/>
+<text x="272.58" y="569" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">25</text>
+<rect x="421.29" y="190.55" width="1.00" height="352.45" fill="#ccd8d9"/>
+<text x="421.29" y="569" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">50</text>
+<rect x="570.00" y="190.55" width="1.00" height="352.45" fill="#ccd8d9"/>
+<text x="570.0" y="569" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">100</text>
+<rect x="766.58" y="190.55" width="1.00" height="352.45" fill="#ccd8d9"/>
+<text x="766.58" y="569" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">250</text>
+<rect x="915.29" y="190.55" width="1.00" height="352.45" fill="#ccd8d9"/>
+<text x="915.29" y="569" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">500</text>
+<rect x="1064.00" y="190.55" width="1.00" height="352.45" fill="#ccd8d9"/>
+<text x="1064.0" y="569" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1,000</text>
+<text x="92" y="226" font-size="16" fill="#b44415" font-weight="600" text-anchor="start">Under 25 ms</text>
+<g fill="#b44415" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-early · block 0</title>
+<circle cx="138.26" cy="410.89" r="6"/>
+</g>
+<g fill="#b44415" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-early · block 0</title>
+<rect x="182.88" y="304.78" width="10" height="10" transform="rotate(45 187.88 309.78)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-idle · block 0</title>
+<rect x="784.47" y="532.84" width="10" height="10" transform="rotate(45 789.47 537.84)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-idle · block 0</title>
+<circle cx="803.96" cy="535.94" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-early · block 1</title>
+<rect x="294.7" y="532.58" width="10" height="10" transform="rotate(45 299.7 537.58)"/>
+</g>
+<g fill="#b44415" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-early · block 1</title>
+<circle cx="227.8" cy="495.7" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-idle · block 1</title>
+<circle cx="786.77" cy="537.56" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-idle · block 1</title>
+<rect x="739.51" y="531.93" width="10" height="10" transform="rotate(45 744.51 536.93)"/>
+</g>
+<g fill="#b44415" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-early · block 2</title>
+<rect x="107.83" y="292.27" width="10" height="10" transform="rotate(45 112.83 297.27)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-idle · block 2</title>
+<circle cx="840.75" cy="535.64" r="6"/>
+</g>
+<g fill="#b44415" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-early · block 2</title>
+<circle cx="151.71" cy="525.95" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-idle · block 2</title>
+<rect x="785.52" y="532.78" width="10" height="10" transform="rotate(45 790.52 537.78)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-idle · block 3</title>
+<circle cx="760.34" cy="521.13" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-idle · block 3</title>
+<rect x="770.67" y="524.55" width="10" height="10" transform="rotate(45 775.67 529.55)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-early · block 3</title>
+<rect x="311.12" y="522.12" width="10" height="10" transform="rotate(45 316.12 527.12)"/>
+</g>
+<g fill="#b44415" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-early · block 3</title>
+<circle cx="201.29" cy="427.57" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-idle · block 4</title>
+<circle cx="753.07" cy="534.05" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-idle · block 4</title>
+<rect x="750.15" y="529.9" width="10" height="10" transform="rotate(45 755.15 534.9)"/>
+</g>
+<g fill="#b44415" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-early · block 4</title>
+<rect x="161.63" y="257.85" width="10" height="10" transform="rotate(45 166.63 262.85)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-early · block 4</title>
+<circle cx="496.3" cy="535.84" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-idle · block 5</title>
+<rect x="770.44" y="513.77" width="10" height="10" transform="rotate(45 775.44 518.77)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-idle · block 5</title>
+<circle cx="797.24" cy="471.78" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-early · block 5</title>
+<circle cx="965.37" cy="349.07" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-early · block 5</title>
+<rect x="530.94" y="366.02" width="10" height="10" transform="rotate(45 535.94 371.02)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-idle · block 6</title>
+<rect x="681.99" y="205.82" width="10" height="10" transform="rotate(45 686.99 210.82)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-early · block 6</title>
+<circle cx="795.53" cy="336.12" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-idle · block 6</title>
+<circle cx="748.55" cy="532.31" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-early · block 6</title>
+<rect x="564.7" y="529.16" width="10" height="10" transform="rotate(45 569.7 534.16)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-early · block 7</title>
+<circle cx="744.68" cy="518.02" r="6"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-early · block 7</title>
+<rect x="379.32" y="527.04" width="10" height="10" transform="rotate(45 384.32 532.04)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-skip-idle · block 7</title>
+<rect x="781.1" y="523.46" width="10" height="10" transform="rotate(45 786.1 528.46)"/>
+</g>
+<g fill="#096c74" stroke="#fff" stroke-width="1.2" opacity=".85"><title>rune-trace-idle · block 7</title>
+<circle cx="729.95" cy="533.23" r="6"/>
+</g>
+<text x="570" y="603" font-size="17" fill="#132d42" font-weight="600" text-anchor="middle">Time since previous submission at mouse-up  ·  ms, log scale</text>
+<text x="40" y="647" font-size="16" fill="#486176" font-weight="400" text-anchor="start">25 ms marks 1.5 guest refresh periods. The groups were observed under variable load. Nearby marks overlap.</text>
+</g></svg>

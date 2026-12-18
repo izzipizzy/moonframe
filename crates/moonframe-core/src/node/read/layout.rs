@@ -17,6 +17,8 @@ impl Build for Stack {
             "wrap",
             "spread",
             "selected",
+            "selection",
+            "declaration",
             "drag",
             "key",
             "keys",
@@ -60,30 +62,68 @@ impl Build for Stack {
             justify: fields.get("justify")?.unwrap_or(Justify::Start),
             wrap: fields.get("wrap")?.unwrap_or(false),
             spread: fields.get("spread")?.unwrap_or(false),
-            selected: fields.get("selected")?.unwrap_or(false),
+            selected: false,
             scroll_to: fields.get("scroll_to")?,
             measure,
-            outside: fields
-                .get::<Data>("outside")?
-                .map(|msg| -> Result<_, Error> {
-                    Ok(Action::Send {
-                        to: fields.get("to")?,
-                        msg,
-                    })
-                })
-                .transpose()?,
-            action: Action::from_fields(fields)?,
-            extras: Extras::from_fields(fields)?,
-            drag: fields.get("drag")?.unwrap_or(false),
-            key: fields.get::<PlainId>("key")?.map(|key| key.0),
-            keys: crate::keys::Keys::from_fields(fields, false)?,
-            pointer: Some(Pointer::from_fields(fields)?)
-                .filter(|pointer| !pointer.is_empty())
-                .map(Box::new),
-            children: tree.children(fields)?,
+            outside: None,
+            action: None,
+            extras: Extras::default(),
+            drag: false,
+            key: None,
+            keys: crate::keys::Keys::default(),
+            pointer: None,
+            children: Vec::new(),
             slots: fields.slots().to_vec(),
-            ends: Ends::from_fields(fields)?,
+            ends: None,
         };
+        // Fields has already validated every key. Plain layout stacks can
+        // skip the action, keyboard, pointer and scroll-end readers together.
+        let layout_only = fields.keys().all(|key| {
+            matches!(
+                key,
+                "type"
+                    | "class"
+                    | "style"
+                    | "state"
+                    | "align"
+                    | "justify"
+                    | "gap"
+                    | "padding"
+                    | "grow"
+                    | "shrink"
+                    | "width"
+                    | "height"
+                    | "hug"
+                    | "wrap"
+            )
+        });
+        if !layout_only {
+            stack.outside = match fields.get::<Data>("outside")? {
+                Some(msg) => Some(Action::Send {
+                    to: fields.get("to")?,
+                    msg,
+                }),
+                None => None,
+            };
+            stack.action = Action::from_fields(fields)?;
+            let declaration = ActionDeclaration::from_fields(fields)?;
+            stack.extras = Extras::with_declaration(fields, declaration)?;
+            stack.selected = stack.extras.selected(fields)?;
+            stack.drag = fields.get("drag")?.unwrap_or(false);
+            stack.key = fields.get::<PlainId>("key")?.map(|key| key.0);
+            stack.keys = crate::keys::Keys::from_fields(fields, false)?;
+            if let Some(declaration) = &stack.extras.declaration {
+                validate_row_action(&stack, fields, declaration)?;
+            }
+            let pointer = Pointer::from_fields(fields)?;
+            if !pointer.is_empty() {
+                stack.pointer = Some(Box::new(pointer));
+            }
+        }
+        stack.children = tree.children(fields)?;
+        if !layout_only {
+            stack.ends = Ends::from_fields(fields)?;
+        }
         scrolled::hold_along(
             &stack.frame,
             stack.direction,
@@ -92,6 +132,52 @@ impl Build for Stack {
         );
         Ok(stack)
     }
+}
+
+/// Luau tables may be changed after binding. Check the final click against
+/// the public target without restricting ordinary rows' private messages.
+fn validate_row_action(
+    stack: &Stack,
+    fields: &Fields,
+    declaration: &ActionDeclaration,
+) -> Result<(), Error> {
+    let invalid = |message| fields.cx().key("declaration").fail(message);
+    let (Direction::Row, Some(target)) = (stack.direction, stack.extras.semantic.as_deref()) else {
+        return Err(invalid("expected a semantic row"));
+    };
+    if !stack.keys.is_empty() {
+        return Err(invalid("bind shortcuts outside the declared row"));
+    }
+    if stack.drag
+        || stack.extras.copy.is_some()
+        || stack.extras.held
+        || stack.extras.context.is_some()
+        || fields.raw("pointer").is_some()
+        || fields.raw("to").is_some()
+    {
+        return Err(invalid(
+            "a declared row cannot have another click or destination",
+        ));
+    }
+    if !declaration.enabled {
+        return match stack.action {
+            None => Ok(()),
+            Some(_) => Err(invalid("a disabled row cannot have a click")),
+        };
+    }
+    if let Some(Action::Send {
+        to: None,
+        msg: Data::Map(msg),
+    }) = &stack.action
+        && msg.len() == 2
+        && msg.get("action").and_then(Data::as_str) == Some(target.action.as_str())
+        && msg.get("id").and_then(Data::as_str) == Some(target.id.as_str())
+    {
+        return Ok(());
+    }
+    Err(invalid(
+        "an enabled row must send its semantic target locally",
+    ))
 }
 
 impl Build for Panel {

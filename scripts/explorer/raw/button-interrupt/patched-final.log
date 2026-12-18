@@ -1,0 +1,7 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling moonframe v1.10.0 (<scratch>/native/project/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 25.95s
+  Executable unittests src/lib.rs (<scratch>/native/project/target/debug/build/moonframe/7274d009b9311829/out/moonframe-7274d009b9311829)

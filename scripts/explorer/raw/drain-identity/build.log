@@ -1,0 +1,75 @@
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+   Compiling moonframe-core v1.10.0 (scratch/src/crates/moonframe-core)
+   Compiling rune-taffy v0.0.1 (scratch/upstream/crates/rune)
+   Compiling rune-staging v0.0.1 (scratch/upstream/crates/rune)
+   Compiling rune-motion v0.1.0 (scratch/upstream/crates/rune)
+   Compiling moonframe-usage v1.10.0 (scratch/src/crates/moonframe-usage)
+   Compiling rune v0.0.1 (scratch/upstream/crates/rune)
+   Compiling moonframe-providers v1.10.0 (scratch/src/crates/moonframe-providers)
+   Compiling moonframe-activity v1.10.0 (scratch/src/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (scratch/src/crates/moonframe-store)
+   Compiling moonframe-packages v1.10.0 (scratch/src/crates/moonframe-packages)
+   Compiling moonframe-git v1.10.0 (scratch/src/crates/moonframe-git)
+   Compiling moonframe-docs v1.10.0 (scratch/src/crates/moonframe-docs)
+   Compiling moonframe-procs v1.10.0 (scratch/src/crates/moonframe-procs)
+   Compiling moonframe-audio v1.10.0 (scratch/src/crates/moonframe-audio)
+   Compiling moonframe-chat v1.10.0 (scratch/src/crates/moonframe-chat)
+   Compiling moonframe-pi v1.10.0 (scratch/src/crates/moonframe-pi)
+   Compiling moonframe-acp v1.10.0 (scratch/src/crates/moonframe-acp)
+   Compiling moonframe-documents v1.10.0 (scratch/src/crates/moonframe-documents)
+   Compiling moonframe-projects v1.10.0 (scratch/src/crates/moonframe-projects)
+warning: methods `handler` and `frame_ends` are never used
+   --> scratch/upstream/crates/rune/src/tooling/perf_warn/commits.rs:78:19
+    |
+ 67 | impl CommitMeter {
+    | ---------------- methods in this implementation
+...
+ 78 |     pub(crate) fn handler(&mut self, name: &'static str, path: Option<&str>, at: Option<&'static std::panic::Location<'static>>) {
+    |                   ^^^^^^^
+...
+115 |     pub(crate) fn frame_ends(&mut self, scrolling: bool, committed: bool, instant: Option<&str>) {
+    |                   ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling moonframe-terminals v1.10.0 (scratch/src/crates/moonframe-terminals)
+   Compiling moonframe-forge v1.10.0 (scratch/src/crates/moonframe-forge)
+   Compiling moonframe-speech v1.10.0 (scratch/src/crates/moonframe-speech)
+   Compiling moonframe-transcripts v1.10.0 (scratch/src/crates/moonframe-transcripts)
+   Compiling moonframe-planner v1.10.0 (scratch/src/crates/moonframe-planner)
+   Compiling moonframe-shell v1.10.0 (scratch/src/crates/moonframe-shell)
+   Compiling rune-kit v0.0.1 (https://github.com/anomalyco/rune?rev=a8ca769b944598e179f33cc6843629b90e6ca831#a8ca769b)
+   Compiling moonframe-rune v1.10.0 (scratch/src/crates/moonframe-rune)
+warning: `rune` (lib) generated 1 warning
+   Compiling moonframe-app v1.10.0 (scratch/src/crates/moonframe-app)
+    Finished `release` profile [optimized] target(s) in 2m 44s
+49b534f0dee81b58cea75860c84a6e514e9a847d0ee935ddd286ebec87702eaa  scratch/candidate

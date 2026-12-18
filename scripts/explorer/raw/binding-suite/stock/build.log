@@ -1,0 +1,373 @@
+== patch.log ==
+
+== action_macros.build ==
+
+== animation.build ==
+warning: unused imports: `App`, `Bounds`, `WindowBounds`, and `WindowOptions`
+  --> SCRATCH/stock/headless/examples/animation.rs:10:51
+   |
+10 |     Animation, AnimationExt as _, AnimationPhase, App, AssetSource, Bounds, Context, MouseButton,
+   |                                                   ^^^               ^^^^^^
+11 |     MouseDownEvent, MouseMoveEvent, Pixels, SharedString, SpringAnimation, SpringConfig,
+12 |     Transformation, Window, WindowBounds, WindowOptions, bounce, div, ease_in_out, percentage,
+   |                             ^^^^^^^^^^^^  ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `Assets` is never constructed
+  --> SCRATCH/stock/headless/examples/animation.rs:18:8
+   |
+18 | struct Assets {}
+   |        ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `load_fonts` is never used
+  --> SCRATCH/stock/headless/examples/example_support/fonts.rs:42:8
+   |
+42 | pub fn load_fonts(_cx: &App) -> bool {
+   |        ^^^^^^^^^^
+
+warning: 3 warnings emitted
+
+
+== eq_hash.build ==
+
+== image.build ==
+warning: unused imports: `Bounds`, `KeyBinding`, `MenuItem`, `Menu`, `Point`, `TitlebarOptions`, `WindowBounds`, `WindowOptions`, and `size`
+  --> SCRATCH/stock/headless/examples/image/image.rs:14:35
+   |
+14 |     App, AppContext, AssetSource, Bounds, Context, ImageSource, KeyBinding, Menu, MenuItem, Point,
+   |                                   ^^^^^^                        ^^^^^^^^^^  ^^^^  ^^^^^^^^  ^^^^^
+15 |     SharedString, SharedUri, TitlebarOptions, Window, WindowBounds, WindowOptions, actions, div,
+   |                              ^^^^^^^^^^^^^^^          ^^^^^^^^^^^^  ^^^^^^^^^^^^^
+16 |     img, prelude::*, px, rgb, size,
+   |                               ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `AppContext`
+  --> SCRATCH/stock/headless/examples/image/image.rs:14:10
+   |
+14 |     App, AppContext, AssetSource, Bounds, Context, ImageSource, KeyBinding, Menu, MenuItem, Point,
+   |          ^^^^^^^^^^
+
+warning: struct `Assets` is never constructed
+  --> SCRATCH/stock/headless/examples/image/image.rs:19:8
+   |
+19 | struct Assets {
+   |        ^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `ImageContainer` is never constructed
+  --> SCRATCH/stock/headless/examples/image/image.rs:47:8
+   |
+47 | struct ImageContainer {
+   |        ^^^^^^^^^^^^^^
+
+warning: associated function `new` is never used
+  --> SCRATCH/stock/headless/examples/image/image.rs:53:12
+   |
+52 | impl ImageContainer {
+   | ------------------- associated function in this implementation
+53 |     pub fn new(text: impl Into<SharedString>, src: impl Into<ImageSource>) -> Self {
+   |            ^^^
+
+warning: struct `ImageShowcase` is never constructed
+  --> SCRATCH/stock/headless/examples/image/image.rs:74:8
+   |
+74 | struct ImageShowcase {
+   |        ^^^^^^^^^^^^^
+
+warning: function `load_fonts` is never used
+  --> SCRATCH/stock/headless/examples/image/../example_support/fonts.rs:42:8
+   |
+42 | pub fn load_fonts(_cx: &App) -> bool {
+   |        ^^^^^^^^^^
+
+warning: function `with_client` is never used
+  --> SCRATCH/stock/headless/examples/image/../example_support/image_http.rs:63:8
+   |
+63 | pub fn with_client(app: Application) -> Application {
+   |        ^^^^^^^^^^^
+
+warning: 8 warnings emitted
+
+
+== image_gallery.build ==
+warning: unused imports: `Bounds`, `KeyBinding`, `MenuItem`, `Menu`, `SharedString`, `TitlebarOptions`, `WindowBounds`, `WindowOptions`, `px`, and `size`
+  --> SCRATCH/stock/headless/examples/image_gallery.rs:9:22
+   |
+ 9 |     App, AppContext, Bounds, ClickEvent, Context, ElementId, Entity, ImageCache,
+   |                      ^^^^^^
+10 |     ImageCacheProvider, KeyBinding, Menu, MenuItem, RetainAllImageCache, SharedString,
+   |                         ^^^^^^^^^^  ^^^^  ^^^^^^^^                       ^^^^^^^^^^^^
+11 |     TitlebarOptions, Window, WindowBounds, WindowOptions, actions, div, hash, image_cache, img,
+   |     ^^^^^^^^^^^^^^^          ^^^^^^^^^^^^  ^^^^^^^^^^^^^
+12 |     prelude::*, px, rgb, size,
+   |                 ^^       ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `IMAGES_IN_GALLERY` is never used
+  --> SCRATCH/stock/headless/examples/image_gallery.rs:17:7
+   |
+17 | const IMAGES_IN_GALLERY: usize = 30;
+   |       ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `ImageGallery` is never constructed
+  --> SCRATCH/stock/headless/examples/image_gallery.rs:19:8
+   |
+19 | struct ImageGallery {
+   |        ^^^^^^^^^^^^
+
+warning: method `on_next_image` is never used
+  --> SCRATCH/stock/headless/examples/image_gallery.rs:26:8
+   |
+25 | impl ImageGallery {
+   | ----------------- method in this implementation
+26 |     fn on_next_image(&mut self, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>) {
+   |        ^^^^^^^^^^^^^
+
+warning: function `simple_lru_cache` is never used
+   --> SCRATCH/stock/headless/examples/image_gallery.rs:136:4
+    |
+136 | fn simple_lru_cache(id: impl Into<ElementId>, max_items: usize) -> SimpleLruCacheProvider {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: struct `SimpleLruCacheProvider` is never constructed
+   --> SCRATCH/stock/headless/examples/image_gallery.rs:143:8
+    |
+143 | struct SimpleLruCacheProvider {
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: struct `SimpleLruCache` is never constructed
+   --> SCRATCH/stock/headless/examples/image_gallery.rs:169:8
+    |
+169 | struct SimpleLruCache {
+    |        ^^^^^^^^^^^^^^
+
+warning: associated function `new` is never used
+   --> SCRATCH/stock/headless/examples/image_gallery.rs:176:8
+    |
+175 | impl SimpleLruCache {
+    | ------------------- associated function in this implementation
+176 |     fn new(max_items: usize, cx: &mut Context<Self>) -> Self {
+    |        ^^^
+
+warning: function `load_fonts` is never used
+  --> SCRATCH/stock/headless/examples/example_support/fonts.rs:42:8
+   |
+42 | pub fn load_fonts(_cx: &App) -> bool {
+   |        ^^^^^^^^^^
+
+warning: function `with_client` is never used
+  --> SCRATCH/stock/headless/examples/example_support/image_http.rs:63:8
+   |
+63 | pub fn with_client(app: Application) -> Application {
+   |        ^^^^^^^^^^^
+
+warning: 10 warnings emitted
+
+
+== input.build ==
+warning: unused imports: `KeyBinding`, `WindowBounds`, and `WindowOptions`
+  --> SCRATCH/stock/headless/examples/input.rs:10:66
+   |
+10 |     EntityInputHandler, FocusHandle, Focusable, GlobalElementId, KeyBinding, Keystroke, LayoutId,
+   |                                                                  ^^^^^^^^^^
+11 |     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, Pixels, Point,
+12 |     ShapedLine, SharedString, Style, TextRun, UTF16Selection, UnderlineStyle, Window, WindowBounds,
+   |                                                                                       ^^^^^^^^^^^^
+13 |     WindowOptions, actions, black, div, fill, hsla, opaque_grey, point, prelude::*, px, relative,
+   |     ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: method `reset` is never used
+   --> SCRATCH/stock/headless/examples/input.rs:276:8
+    |
+ 52 | impl TextInput {
+    | -------------- method in this implementation
+...
+276 |     fn reset(&mut self, window: &Window, cx: &mut Context<Self>) {
+    |        ^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `InputExample` is never constructed
+   --> SCRATCH/stock/headless/examples/input.rs:684:8
+    |
+684 | struct InputExample {
+    |        ^^^^^^^^^^^^
+
+warning: method `on_reset_click` is never used
+   --> SCRATCH/stock/headless/examples/input.rs:697:8
+    |
+696 | impl InputExample {
+    | ----------------- method in this implementation
+697 |     fn on_reset_click(&mut self, _: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
+    |        ^^^^^^^^^^^^^^
+
+warning: function `load_fonts` is never used
+  --> SCRATCH/stock/headless/examples/example_support/fonts.rs:42:8
+   |
+42 | pub fn load_fonts(_cx: &App) -> bool {
+   |        ^^^^^^^^^^
+
+warning: 5 warnings emitted
+
+
+== lib.build ==
+
+== rlib.build ==
+warning: extern crate `backtrace` is unused in crate `gpui`
+  |
+  = help: remove the dependency or add `use backtrace as _;` to the crate root
+  = note: requested on the command line with `--force-warn unused-crate-dependencies`
+
+warning: 1 warning emitted
+
+
+== testing.build ==
+warning: unused imports: `Bounds`, `WindowBounds`, `WindowOptions`, `px`, and `size`
+  --> SCRATCH/stock/headless/examples/testing.rs:15:10
+   |
+15 |     App, Bounds, Context, FocusHandle, Focusable, Render, Task, Window, WindowBounds,
+   |          ^^^^^^                                                         ^^^^^^^^^^^^
+16 |     WindowOptions, actions, div, prelude::*, px, rgb, size,
+   |     ^^^^^^^^^^^^^                            ^^       ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `load_fonts` is never used
+  --> SCRATCH/stock/headless/examples/example_support/fonts.rs:42:8
+   |
+42 | pub fn load_fonts(_cx: &App) -> bool {
+   |        ^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: 2 warnings emitted
+
+
+== view_example.build ==
+warning: unused imports: `Bounds`, `KeyBinding`, `WindowBounds`, `WindowOptions`, and `size`
+  --> SCRATCH/stock/headless/examples/view_example/view_example_main.rs:31:10
+   |
+31 |     App, Bounds, Context, Div, Entity, IntoElement, KeyBinding, Render, SharedString, Window,
+   |          ^^^^^^                                     ^^^^^^^^^^
+32 |     WindowBounds, WindowOptions, actions, div, hsla, prelude::*, px, rgb, size,
+   |     ^^^^^^^^^^^^  ^^^^^^^^^^^^^                                           ^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: struct `CursorReadout` is never constructed
+  --> SCRATCH/stock/headless/examples/view_example/view_example_main.rs:45:8
+   |
+45 | struct CursorReadout {
+   |        ^^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: associated function `new` is never used
+  --> SCRATCH/stock/headless/examples/view_example/view_example_main.rs:50:8
+   |
+49 | impl CursorReadout {
+   | ------------------ associated function in this implementation
+50 |     fn new(editor: Entity<Editor>) -> Self {
+   |        ^^^
+
+warning: struct `ViewExample` is never constructed
+  --> SCRATCH/stock/headless/examples/view_example/view_example_main.rs:65:8
+   |
+65 | struct ViewExample;
+   |        ^^^^^^^^^^^
+
+warning: associated function `new` is never used
+  --> SCRATCH/stock/headless/examples/view_example/view_example_main.rs:68:8
+   |
+67 | impl ViewExample {
+   | ---------------- associated function in this implementation
+68 |     fn new() -> Self {
+   |        ^^^
+
+warning: function `section` is never used
+   --> SCRATCH/stock/headless/examples/view_example/view_example_main.rs:130:4
+    |
+130 | fn section(title: &str) -> Div {
+    |    ^^^^^^^
+
+warning: function `load_fonts` is never used
+  --> SCRATCH/stock/headless/examples/view_example/../example_support/fonts.rs:42:8
+   |
+42 | pub fn load_fonts(_cx: &App) -> bool {
+   |        ^^^^^^^^^^
+
+warning: associated items `new` and `insert_newline` are never used
+   --> SCRATCH/stock/headless/examples/view_example/example_editor.rs:34:12
+    |
+ 31 | impl Editor {
+    | ----------- associated items in this implementation
+...
+ 34 |     pub fn new(text: impl Into<String>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    |            ^^^
+...
+172 |     pub fn insert_newline(&mut self, cx: &mut Context<Self>) {
+    |            ^^^^^^^^^^^^^^
+
+warning: variant `Value` is never constructed
+  --> SCRATCH/stock/headless/examples/view_example/example_input.rs:21:5
+   |
+20 | enum Source {
+   |      ------ variant in this enum
+21 |     Value(Entity<String>),
+   |     ^^^^^
+
+warning: associated items `new`, `width`, and `color` are never used
+  --> SCRATCH/stock/headless/examples/view_example/example_input.rs:34:12
+   |
+32 | impl Input {
+   | ---------- associated items in this implementation
+33 |     /// Backed by a bare string; the editor is allocated internally.
+34 |     pub fn new(value: Entity<String>) -> Self {
+   |            ^^^
+...
+51 |     pub fn width(mut self, width: Pixels) -> Self {
+   |            ^^^^^
+...
+56 |     pub fn color(mut self, color: Hsla) -> Self {
+   |            ^^^^^
+
+warning: enum `Source` is never used
+  --> SCRATCH/stock/headless/examples/view_example/example_text_area.rs:13:6
+   |
+13 | enum Source {
+   |      ^^^^^^
+
+warning: struct `TextArea` is never constructed
+  --> SCRATCH/stock/headless/examples/view_example/example_text_area.rs:19:12
+   |
+19 | pub struct TextArea {
+   |            ^^^^^^^^
+
+warning: associated items `new`, `editor`, and `color` are never used
+  --> SCRATCH/stock/headless/examples/view_example/example_text_area.rs:26:12
+   |
+25 | impl TextArea {
+   | ------------- associated items in this implementation
+26 |     pub fn new(value: Entity<String>, rows: usize) -> Self {
+   |            ^^^
+...
+34 |     pub fn editor(editor: Entity<Editor>, rows: usize) -> Self {
+   |            ^^^^^^
+...
+42 |     pub fn color(mut self, color: Hsla) -> Self {
+   |            ^^^^^
+
+warning: 13 warnings emitted
+
+

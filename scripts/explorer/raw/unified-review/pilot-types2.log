@@ -1,0 +1,5 @@
+examples/live-studio/components/studio-data.luau(11,22): TypeError: Expected this to be 'string', but got 'string?'; 
+`nil` is not a subtype of `string`
+examples/live-studio/components/studio-data.luau(77,18): TypeError: Expected this to be '{Entry}', but got '{Entry | Entry}'; 
+Expected property `folder` in the indexer result to be exactly `false?`, but got `boolean`
+error: recipe `types` failed with exit code 1

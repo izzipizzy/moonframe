@@ -1,0 +1,41 @@
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+   Compiling accesskit_consumer v0.39.2 ($STUDY/consumer)
+   Compiling rune-staging v0.0.1 ($STUDY/rune/crates/rune)
+   Compiling rune-taffy v0.0.1 ($STUDY/rune/crates/rune)
+   Compiling accesskit_macos v0.27.2
+   Compiling rune-motion v0.1.0 ($STUDY/rune/crates/rune)
+   Compiling rune v0.0.1 ($STUDY/rune/crates/rune)
+   Compiling rune-kit v0.0.1 (https://github.com/anomalyco/rune?rev=a8ca769b944598e179f33cc6843629b90e6ca831#a8ca769b)
+   Compiling moonframe-rune v1.10.0 ($REPO/crates/moonframe-rune)
+   Compiling moonframe-app v1.10.0 ($REPO/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 30.78s
+db0d5088cce49b9bb5249598dfc34265c51c3d50480a845c617544b661e489a5  $STUDY/rune-parallel

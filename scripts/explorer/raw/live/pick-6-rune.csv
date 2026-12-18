@@ -1,0 +1,15 @@
+host,arm,phase,stage,commits,query,highlighted,cursor,detail,focused,receipts,width_pt,glyphs_in_box,glyphs_on_line
+Rune,declarative,Initial,settled,11,run,2,b,Save first,true,0,53.00,9,9
+Rune,declarative,Applied,first,12,run,2,b,Local · Unavailable: Save first,true,0,58.47,8,27
+Rune,declarative,Applied,settled,12,run,2,b,Local · Unavailable: Save first,true,0,165.97,27,27
+Rune,declarative,Reordered,settled,15,run,2,b,Local · Unavailable: Needs sync,true,0,179.95,27,27
+Rune,declarative,Edited,settled,17,ru,1,b,Local · Unavailable: Needs sync,true,0,180.00,27,27
+Rune,declarative,Undone,first,18,ru,1,b,Needs sync,true,0,174.53,9,9
+Rune,declarative,Undone,settled,18,ru,1,b,Needs sync,true,0,67.03,9,9
+Rune,ordinary,Initial,settled,11,run,2,b,Save first,true,0,53.00,9,9
+Rune,ordinary,Applied,first,12,run,2,b,Local · Unavailable: Save first,true,0,58.47,8,27
+Rune,ordinary,Applied,settled,12,run,2,b,Local · Unavailable: Save first,true,0,165.97,27,27
+Rune,ordinary,Reordered,settled,15,run,2,b,Local · Unavailable: Needs sync,true,0,179.95,27,27
+Rune,ordinary,Edited,settled,17,ru,1,b,Local · Unavailable: Needs sync,true,0,180.00,27,27
+Rune,ordinary,Undone,first,18,ru,1,b,Needs sync,true,0,174.53,9,9
+Rune,ordinary,Undone,settled,18,ru,1,b,Needs sync,true,0,67.03,9,9

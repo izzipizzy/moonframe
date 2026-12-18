@@ -6043,6 +6043,7 @@ version = "1.10.0"
 dependencies = [
  "moonframe-core",
  "moonframe-providers",
+ "notify",
  "rustix",
 ]
 
@@ -6123,6 +6124,7 @@ dependencies = [
  "libc",
  "moonframe-core",
  "moonframe-provider",
+ "rustix",
  "serde",
  "serde_json",
  "sysinfo 0.40.5",

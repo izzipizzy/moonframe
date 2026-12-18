@@ -6,7 +6,7 @@
 # Output: { root = "<folder name>", path = "<absolute path>",
 #           cwd = "<where a terminal starts: the project, else the launch folder, else path>",
 #           dirs = { [""] = entries, ["app/mods"] = entries, ... } }
-# where entries are { name, dir, ignored } with folders first, each group
+# where entries are { name, dir, ignored, size? } with folders first, each group
 # sorted without regard to case. Only the root and the open folders are
 # listed, so a large folder costs nothing until it is opened.
 #
@@ -160,10 +160,24 @@ inside_root() {
     [ "$real" = "$ROOT_REAL" ] || [[ $real == "$ROOT_REAL"/* ]]
 }
 
+# One stat per batch. If a file disappears between find and stat, discard
+# the whole batch rather than attach another file's size to a name.
+file_sizes() {
+    local bytes
+    SIZES=()
+    [ "$#" -gt 0 ] || return
+    local flags=(-c '%s')
+    case "$OSTYPE" in darwin*|*bsd*) flags=(-f '%z') ;; esac
+    while IFS= read -r bytes; do
+        SIZES+=("$bytes")
+    done < <(stat "${flags[@]}" "$@" 2>/dev/null)
+    [ "${#SIZES[@]}" -eq "$#" ] || SIZES=()
+}
+
 # Sets ENTRIES_JSON to folder $1's entries (a path from the root, "" for the
 # root itself), folders first.
 list_dir() {
-    local dir=$1 base name kind count=0 dirs=() files=() ignored sep=
+    local dir=$1 base name kind is_dir count=0 dirs=() files=() ignored sep=
     base=$ROOT${dir:+/$dir}
     [ -d "$base" ] && inside_root "$dir" || { ENTRIES_JSON=; return 1; }
     while IFS= read -r -d '' path; do
@@ -186,24 +200,50 @@ list_dir() {
     ENTRIES_JSON=
     for kind in dir file; do
         local names=()
-        if [ "$kind" = dir ]; then names=("${dirs[@]}"); else names=("${files[@]}"); fi
+        if [ "$kind" = dir ]; then
+            names=("${dirs[@]}")
+            is_dir=true
+        else
+            names=("${files[@]}")
+            is_dir=false
+        fi
         [ ${#names[@]} -gt 0 ] || continue
+        local sorted=() paths=() i=0
         while IFS= read -r name; do
+            if [ "$count" -ge "$MAX_ENTRIES" ] || [ "$remaining" -lt 5 ]; then
+                partial=1
+                break
+            fi
+            # One object, name, dir, ignored and (for a file) size.
+            remaining=$((remaining - 4))
+            if [ "$kind" = file ]; then remaining=$((remaining - 1)); fi
             count=$((count + 1))
-            [ "$count" -le "$MAX_ENTRIES" ] || break
+            sorted+=("$name")
+            if [ "$kind" = file ]; then paths+=("$ROOT_REAL${dir:+/$dir}/$name"); fi
+        done < <(printf '%s\n' "${names[@]}" | LC_ALL=C sort -f)
+        file_sizes "${paths[@]}"
+        for name in "${sorted[@]}"; do
             jstr "$name"
-            ENTRIES_JSON+="$sep{\"name\":$J,\"dir\":$([ "$kind" = dir ] && echo true || echo false)"
+            ENTRIES_JSON+="$sep{\"name\":$J,\"dir\":$is_dir"
+            case ${SIZES[i]} in
+                ''|*[!0-9]*) ;;
+                *) ENTRIES_JSON+=",\"size\":${SIZES[i]}" ;;
+            esac
+            i=$((i + 1))
             case $IGNORED_SET in
                 *$'\n'"$name"$'\n'*) ENTRIES_JSON+=',"ignored":true}' ;;
                 *) ENTRIES_JSON+=',"ignored":false}' ;;
             esac
             sep=,
-        done < <(printf '%s\n' "${names[@]}" | LC_ALL=C sort -f)
+        done
     done
 }
 
 emit() {
     local force=$1 dir name out sep=, count=0
+    # Shared by list_dir calls. Reserve the root fields and every folder
+    # array before spending the host's 10,000-value publish budget.
+    local remaining=$((10000 - MAX_OPEN - 8)) partial=
     list_dir "" || return
     name=${ROOT##*/}
     [ "$ROOT" -ef "$USER_HOME" ] && name='~'
@@ -213,7 +253,7 @@ emit() {
     out+=",\"dirs\":{\"\":[$ENTRIES_JSON]"
     for dir in "${OPEN[@]}"; do
         count=$((count + 1))
-        [ "$count" -le "$MAX_OPEN" ] || break
+        [ "$count" -le "$MAX_OPEN" ] || { partial=1; break; }
         # Only relative paths without `..`, `.` or empty parts; list_dir
         # then checks the resolved folder is still inside the root.
         case "/$dir/" in */../* | */./* | *//*) continue ;; esac
@@ -221,7 +261,9 @@ emit() {
         jstr "$dir"
         out+="$sep$J:[$ENTRIES_JSON]"
     done
-    out+='}}'
+    out+='}'
+    if [ -n "$partial" ]; then out+=',"partial":true'; fi
+    out+='}'
     if [ "$out" != "$LAST" ] || [ -n "$force" ]; then
         printf '%s\n' "$out"
         LAST=$out

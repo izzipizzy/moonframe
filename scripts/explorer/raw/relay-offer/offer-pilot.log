@@ -1,0 +1,30 @@
+   Compiling moonframe-providers v1.10.0 (<workspace>)
+error[E0716]: temporary value dropped while borrowed
+   --> crates/moonframe-providers/src/window_agent/proposal/module/tests/relay/offer.rs:114:35
+    |
+114 |     assert_eq!(request(PICK,&rev,&row.clone(),&all),Some(CaptureError::Denied));
+    |     ------------------------------^^^^^^^^^^^----------------------------------
+    |     |                             |
+    |     |                             creates a temporary value which is freed while still in use
+    |     temporary value is freed at the end of this statement
+...
+117 |     assert_eq!(request(PICK,&rev,picked(&foreign,PICK),&all),Some(CaptureError::Denied));
+    |                ------- borrow later used here
+    |
+    = note: consider using a `let` binding to create a longer lived value
+
+error[E0597]: `current` does not live long enough
+   --> crates/moonframe-providers/src/window_agent/proposal/module/tests/relay/offer.rs:123:34
+    |
+122 |         let current=ws.component_revision(owner,grant(owner)).unwrap();
+    |             ------- binding `current` declared here
+123 |         assert_eq!(request(owner,&current,picked(&ws,owner),&all),Some(CaptureError::Denied));
+    |                    -------       ^^^^^^^^ borrowed value does not live long enough
+    |                    |
+    |                    borrow later used here
+124 |     }
+    |     - `current` dropped here while still borrowed
+
+Some errors have detailed explanations: E0597, E0716.
+For more information about an error, try `rustc --explain E0597`.
+error: could not compile `moonframe-providers` (lib test) due to 2 previous errors

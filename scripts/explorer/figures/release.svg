@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="746" role="img" aria-labelledby="title desc">
+<title id="title">How long does a live review take?</title><desc id="desc">The top panel shows work on the window thread and the lower panel shows the entire time to a preview reply. Each dot represents a preview.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1120.00" height="746" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   LIVE REVIEW   /   RELEASE TEST WINDOWS</text>
+<text x="38" y="84" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">How long does a live review take?</text>
+<text x="40" y="120" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Four consumers, each with 96 rows. One dot per preview. Each host used one executable for both checks.</text>
+<text x="40" y="171" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Window capture</text>
+<text x="1080" y="171" font-size="16" fill="#486176" font-weight="400" text-anchor="end">0 of 12 new captures exceeded 8.33 ms</text>
+<text x="1080" y="211" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<rect x="252.00" y="222" width="1.00" height="175" fill="#d3dede"/>
+<text x="252" y="211" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="390.00" y="222" width="1.00" height="175" fill="#d3dede"/>
+<text x="390" y="211" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2 ms</text>
+<rect x="528.00" y="222" width="1.00" height="175" fill="#d3dede"/>
+<text x="528" y="211" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">4 ms</text>
+<rect x="666.00" y="222" width="1.00" height="175" fill="#d3dede"/>
+<text x="666" y="211" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">6 ms</text>
+<rect x="804.00" y="222" width="1.00" height="175" fill="#d3dede"/>
+<rect x="942.00" y="222" width="1.00" height="175" fill="#d3dede"/>
+<text x="942" y="211" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">10 ms</text>
+<rect x="826.77" y="222" width="2.00" height="175" fill="#b44415"/>
+<text x="826.77" y="211" font-size="15" fill="#b44415" font-weight="600" text-anchor="middle">8.33 ms</text>
+<text x="40" y="248" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">GPUI</text>
+<text x="120" y="248" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Original</text>
+<rect x="252.00" y="242" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="615.69" cy="231.17" r="5" fill="#486176" stroke="white"/>
+<circle cx="729.03" cy="235.50" r="5" fill="#486176" stroke="white"/>
+<circle cx="607.66" cy="239.83" r="5" fill="#486176" stroke="white"/>
+<circle cx="622.01" cy="244.17" r="5" fill="#486176" stroke="white"/>
+<circle cx="631.39" cy="248.50" r="5" fill="#486176" stroke="white"/>
+<circle cx="622.29" cy="252.83" r="5" fill="#486176" stroke="white"/>
+<text x="1080" y="248" font-size="19" fill="#486176" font-weight="600" text-anchor="end">5.36 ms</text>
+<text x="40" y="293" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">GPUI</text>
+<text x="120" y="293" font-size="17" fill="#096c74" font-weight="400" text-anchor="start">New check</text>
+<rect x="252.00" y="287" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="426.16" cy="276.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="381.37" cy="280.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="384.31" cy="284.83" r="5" fill="#096c74" stroke="white"/>
+<circle cx="423.43" cy="289.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="408.21" cy="293.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="395.32" cy="297.83" r="5" fill="#096c74" stroke="white"/>
+<text x="1080" y="293" font-size="19" fill="#096c74" font-weight="600" text-anchor="end">2.17 ms</text>
+<text x="40" y="338" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="120" y="338" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Original</text>
+<rect x="252.00" y="332" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="577.79" cy="321.17" r="5" fill="#486176" stroke="white"/>
+<circle cx="556.13" cy="325.50" r="5" fill="#486176" stroke="white"/>
+<circle cx="530.32" cy="329.83" r="5" fill="#486176" stroke="white"/>
+<circle cx="611.72" cy="334.17" r="5" fill="#486176" stroke="white"/>
+<circle cx="574.98" cy="338.50" r="5" fill="#486176" stroke="white"/>
+<circle cx="603.73" cy="342.83" r="5" fill="#486176" stroke="white"/>
+<text x="1080" y="338" font-size="19" fill="#486176" font-weight="600" text-anchor="end">4.70 ms</text>
+<text x="40" y="383" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="120" y="383" font-size="17" fill="#096c74" font-weight="400" text-anchor="start">New check</text>
+<rect x="252.00" y="377" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="423.07" cy="366.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="383.31" cy="370.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="397.19" cy="374.83" r="5" fill="#096c74" stroke="white"/>
+<circle cx="425.94" cy="379.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="389.91" cy="383.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="432.92" cy="387.83" r="5" fill="#096c74" stroke="white"/>
+<text x="1080" y="383" font-size="19" fill="#096c74" font-weight="600" text-anchor="end">2.29 ms</text>
+<text x="40" y="450" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Command to ready reply</text>
+<text x="1080" y="450" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Worker share with new check   ·   GPUI 93.5%   /   Rune 93.4%</text>
+<text x="1080" y="490" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<rect x="252.00" y="501" width="1.00" height="175" fill="#d3dede"/>
+<text x="252" y="490" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="390.00" y="501" width="1.00" height="175" fill="#d3dede"/>
+<text x="390" y="490" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">12 ms</text>
+<rect x="528.00" y="501" width="1.00" height="175" fill="#d3dede"/>
+<text x="528" y="490" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">24 ms</text>
+<rect x="666.00" y="501" width="1.00" height="175" fill="#d3dede"/>
+<text x="666" y="490" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">36 ms</text>
+<rect x="804.00" y="501" width="1.00" height="175" fill="#d3dede"/>
+<text x="804" y="490" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">48 ms</text>
+<rect x="942.00" y="501" width="1.00" height="175" fill="#d3dede"/>
+<text x="942" y="490" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">60 ms</text>
+<text x="40" y="527" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">GPUI</text>
+<text x="120" y="527" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Original</text>
+<rect x="252.00" y="521" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="865.82" cy="510.17" r="5" fill="#486176" stroke="white"/>
+<circle cx="936.22" cy="514.50" r="5" fill="#486176" stroke="white"/>
+<circle cx="835.19" cy="518.83" r="5" fill="#486176" stroke="white"/>
+<circle cx="800.24" cy="523.17" r="5" fill="#486176" stroke="white"/>
+<circle cx="846.96" cy="527.50" r="5" fill="#486176" stroke="white"/>
+<circle cx="859.19" cy="531.83" r="5" fill="#486176" stroke="white"/>
+<text x="1080" y="527" font-size="19" fill="#486176" font-weight="600" text-anchor="end">52.27 ms</text>
+<text x="40" y="572" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">GPUI</text>
+<text x="120" y="572" font-size="17" fill="#096c74" font-weight="400" text-anchor="start">New check</text>
+<rect x="252.00" y="566" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="814.20" cy="555.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="731.62" cy="559.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="705.23" cy="563.83" r="5" fill="#096c74" stroke="white"/>
+<circle cx="814.17" cy="568.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="845.23" cy="572.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="733.58" cy="576.83" r="5" fill="#096c74" stroke="white"/>
+<text x="1080" y="572" font-size="19" fill="#096c74" font-weight="600" text-anchor="end">45.38 ms</text>
+<text x="40" y="617" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="120" y="617" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Original</text>
+<rect x="252.00" y="611" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="753.93" cy="600.17" r="5" fill="#486176" stroke="white"/>
+<circle cx="723.42" cy="604.50" r="5" fill="#486176" stroke="white"/>
+<circle cx="716.19" cy="608.83" r="5" fill="#486176" stroke="white"/>
+<circle cx="838.30" cy="613.17" r="5" fill="#486176" stroke="white"/>
+<circle cx="792.12" cy="617.50" r="5" fill="#486176" stroke="white"/>
+<circle cx="796.84" cy="621.83" r="5" fill="#486176" stroke="white"/>
+<text x="1080" y="617" font-size="19" fill="#486176" font-weight="600" text-anchor="end">45.31 ms</text>
+<text x="40" y="662" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="120" y="662" font-size="17" fill="#096c74" font-weight="400" text-anchor="start">New check</text>
+<rect x="252.00" y="656" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="741.33" cy="645.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="713.66" cy="649.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="729.47" cy="653.83" r="5" fill="#096c74" stroke="white"/>
+<circle cx="798.82" cy="658.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="738.24" cy="662.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="803.78" cy="666.83" r="5" fill="#096c74" stroke="white"/>
+<text x="1080" y="662" font-size="19" fill="#096c74" font-weight="600" text-anchor="end">42.42 ms</text>
+<text x="40" y="718" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Scales differ. Worker share is the median of per-preview ratios. Timings exclude display, approval, writes and reload.</text>
+</g></svg>

@@ -87,15 +87,22 @@ pub use {
         Shade, Shadow, ShadowLayer, ShadowPreset, Sides, States, Style, Stylesheet, Token,
         Transition, TransitionKind,
     },
-    view_access::{Acting, MAX_VIEW_NODES, ViewAct, ViewNode, ViewTree},
+    view_access::{
+        Acting, MAX_VIEW_NODES, ViewAct, ViewList, ViewNode, ViewTree,
+        actions::{ActionCatalog, ActionError, ActionPermission, ActionScope, ViewAction},
+        query::{ActionSnapshot, ActionSubscription},
+    },
     vm::printable,
     window::{
         Chrome, Display, Material, ModWindowSize, Platform, ScreenCorner, Titlebar, WindowPlace,
         WindowState,
     },
     workspace::{
-        DEMO, DEVTOOLS, DEVTOOLS_ACTIVITY, FEEDBACK, FEEDBACK_WINDOW, PROVIDER, SHELL, Slot, TOPIC,
-        ViewContext, ViewDiagnostics, Workspace,
+        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, ComponentReplay, DEMO,
+        DEVTOOLS, DEVTOOLS_ACTIVITY, EditPreview, EditUndo, FEEDBACK, FEEDBACK_WINDOW, InertView,
+        PROVIDER, PreparedCatalogue, PreparedShell, ReplayJob, ReplayResult, ReplayedEdit, SHELL,
+        ShellLoader, ShellReload, Slot, TOPIC, ViewCause, ViewContext, ViewDiagnostics, ViewSample,
+        ViewWork, Workspace,
     },
 };
 

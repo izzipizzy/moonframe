@@ -1,0 +1,17 @@
+inbox_native,GPUI,declarative,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[160.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,declarative,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,declarative,Applied,settled,10,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native_us,GPUI,declarative,Apply,14499,178325,383511,389985,393881,388699,Full,before=5
+inbox_native,GPUI,declarative,Newer,settled,15,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,declarative,Undone,first,16,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,declarative,Undone,settled,20,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native_us,GPUI,declarative,Undo,13965,152717,360919,367156,370893,366025,Full,before=15
+inbox_native,GPUI,ordinary,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[160.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,ordinary,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,ordinary,Applied,settled,10,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native_us,GPUI,ordinary,Apply,14085,195479,405562,411738,416347,410579,Full,before=5
+inbox_native,GPUI,ordinary,Newer,settled,15,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,ordinary,Undone,first,16,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,ordinary,Undone,settled,20,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native_us,GPUI,ordinary,Undo,20380,138180,343729,352639,356161,351424,Full,before=15
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 734 filtered out; finished in 1.75s

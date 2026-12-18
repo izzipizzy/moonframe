@@ -1,0 +1,8 @@
+warning: extern crate `backtrace` is unused in crate `gpui`
+  |
+  = help: remove the dependency or add `use backtrace as _;` to the crate root
+  = note: requested on the command line with `--force-warn unused-crate-dependencies`
+
+warning: 1 warning emitted
+
+libgpui-625b8de02edcc69c.rlib 3b0c0809561d6e5b84fbad9fbb61526887c8a0e03cb700809c1fea73a324fd7d

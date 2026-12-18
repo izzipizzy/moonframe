@@ -1,0 +1,10 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling moonframe-docs v1.10.0 (<repo>/crates/moonframe-docs)
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 27.65s
+  Executable unittests src/lib.rs (target/debug/build/moonframe/4115900a41ef93d6/out/moonframe-4115900a41ef93d6)

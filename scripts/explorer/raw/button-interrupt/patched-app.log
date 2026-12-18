@@ -1,0 +1,4 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe v1.10.0 (<scratch>/native/project/crates/moonframe)
+    Finished `dev` profile [unoptimized] target(s) in 16.68s
+6c35bf7bb87ea9c405c612814b15bcbdec098f068665f6c126f09dc43629c210  <scratch>/native/patched

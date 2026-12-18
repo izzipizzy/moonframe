@@ -1,0 +1,43 @@
+{
+  "renderer": "rune",
+  "executable_sha256": "8fbef1e6e0382e9c932730187973c1f955001b937f0b90a5c526a9ad56b225be",
+  "inputs": {
+    "examples/cairn/main.luau": "7ef34db13ef6ec266c4422ef420bc58d183e099a60e31327bd93ab8aceda851f",
+    "examples/cairn/style.luau": "38ed0faed9aa29a31dedc3fd2867d2e73da6847a28ed120a496c676fac1c098c",
+    "examples/cairn/mods/palette/main.luau": "df5c357c0d9dbe0087fb7b1629ce7dfa9c09a1e2a40b505ef1f6b884160d9689",
+    "app/components/command-palette.luau": "87b428cd97f88fd992208ac40acddf092bc58c2b03fd99d5f65dc61c4d1be1ab",
+    "app/components/icon-button.luau": "c4f9b83fb4ad0032f2865320c73656587d87cc837937bb539997b29b2a850361",
+    "app/components/kbd.luau": "3c654512516076407ef0604b94b750944738a9f37e1c2a00095163d672dd7c2e",
+    "app/components/key-hints.luau": "b9d7377135ad6ec695cb13fc362d9f51403dfdfe7383b17dd4597eb193e238f0",
+    "app/components/nav-buttons.luau": "ee425d057e1cf1b22b22491d1ac5afa229ff062c68af977b33f2e19e49492647",
+    "app/components/status-bar.luau": "30923131f002bbd7e6e1e60e83a630f68d9a3239c2fcaa172ca2c6df1aba9e51",
+    "app/components/tabs.luau": "61a885161368c61e4af0823e0eb47e003dcf0d379e3be062ab50bafaabea45c1",
+    "app/components/title-bar.luau": "77c71961c3afbc88dd1e5c44312fb77892bc0b77c6c1adeda617b7a6cdef66e6",
+    "crates/moonframe/src/e2e/command_palette/mounted.rs": "c19ea80f18589de4b91b2cb8e0866136d998d89c94b345a4b436a6f07bd736c3",
+    "crates/moonframe/src/e2e/command_palette/worker.rs": "c73a0bc0f955c604642067d769e5e2a9dfd0eac437a54f4848c3cfca08009d23",
+    "crates/moonframe-rune/src/tests/command_palette/mounted.rs": "5f792c13a7bde328262ce7bcb4222d1b47fa09c9d46d7637b697c7646275a534",
+    "crates/moonframe-rune/src/tests/command_palette/worker.rs": "318b59dd96f15a7e0cdc4596f6c15d3802cc5800c13eba2ebba2b5e2f1421db4",
+    "crates/moonframe-core/src/workspace/capture/edit/library/job.rs": "40d7afe6a0377bb0fc3b15140308c001b2988b661861ebe70419e7bc2e73d308",
+    "crates/moonframe-providers/src/window_agent/proposal/module.rs": "b3e5a15e343f79e2d7dee3670d01d36ae85e6569ac68a1e94d10e2c013d0dd40",
+    "crates/moonframe-providers/src/window_agent/proposal/site.rs": "5c0d716567d39ec40bf1bc74825a01503d8a7864867cfd20adf11a5d0f4f483e",
+    "crates/moonframe/src/e2e/palette_mounted.rs": "6cd0a16d2b8ffa88bad667fae3a0e01134010b1f6e5fda8abefdddc4cb2c70db",
+    "crates/moonframe/src/e2e/palette_worker.rs": "ddd0d4b5648cf54cbf707fc39e43d1997253f84ea45f3e81fe32be0a0eea3b5f",
+    "scripts/explorer/worker-review/record.py": "1defa8296fa6dcde1a0f56d9f1d2c78d5df28b5feeeee1f36ad4548f8a6aecb5"
+  },
+  "runs": [
+    {
+      "test": "tests::command_palette::journey::worker::worker_review",
+      "arm": "worker",
+      "elapsed_s": 2.032898292061873,
+      "output": "\nrunning 1 test\ntest tests::command_palette::journey::worker::worker_review ... worker_review {\"phase\":\"Stale\",\"approved\":false,\"revision\":\"4a01f1765e493c1f\",\"parent_revision\":\"91d51a21ab0570cc\",\"query_bytes\":3,\"snapshot_us\":622,\"replay_start_us\":918,\"replay_end_us\":12578,\"input_us\":[975,57890],\"recheck_us\":145,\"through_disk_us\":58722}\nworker_draw {\"label\":\"No matching commands\",\"revision\":\"14572011564fc74a\",\"before\":[811.5,91.0,137.0,20.0],\"visible\":[811.5,91.0,137.0,20.0],\"open\":true,\"focused\":true,\"commit\":13,\"through_draw_us\":150430}\nworker_review {\"phase\":\"Refuse\",\"approved\":false,\"revision\":\"14572011564fc74a\",\"parent_revision\":\"91d51a21ab0570cc\",\"query_bytes\":4,\"snapshot_us\":707,\"replay_start_us\":782,\"replay_end_us\":22240,\"input_us\":null,\"recheck_us\":49,\"through_disk_us\":22601}\nworker_draw {\"label\":\"No matching commands\",\"revision\":\"14572011564fc74a\",\"before\":[811.5,91.0,137.0,20.0],\"visible\":[811.5,91.0,137.0,20.0],\"open\":true,\"focused\":true,\"commit\":17,\"through_draw_us\":52116}\nworker_review {\"phase\":\"Apply\",\"approved\":true,\"revision\":\"14572011564fc74a\",\"parent_revision\":\"91d51a21ab0570cc\",\"query_bytes\":4,\"snapshot_us\":1099,\"replay_start_us\":1194,\"replay_end_us\":14563,\"input_us\":null,\"recheck_us\":678,\"through_disk_us\":18375}\nworker_draw {\"label\":\"No commands found\",\"revision\":\"517a03b2dcdffa9c\",\"before\":[811.5,91.0,137.0,20.0],\"visible\":[821.0,91.0,118.0,20.0],\"open\":true,\"focused\":true,\"commit\":22,\"through_draw_us\":94195}\nworker_review {\"phase\":\"Undo\",\"approved\":true,\"revision\":\"87c1b6f6c8da0808\",\"parent_revision\":\"2151910f00821056\",\"query_bytes\":9,\"snapshot_us\":36296,\"replay_start_us\":36372,\"replay_end_us\":49050,\"input_us\":null,\"recheck_us\":701,\"through_disk_us\":64956}\nworker_draw {\"label\":\"No matching commands\",\"revision\":\"34edea46c74575e6\",\"before\":[821.0,91.0,118.0,20.0],\"visible\":[811.5,91.0,137.0,20.0],\"open\":true,\"focused\":true,\"commit\":29,\"through_draw_us\":235105}\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 255 filtered out; finished in 1.99s\n\n",
+      "code": 0
+    },
+    {
+      "test": "tests::command_palette::journey::mounted::mounted_review",
+      "arm": "mounted",
+      "elapsed_s": 1.543758040992543,
+      "output": "\nrunning 1 test\ntest tests::command_palette::journey::mounted::mounted_review ... mounted_review {\"phase\":\"Refuse\",\"renderer\":\"rune\",\"revision\":\"7629eae0da29d9a5\",\"parent_revision\":\"31e328a823958f7c\",\"approved\":false,\"query_bytes\":4,\"preview_us\":8646,\"through_disk_us\":8842}\nmounted_draw {\"label\":\"No matching commands\",\"revision\":\"7629eae0da29d9a5\",\"before\":[811.5,91.0,137.0,20.0],\"visible\":[811.5,91.0,137.0,20.0],\"reopened\":false,\"commit\":5,\"through_draw_us\":20016}\nmounted_review {\"phase\":\"Apply\",\"renderer\":\"rune\",\"revision\":\"7629eae0da29d9a5\",\"parent_revision\":\"31e328a823958f7c\",\"approved\":true,\"query_bytes\":4,\"preview_us\":7105,\"through_disk_us\":13842}\nmounted_draw {\"label\":\"No commands found\",\"revision\":\"41bb4c7aaace4f95\",\"before\":[811.5,91.0,137.0,20.0],\"visible\":[821.0,91.0,118.0,20.0],\"reopened\":false,\"commit\":11,\"through_draw_us\":366794}\nmounted_review {\"phase\":\"Undo\",\"renderer\":\"rune\",\"revision\":\"fb69ba3cea785219\",\"parent_revision\":\"d38b3e0c71b0bcd0\",\"approved\":true,\"query_bytes\":9,\"preview_us\":14026,\"through_disk_us\":17400}\nmounted_draw {\"label\":\"No matching commands\",\"revision\":\"65b31a204ead1c5b\",\"before\":[821.0,91.0,118.0,20.0],\"visible\":[811.5,91.0,137.0,20.0],\"reopened\":false,\"commit\":18,\"through_draw_us\":172719}\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 255 filtered out; finished in 1.52s\n\n",
+      "code": 0
+    }
+  ]
+}

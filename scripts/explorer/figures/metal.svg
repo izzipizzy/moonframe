@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="846" role="img" aria-labelledby="title desc"><title id="title">Luau to Metal</title><desc id="desc">On each host, matched clicks compare the current checked reader to the previous reader. Each colored square represents one launch.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1080.00" height="846" fill="#f9faf8"/>
+<text x="42" y="40" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / LUAU / METAL</text>
+<text x="40" y="86" font-size="36" fill="#132d42" font-weight="700" text-anchor="start">How far does the reader saving travel?</text>
+<text x="42" y="125" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Each click links to a Metal commit by a tag in the captured image. Times are medians in milliseconds.</text>
+<text x="42" y="182" font-size="23" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="469" y="182" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Previous</text>
+<text x="601" y="182" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Current</text>
+<text x="785" y="182" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Paired change</text>
+<text x="1032" y="182" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Launch order</text>
+<rect x="42.00" y="198" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="224" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Checked Luau read</text>
+<text x="469" y="224" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">4.746</text>
+<text x="601" y="224" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">3.799</text>
+<text x="785" y="224" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">-0.281</text>
+<rect x="845.00" y="210" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="210" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="210" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="210" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="210" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="210" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="210" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="210" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="238" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="264" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Read end to commit</text>
+<text x="469" y="264" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">13.651</text>
+<text x="601" y="264" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">16.166</text>
+<text x="785" y="264" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+1.921</text>
+<rect x="845.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="917.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="250" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="250" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="278" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="304" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">View start to commit</text>
+<text x="469" y="304" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">22.776</text>
+<text x="601" y="304" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">22.426</text>
+<text x="785" y="304" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">+0.979</text>
+<rect x="845.00" y="290" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="290" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="290" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="290" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="290" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="290" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="290" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="290" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="318" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="344" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Click to commit</text>
+<text x="469" y="344" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">27.405</text>
+<text x="601" y="344" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">26.686</text>
+<text x="785" y="344" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">-0.217</text>
+<rect x="845.00" y="330" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="330" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="330" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="330" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="330" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="330" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="330" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="330" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="358" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="384" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Commit to observer</text>
+<text x="469" y="384" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">12.075</text>
+<text x="601" y="384" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">11.402</text>
+<text x="785" y="384" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">-2.054</text>
+<rect x="845.00" y="370" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="370" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="370" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="370" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="370" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="370" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="370" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="370" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="398" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="424" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Click to display label</text>
+<text x="469" y="424" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">49.733</text>
+<text x="601" y="424" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">49.340</text>
+<text x="785" y="424" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">-0.549</text>
+<rect x="845.00" y="410" width="19.00" height="15" fill="#b35a33"/>
+<rect x="869.00" y="410" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="410" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="410" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="410" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="410" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="410" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="410" width="19.00" height="15" fill="#096c74"/>
+<text x="42" y="477" font-size="23" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="469" y="477" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Previous</text>
+<text x="601" y="477" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Current</text>
+<text x="785" y="477" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Paired change</text>
+<text x="1032" y="477" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Launch order</text>
+<rect x="42.00" y="493" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="519" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Checked Luau read</text>
+<text x="469" y="519" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">2.569</text>
+<text x="601" y="519" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">2.297</text>
+<text x="785" y="519" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">-0.268</text>
+<rect x="845.00" y="505" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="505" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="505" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="505" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="505" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="505" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="505" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="505" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="533" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="559" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Read end to commit</text>
+<text x="469" y="559" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">5.682</text>
+<text x="601" y="559" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">5.452</text>
+<text x="785" y="559" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">-0.175</text>
+<rect x="845.00" y="545" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="545" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="545" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="545" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="545" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="545" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="545" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="545" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="573" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="599" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">View start to commit</text>
+<text x="469" y="599" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">9.354</text>
+<text x="601" y="599" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">8.969</text>
+<text x="785" y="599" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">-0.498</text>
+<rect x="845.00" y="585" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="585" width="19.00" height="15" fill="#096c74"/>
+<rect x="893.00" y="585" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="585" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="585" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="585" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="585" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="585" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="613" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="639" font-size="17" fill="#132d42" font-weight="700" text-anchor="start">Click to commit</text>
+<text x="469" y="639" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">22.832</text>
+<text x="601" y="639" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">19.353</text>
+<text x="785" y="639" font-size="17" fill="#132d42" font-weight="700" text-anchor="end">-1.965</text>
+<rect x="845.00" y="625" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="625" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="625" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="625" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="625" width="19.00" height="15" fill="#b35a33"/>
+<rect x="965.00" y="625" width="19.00" height="15" fill="#096c74"/>
+<rect x="989.00" y="625" width="19.00" height="15" fill="#096c74"/>
+<rect x="1013.00" y="625" width="19.00" height="15" fill="#096c74"/>
+<rect x="42.00" y="653" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="679" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Commit to observer</text>
+<text x="469" y="679" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">16.770</text>
+<text x="601" y="679" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">17.201</text>
+<text x="785" y="679" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+1.033</text>
+<rect x="845.00" y="665" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="665" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="665" width="19.00" height="15" fill="#b35a33"/>
+<rect x="917.00" y="665" width="19.00" height="15" fill="#b35a33"/>
+<rect x="941.00" y="665" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="665" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="665" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="665" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="693" width="990.00" height="1" fill="#d7e0e1"/>
+<text x="42" y="719" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Click to display label</text>
+<text x="469" y="719" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">50.381</text>
+<text x="601" y="719" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">49.375</text>
+<text x="785" y="719" font-size="17" fill="#132d42" font-weight="400" text-anchor="end">+0.018</text>
+<rect x="845.00" y="705" width="19.00" height="15" fill="#096c74"/>
+<rect x="869.00" y="705" width="19.00" height="15" fill="#b35a33"/>
+<rect x="893.00" y="705" width="19.00" height="15" fill="#096c74"/>
+<rect x="917.00" y="705" width="19.00" height="15" fill="#096c74"/>
+<rect x="941.00" y="705" width="19.00" height="15" fill="#096c74"/>
+<rect x="965.00" y="705" width="19.00" height="15" fill="#b35a33"/>
+<rect x="989.00" y="705" width="19.00" height="15" fill="#b35a33"/>
+<rect x="1013.00" y="705" width="19.00" height="15" fill="#b35a33"/>
+<rect x="42.00" y="749" width="990.00" height="1" fill="#d7e0e1"/>
+<rect x="42.00" y="772" width="16.00" height="14" fill="#096c74"/>
+<text x="65" y="785" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Shorter</text>
+<rect x="171.00" y="772" width="16.00" height="14" fill="#b35a33"/>
+<text x="194" y="785" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Longer</text>
+<text x="1032" y="785" font-size="16" fill="#486176" font-weight="400" text-anchor="end">12 pairs per launch. Pair first, then take medians. Intervals overlap.</text>
+<text x="42" y="820" font-size="16" fill="#486176" font-weight="400" text-anchor="start">The observer checks the new color. Display labels come from the stream. Physical presentation is unknown.</text>
+</g></svg>

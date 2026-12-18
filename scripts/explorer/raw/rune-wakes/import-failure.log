@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<repo>/scripts/explorer/rune-wakes/paired.py", line 8, in <module>
+    from guest import host
+  File "<repo>/scripts/explorer/rune-wakes/guest.py", line 7, in <module>
+    import guest_submit as host
+  File "<repo>/scripts/explorer/reader-submit/guest_submit.py", line 8, in <module>
+    from guest import machine, guest, transfer, finish, execute
+ImportError: cannot import name 'machine' from partially initialized module 'guest' (most likely due to a circular import) (<repo>/scripts/explorer/rune-wakes/guest.py)

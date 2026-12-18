@@ -1,0 +1,57 @@
+--- a/crates/rune/src/runtime/restart_tests.rs
++++ b/crates/rune/src/runtime/restart_tests.rs
+@@ -268,3 +268,54 @@
+     assert!(rt.state.events.is_empty());
+     assert_eq!(rt.commits, commits);
+ }
++
++#[test]
++fn restart_keeps_later_hover_with_press_and_preserves_arrival_times() {
++    use crate::frame::clock::RESUME_STEP;
++
++    let mut rt = Runtime::new(
++        App::default(),
++        |_, _| {
++            crate::col().size(100.0, 100.0).children([
++                el().size(90.0, 40.0).on_press_tx(|s: &mut App, tx| {
++                    s.events.push("press");
++                    s.releases.push(tx.input_time());
++                    s.changed = true;
++                }),
++                el().size(90.0, 40.0).on_hover(|s: &mut App| {
++                    assert!(s.changed);
++                    s.events.push("hover");
++                    s.releases.push(crate::input::time::current());
++                }),
++            ])
++        },
++        (100.0, 100.0),
++        Env::default(),
++    );
++    rt.wall_start = Some(Instant::now());
++    rt.frame(RESUME_STEP);
++    rt.pointer_move(10.0, 10.0);
++    for _ in 0..120 {
++        if !rt.frame(RESUME_STEP) {
++            break;
++        }
++    }
++    rt.pointer_down(10.0, 10.0);
++    rt.frame(RESUME_STEP);
++    assert!(rt.rests());
++    let before = rt.commits;
++    let release = up(&mut rt);
++    let movement = release + Duration::from_millis(1);
++    {
++        let _scope = crate::input::time::scope(Some(movement));
++        rt.pointer_move(10.0, 55.0);
++    }
++    assert_eq!(rt.queue.len(), 2);
++    assert_eq!(rt.paced_target(true, Wait), None);
++    assert!(rt.state.events.is_empty());
++    assert_eq!(rt.commits, before);
++    rt.frame(RESUME_STEP);
++    assert_eq!(rt.state.events, ["press", "hover"]);
++    assert_eq!(rt.state.releases, [Some(release), Some(movement)]);
++    assert_eq!(rt.commits, before + 1);
++}

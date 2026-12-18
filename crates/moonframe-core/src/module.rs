@@ -19,6 +19,7 @@ use {
     },
     mlua::{Function, Lua, Table, Value},
     std::{
+        borrow::Cow,
         cell::RefCell,
         collections::{BTreeMap, BTreeSet},
         rc::Rc,
@@ -111,6 +112,42 @@ impl Lens {
     }
 }
 
+/// The observable module contract without any VM handles or closures.
+#[derive(PartialEq)]
+pub(crate) struct Interface {
+    init: bool,
+    update: bool,
+    subscribe: Vec<String>,
+    #[cfg(feature = "moondata")]
+    subscribe_where: BTreeMap<String, BTreeMap<String, String>>,
+    window: Option<Chrome>,
+    menus: Option<Menus>,
+    about: Option<About>,
+    keys: Keys,
+    paste: Option<Data>,
+    meta: Meta,
+}
+
+impl Interface {
+    /// A module may publish the same threshold as a tab default. Permit
+    /// one matching numeric change, preserving every other contract field.
+    pub(crate) fn matches_threshold(&self, mut next: Self, from: u32, to: u32) -> bool {
+        if let (Some(old), Some(new)) = (&self.meta.tab, &mut next.meta.tab)
+            && let (Data::Map(a), Data::Map(b)) = (&old.props, &mut new.props)
+        {
+            for (key, value) in b {
+                if *value == Data::Integer(to.into())
+                    && a.get(key) == Some(&Data::Integer(from.into()))
+                {
+                    *value = Data::Integer(from.into());
+                    break;
+                }
+            }
+        }
+        *self == next
+    }
+}
+
 /// Where a mod asks to be placed.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Meta {
@@ -159,6 +196,34 @@ struct Definition {
 }
 
 impl Definition {
+    fn component(lua: &Lua, library: &Library, component: &str) -> Result<Self, Error> {
+        let table = library.definition(lua, component)?;
+        let update = table.get::<Option<Function>>("update")?;
+        if update.is_none() {
+            return Err(Error::new(format!(
+                "component `{component}` keeps no state (it has no `update`), so it is not mounted with an id"
+            )));
+        }
+        Ok(Self {
+            init: table.get("init")?,
+            update,
+            view: table.get("build")?,
+            component: true,
+            subscribe: table
+                .get::<Option<Vec<String>>>("subscribe")?
+                .unwrap_or_default(),
+            #[cfg(feature = "moondata")]
+            subscribe_where: BTreeMap::new(),
+            styles: table.get::<Option<Value>>("styles")?,
+            window: None,
+            menus: None,
+            about: None,
+            keys: Keys::default(),
+            paste: None,
+            meta: Meta::default(),
+        })
+    }
+
     /// `shell` says how `window` reads: the main window's chrome, or the
     /// size of a mod's own window.
     fn read(value: &Value, cx: &Cx, shell: bool) -> Result<Self, Error> {
@@ -237,10 +302,29 @@ impl Read for Send {
     }
 }
 
+/// Executable code is either a name in the scoped library or mod text.
+pub(crate) enum Program<'a> {
+    // keep-sorted start
+    Component(&'a str),
+    Mod(&'a str),
+    // keep-sorted end
+}
+
+enum Start<'a> {
+    Init {
+        live: bool,
+        previous: Option<&'a Data>,
+        restored: bool,
+    },
+    Replay(&'a Data),
+}
+
 pub(crate) struct Module {
+    /// Exact loaded text for mods. Stateful component code lives in the library.
+    pub(crate) capture_source: Option<Rc<str>>,
     lua: Lua,
     meter: Meter,
-    peaks: Peaks,
+    peaks: Option<Peaks>,
     lens: Lens,
     definition: Definition,
     state: Value,
@@ -259,6 +343,14 @@ pub(crate) struct Module {
 }
 
 impl Module {
+    pub(crate) fn has_loaded_component(&self, name: &str) -> Result<bool, Error> {
+        crate::component::has_loaded(&self.lua, name)
+    }
+
+    pub(crate) fn loaded_components(&self) -> Result<Vec<String>, Error> {
+        crate::component::loaded_names(&self.lua)
+    }
+
     /// Runs `source` and its `init`. `previous` is the state the module had
     /// before a reload, so an edit does not lose what the user was doing,
     /// or, when `restored`, what an earlier run saved.
@@ -270,25 +362,16 @@ impl Module {
         props: Option<&Data>,
         library: &Library,
     ) -> Result<Self, Error> {
-        let meter = Meter::default();
-        let lua = vm::open(name, &meter, library, vm::MEMORY)?;
-        let value = vm::text(&lua, source, name).eval::<Value>()?;
-        let definition = Definition::read(&value, &Cx::root(&NO_NAMES), name == SHELL)?;
-        if (definition.menus.is_some() || definition.about.is_some()) && name != SHELL {
-            return Err(Error::new(
-                "menus and about: only the shell (main.luau) sets them",
-            ));
-        }
-        let peaks = Peaks::new(name, vm::MEMORY, vm::INTERRUPTS);
         Self::start(
-            lua,
-            meter,
-            peaks,
-            definition,
-            previous,
-            restored,
+            name,
+            Program::Mod(source),
+            Start::Init {
+                live: true,
+                previous,
+                restored,
+            },
             props,
-            crate::entries::is_scratch(name),
+            library,
         )
     }
 
@@ -302,63 +385,116 @@ impl Module {
         props: Option<&Data>,
         library: &Library,
     ) -> Result<Self, Error> {
-        let meter = Meter::default();
-        let lua = vm::open(name, &meter, library, vm::SMALL_MEMORY)?;
-        let table = library.definition(&lua, component)?;
-        let update = table.get::<Option<Function>>("update")?;
-        if update.is_none() {
-            return Err(Error::new(format!(
-                "component `{component}` keeps no state (it has no `update`), so it is not mounted with an id"
-            )));
-        }
-        let definition = Definition {
-            init: table.get("init")?,
-            update,
-            view: table.get("build")?,
-            component: true,
-            subscribe: table
-                .get::<Option<Vec<String>>>("subscribe")?
-                .unwrap_or_default(),
-            #[cfg(feature = "moondata")]
-            subscribe_where: BTreeMap::new(),
-            styles: table.get::<Option<Value>>("styles")?,
-            window: None,
-            menus: None,
-            about: None,
-            keys: Keys::default(),
-            paste: None,
-            meta: Meta::default(),
-        };
-        let peaks = Peaks::new(name, vm::SMALL_MEMORY, vm::INTERRUPTS);
         Self::start(
-            lua,
-            meter,
-            peaks,
-            definition,
-            previous,
-            restored,
+            name,
+            Program::Component(component),
+            Start::Init {
+                live: true,
+                previous,
+                restored,
+            },
             props,
-            crate::entries::is_scratch(name),
+            library,
         )
     }
 
-    #[allow(clippy::too_many_arguments)]
-    fn start(
-        lua: Lua,
-        meter: Meter,
-        peaks: Peaks,
-        definition: Definition,
-        previous: Option<&Data>,
-        restored: bool,
-        props: Option<&Data>,
-        scratch: bool,
+    /// A reload in a silent VM. Its initializer runs against a private copy
+    /// of the current state. The caller checks for sends before installation.
+    pub(crate) fn stage(
+        name: &str,
+        source: &str,
+        state: &Data,
+        props: &Data,
+        library: &Library,
     ) -> Result<Self, Error> {
-        let read_peaks = || peaks.read(lua.used_memory(), meter.used());
+        Self::start(
+            name,
+            Program::Mod(source),
+            Start::Init {
+                live: false,
+                previous: Some(state),
+                restored: false,
+            },
+            Some(props),
+            library,
+        )
+    }
+
+    pub(crate) fn interface(&self) -> Interface {
+        let d = &self.definition;
+        Interface {
+            init: d.init.is_some(),
+            update: d.update.is_some(),
+            subscribe: d.subscribe.clone(),
+            #[cfg(feature = "moondata")]
+            subscribe_where: d.subscribe_where.clone(),
+            window: d.window,
+            menus: d.menus.clone(),
+            about: d.about.clone(),
+            keys: d.keys.clone(),
+            paste: d.paste.clone(),
+            meta: d.meta.clone(),
+        }
+    }
+
+    /// A new VM with plain data installed directly. Running init here could
+    /// change both the state and props, as well as queueing messages.
+    pub(crate) fn replay(
+        name: &str,
+        program: Program<'_>,
+        state: &Data,
+        props: &Data,
+        library: &Library,
+    ) -> Result<Self, Error> {
+        Self::start(name, program, Start::Replay(state), Some(props), library)
+    }
+
+    fn start(
+        name: &str,
+        program: Program<'_>,
+        start: Start<'_>,
+        props: Option<&Data>,
+        library: &Library,
+    ) -> Result<Self, Error> {
+        // Match the source chunk loaded by Library::load for both live and
+        // replayed instances. Only logging and peaks use the instance key.
+        let (memory, chunk) = match program {
+            Program::Mod(_) => (vm::MEMORY, Cow::Borrowed(name)),
+            Program::Component(component) => (
+                vm::SMALL_MEMORY,
+                Cow::Owned(format!("components/{component}")),
+            ),
+        };
+        let live = matches!(start, Start::Init { live: true, .. });
+        let meter = Meter::default();
+        let lua = vm::open_with_log(&chunk, &meter, library, memory, live.then_some(name))?;
+        let (definition, capture_source) = match program {
+            Program::Mod(source) => {
+                let (chunk, source) = vm::text_with_source(&lua, source, name);
+                let value = chunk.eval::<Value>()?;
+                let definition = Definition::read(&value, &Cx::root(&NO_NAMES), name == SHELL)?;
+                if (definition.menus.is_some() || definition.about.is_some()) && name != SHELL {
+                    return Err(Error::new(
+                        "menus and about: only the shell (main.luau) sets them",
+                    ));
+                }
+                (definition, Some(source))
+            },
+            Program::Component(component) => {
+                (Definition::component(&lua, library, component)?, None)
+            },
+        };
+        let peaks = live.then(|| Peaks::new(name, memory, vm::INTERRUPTS));
+        let read_peaks = || record_peaks(peaks.as_ref(), &lua, &meter);
         // Loading ran its top level, on a count `init` starts over.
         read_peaks();
-        let previous = match previous {
-            Some(previous) => previous.to_lua(&lua)?,
-            None => Value::Nil,
+        let previous = match start {
+            Start::Init { previous: None, .. } => Value::Nil,
+            Start::Init {
+                previous: Some(state),
+                ..
+            }
+            | Start::Replay(state) => state.to_lua(&lua)?,
         };
         let props = match props {
             Some(props) => props.to_lua(&lua)?,
@@ -366,8 +502,8 @@ impl Module {
         };
         // `init` returns the state, and optionally sends, as `update` does:
         // a tab bar announces its tabs as it starts.
-        let (state, pending) = match &definition.init {
-            Some(init) => {
+        let (state, pending) = match (start, &definition.init) {
+            (Start::Init { restored, .. }, Some(init)) => {
                 meter.reset();
                 let (state, sends) = init
                     .call::<(Value, Value)>((previous, props.clone(), restored))
@@ -377,9 +513,10 @@ impl Module {
                     .map_err(|error| error.context("init"))?;
                 (state, sends.unwrap_or_default())
             },
-            None => (previous, Vec::new()),
+            _ => (previous, Vec::new()),
         };
         let mut module = Self {
+            capture_source,
             pending,
             lens: Lens::new(&lua)?,
             lua,
@@ -391,7 +528,7 @@ impl Module {
             menus_changed: false,
             lists: list_rows::ListRows::default(),
             checked: node::CheckedRows::default(),
-            scratch,
+            scratch: crate::entries::is_scratch(name),
         };
         module.mark_menus();
         module.menus_changed = false;
@@ -477,6 +614,11 @@ impl Module {
                 Some(prefix) => name.starts_with(prefix),
                 None => pattern == name,
             })
+    }
+
+    /// Inspect initialization destinations before installing a staged mod.
+    pub(crate) fn pending(&self) -> &[Send] {
+        &self.pending
     }
 
     /// What `init` sent and is not yet delivered.
@@ -600,7 +742,7 @@ impl Module {
                 meter.reset();
                 lens.set_app(app);
             },
-            || peaks.read(lua.used_memory(), meter.used()),
+            || record_peaks(peaks.as_ref(), lua, meter),
         )?;
         if matches!(result, Ok(ListRefresh::Updated { .. })) {
             self.checked.scrolled(list);
@@ -665,7 +807,7 @@ impl Module {
 
     /// Notes how much of its limits the call that just ended came to use.
     fn read_peaks(&self) {
-        self.peaks.read(self.lua.used_memory(), self.meter.used());
+        record_peaks(self.peaks.as_ref(), &self.lua, &self.meter);
     }
 
     /// The mod's own `styles`, read against the stylesheet's names.
@@ -675,6 +817,15 @@ impl Module {
             Option::<Rules>::read(self.definition.styles.as_ref().unwrap_or(&Value::Nil), &cx)?
                 .unwrap_or_default(),
         )
+    }
+
+    /// The last app table backing the lens, including any scoped window.
+    pub(crate) fn capture_app(&self) -> Rc<AppData> {
+        self.lens.app.borrow().clone()
+    }
+
+    pub(crate) fn props(&self) -> Result<Data, Error> {
+        Data::read(&self.props)
     }
 
     /// Read only a named field, without invoking a module's metatable.
@@ -687,6 +838,12 @@ impl Module {
     /// holds something that cannot cross, such as a function.
     pub(crate) fn state(&self) -> Result<Data, Error> {
         Data::read(&self.state)
+    }
+}
+
+fn record_peaks(peaks: Option<&Peaks>, lua: &Lua, meter: &Meter) {
+    if let Some(peaks) = peaks {
+        peaks.read(lua.used_memory(), meter.used());
     }
 }
 

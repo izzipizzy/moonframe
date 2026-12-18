@@ -1,0 +1,17 @@
+   Compiling gpui v0.3.0 ($STUDY/gpui)
+   Compiling moonframe-core v1.10.0 ($STUDY/moon/crates/moonframe-core)
+   Compiling moonframe v1.10.0 ($STUDY/moon/crates/moonframe)
+   Compiling moonframe-providers v1.10.0 ($STUDY/moon/crates/moonframe-providers)
+   Compiling moonframe-docs v1.10.0 ($STUDY/moon/crates/moonframe-docs)
+   Compiling moonframe-packages v1.10.0 ($STUDY/moon/crates/moonframe-packages)
+   Compiling moonframe-activity v1.10.0 ($STUDY/moon/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 ($STUDY/moon/crates/moonframe-store)
+   Compiling gpui_platform_apple v0.3.0
+   Compiling gpui-kit-assets v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui_platform_macos v0.3.0
+   Compiling gpui-base v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui_platform v0.3.0
+   Compiling gpui-component v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui-kit v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+    Finished `test` profile [unoptimized] target(s) in 33.98s
+  Executable unittests src/lib.rs ($REPO/target/debug/build/moonframe/df7e69812fec4a13/out/moonframe-df7e69812fec4a13)

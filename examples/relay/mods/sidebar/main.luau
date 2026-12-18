@@ -6,7 +6,7 @@ local conversation_list = use "conversation-list"
 local pill_tabs = use "pill-tabs"
 local search_field = use "search-field"
 
-type State = {}
+type State = { paneWidth: number? }
 
 local function matches(conv: any, query: string, filter: string): boolean
 	if conv.archived then
@@ -57,7 +57,10 @@ return mod<<State>> {
 
 	update = function(state, msg)
 		if type(msg) == "table" then
-			if msg.select then
+			if msg.pane and type(msg.width) == "number" then
+				state.paneWidth = msg.width
+				return state
+			elseif msg.select then
 				return state, { { to = "provider:relay", msg = { cmd = "select_chat", id = msg.select } } }
 			elseif msg.filter then
 				return state, { { to = "provider:relay", msg = { cmd = "set_filter", filter = msg.filter } } }
@@ -69,7 +72,8 @@ return mod<<State>> {
 		end
 	end,
 
-	view = function(_state, app)
+	view = function(state, app, props)
+		local width = props and props.paneWidth
 		local relay = app.relay
 		local all = if relay and relay.conversations then relay.conversations else {}
 		local selected = if relay then relay.selected else nil
@@ -96,7 +100,7 @@ return mod<<State>> {
 			end
 		end
 
-		return ui.column {
+		local sidebar = ui.column {
 			class = "rl-sidebar",
 			grow = true,
 			gap = "none",
@@ -141,11 +145,17 @@ return mod<<State>> {
 				style = { padding = { 4, 6 } },
 				#pinned > 0 and ui.text { "PINNED", class = "rl-section-label" },
 				#pinned > 0 and conversation_list {
+					adaptive_time = true,
+					pane_width = width,
+					measured_width = state.paneWidth,
 					conversations = pinned,
 					selected = selected,
 				},
 				#pinned > 0 and #recent > 0 and ui.text { "RECENT", class = "rl-section-label" },
 				(#recent > 0 or #pinned == 0) and conversation_list {
+					adaptive_time = true,
+					pane_width = width,
+					measured_width = state.paneWidth,
 					conversations = recent,
 					selected = selected,
 					empty = if query ~= "" then `No chats matching "{query}"` else "No conversations in this filter",
@@ -167,10 +177,27 @@ return mod<<State>> {
 				archived_open and ui.column {
 					style = { padding = { 0, 6, 8, 6 } },
 					conversation_list {
+						adaptive_time = true,
+						pane_width = width,
+						measured_width = state.paneWidth,
 						conversations = archived,
 						selected = selected,
 					},
 				},
+			},
+		}
+		-- Measure outside the right border. GPUI subtracts it from the
+		-- content width, which would move the breakpoint by one point.
+		return ui.column {
+			grow = true,
+			gap = "none",
+			sidebar,
+			if type(width) == "number" and width >= 0 and width <= 100000 then nil else ui.row {
+				float = { left = 0, right = 0, top = 0 },
+				height = 0,
+				scroll = true,
+				scrollbar = false,
+				measure = { pane = true },
 			},
 		}
 	end,

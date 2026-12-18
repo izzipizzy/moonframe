@@ -1,0 +1,12 @@
+mode,prior_age,last_link_event,n,ticks_before_send,declines,min_up_to_send,median_up_to_send,max_up_to_send,median_send_to_submit,median_up_to_callback
+once,older,start,2,0,0,803.0,824.25,845.5,336.0,15567.5
+once,older,stop,11,0,11,846.5,1111.5,7895.5,484,18760.0
+once,older,unknown,1,0,1,4190.0,4190.0,4190.0,2135,57972.0
+once,recent,stop,2,0,2,947.0,29688.25,58429.5,458.5,56604.5
+skip,older,start,2,0,0,815.0,1601.75,2388.5,368.0,16550.0
+skip,older,stop,11,0,0,776.5,1648.5,49951.5,640,23976.0
+skip,recent,stop,3,3,0,35071.0,36951.5,42128.0,455,49661.0
+trace,older,stop,10,0,0,818.0,1407.25,31109.5,470.5,19367.5
+trace,older,unknown,2,0,0,3756.5,16459.25,29162.0,1443.0,66513.5
+trace,recent,start,2,2,0,2564.0,4838.25,7112.5,378.0,16243.5
+trace,recent,stop,2,2,0,17357.5,18611.5,19865.5,431.5,31187.0

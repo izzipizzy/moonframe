@@ -1,0 +1,28 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe v1.10.0 (<scratch>/native/project/crates/moonframe)
+error: unnecessary qualification
+    --> crates/moonframe/src/app.rs:1005:25
+     |
+1005 |                         moonframe_core::SHELL,
+     |                         ^^^^^^^^^^^^^^^^^^^^^
+     |
+     = note: requested on the command line with `-D unused-qualifications`
+help: remove the unnecessary path segments
+     |
+1005 -                         moonframe_core::SHELL,
+1005 +                         SHELL,
+     |
+
+error: unnecessary qualification
+    --> crates/moonframe/src/app.rs:1006:25
+     |
+1006 |                         moonframe_core::SHELL,
+     |                         ^^^^^^^^^^^^^^^^^^^^^
+     |
+help: remove the unnecessary path segments
+     |
+1006 -                         moonframe_core::SHELL,
+1006 +                         SHELL,
+     |
+
+error: could not compile `moonframe` (lib) due to 2 previous errors

@@ -1,0 +1,14 @@
+diff --git a/crates/moonframe-rune/src/render/leaves.rs b/crates/moonframe-rune/src/render/leaves.rs
+index 968d1f80..449634ad 100644
+--- a/crates/moonframe-rune/src/render/leaves.rs
++++ b/crates/moonframe-rune/src/render/leaves.rs
+@@ -5 +4,0 @@ use {
+-    super::{Painter, Place},
+@@ -8,0 +8 @@ use {
++        render::{Painter, Place, prose},
+@@ -234 +234 @@ impl<'w> Painter<'w> {
+-            element.opacity(0.5)
++            element.role("button").disabled(true).opacity(0.5)
+@@ -384 +384 @@ impl<'w> Painter<'w> {
+-        let painted = super::prose::spans(input, &field.edit.text, field.edit.focus, pen.color);
++        let painted = prose::spans(input, &field.edit.text, field.edit.focus, pen.color);

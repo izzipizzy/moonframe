@@ -1,0 +1,7 @@
+relay_motion,GPUI,260,false,active=false,focus_out=0,untouched=0,focused=2,after_blur=2,second_interval=2
+relay_motion,GPUI,260,true,active=false,focus_out=0,untouched=0,focused=2,after_blur=2,second_interval=2
+relay_motion,GPUI,280,false,active=false,focus_out=0,untouched=0,focused=2,after_blur=2,second_interval=2
+relay_motion,GPUI,280,true,active=false,focus_out=0,untouched=0,focused=2,after_blur=2,second_interval=2
+relay_motion,GPUI,320,false,active=false,focus_out=0,untouched=0,focused=2,after_blur=2,second_interval=2
+relay_motion,GPUI,320,true,active=false,focus_out=0,untouched=0,focused=2,after_blur=2,second_interval=2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 771 filtered out; finished in 4.61s

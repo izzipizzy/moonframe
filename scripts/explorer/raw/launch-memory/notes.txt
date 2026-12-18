@@ -1,0 +1,10 @@
+16 December 2026. Host 27.0.1 (26A434), arm64, rustc 1.100.1 and Cargo 1.100.1.
+Guest macOS 27.2 (26B123), VirtualMac2,1, Python 3.9.6, 4 CPUs, 8589934592 bytes, 16384-byte pages.
+No user data, new dependencies or production edits. Concurrent release builds, variable host load.
+The guest agent initially answered "not running" while resuming. Confirmed reservation and readiness before staging.
+Built with separate bounded invocations. Stopped the initial Cargo invocations after libraries and repeated the same commands for final linkage. Rune final link took 241 s and GPUI 96 s.
+The Rune copy/hash step initially missed the file. Copied the final Cargo artifact from target/release/build/moonframe-app/bf2e56523207aa8a/out/window_agent and compared it byte-for-byte with target/release/examples/window_agent before GPUI linked.
+A checkout drift check detected the concurrent matches_snapshot change after the build snapshot. Saved the earlier private overlay. The first nested reproduction archived only the subdirectory. Reproducing from the repository root with the overlay passed all six source hashes and a recursive crates comparison.
+First guest transfer timed out, next suffered a broken pipe. Uncompressed transfer after linkage succeeded, SHA checked. Native track received two combined release binaries and toolbox in a separate private stage.
+Raw anchors are monotonic, epoch, monotonic in microseconds. Marker is display microseconds, x, y. Post is monotonic microseconds. See first-click for color grid fields.
+Each RSS record is [read start us, read finish us, resident bytes, physical footprint bytes]. The exit tuple contains PID, signal status, max RSS bytes, user seconds, system seconds. A signal status of -15 is intentional.

@@ -1,0 +1,7 @@
+Apple clang version 21.0.0 (clang-2100.5.3.3)
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+Mac16,5
+ebc74a5048382b8a599b0c78169272923e2fe7e700002cb41895a1d8316769cb  Passive
+b6797570bc8913b88b9dce48c184cf849e3ad3878a95debd5ba99114949cb124  Probe.dylib

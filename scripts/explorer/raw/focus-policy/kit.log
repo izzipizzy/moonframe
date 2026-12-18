@@ -1,0 +1,52 @@
+
+running 4 tests
+test kit_key_interrupted ... disabled=false focus=Some(1) clicks=[]
+
+thread 'kit_key_interrupted' (547876039) panicked at <workspace>/scripts/explorer/focus-policy/kit.rs:79:17:
+assertion `left == right` failed
+  left: (Some(1), ["Target"])
+ right: (Some(1), [])
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+disabled=false focus=Some(1) clicks=[]
+disabled=true focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+FAILED
+test kit_mouse_interrupted ... disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=true focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+
+thread 'kit_mouse_interrupted' (547876041) panicked at <workspace>/scripts/explorer/focus-policy/kit.rs:79:17:
+assertion `left == right` failed
+  left: (Some(1), ["Target"])
+ right: (Some(1), [])
+FAILED
+test kit_next ... disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+disabled=true focus=Some(1) clicks=[]
+disabled=true focus=Some(1) clicks=[]
+disabled=true focus=Some(2) clicks=[]
+disabled=true focus=Some(0) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+ok
+test kit_previous ... disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+disabled=true focus=Some(1) clicks=[]
+disabled=true focus=Some(1) clicks=[]
+disabled=true focus=Some(0) clicks=[]
+disabled=true focus=Some(2) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+ok
+
+failures:
+
+failures:
+    kit_key_interrupted
+    kit_mouse_interrupted
+
+test result: FAILED. 2 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

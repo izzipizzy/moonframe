@@ -1,0 +1,52 @@
+16 December 2026 PST, dedicated background moonframe-cast guest. VirtualMac2,1, macOS 27.2 build 26B123, four vCPUs, 8 GiB, 2560 x 1440 physical pixels at 2x. Apple clang 21.0.0 (clang-2100.4.1.1), Apple Swift 6.4.2, Python 3.9.6. Synthetic click.luau and toolbox with --no-user. Prior release pair from target/memory16 (parallel catalogue and deferred Rune demos). Toolbox copied as in input-pacing, outside the hash manifest. No patches to app sources, dependencies or user configuration. The VM alone receives the test clicks. No user data or screenshots stored.
+
+Two new inputs build on input-pacing, input-route and frame-submit. The gesture observer sleeps on its own serial callback queue between posting down and posting up. This can delay delivery of intermediate unchanged samples to the observer. It does not sleep the measured application. The two CGEvent objects are created before posting down. We measure actual monotonic posting calls and AppKit delivery times, not event creation timestamps. The requested dwell in microseconds is 12000 (short) or 55000 (long). post_gap spans return of down posting to return of up posting including the up call. Delay before the request is 250 ms after detecting the magenta marker.
+The combined process-local hook changes the pacing diagnostic to decline the first start attempt after forwarding window up only if it occurs within 60 ms, a successful stop was the last observed state change and the last tagged Metal commit is strictly under 25 ms old. This is one fixed threshold for a nominal 16.667 ms virtual display. It is a test of the existing error branch only. It does not drain Rust input independently of rendering. All hosts use the same tagged drawable and observer pipeline. The stripe changes the GPU workload and disables framebuffer-only mode on the layer.
+
+Probe records follow ../frame-submit/notes.txt (Metal), ../input-route/notes.txt (dequeue, observer and wake), ../input-pacing/notes.txt (start, stop, period, withheld, armed and declined), ../frame-delivery/notes.txt (ScreenCaptureKit buffer metadata) and ../event-delivery/notes.txt (AppKit receipts). An attempt record is [attempt, entry_us, previous_tagged_commit_us, stopped_flag] for a start inside the bounded active window. The prior mark uses the monotonic timestamp immediately before forwarding commit, published after it returns. A successful start clears the stopped flag and a successful stop sets it. All state is process local. Log records can be emitted after the observed calls. Reconstruct histories using timestamp and process. Only the tagged stripe ID binds a changed buffer to a drawable.
+
+Initial transfer of restart.py failed its digest check. The guest did not extract the file and could not build until a fresh checksum-verified transfer succeeded. No data were recorded in that attempt. The earlier ungated pixel observer was compiled in the baseline stage, only gesture was used for the measurements. Pilot -1 was run before the coordinated pause. Official timing began only after receipt of perf.go. Main blocks 0–2 and 3–5 were each wrapped in a host load logger.
+
+Reproduction
+Use fresh OUT and GUEST paths. Prefix each check, build and batch with /Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270. Reserve the guest and start in the background. Verify that it already has input and screen recording permissions. From the repository root on the host, stage the original binaries and probes and copy the contents of the stage to GUEST with checksum verification.
+
+s=scripts/explorer
+python3 -B scripts/explorer/frame-delivery/stage.py target/restart-stage --binaries target/memory16
+cp "$s"/{input-route/Match.m,input-pacing/pacing.py,frame-submit/Submit.m,frame-submit/submit.py,input-restart/restart.py} target/restart-stage/
+
+Inside GUEST only, in order:
+
+clang -Wall -Wextra -Werror -O2 -dynamiclib -framework AppKit -framework QuartzCore Receipt.m -o Receipt.dylib
+python3 -B frames.py stage
+python3 -B submit.py stage
+python3 -B pacing.py stage
+swiftc -O -D PIXEL -parse-as-library strip.swift stamps.swift -o pixel
+python3 -B restart.py stage
+clang -Wall -Wextra -Werror -Wno-deprecated-declarations -O2 -dynamiclib -framework AppKit -framework QuartzCore -framework CoreVideo -fobjc-arc -framework Metal Restart.m -o Restart.dylib
+swiftc -O -D PIXEL -parse-as-library gesture.swift stamps.swift -o gesture
+
+On the host, run pilot and inspect before starting the two main batches in a coordinated window.
+
+S=/Applications/Sheprd.app/Contents/MacOS/sheprd
+batch() {
+  python3 -B scripts/explorer/frame-delivery/load.py "$OUT/$1-load.jsonl" \
+    "$S" machine exec moonframe-cast --timeout 190 --cwd "$GUEST" -- \
+    /bin/bash -ec "set -o noclobber; python3 -B restart.py $2 > $1.jsonl"
+}
+batch pilot -1
+batch blocks-a '0 1 2'
+batch blocks-b '3 4 5'
+
+Inside GUEST verify all guest digests. Copy *.jsonl and guest.sha256 to OUT. Verify copied logs before removing GUEST, suspending and releasing. Record the host sampler and load hashes separately. Do not overwrite previous recordings.
+
+shasum -a 256 gpui-parallel rune-parallel app/main.luau run.py run_native.py measure.py first.swift trace.swift dispatch.py Receipt.m delivery.py Receipt.dylib frames.py trial.py observe.swift stamps.swift Match.m pacing.py Pacing.m Submit.m submit.py strip.swift capture.py pixel restart.py Restart.m Restart.dylib gesture.swift gesture gesture.py *.jsonl > guest.sha256
+shasum -a 256 -c guest.sha256
+
+Results and columns
+All 4 pilots and both 18-launch batches completed. No exclusions, no measurement retries. The clock origin p is the guest timestamp just before posting down. The application, shell, observer and Metal boundaries use the guest clock, with the wall offset from the request anchor for shell logs. Rechecking the tick order against the application up bracket avoids relying solely on the request bracket. Host counters measure aggregate CPU activity separately for each batch. Never subtract host and guest monotonic timestamps. Checksums passed before removal of the guest stage, VM suspension and release.
+
+In routes.csv times are µs. Columns dispatch, commit, present_call, complete, first, first_callback, tick, declined, resumed, stop and attempt use the posting origin. An up_return_to_* column is signed relative to application up return. first is stream display metadata. first_callback is observer entry. tag is the sequence decoded in that first changed sample, prior_sample_tag is from the immediately preceding unchanged sample, and prior_tag is the latest commit before application up. down_commit flags whether this prior commit landed after application down entry. Actual timing is based on the two real AppKit events. attempt_tag and attempt_age use the prior commit observed at the first recorded restart attempt after up. stopped and eligible apply at that attempt. The bounded observer covers 140 ms from down dequeue. In the exploratory long Rune pilot the up arrived later, leaving attempt fields blank. All 30 main Rune attempts were covered. Clock and event checks are retrospective regression checks on all stored launches.
+
+period_us is the nominal CoreVideo period from the guest callback fields. commit_gap and present_call_gap measure the changed drawable minus its consecutive predecessor at the software boundary indicated. next_commit_gap is the following software commit minus the changed commit. under_period flags commit_gap below one nominal period. decline_undercut requires that flag and an actually declined start. first_label_gap compares the earliest retained label for each of the two tags. capture_label_gap instead compares adjacent labels around the color change. presented_us and prior_presented_us are the Metal callback's reported presentation time in guest µs. Zero is unusable and blank denotes no observed callback. presented_gap remains blank without positive timestamps for both drawables. No physical scanout claims.
+
+The main matched.csv is conditional on the observed state in both arms. For gate versus trace the blocks are 0–4. For skip versus trace the blocks are 2–5. The primary summary.csv uses the full schedule, six blocks per condition. All rows retain checks for missing observations. Host hashes recorded from the raw directory using shasum -a 256 ../../frame-delivery/load.py *-load.jsonl > host.sha256.

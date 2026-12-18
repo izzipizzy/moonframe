@@ -1,0 +1,142 @@
+--- a/crates/moonframe-core/src/read/fields.rs
++++ b/crates/moonframe-core/src/read/fields.rs
+@@ -158,9 +158,17 @@
+         let mut items = Vec::new();
+         let (mut line, mut last) = (None, 0);
+         let mut initials = 0;
+-        for pair in table.pairs::<Value, Value>() {
+-            match pair? {
+-                (Value::String(key), value) => {
++        // Luau's raw iterator can keep the table on the stack for the
++        // whole scan. Stop at the first rejected entry, retaining its
++        // structured diagnostic across mlua's callback boundary.
++        let mut problem = None;
++        let mut reject = |error| {
++            problem = Some(error);
++            mlua::Error::runtime("invalid field")
++        };
++        let scan = table.for_each::<Value, Value>(|key, value| {
++            match key {
++                Value::String(key) => {
+                     // Borrow once: mlua pins the string on each as_bytes call.
+                     let bytes = key.as_bytes();
+                     if bytes == SOURCE_LINE.as_bytes() {
+@@ -168,12 +176,12 @@
+                             Value::Integer(number) => u32::try_from(number).ok(),
+                             _ => None,
+                         };
+-                        continue;
++                        return Ok(());
+                     }
+                     if let Some(known) = known_key(keys, &bytes) {
+                         initials |= initial(known);
+                         named.push((known, value));
+-                        continue;
++                        return Ok(());
+                     }
+                     let key = String::from_utf8_lossy(&bytes).into_owned();
+                     // The line may come after the refused key.
+@@ -181,9 +189,9 @@
+                         Ok(Value::Integer(number)) => u32::try_from(number).ok(),
+                         _ => None,
+                     };
+-                    return Err(unknown(cx, keys, key, &value, stamped));
++                    return Err(reject(unknown(cx, keys, key, &value, stamped)));
+                 },
+-                (Value::Integer(index), value) => {
++                Value::Integer(index) => {
+                     let slot = position(index);
+                     last = last.max(slot);
+                     // pairs need not be ordered. Keep only a consecutive prefix,
+@@ -195,9 +203,11 @@
+                         items.push(value);
+                     }
+                 },
+-                _ => return Err(cx.fail("keys are names or list positions")),
++                _ => return Err(reject(cx.fail("keys are names or list positions"))),
+             }
+-        }
++            Ok(())
++        });
++        scan.map_err(|error| problem.unwrap_or_else(|| error.into()))?;
+         named.sort_unstable_by_key(|(key, _)| *key);
+         let slots = if items.len() == last {
+             Cow::Borrowed(&POSITIONS[..last])
+@@ -348,6 +358,77 @@
+         let table = lua.load(source).eval::<Value>()?;
+         let proxy = DataProxy::new(lua, SharedData::new(Data::read(&table)?))?;
+         Ok([table, Value::UserData(lua.create_userdata(proxy)?)])
++    }
++
++    #[test]
++    fn raw_scan_ignores_metatables_and_observes_every_mutation() -> Result<(), Error> {
++        let lua = Lua::new();
++        let cx = Cx::root(&NO_NAMES)
++            .element("column")
++            .index(2)
++            .element("row");
++        let table = lua
++            .load(
++                r#"
++            local function trap() error("metamethod executed") end
++            return setmetatable({1, false, 3, gap=7, __line=19}, {
++                __index=trap, __iter=trap, __len=trap, __pairs=trap
++            })
++        "#,
++            )
++            .eval::<mlua::Table>()?;
++        let value = Value::Table(table.clone());
++        let read = || Fields::read(&value, &cx, &[&["gap", "width"]]);
++        let first = read()?;
++        assert_eq!(first.slots(), [1, 3]);
++        assert_eq!(first.need::<i64>("gap")?, 7);
++        assert!(first.raw("width").is_none());
++        table.raw_set("gapp", 12)?;
++        let error = read().err().unwrap();
++        let detail = error.detail().unwrap();
++        assert_eq!(detail.at, "column[2].row");
++        assert_eq!(detail.line, Some(19));
++        assert_eq!(detail.key.as_deref(), Some("gapp"));
++        assert_eq!(detail.value.as_deref(), Some("12"));
++        table.raw_set("gapp", Value::Nil)?;
++        table.raw_set(2, 4)?;
++        table.raw_set("gap", 5)?;
++        let second = read()?;
++        assert_eq!(second.slots(), [1, 2, 3]);
++        assert_eq!(second.need::<i64>("gap")?, 5);
++        assert_eq!(first.need::<i64>("gap")?, 7);
++        Ok(())
++    }
++
++    #[test]
++    fn raw_scan_stops_at_the_first_invalid_key_and_recovers() -> Result<(), Error> {
++        let lua = Lua::new();
++        let cx = Cx::root(&NO_NAMES).element("row");
++        let table = lua.create_table()?;
++        let value = Value::Table(table.clone());
++        let invalid = [
++            Value::Boolean(true),
++            Value::Table(table.clone()),
++            Value::Number(2.5),
++            Value::String(lua.create_string("bad")?),
++        ];
++        for key in &invalid {
++            table.raw_set(key.clone(), 1)?;
++        }
++        for _ in &invalid {
++            let (first, _) = table.pairs::<Value, Value>().next().unwrap()?;
++            let error = Fields::read(&value, &cx, &[]).err().unwrap();
++            let detail = error.detail().unwrap();
++            assert_eq!(detail.at, "row");
++            if first.is_string() {
++                assert_eq!(detail.key.as_deref(), Some("bad"));
++            } else {
++                assert_eq!(detail.problem, "keys are names or list positions");
++            }
++            table.raw_set(first, Value::Nil)?;
++        }
++        assert!(Fields::read(&value, &cx, &[])?.items().is_empty());
++        Ok(())
+     }
+ 
+     #[test]

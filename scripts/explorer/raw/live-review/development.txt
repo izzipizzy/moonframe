@@ -1,0 +1,66 @@
+rune-open
+running 1 test
+live_rune [1665.0, 142.5, 62.0, 23.0] 543
+test tests::command_palette::journey::live::live_review ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 251 filtered out; finished in 0.41s
+gpui-open
+running 1 test
+live_gpui Bounds { origin: Point { x: 1659px, y: 142px }, size: Size { 68px × 22.5px } } 543
+test e2e::command_palette::journey::live::live_review ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 764 filtered out; finished in 0.30s
+rune-build
+error[E0716]: temporary value dropped while borrowed
+  --> crates/moonframe-rune/src/tests/command_palette/live.rs:21:21
+   |
+21 |       let mut drawn = w
+   |  _____________________^
+22 | |         .elements()
+   | |___________________^ creates a temporary value which is freed while still in use
+23 |           .iter()
+24 |           .filter(|el| el.text.as_deref() == Some(label) && !el.exiting && el.opacity > 0.);
+   |                                                                                            - temporary value is freed at the end of this statement
+25 |       let hit = drawn.next().unwrap_or_else(|| panic!("missing {label}"));
+   |                 ----- borrow later used here
+   |
+help: consider consuming the `Vec<ElementInfo>` when turning it into an `Iterator`
+   |
+23 |         .into_iter()
+   |          +++++
+help: consider using a `let` binding to create a longer lived value
+   |
+21 ~     let binding = w
+22 +         .elements();
+23 ~     let mut drawn = binding
+   |
+
+For more information about this error, try `rustc --explain E0716`.
+error: could not compile `moonframe-rune` (lib test) due to 1 previous error
+gpui-build
+error[E0616]: field `0` of struct `gpui::Pixels` is private
+   --> crates/moonframe/src/e2e/command_palette/live.rs:116:56
+    |
+116 |                 json!({"draw":draw,"visible":[b.left().0,b.top().0,b.size.width.0,b.size.height.0]})
+    |                                                        ^ private field
+
+error[E0616]: field `0` of struct `gpui::Pixels` is private
+   --> crates/moonframe/src/e2e/command_palette/live.rs:116:66
+    |
+116 |                 json!({"draw":draw,"visible":[b.left().0,b.top().0,b.size.width.0,b.size.height.0]})
+    |                                                                  ^ private field
+
+error[E0616]: field `0` of struct `gpui::Pixels` is private
+   --> crates/moonframe/src/e2e/command_palette/live.rs:116:81
+    |
+116 |                 json!({"draw":draw,"visible":[b.left().0,b.top().0,b.size.width.0,b.size.height.0]})
+    |                                                                                 ^ private field
+
+error[E0616]: field `0` of struct `gpui::Pixels` is private
+   --> crates/moonframe/src/e2e/command_palette/live.rs:116:97
+    |
+116 |                 json!({"draw":draw,"visible":[b.left().0,b.top().0,b.size.width.0,b.size.height.0]})
+    |                                                                                                 ^ private field
+
+For more information about this error, try `rustc --explain E0616`.
+error: could not compile `moonframe` (lib test) due to 4 previous errors

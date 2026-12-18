@@ -505,3 +505,35 @@ ci-replay:
 release-product name:
     python3 -B scripts/ci/product.py {{quote(name)}} matrix --mode package
     gh workflow run release-product.yml --ref main -f app={{quote(name)}} -f expected_sha="$(git rev-parse HEAD)"
+
+# Inspect the Explorer, record a scenario or verify one offline. No arguments prints the protocol.
+[positional-arguments]
+explorer *args:
+    @cargo run --quiet --locked -p moonframe-docs --example explorer -- "$@"
+
+# Preview, apply and undo a Luau change inside disposable workspaces.
+live-edit:
+    @cargo run --quiet --locked -p moonframe-docs --example live_edit
+
+# Query, watch or explain semantic controls in the local example workspace.
+[positional-arguments]
+actions *args:
+    @cargo run --quiet --locked -p moonframe-docs --example actions -- "$@"
+
+# Inspect a conversation with a private JSON Lines connection on stdin/stdout.
+[positional-arguments]
+window-agent backend="gpui" *args:
+    #!/usr/bin/env bash
+    set -eu
+    case "$1" in
+        gpui) features=gpui,messaging ;;
+        rune) features=rune ;;
+        *) echo 'Expected gpui or rune' >&2; exit 2 ;;
+    esac
+    shift
+    exec cargo run --quiet --locked -p moonframe-app --no-default-features --features "$features" --example window_agent -- --no-user "$@"
+
+# Measure paired Luau declarations, or print one fixture with explicit or named.
+[positional-arguments]
+authoring *args:
+    @cargo run --release --quiet --locked -p moonframe-docs --example authoring -- "$@"

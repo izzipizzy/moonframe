@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "<repo>/examples/live-studio/replay/unified.py", line 14, in <module>
+    marks = {e["name"]: e["t"] for e in json.loads(script.read_text()) if e["type"] == "mark"}
+                                                                          ~^^^^^^^^
+KeyError: 'type'

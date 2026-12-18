@@ -1,0 +1,39 @@
+   Compiling moonframe-core v1.10.0 (<workspace>)
+   Compiling moonframe-providers v1.10.0 (<workspace>)
+   Compiling moonframe-packages v1.10.0 (<workspace>)
+   Compiling moonframe-git v1.10.0 (<workspace>)
+   Compiling moonframe-activity v1.10.0 (<workspace>)
+   Compiling moonframe-forge v1.10.0 (<workspace>)
+   Compiling moonframe-acp v1.10.0 (<workspace>)
+   Compiling moonframe-terminals v1.10.0 (<workspace>)
+   Compiling moonframe-shell v1.10.0 (<workspace>)
+   Compiling moonframe-audio v1.10.0 (<workspace>)
+   Compiling moonframe-chat v1.10.0 (<workspace>)
+   Compiling moonframe-procs v1.10.0 (<workspace>)
+   Compiling moonframe-documents v1.10.0 (<workspace>)
+   Compiling moonframe-pi v1.10.0 (<workspace>)
+   Compiling moonframe-projects v1.10.0 (<workspace>)
+   Compiling moonframe-speech v1.10.0 (<workspace>)
+   Compiling moonframe-usage v1.10.0 (<workspace>)
+   Compiling moonframe-transcripts v1.10.0 (<workspace>)
+   Compiling moonframe-planner v1.10.0 (<workspace>)
+   Compiling moonframe-docs v1.10.0 (<workspace>)
+   Compiling moonframe-store v1.10.0 (<workspace>)
+   Compiling moonframe-rune v1.10.0 (<workspace>)
+    Finished `test` profile [unoptimized] target(s) in 16.38s
+     Running unittests examples/live_studio.rs (target/debug/build/moonframe-rune/e70fba4cdc6bd0e5/out/live_studio-e70fba4cdc6bd0e5)
+
+running 1 test
+ready in 1.388208ms
+answer in 2.284458ms
+preview in 11.336834ms
+applied in 10.047417ms
+error in 2.251ms
+preview in 8.831125ms
+error in 2.441834ms
+preview in 8.995042ms
+undone in 12.609417ms
+test tests::interactive_studio_requires_a_drawn_row_and_one_fresh_decision ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.14s
+

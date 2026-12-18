@@ -3,7 +3,7 @@
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
 use {
-    super::*,
+    crate::*,
     rune::{Env, Key, KeyEvent, Mods, Phase, Runtime},
     std::path::Path,
     tempfile::TempDir,
@@ -14,18 +14,34 @@ const FRAME: f64 = 1. / 60.;
 
 // keep-sorted start
 mod borders;
+mod button_access;
 mod carry;
 mod click_held;
+mod command_palette;
+mod component_capture;
+mod explorer;
 mod fields;
+mod focus_keys;
 mod font_size;
+mod guard_visibility;
 mod icon_lookup_cost;
+mod inbox;
+mod interactions;
 mod maps;
 mod markdown;
+mod motion;
+#[cfg(all(not(feature = "sealed"), any(target_os = "macos", target_os = "linux")))]
+mod relay;
 mod reload;
+#[cfg(not(feature = "sealed"))]
+pub(crate) mod save;
 mod scroll_sync;
 mod splits;
 mod stack_ends;
+mod tab_actions;
 mod terminals;
+mod wake;
+mod window_restart;
 mod windows;
 // keep-sorted end
 
@@ -165,7 +181,7 @@ return mod {
 		if msg == "shell-key" then state.log ..= "S" end
 		if msg == "layer-key" then state.log ..= "L"; state.open = false end
 		if type(msg) == "table" and msg.msg == "left" then state.log ..= "B:" .. msg.value end
-		if msg == "field-key" then state.log ..= "F" end
+		if type(msg) == "table" and msg.msg == "field-key" then state.log ..= "F:" .. msg.value end
 	end,
 	view = function(state)
 		return ui.column {
@@ -246,12 +262,18 @@ fn a_field_takes_focus_when_asked_hears_its_keys_and_tells_of_blur() {
         mods: Mods::default(),
     });
     settle(&mut window);
-    assert_eq!(logged(&window), "LF");
+    assert_eq!(logged(&window), "LF:");
     window.key(KeyEvent {
         key: Key::Text("z".to_owned()),
         mods: Mods::default(),
     });
     settle(&mut window);
+    window.key(KeyEvent {
+        key: Key::Up,
+        mods: Mods::default(),
+    });
+    settle(&mut window);
+    assert_eq!(logged(&window), "LF:F:z");
     // `poll` runs every frame in a window; here it has to be asked.
     window.update(|ui, tx| {
         poll(ui, 0., tx);
@@ -268,7 +290,7 @@ fn a_field_takes_focus_when_asked_hears_its_keys_and_tells_of_blur() {
         poll(ui, 0., tx);
     });
     settle(&mut window);
-    assert_eq!(logged(&window), "LFB:z");
+    assert_eq!(logged(&window), "LF:F:zB:z");
 }
 
 #[test]
@@ -386,8 +408,10 @@ return mod { view = function() return ui.column { grow = true, tabbed { id = "ma
 fn gallery(first: &str) -> Runtime<Ui> {
     let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app");
     let mut ui = Ui::open(app, None);
+    assert_eq!(ui.workspace().demo("about").is_some(), ui.gallery);
     ui.gallery = true;
     ui.workspace_mut().show_demos(true);
+    assert!(ui.workspace().demo("about").is_some());
     ui.preview = Some(first.to_owned());
     let mut window = Runtime::new(ui, view, (1000., 800.), Env::new(true, 2.));
     settle(&mut window);

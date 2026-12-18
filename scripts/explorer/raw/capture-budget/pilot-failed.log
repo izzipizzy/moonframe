@@ -1,0 +1,19 @@
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+    Finished `test` profile [unoptimized] target(s) in 12.48s
+     Running unittests src/lib.rs (target/debug/build/moonframe-core/3016eed688c4b5db/out/moonframe_core-3016eed688c4b5db)
+
+running 1 test
+test workspace::capture::collect::tests::scale::split ... 
+thread 'workspace::capture::collect::tests::scale::split' (536671693) panicked at crates/moonframe-core/src/workspace/capture/collect/tests/scale.rs:26:9:
+[("shell", Error { message: "runtime error: no component named `conversation-list`; there are: avatar, count-bubble\nstack traceback:\n\t[C]: in ?\n\tshell:2: in function <shell:1>\n", detail: None })]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    workspace::capture::collect::tests::scale::split
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 814 filtered out; finished in 0.02s
+
+error: test failed, to rerun pass `-p moonframe-core --lib`

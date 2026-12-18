@@ -1,0 +1,13 @@
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+VirtualMac2,1
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+Target: arm64-apple-macosx27.2.0
+Python 3.9.6
+f3278aa250b5d0675c3afacf14ae330633bc6f9a087b33a561f9fb145eb7e86b  rune-base-parallel
+a969fc32083a101e680ad52cc06e29960faac7aea2c44738af1023e95fd8f169  rune-candidate-parallel
+02a3cc09b0dce2244d07185da40d3152f78791498ab85bcf8d394ec30a681387  Receipt.dylib
+ac05b4dddc6e2a1034fd91ba51cdb1301249d037f09ca31746303c2db72948aa  Restart.dylib
+0d6f56461ca833ba88f7838d0bcdaef6463571adbce06719b4340e38e444a206  gesture

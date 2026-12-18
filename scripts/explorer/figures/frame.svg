@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="928" viewBox="0 0 1160 928" role="img" aria-labelledby="title desc">
+<title id="title">Two timestamps for the same frame</title><desc id="desc">Each row shows a posted click to the guest display timestamp and callback entry of the first changed frame in milliseconds. A negative gap means the callback came first.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1160.00" height="928" fill="#f9faf8"/>
+<text x="36" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   macOS GUEST   /   SCREENCAPTUREKIT</text>
+<text x="1124" y="38" font-size="14" fill="#486176" font-weight="700" text-anchor="end">16 DEC 2026</text>
+<text x="34" y="86" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">Two timestamps for the same frame</text>
+<text x="36" y="121" font-size="19" fill="#132d42" font-weight="400" text-anchor="start">In 24 of 24 launches, the capture callback began before the display time recorded for that frame.</text>
+<circle cx="41.00" cy="154" r="5" fill="#096c74"/>
+<text x="57" y="159" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Display time</text>
+<rect x="215.00" y="149" width="10.00" height="10" fill="#c6571b"/>
+<text x="237" y="159" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Callback entry</text>
+<text x="1120" y="159" font-size="16" fill="#486176" font-weight="500" text-anchor="end">Gap = callback minus display</text>
+<text x="36" y="203" font-size="15" fill="#486176" font-weight="400" text-anchor="start">AppKit hook</text>
+<text x="165" y="203" font-size="15" fill="#486176" font-weight="400" text-anchor="end">Block</text>
+<text x="195" y="203" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="195.00" y="214" width="1.00" height="634" fill="#d5dfdf"/>
+<text x="303" y="203" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">15 ms</text>
+<rect x="303.00" y="214" width="1.00" height="634" fill="#d5dfdf"/>
+<text x="411" y="203" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">30 ms</text>
+<rect x="411.00" y="214" width="1.00" height="634" fill="#d5dfdf"/>
+<text x="519" y="203" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">45 ms</text>
+<rect x="519.00" y="214" width="1.00" height="634" fill="#d5dfdf"/>
+<text x="627" y="203" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">60 ms</text>
+<rect x="627.00" y="214" width="1.00" height="634" fill="#d5dfdf"/>
+<text x="735" y="203" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">75 ms</text>
+<rect x="735.00" y="214" width="1.00" height="634" fill="#d5dfdf"/>
+<text x="883" y="203" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Display</text>
+<text x="1004" y="203" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Callback</text>
+<text x="1120" y="203" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Gap (ms)</text>
+<text x="36" y="236" font-size="20" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="36" y="260" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Hook on</text>
+<text x="165" y="236" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="408.96" y="230" width="93.58" height="2" fill="#486176"/>
+<circle cx="502.53" cy="228" r="5" fill="#096c74"/>
+<rect x="403.96" y="229" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="236" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">42.71</text>
+<text x="1004" y="236" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">29.72</text>
+<text x="1120" y="236" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.00</text>
+<text x="165" y="260" font-size="15" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<rect x="415.95" y="254" width="95.45" height="2" fill="#486176"/>
+<circle cx="511.40" cy="252" r="5" fill="#096c74"/>
+<rect x="410.95" y="253" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="260" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">43.94</text>
+<text x="1004" y="260" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">30.69</text>
+<text x="1120" y="260" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.26</text>
+<text x="165" y="284" font-size="15" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<rect x="416.22" y="278" width="94.59" height="2" fill="#486176"/>
+<circle cx="510.81" cy="276" r="5" fill="#096c74"/>
+<rect x="411.22" y="277" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="284" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">43.86</text>
+<text x="1004" y="284" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">30.73</text>
+<text x="1120" y="284" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.14</text>
+<text x="165" y="308" font-size="15" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<rect x="405.23" y="302" width="91.37" height="2" fill="#486176"/>
+<circle cx="496.60" cy="300" r="5" fill="#096c74"/>
+<rect x="400.23" y="301" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="308" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">41.89</text>
+<text x="1004" y="308" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">29.20</text>
+<text x="1120" y="308" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.69</text>
+<text x="165" y="332" font-size="15" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<rect x="377.51" y="326" width="89.78" height="2" fill="#486176"/>
+<circle cx="467.29" cy="324" r="5" fill="#096c74"/>
+<rect x="372.51" y="325" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="332" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">37.82</text>
+<text x="1004" y="332" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">25.35</text>
+<text x="1120" y="332" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.47</text>
+<text x="165" y="356" font-size="15" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<rect x="455.62" y="350" width="90.62" height="2" fill="#486176"/>
+<circle cx="546.24" cy="348" r="5" fill="#096c74"/>
+<rect x="450.62" y="349" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="356" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">48.78</text>
+<text x="1004" y="356" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">36.20</text>
+<text x="1120" y="356" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.59</text>
+<text x="36" y="396" font-size="20" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="36" y="420" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Hook on</text>
+<text x="165" y="396" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="414.40" y="390" width="96.00" height="2" fill="#486176"/>
+<circle cx="510.40" cy="388" r="5" fill="#096c74"/>
+<rect x="409.40" y="389" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="396" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">43.80</text>
+<text x="1004" y="396" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">30.47</text>
+<text x="1120" y="396" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.33</text>
+<text x="165" y="420" font-size="15" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<rect x="535.34" y="414" width="98.19" height="2" fill="#486176"/>
+<circle cx="633.53" cy="412" r="5" fill="#096c74"/>
+<rect x="530.34" y="413" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="420" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">60.91</text>
+<text x="1004" y="420" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">47.27</text>
+<text x="1120" y="420" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.64</text>
+<text x="165" y="444" font-size="15" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<rect x="522.80" y="438" width="91.48" height="2" fill="#486176"/>
+<circle cx="614.28" cy="436" r="5" fill="#096c74"/>
+<rect x="517.80" y="437" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="444" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">58.23</text>
+<text x="1004" y="444" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">45.53</text>
+<text x="1120" y="444" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.71</text>
+<text x="165" y="468" font-size="15" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<rect x="519.82" y="462" width="92.40" height="2" fill="#486176"/>
+<circle cx="612.23" cy="460" r="5" fill="#096c74"/>
+<rect x="514.82" y="461" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="468" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">57.95</text>
+<text x="1004" y="468" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">45.11</text>
+<text x="1120" y="468" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.83</text>
+<text x="165" y="492" font-size="15" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<rect x="461.91" y="486" width="90.41" height="2" fill="#486176"/>
+<circle cx="552.32" cy="484" r="5" fill="#096c74"/>
+<rect x="456.91" y="485" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="492" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">49.63</text>
+<text x="1004" y="492" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">37.07</text>
+<text x="1120" y="492" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.56</text>
+<text x="165" y="516" font-size="15" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<rect x="429.33" y="510" width="87.37" height="2" fill="#486176"/>
+<circle cx="516.70" cy="508" r="5" fill="#096c74"/>
+<rect x="424.33" y="509" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="516" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">44.68</text>
+<text x="1004" y="516" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">32.55</text>
+<text x="1120" y="516" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.13</text>
+<text x="36" y="556" font-size="20" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="36" y="580" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Hook off</text>
+<text x="165" y="556" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="423.25" y="550" width="90.60" height="2" fill="#486176"/>
+<circle cx="513.86" cy="548" r="5" fill="#096c74"/>
+<rect x="418.25" y="549" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="556" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">44.29</text>
+<text x="1004" y="556" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">31.70</text>
+<text x="1120" y="556" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.58</text>
+<text x="165" y="580" font-size="15" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<rect x="419.65" y="574" width="90.39" height="2" fill="#486176"/>
+<circle cx="510.04" cy="572" r="5" fill="#096c74"/>
+<rect x="414.65" y="573" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="580" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">43.76</text>
+<text x="1004" y="580" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">31.20</text>
+<text x="1120" y="580" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.55</text>
+<text x="165" y="604" font-size="15" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<rect x="424.26" y="598" width="91.81" height="2" fill="#486176"/>
+<circle cx="516.07" cy="596" r="5" fill="#096c74"/>
+<rect x="419.26" y="597" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="604" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">44.59</text>
+<text x="1004" y="604" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">31.84</text>
+<text x="1120" y="604" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.75</text>
+<text x="165" y="628" font-size="15" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<rect x="411.17" y="622" width="85.71" height="2" fill="#486176"/>
+<circle cx="496.88" cy="620" r="5" fill="#096c74"/>
+<rect x="406.17" y="621" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="628" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">41.93</text>
+<text x="1004" y="628" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">30.02</text>
+<text x="1120" y="628" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-11.90</text>
+<text x="165" y="652" font-size="15" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<rect x="390.60" y="646" width="89.70" height="2" fill="#486176"/>
+<circle cx="480.30" cy="644" r="5" fill="#096c74"/>
+<rect x="385.60" y="645" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="652" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">39.62</text>
+<text x="1004" y="652" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">27.17</text>
+<text x="1120" y="652" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.46</text>
+<text x="165" y="676" font-size="15" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<rect x="408.72" y="670" width="89.93" height="2" fill="#486176"/>
+<circle cx="498.65" cy="668" r="5" fill="#096c74"/>
+<rect x="403.72" y="669" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="676" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">42.17</text>
+<text x="1004" y="676" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">29.68</text>
+<text x="1120" y="676" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.49</text>
+<text x="36" y="716" font-size="20" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="36" y="740" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Hook off</text>
+<text x="165" y="716" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="533.17" y="710" width="93.84" height="2" fill="#486176"/>
+<circle cx="627.01" cy="708" r="5" fill="#096c74"/>
+<rect x="528.17" y="709" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="716" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">60.00</text>
+<text x="1004" y="716" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">46.97</text>
+<text x="1120" y="716" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.03</text>
+<text x="165" y="740" font-size="15" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<rect x="395.40" y="734" width="96.94" height="2" fill="#486176"/>
+<circle cx="492.35" cy="732" r="5" fill="#096c74"/>
+<rect x="390.40" y="733" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="740" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">41.30</text>
+<text x="1004" y="740" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">27.83</text>
+<text x="1120" y="740" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.46</text>
+<text x="165" y="764" font-size="15" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<rect x="423.59" y="758" width="88.21" height="2" fill="#486176"/>
+<circle cx="511.80" cy="756" r="5" fill="#096c74"/>
+<rect x="418.59" y="757" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="764" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">44.00</text>
+<text x="1004" y="764" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">31.75</text>
+<text x="1120" y="764" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.25</text>
+<text x="165" y="788" font-size="15" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<rect x="433.63" y="782" width="86.70" height="2" fill="#486176"/>
+<circle cx="520.33" cy="780" r="5" fill="#096c74"/>
+<rect x="428.63" y="781" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="788" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">45.19</text>
+<text x="1004" y="788" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">33.14</text>
+<text x="1120" y="788" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-12.04</text>
+<text x="165" y="812" font-size="15" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<rect x="438.45" y="806" width="96.90" height="2" fill="#486176"/>
+<circle cx="535.34" cy="804" r="5" fill="#096c74"/>
+<rect x="433.45" y="805" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="812" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">47.27</text>
+<text x="1004" y="812" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">33.81</text>
+<text x="1120" y="812" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.46</text>
+<text x="165" y="836" font-size="15" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<rect x="529.83" y="830" width="99.65" height="2" fill="#486176"/>
+<circle cx="629.48" cy="828" r="5" fill="#096c74"/>
+<rect x="524.83" y="829" width="10.00" height="10" fill="#c6571b"/>
+<text x="883" y="836" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">60.34</text>
+<text x="1004" y="836" font-size="15" fill="#132d42" font-weight="400" text-anchor="end">46.50</text>
+<text x="1120" y="836" font-size="15" fill="#c6571b" font-weight="600" text-anchor="end">-13.84</text>
+<text x="36" y="875" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Each row begins at a posted click and uses the first changed sample. Controls omit the AppKit event hook.</text>
+<text x="36" y="902" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Source  /  frame-delivery  ·  Both timestamps come from the guest. Physical display timing remains unknown.</text>
+</g></svg>

@@ -1,0 +1,221 @@
+files-frame,GPUI,cursor,241,241,e51423fe0a86bb74,keyboard_cursor,true
+files-frame,GPUI,enter,241,241,b23e2b0900c3117b,selected_item,true
+width-first,GPUI,first,239,6,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,6,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,6,12 KB,None
+width-first,GPUI,first,239,6,0 B,None
+files-frame,GPUI,first,239,239,0a2df885f73239f9,selected_item,false
+width-first,GPUI,settled,239,10,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,10,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,10,12 KB,None
+width-first,GPUI,settled,239,10,0 B,None
+files-frame,GPUI,settled,239,239,0a2df885f73239f9,selected_item,false
+width-first,GPUI,first,240,15,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,240,15,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,240,15,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,240,15,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,240,240,790428586f214274,selected_item,true
+width-first,GPUI,settled,240,19,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,240,19,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,240,19,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,240,19,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,240,240,790428586f214274,selected_item,true
+width-first,GPUI,first,241,24,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,241,24,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,241,24,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,241,24,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,241,241,db5cad99e23ce332,selected_item,true
+width-first,GPUI,settled,241,28,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,241,28,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,241,28,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,241,28,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,241,241,db5cad99e23ce332,selected_item,true
+width-first,GPUI,first,239,33,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,33,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,33,12 KB,None
+width-first,GPUI,first,239,33,0 B,None
+files-frame,GPUI,first,239,239,784093da264db084,selected_item,false
+width-first,GPUI,settled,239,37,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,37,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,37,12 KB,None
+width-first,GPUI,settled,239,37,0 B,None
+files-frame,GPUI,settled,239,239,784093da264db084,selected_item,false
+width-first,GPUI,first,241,42,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,241,42,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,241,42,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,241,42,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,241,241,695e3263769bf56b,selected_item,true
+width-first,GPUI,settled,241,46,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,241,46,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,241,46,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,241,46,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,241,241,695e3263769bf56b,selected_item,true
+files-frame,GPUI,cursor,241,241,c35bd20dec7cc95d,keyboard_cursor,true
+files-frame,GPUI,enter,241,241,4c99485b73700a1e,selected_item,true
+files-frame,GPUI,first,239,239,4c99485b73700a1e,selected_item,true
+files-frame,GPUI,settled,239,239,a43906ee84fc9407,selected_item,false
+files-frame,GPUI,first,240,240,a43906ee84fc9407,selected_item,false
+files-frame,GPUI,settled,240,240,585aa33813715292,selected_item,true
+files-frame,GPUI,first,241,241,585aa33813715292,selected_item,true
+files-frame,GPUI,settled,241,241,585aa33813715292,selected_item,true
+files-frame,GPUI,first,239,239,585aa33813715292,selected_item,true
+files-frame,GPUI,settled,239,239,7a496debba2f6dfd,selected_item,false
+files-frame,GPUI,first,241,241,7a496debba2f6dfd,selected_item,false
+files-frame,GPUI,settled,241,241,d8f4255da869cda8,selected_item,true
+files-frame,GPUI,cursor,241,241,582eebedd7b1e151,keyboard_cursor,true
+files-frame,GPUI,enter,241,241,727df2e8b9fc2501,selected_item,true
+width-first,GPUI,first,240,6,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,240,6,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,240,6,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,240,6,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,240,240,727df2e8b9fc2501,selected_item,true
+width-first,GPUI,settled,240,10,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,240,10,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,240,10,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,240,10,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,240,240,727df2e8b9fc2501,selected_item,true
+width-band,GPUI,240,false,1,1,727df2e8b9fc2501,727df2e8b9fc2501
+width-first,GPUI,first,241,15,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,241,15,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,241,15,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,241,15,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,241,241,727df2e8b9fc2501,selected_item,true
+width-first,GPUI,settled,241,19,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,241,19,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,241,19,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,241,19,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,241,241,727df2e8b9fc2501,selected_item,true
+width-band,GPUI,241,false,1,1,727df2e8b9fc2501,727df2e8b9fc2501
+width-first,GPUI,first,239,24,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,24,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,24,12 KB,None
+width-first,GPUI,first,239,24,0 B,None
+files-frame,GPUI,first,239,239,c35ac8bfe503ba22,selected_item,false
+width-first,GPUI,settled,239,28,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,28,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,28,12 KB,None
+width-first,GPUI,settled,239,28,0 B,None
+files-frame,GPUI,settled,239,239,c35ac8bfe503ba22,selected_item,false
+width-band,GPUI,239,true,2,2,727df2e8b9fc2501,c35ac8bfe503ba22
+width-first,GPUI,first,238,33,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,238,33,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,238,33,12 KB,None
+width-first,GPUI,first,238,33,0 B,None
+files-frame,GPUI,first,238,238,c35ac8bfe503ba22,selected_item,false
+width-first,GPUI,settled,238,37,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,238,37,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,238,37,12 KB,None
+width-first,GPUI,settled,238,37,0 B,None
+files-frame,GPUI,settled,238,238,c35ac8bfe503ba22,selected_item,false
+width-band,GPUI,238,false,1,1,c35ac8bfe503ba22,c35ac8bfe503ba22
+width-first,GPUI,first,239,42,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,42,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,42,12 KB,None
+width-first,GPUI,first,239,42,0 B,None
+files-frame,GPUI,first,239,239,c35ac8bfe503ba22,selected_item,false
+width-first,GPUI,settled,239,46,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,46,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,46,12 KB,None
+width-first,GPUI,settled,239,46,0 B,None
+files-frame,GPUI,settled,239,239,c35ac8bfe503ba22,selected_item,false
+width-band,GPUI,239,false,1,1,c35ac8bfe503ba22,c35ac8bfe503ba22
+width-first,GPUI,first,240,51,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,240,51,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,240,51,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,240,51,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,240,240,5ac89d4afbad358a,selected_item,true
+width-first,GPUI,settled,240,55,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,240,55,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,240,55,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,240,55,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,240,240,5ac89d4afbad358a,selected_item,true
+width-band,GPUI,240,true,2,2,c35ac8bfe503ba22,5ac89d4afbad358a
+width-first,GPUI,first,239,60,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,60,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,60,12 KB,None
+width-first,GPUI,first,239,60,0 B,None
+files-frame,GPUI,first,239,239,0056a99236556e88,selected_item,false
+width-first,GPUI,settled,239,64,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,64,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,64,12 KB,None
+width-first,GPUI,settled,239,64,0 B,None
+files-frame,GPUI,settled,239,239,0056a99236556e88,selected_item,false
+width-band,GPUI,239,true,2,2,5ac89d4afbad358a,0056a99236556e88
+width-first,GPUI,first,241,69,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,241,69,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,241,69,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,241,69,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,241,241,0a96c22a5b601d13,selected_item,true
+width-first,GPUI,settled,241,73,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,241,73,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,241,73,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,241,73,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,241,241,0a96c22a5b601d13,selected_item,true
+width-band,GPUI,241,true,2,2,0056a99236556e88,0a96c22a5b601d13
+files_gpui_arm,declarative
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+files_gpui_us,apply,Full,5976,18096,259280,421295,427606,before=17
+files_gpui_frame,apply,18,239,0,76,false,0,0,0,0
+files_gpui_frame,settled,22,239,0,76,false,0,0,0,0
+files_gpui_frame,resize-first,23,240,0,76,false,0,0,0,0
+files_gpui_frame,settled,28,240,0,76,true,194,77.5,36,19.5
+files_gpui_frame,resize-first,29,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,settled,33,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,resize-first,34,239,0,76,true,193,77.5,36,19.5
+files_gpui_frame,settled,39,239,0,76,false,0,0,0,0
+files_gpui_frame,newer,51,239,2,72,false,0,0,0,0
+files_gpui_us,undo,Full,5783,17782,225494,395728,401856,before=51
+files_gpui_frame,undo,52,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,settled,57,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,down,62,239,3,72,true,193,73.5,36,19.5
+files_gpui_arm,incremental
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+files_gpui_us,apply,Applied,5493,16834,251444,265449,273914,before=17
+files_gpui_frame,apply,18,239,0,76,false,0,0,0,0
+files_gpui_frame,settled,22,239,0,76,false,0,0,0,0
+files_gpui_frame,resize-first,23,240,0,76,false,0,0,0,0
+files_gpui_frame,settled,28,240,0,76,true,194,77.5,36,19.5
+files_gpui_frame,resize-first,29,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,settled,33,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,resize-first,34,239,0,76,true,193,77.5,36,19.5
+files_gpui_frame,settled,39,239,0,76,false,0,0,0,0
+files_gpui_frame,newer,51,239,2,72,false,0,0,0,0
+files_gpui_us,undo,Applied,5418,16841,222937,231301,238231,before=51
+files_gpui_frame,undo,52,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,settled,57,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,down,62,239,3,72,true,193,73.5,36,19.5
+files_gpui_arm,ordinary
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+files_gpui_us,apply,Full,5867,17314,255297,414271,420514,before=17
+files_gpui_frame,apply,18,239,0,76,false,0,0,0,0
+files_gpui_frame,settled,22,239,0,76,false,0,0,0,0
+files_gpui_frame,resize-first,23,240,0,76,false,0,0,0,0
+files_gpui_frame,settled,28,240,0,76,true,194,77.5,36,19.5
+files_gpui_frame,resize-first,29,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,settled,33,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,resize-first,34,239,0,76,true,193,77.5,36,19.5
+files_gpui_frame,settled,39,239,0,76,false,0,0,0,0
+files_gpui_frame,newer,51,239,2,72,false,0,0,0,0
+files_gpui_us,undo,Full,5750,15980,220393,395096,401864,before=51
+files_gpui_frame,undo,52,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,settled,57,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,down,62,239,3,72,true,193,73.5,36,19.5
+inbox_native,GPUI,declarative,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[160.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,declarative,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,declarative,Applied,settled,10,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native_us,GPUI,declarative,Apply,12101,192882,408964,427515,437186,424456,Full,before=5
+inbox_native,GPUI,declarative,Newer,settled,15,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,declarative,Undone,first,16,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,declarative,Undone,settled,20,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native_us,GPUI,declarative,Undo,13219,163641,375572,392873,402838,389062,Full,before=15
+inbox_native,GPUI,ordinary,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[160.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,ordinary,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,ordinary,Applied,settled,10,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native_us,GPUI,ordinary,Apply,11566,262609,465845,491564,498790,488725,Full,before=5
+inbox_native,GPUI,ordinary,Newer,settled,15,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[101.0, 118.0, 93.0, 101.0]
+inbox_native,GPUI,ordinary,Undone,first,16,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native,GPUI,ordinary,Undone,settled,20,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[143.0, 118.0, 93.0, 168.0]
+inbox_native_us,GPUI,ordinary,Undo,15171,160424,375246,400158,406323,396730,Full,before=15

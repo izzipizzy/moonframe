@@ -1,0 +1,465 @@
+--- a/src/elements/div.rs
++++ b/src/elements/div.rs
+@@ -2327,6 +2327,28 @@
+                 let mut element_state =
+                     element_state.map(|element_state| element_state.unwrap_or_default());
+ 
++                // Press eligibility can only shrink between down and release. A
++                // stable id may rebuild every callback without changing its role.
++                if let Some(state) = element_state.as_mut() {
++                    if self.click_listeners.is_empty() {
++                        state.pending_keyboard_down = None;
++                    }
++                    if let Some(pending) = &state.pending_mouse_down {
++                        let mut pending = pending.borrow_mut();
++                        if let Some(press) = pending.as_mut() {
++                            press.click &= if press.event.button == MouseButton::Left {
++                                !self.click_listeners.is_empty()
++                            } else {
++                                !self.aux_click_listeners.is_empty()
++                            };
++                            press.drag &= self.drag_listener.is_some();
++                            if !press.click && !press.drag {
++                                *pending = None;
++                            }
++                        }
++                    }
++                }
++
+                 if let Some(element_state) = element_state.as_ref()
+                     && cx.has_active_drag()
+                 {
+@@ -3064,11 +3086,6 @@
+                     .get_or_insert_with(Default::default)
+                     .clone();
+ 
+-                let pending_keyboard_down = element_state
+-                    .pending_keyboard_down
+-                    .get_or_insert_with(Default::default)
+-                    .clone();
+-
+                 let clicked_state = element_state
+                     .clicked_state
+                     .get_or_insert_with(Default::default)
+@@ -3077,13 +3094,19 @@
+                 window.on_mouse_event({
+                     let pending_mouse_down = pending_mouse_down.clone();
+                     let hitbox = hitbox.clone();
+-                    let has_aux_click_listeners = !aux_click_listeners.is_empty();
++                    let primary = !click_listeners.is_empty();
++                    let auxiliary = !aux_click_listeners.is_empty();
++                    let draggable = drag_listener.is_some();
+                     move |event: &MouseDownEvent, phase, window, _cx| {
+-                        if phase == DispatchPhase::Bubble
+-                            && (event.button == MouseButton::Left || has_aux_click_listeners)
+-                            && hitbox.is_hovered(window)
+-                        {
+-                            *pending_mouse_down.borrow_mut() = Some(event.clone());
++                        let left = event.button == MouseButton::Left;
++                        let click = if left { primary } else { auxiliary };
++                        let drag = left && draggable;
++                        if phase == DispatchPhase::Bubble && (click || drag) && hitbox.is_hovered(window) {
++                            *pending_mouse_down.borrow_mut() = Some(PendingMouseDown {
++                                event: event.clone(),
++                                click,
++                                drag,
++                            });
+                             window.refresh();
+                         }
+                     }
+@@ -3098,11 +3121,11 @@
+                         }
+ 
+                         let mut pending_mouse_down = pending_mouse_down.borrow_mut();
+-                        if let Some(mouse_down) = pending_mouse_down.clone()
++                        if let Some(press) = pending_mouse_down.as_ref()
++                            && press.drag
+                             && !cx.has_active_drag()
+-                            && (event.position - mouse_down.position).magnitude() > DRAG_THRESHOLD
++                            && (event.position - press.event.position).magnitude() > DRAG_THRESHOLD
+                             && let Some(listener) = drag_listener.take()
+-                            && mouse_down.button == MouseButton::Left
+                         {
+                             *clicked_state.borrow_mut() = ElementClickedState::default();
+                             let cursor_offset = event.position - hitbox.origin;
+@@ -3134,7 +3157,11 @@
+                     }
+                 });
+ 
+-                if is_focused {
++                if is_focused && !click_listeners.is_empty() {
++                    let pending_keyboard_down = element_state
++                        .pending_keyboard_down
++                        .get_or_insert_with(Default::default)
++                        .clone();
+                     // Record the focus generation at which an enter/space key
+                     // down event happened on this element. The next key up
+                     // event will be mapped to a click event if both of the
+@@ -3149,11 +3176,17 @@
+                         move |event: &KeyDownEvent, phase, window, _cx| {
+                             if phase.bubble() && !window.default_prevented() {
+                                 let stroke = &event.keystroke;
+-                                let is_activation_key = (stroke.key.eq("enter")
+-                                    || stroke.key.eq("space"))
+-                                    && !stroke.modifiers.modified();
+-                                *pending_keyboard_down.borrow_mut() =
+-                                    is_activation_key.then_some(window.focus_generation);
++                                if !event.is_held {
++                                    let button = match stroke.key.as_str() {
++                                        "enter" => Some(KeyboardButton::Enter),
++                                        "space" => Some(KeyboardButton::Space),
++                                        _ => None,
++                                    };
++                                    pending_keyboard_down.set(
++                                        button.filter(|_| !stroke.modifiers.modified())
++                                            .map(|button| (button, window.focus_generation)),
++                                    );
++                                }
+                             }
+                         }
+                     });
+@@ -3176,9 +3209,7 @@
+                                 if let Some(button) = keyboard_button
+                                     && !stroke.modifiers.modified()
+                                 {
+-                                    let pending =
+-                                        std::mem::take(&mut *pending_keyboard_down.borrow_mut());
+-                                    if pending != Some(window.focus_generation) {
++                                    if pending_keyboard_down.take() != Some((button, window.focus_generation)) {
+                                         return;
+                                     }
+ 
+@@ -3194,7 +3225,7 @@
+                                     // Releasing any other key mid-press means
+                                     // this isn't a clean activation, so cancel
+                                     // the pending keydown.
+-                                    *pending_keyboard_down.borrow_mut() = None;
++                                    pending_keyboard_down.set(None);
+                                 }
+                             }
+                         }
+@@ -3210,16 +3241,11 @@
+                         // propagation.
+                         DispatchPhase::Capture => {
+                             let mut pending_mouse_down = pending_mouse_down.borrow_mut();
+-                            if pending_mouse_down.is_some() && hitbox.is_hovered(window) {
+-                                captured_mouse_down = pending_mouse_down.take();
+-                                window.refresh();
+-                            } else if pending_mouse_down.is_some() {
+-                                // Clear the pending mouse down event (without firing click handlers)
+-                                // if the hitbox is not being hovered.
+-                                // This avoids dragging elements that changed their position
+-                                // immediately after being clicked.
+-                                // See https://github.com/zed-industries/zed/issues/24600 for more details
+-                                pending_mouse_down.take();
++                            if pending_mouse_down.as_ref().is_some_and(|press| press.event.button == event.button) {
++                                // Always finish this button's press, even on a miss.
++                                captured_mouse_down = pending_mouse_down.take()
++                                    .filter(|press| press.click && hitbox.is_hovered(window))
++                                    .map(|press| press.event);
+                                 window.refresh();
+                             }
+                         }
+@@ -3727,6 +3753,12 @@
+     }
+ }
+ 
++struct PendingMouseDown {
++    event: MouseDownEvent,
++    click: bool,
++    drag: bool,
++}
++
+ /// The per-frame state of an interactive element. Used for tracking stateful interactions like clicks
+ /// and scroll offsets.
+ #[derive(Default)]
+@@ -3735,7 +3767,7 @@
+     pub(crate) clicked_state: Option<Rc<RefCell<ElementClickedState>>>,
+     pub(crate) hover_state: Option<Rc<RefCell<ElementHoverState>>>,
+     pub(crate) hover_listener_state: Option<Rc<RefCell<bool>>>,
+-    pub(crate) pending_mouse_down: Option<Rc<RefCell<Option<MouseDownEvent>>>>,
++    pending_mouse_down: Option<Rc<RefCell<Option<PendingMouseDown>>>>,
+     /// Set to the window's [`focus_generation`](crate::Window::focus_generation)
+     /// when an Enter/Space keydown is received while this element is focused,
+     /// recording that we are waiting for the matching keyup to fire a keyboard
+@@ -3743,7 +3775,7 @@
+     /// matches the window's current one, i.e. focus never moved during the
+     /// press (mirroring the browser clearing a control's pressed state on
+     /// blur). `None` means no activation key is pending.
+-    pub(crate) pending_keyboard_down: Option<Rc<RefCell<Option<u64>>>>,
++    pending_keyboard_down: Option<Rc<Cell<Option<(KeyboardButton, u64)>>>>,
+     pub(crate) scroll_offset: Option<Rc<RefCell<Point<Pixels>>>>,
+     ongoing_scroll: Option<Rc<RefCell<OngoingScroll>>>,
+     pub(crate) active_tooltip: Option<Rc<RefCell<Option<ActiveTooltip>>>>,
+@@ -6017,3 +6049,6 @@
+         assert_eq!(bounds("cell-2").origin.x, px(300.));
+     }
+ }
++
++#[cfg(test)]
++mod bindings;
+--- /dev/null
++++ b/src/elements/div/bindings.rs
+@@ -0,0 +1,262 @@
++//! A stable element id re-renders with new callbacks between the two input edges.
++use gpui::{
++    Context, FocusHandle, KeyDownEvent, KeyUpEvent, Keystroke, MouseButton, TestAppContext, Window,
++    div, point, prelude::*, px,
++};
++use std::{cell::RefCell, rc::Rc};
++
++struct Preview;
++impl Render for Preview {
++    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
++        div().size(px(8.))
++    }
++}
++
++struct Payload(&'static str);
++
++struct Surface {
++    bindings: &'static str,
++    owner: &'static str,
++    focus: FocusHandle,
++    log: Rc<RefCell<Vec<String>>>,
++}
++
++impl Render for Surface {
++    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
++        let owner = self.owner;
++        let log = self.log.clone();
++        let source = div()
++            .id("source")
++            .size(px(160.))
++            .track_focus(&self.focus)
++            .when(self.bindings.contains('C'), |d| {
++                d.on_click(cx.listener(move |view, _, _, _| {
++                    view.log.borrow_mut().push(format!("click-{owner}"));
++                }))
++            })
++            .when(self.bindings.contains('A'), |d| {
++                d.on_aux_click(cx.listener(move |view, _, _, _| {
++                    view.log.borrow_mut().push(format!("aux-{owner}"));
++                }))
++            })
++            .when(self.bindings.contains('D'), |d| {
++                d.on_drag(Payload(owner), move |payload, _, _, cx| {
++                    log.borrow_mut().push(format!("drag-{}", payload.0));
++                    cx.new(|_| Preview)
++                })
++            });
++        div().size_full().flex().child(source).child(
++            div().id("destination").size(px(160.)).on_drop(cx.listener(
++                |view, payload: &Payload, _, _| {
++                    view.log.borrow_mut().push(format!("drop-{}", payload.0));
++                },
++            )),
++        )
++    }
++}
++
++fn run(
++    cx: &mut TestAppContext,
++    name: &str,
++    input: &str,
++    down: &'static str,
++    middle: &'static str,
++    up: &'static str,
++    expected: &str,
++) {
++    let log = Rc::new(RefCell::new(vec![]));
++    let (view, cx) = cx.add_window_view(|w, cx| {
++        let focus = cx.focus_handle();
++        w.focus(&focus, cx);
++        Surface {
++            bindings: down,
++            owner: "old",
++            focus,
++            log: log.clone(),
++        }
++    });
++    let draw =
++        |context: &mut gpui::VisualTestContext, bindings: &'static str, owner: &'static str| {
++            context.update(|w, cx| {
++                view.update(cx, |v, cx| {
++                    v.bindings = bindings;
++                    v.owner = owner;
++                    cx.notify();
++                });
++                w.draw(cx).clear(cx);
++                assert!(view.read(cx).focus.is_focused(w));
++            });
++        };
++    let key = |s: &'static str| Keystroke::parse(s).unwrap();
++    let start = point(px(30.), px(30.));
++    let moved = point(px(90.), px(30.));
++    let end = point(px(220.), px(30.));
++    let left = MouseButton::Left;
++    let button = match input {
++        "right" | "cross_mouse" => MouseButton::Right,
++        "middle" => MouseButton::Middle,
++        _ => left,
++    };
++    let is_key = matches!(input, "space" | "enter" | "cross_key" | "repeat");
++    let key_name = if input == "enter" {
++        "enter"
++    } else {
++        "space"
++    };
++    draw(cx, down, "old");
++    if is_key {
++        cx.simulate_event(KeyDownEvent {
++            keystroke: key(key_name),
++            is_held: false,
++            prefer_character_input: false,
++        });
++    } else {
++        cx.simulate_mouse_down(start, button, Default::default());
++    }
++    if input == "active" {
++        cx.simulate_mouse_move(moved, left, Default::default());
++        cx.update(|_, cx| assert!(cx.has_active_drag()));
++    }
++    draw(cx, middle, "middle");
++    draw(
++        cx,
++        up,
++        if name.ends_with("_redraw") {
++            "old"
++        } else {
++            "new"
++        },
++    );
++    if input == "active" {
++        cx.update(|_, cx| assert!(cx.has_active_drag()));
++    }
++    if is_key {
++        if input == "repeat" {
++            cx.simulate_event(KeyDownEvent {
++                keystroke: key(key_name),
++                is_held: true,
++                prefer_character_input: false,
++            });
++        }
++        cx.simulate_event(KeyUpEvent {
++            keystroke: key(if input == "cross_key" {
++                "enter"
++            } else {
++                key_name
++            }),
++        });
++    } else {
++        let pos = if matches!(input, "drag" | "active") {
++            cx.simulate_mouse_move(moved, left, Default::default());
++            cx.simulate_mouse_move(end, left, Default::default());
++            end
++        } else {
++            start
++        };
++        if input == "cross_mouse" {
++            cx.simulate_mouse_up(pos, left, Default::default());
++            log.borrow_mut().push("matching-up".into());
++        }
++        cx.simulate_mouse_up(pos, button, Default::default());
++    }
++    cx.update(|w, cx| {
++        assert!(!cx.has_active_drag());
++        assert!(view.read(cx).focus.is_focused(w));
++    });
++    let observed = log.take().join("+");
++    let observed = if observed.is_empty() {
++        "none"
++    } else {
++        &observed
++    };
++    draw(cx, "C", "fresh");
++    cx.simulate_click(start, Default::default());
++    assert_eq!(log.take(), ["click-fresh"]);
++    println!("BIND {name} {input} {down} {middle} {up} {expected} {observed}");
++    assert_eq!(observed, expected);
++}
++
++// C = primary click, A = auxiliary click, D = drag. A dash means no binding.
++macro_rules! case {
++    ($name:ident,$input:literal,$down:literal,$middle:literal,$up:literal,$expected:literal) => {
++        #[gpui::test]
++        fn $name(cx: &mut TestAppContext) {
++            run(
++                cx,
++                stringify!($name),
++                $input,
++                $down,
++                $middle,
++                $up,
++                $expected,
++            );
++        }
++    };
++}
++
++case!(primary_redraw, "left", "C", "C", "C", "click-old");
++case!(space_redraw, "space", "C", "C", "C", "click-old");
++case!(aux_redraw, "middle", "A", "A", "A", "aux-old");
++case!(drag_redraw, "drag", "D", "D", "D", "drag-old+drop-old");
++case!(primary_replace, "left", "C", "C", "C", "click-new");
++case!(keyboard_replace, "enter", "C", "C", "C", "click-new");
++case!(aux_replace, "right", "A", "A", "A", "aux-new");
++case!(drag_replace, "drag", "D", "D", "D", "drag-new+drop-new");
++case!(primary_removed, "left", "C", "-", "C", "none");
++case!(keyboard_removed, "space", "C", "-", "C", "none");
++case!(aux_removed, "middle", "A", "-", "A", "none");
++case!(drag_removed, "drag", "D", "-", "D", "none");
++case!(primary_gap_drag, "left", "CD", "D", "CD", "none");
++case!(primary_gap_aux, "left", "CA", "A", "CA", "none");
++case!(keyboard_gap_drag, "space", "CD", "D", "CD", "none");
++case!(keyboard_gap_aux, "enter", "CA", "A", "CA", "none");
++case!(aux_gap_click, "right", "CA", "C", "CA", "none");
++case!(aux_gap_drag, "middle", "AD", "D", "AD", "none");
++case!(drag_gap_click, "drag", "CD", "C", "CD", "none");
++case!(drag_gap_aux, "drag", "AD", "A", "AD", "none");
++case!(drag_to_click, "left", "D", "C", "C", "none");
++case!(aux_to_click, "left", "A", "C", "C", "none");
++case!(keyboard_from_aux, "space", "A", "C", "C", "none");
++case!(keyboard_from_drag, "enter", "D", "C", "C", "none");
++case!(click_to_drag, "drag", "C", "D", "D", "none");
++case!(aux_to_drag, "drag", "A", "D", "D", "none");
++case!(click_to_aux, "right", "C", "A", "A", "none");
++case!(primary_kept, "left", "CAD", "C", "CAD", "click-new");
++case!(keyboard_kept, "enter", "CAD", "C", "CAD", "click-new");
++case!(aux_kept, "middle", "CAD", "A", "CAD", "aux-new");
++case!(drag_kept, "drag", "CAD", "D", "CAD", "drag-new+drop-new");
++case!(
++    active_removed,
++    "active",
++    "CD",
++    "-",
++    "C",
++    "drag-old+drop-old"
++);
++case!(
++    active_replaced,
++    "active",
++    "D",
++    "D",
++    "D",
++    "drag-old+drop-old"
++);
++case!(
++    active_mixed,
++    "active",
++    "CAD",
++    "A",
++    "CD",
++    "drag-old+drop-old"
++);
++case!(
++    mismatched_mouse,
++    "cross_mouse",
++    "CA",
++    "CA",
++    "CA",
++    "matching-up+aux-new"
++);
++case!(mismatched_key, "cross_key", "C", "C", "C", "none");
++case!(repeat_after_gap, "repeat", "C", "-", "C", "none");
++case!(repeat_kept, "repeat", "C", "C", "C", "click-new");

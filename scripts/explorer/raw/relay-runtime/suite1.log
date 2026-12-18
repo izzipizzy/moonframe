@@ -1,0 +1,42 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+warning: unused import: `time::Instant`
+ --> crates/moonframe-core/tests/relay_runtime.rs:6:27
+  |
+6 |     std::{fs, path::Path, time::Instant},
+  |                           ^^^^^^^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+error[E0283]: type annotations needed
+   --> crates/moonframe-core/tests/relay_runtime.rs:33:46
+    |
+ 33 |     let ws = Workspace::open_for_window(root.into(), false, None, [("messaging".into(), true)].into());
+    |              --------------------------      ^^^^
+    |              |
+    |              required by a bound introduced by this call
+    |
+    = note: the type must implement `Into<Roots>`
+note: required by a bound in `Workspace::open_for_window`
+   --> crates/moonframe-core/src/workspace.rs:381:21
+    |
+349 | impl Workspace {
+...
+380 |     pub fn open_for_window(
+381 |         roots: impl Into<Roots>,
+    |                     ^^^^^^^^^^^ required by this bound in `Workspace::open_for_window`
+help: try using a fully qualified path to specify the expected types
+    |
+ 33 -     let ws = Workspace::open_for_window(root.into(), false, None, [("messaging".into(), true)].into());
+ 33 +     let ws = Workspace::open_for_window(<&Path as Into<T>>::into(root), false, None, [("messaging".into(), true)].into());
+    |
+help: consider removing this method call, as the receiver has type `&Path` and `&Path: Into<Roots>` trivially holds
+    |
+ 33 -     let ws = Workspace::open_for_window(root.into(), false, None, [("messaging".into(), true)].into());
+ 33 +     let ws = Workspace::open_for_window(root, false, None, [("messaging".into(), true)].into());
+    |
+
+For more information about this error, try `rustc --explain E0283`.
+warning: `moonframe-core` (test "relay_runtime") generated 1 warning
+error: could not compile `moonframe-core` (test "relay_runtime") due to 1 previous error; 1 warning emitted

@@ -1,0 +1,4 @@
+run,detached,refreshes,deadlines,acquired,commits,completed,zero,missing,positive
+smoke-direct,1,135,0,24,24,24,24,0,0
+smoke-manual,1,137,0,24,24,24,24,0,0
+smoke-link,1,134,3,3,3,3,3,0,0

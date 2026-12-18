@@ -1,0 +1,57 @@
+patching file 'crates/rune/src/hot.rs'
+patching file 'crates/rune/src/runtime.rs'
+patching file 'crates/rune/src/runtime/frame.rs'
+patching file 'crates/rune/src/runtime/motion/timer_wake.rs'
+patching file 'crates/rune/src/runtime/restart_tests.rs'
+patching file 'crates/rune/src/window/draw.rs'
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+   Compiling rune v0.0.1 (<work>/upstream/crates/rune)
+warning: methods `handler` and `frame_ends` are never used
+   --> <work>/upstream/crates/rune/src/tooling/perf_warn/commits.rs:78:19
+    |
+ 67 | impl CommitMeter {
+    | ---------------- methods in this implementation
+...
+ 78 |     pub(crate) fn handler(&mut self, name: &'static str, path: Option<&str>, at: Option<&'static std::panic::Location<'static>>) {
+    |                   ^^^^^^^
+...
+115 |     pub(crate) fn frame_ends(&mut self, scrolling: bool, committed: bool, instant: Option<&str>) {
+    |                   ^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling rune-kit v0.0.1 (https://github.com/anomalyco/rune?rev=a8ca769b944598e179f33cc6843629b90e6ca831#a8ca769b)
+   Compiling moonframe-rune v1.10.0 (<work>/src/crates/moonframe-rune)
+warning: `rune` (lib) generated 1 warning
+   Compiling moonframe-app v1.10.0 (<work>/src/crates/moonframe-app)
+    Finished `release` profile [optimized] target(s) in 2m 55s
+a969fc32083a101e680ad52cc06e29960faac7aea2c44738af1023e95fd8f169  target/window16/candidate

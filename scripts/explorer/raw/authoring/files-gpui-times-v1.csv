@@ -1,0 +1,9 @@
+run,arm,phase,reload,review_us,event_us,begin_us,end_us,paint_us,before
+A,declarative,apply,Full,5663,16308,255101,423268,429578,17
+A,declarative,undo,Full,5563,16613,225809,392415,398476,51
+A,ordinary,apply,Full,5721,16269,235634,403363,409652,17
+A,ordinary,undo,Full,5630,16337,222933,388112,394656,51
+B,declarative,apply,Full,5910,16340,251069,412869,419473,17
+B,declarative,undo,Full,5932,16772,219653,401388,407366,51
+B,ordinary,apply,Full,5512,15625,247248,419920,426322,17
+B,ordinary,undo,Full,5694,16171,224379,400135,406333,51

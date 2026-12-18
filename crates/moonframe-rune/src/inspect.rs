@@ -10,19 +10,30 @@ use {
     std::collections::BTreeMap,
 };
 
+pub(crate) const STACK_LABEL: &str = "moonframe.stack-label";
+
 /// What a node records of itself while picking, by its element's key.
 #[derive(Clone)]
 pub(crate) struct Crumb {
     pub(crate) element: String,
     pub(crate) owner: String,
     pub(crate) line: Option<u32>,
+    pub(crate) layout: Option<std::rc::Rc<moonframe_core::LayoutHit>>,
+    pub(crate) boundary: bool,
+    pub(crate) picked_action: Option<std::rc::Rc<(String, moonframe_core::SemanticAction)>>,
 }
 
 /// The pick under way.
 #[derive(Default)]
 pub(crate) struct Inspecting {
+    /// A host geometry read needs keys but no pointer layer or mod reply.
+    pub(crate) layout_tracking: bool,
     /// The mod that started it, while the layer is up.
     pub(crate) asker: Option<String>,
+    /// One-shot layout inspection must never enter the report/capture path.
+    layout_only: bool,
+    /// A layout pick must survive removal of the input layer unchanged.
+    released: Option<std::rc::Rc<(String, moonframe_core::SemanticAction)>>,
     /// Where the click landed, and the frames left until the layer is gone.
     click: Option<((f32, f32), u8)>,
     /// Monotonic generation so cancelled or superseded picks never hijack a new one.
@@ -37,8 +48,77 @@ impl Inspecting {
 }
 
 impl Ui {
+    /// Record host-only geometry keys on the next draw without arming a
+    /// mod inspector, intercepting input or sending a report.
+    pub fn track_layout(&mut self, enabled: bool) {
+        self.inspecting.layout_tracking = enabled;
+        self.crumbs.borrow_mut().clear();
+    }
+
+    /// Bind the actual topmost point hit through its rendered ancestors.
+    /// A missing key, clipped row or independent control ends the search.
+    pub fn layout_at<R>(
+        runtime: &rune::Runtime<Self>,
+        x: f32,
+        y: f32,
+        visit: impl FnOnce(&moonframe_core::LayoutHit) -> R,
+    ) -> Option<R> {
+        let ui = &runtime.state;
+        if !ui.inspecting.layout_tracking
+            || ui.inspecting.asker.is_some()
+            || !ui.is_main()
+            || !x.is_finite()
+            || !y.is_finite()
+        {
+            return None;
+        }
+        let picked = runtime.element_at(x, y)?;
+        let elements = runtime.elements();
+        let mut hits = elements.iter().filter(|el| el.path == picked.path());
+        let mut el = hits.next()?;
+        if hits.next().is_some() {
+            return None;
+        }
+        let crumbs = ui.crumbs.borrow();
+        let mut owner = None;
+        loop {
+            let [left, top, w, h] = el.visible;
+            if el.exiting
+                || el.opacity <= 0.
+                || el.rect != el.visible
+                || !(x >= left && x < left + w && y >= top && y < top + h)
+            {
+                return None;
+            }
+            // Only a direct, passive text child of a stack can cross
+            // this unkeyed edge. Mounts and independent controls cannot.
+            if el.key.is_none() && el.trace_name == Some(STACK_LABEL) && el.path == picked.path() {
+                el = elements.get(el.parent?)?;
+                continue;
+            }
+            let crumb = crumbs.get(el.key.as_deref()?)?;
+            if *owner.get_or_insert(&crumb.owner) != &crumb.owner {
+                return None;
+            }
+            if crumb.layout.is_some() || crumb.boundary {
+                let hit = crumb.layout.clone()?;
+                drop(crumbs);
+                return Some(visit(&hit));
+            }
+            el = elements.get(el.parent?)?;
+        }
+    }
+
     /// Starts picking for the mod `from`, as `inspect_for` does on GPUI.
     pub(crate) fn inspect_for(&mut self, from: &str) {
+        self.begin_inspect(from, false);
+    }
+
+    pub(crate) fn inspect_layout_for(&mut self, from: &str) {
+        self.begin_inspect(from, true);
+    }
+
+    fn begin_inspect(&mut self, from: &str, layout_only: bool) {
         // A preview starts nothing.
         if from.starts_with(DEMO) {
             return;
@@ -48,6 +128,7 @@ impl Ui {
         }
         self.inspecting.generation = self.inspecting.generation.wrapping_add(1);
         self.inspecting.click = None;
+        self.inspecting.layout_only = layout_only;
         self.inspecting.asker = Some(from.to_owned());
         let started = BTreeMap::from([
             ("asker".to_owned(), Data::String(from.to_owned())),
@@ -58,9 +139,24 @@ impl Ui {
     }
 
     /// The click that ends the pick, at `(x, y)` in the window.
-    pub(crate) fn pick_at(&mut self, at: (f32, f32)) {
+    pub(crate) fn pick_at(&mut self, at: (f32, f32), tx: &mut Tx) {
         if self.inspecting.asker.is_none() {
             return;
+        }
+        if self.inspecting.layout_only {
+            // Read the presented tree under the input layer *before* it
+            // goes away. The unscoped pick below checks occlusion again.
+            let generation = self.inspecting.generation;
+            let owner = self.shows.as_deref().unwrap_or(moonframe_core::SHELL);
+            let root = format!("{}>{owner}", moonframe_core::SHELL);
+            tx.element_at_in(root, at.0, at.1, move |ui: &mut Ui, hit, _| {
+                if ui.inspecting.generation == generation {
+                    ui.inspecting.released = hit
+                        .as_ref()
+                        .and_then(|picked| ui.crumb_of(picked))
+                        .and_then(|crumb| crumb.picked_action);
+                }
+            });
         }
         self.inspecting.click = Some((at, 2));
         if let Some(wake) = &self.waker {
@@ -78,7 +174,7 @@ impl Ui {
             Some(((x, y), 0)) => {
                 self.inspecting.click = None;
                 let generation = self.inspecting.generation;
-                let any = rune::Pick::new().transparent(true);
+                let any = rune::Pick::new().transparent(!self.inspecting.layout_only);
                 tx.element_at_with(
                     x,
                     y,
@@ -109,6 +205,22 @@ impl Ui {
             return;
         };
         let crumb = picked.and_then(|picked| self.crumb_of(picked));
+        if std::mem::take(&mut self.inspecting.layout_only) {
+            let released = self.inspecting.released.take();
+            let hit = crumb.as_ref().and_then(|node| {
+                let action = node.picked_action.as_deref()?;
+                (Some(action) == released.as_deref()).then_some((node.owner.as_str(), action))
+            });
+            self.workspace_mut().finish_layout_pick(&asker, hit);
+            return;
+        }
+        // Mod windows share the workspace, but never the main window's grant.
+        if self.is_main() {
+            self.workspace_mut().finish_capture_pick_with_action(|_| {
+                let node = crumb.as_ref()?;
+                Some((node.owner.clone(), node.picked_action.as_deref().cloned()))
+            });
+        }
         let mut fields = BTreeMap::from([
             ("asker".to_owned(), Data::String(asker.clone())),
             ("picking".to_owned(), Data::Bool(false)),
@@ -135,7 +247,7 @@ impl Ui {
                         .join(moonframe_packages::paths::overlay(source.as_deref()?)?),
                 )
             });
-            let report = self.workspace().pick_report(
+            let report = self.workspace().pick_report_with_action(
                 &moonframe_core::PickReport {
                     element: &crumb.element,
                     owner: &crumb.owner,
@@ -144,7 +256,11 @@ impl Ui {
                     ..moonframe_core::PickReport::default()
                 },
                 Some(&asker),
+                crumb.picked_action.as_deref(),
             );
+            if asker == moonframe_core::DEVTOOLS {
+                self.select_source(&crumb, &at, &report);
+            }
             fields.insert("element".to_owned(), Data::String(crumb.element));
             fields.insert("mod".to_owned(), Data::String(crumb.owner));
             fields.insert("at".to_owned(), Data::String(at));

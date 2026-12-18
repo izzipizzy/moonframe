@@ -1,0 +1,42 @@
+--- a/crates/rune/src/a11y/node.rs
++++ b/crates/rune/src/a11y/node.rs
+@@ -37,6 +37,20 @@
+         roles::map(n.role, &cx).or_else(|| (input.is_some() || self.can_focus(i)).then_some(Role::Group))
+     }
+ 
++    // Scrollers update only the viewport transform. Keep their rows in content space.
++    // For stationary buttons, include the ancestor clip in both the node and its fingerprint.
++    fn a11y_box(&self, i: usize, role: Role, w: &Walk) -> [f32; 4] {
++        let n = &self.nodes[i];
++        let r = self.drawn[i];
++        if role != Role::Button || w.scrolled || n.scroll.is_some() || self.launches.flying(n.id) {
++            return r;
++        }
++        let [l, t, right, bottom] = self.screen_clip_of_parent(n.parent).map(|v| v / self.env.scale);
++        let [x, y, width, height] = r;
++        let (x0, y0) = (x.max(l), y.max(t));
++        [x0, y0, ((x + width).min(right) - x0).max(0.0), ((y + height).min(bottom) - y0).max(0.0)]
++    }
++
+     /// A hash of everything [`Self::a11y_node`] and its text's lines and links read of node
+     /// `i`, besides its children and the text inside it ([`Self::a11y_content_prints`]).
+     pub(super) fn a11y_print(&self, i: usize, role: Role, w: &Walk) -> u64 {
+@@ -84,7 +98,7 @@
+             st.drawn.map(f32::to_bits).hash(&mut h);
+         }
+         // Its box in its viewport's content space, which scrolling leaves alone.
+-        let r = rect(self.drawn[i], w.shift);
++        let r = rect(self.a11y_box(i, role, w), w.shift);
+         [r.x0, r.y0, r.x1, r.y1].map(f64::to_bits).hash(&mut h);
+         w.scrolled.hash(&mut h);
+         self.env.scale.to_bits().hash(&mut h);
+@@ -201,7 +215,7 @@
+                 node.set_scroll_x_max(st.x.max);
+             }
+         }
+-        node.set_bounds(rect(self.drawn[i], shift));
++        node.set_bounds(rect(self.a11y_box(i, role, w), shift));
+         // What a pointer or keyboard user can do to it, routed to the same handlers.
+         if actionable {
+             if handlers.is_some_and(|h| h.on_press.is_some()) || input.is_some() { node.add_action(Ak::Click); }
+

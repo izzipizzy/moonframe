@@ -1,0 +1,318 @@
+## r1
+error[E0433]: cannot find type `Mods` in this scope
+   --> crates/moonframe-rune/src/tests/relay.rs:104:55
+    |
+104 |         w.key(KeyEvent{key:Key::Text("b".into()),mods:Mods::default()});
+    |                                                       ^^^^ use of undeclared type `Mods`
+
+error[E0433]: cannot find type `Mods` in this scope
+   --> crates/moonframe-rune/src/tests/relay.rs:123:44
+    |
+123 |     w.key(KeyEvent{key:Key::Backspace,mods:Mods::default()});
+    |                                            ^^^^ use of undeclared type `Mods`
+
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `moonframe-rune` (lib test) due to 2 previous errors
+## r2
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 2.49s
+## g1
+running 1 test
+test e2e::relay::relay_workload ... 
+thread 'e2e::relay::relay_workload' (583520923) panicked at crates/moonframe/src/e2e/relay_shared.rs:108:13:
+assertion `left == right` failed
+  left: Some(259)
+ right: Some(260)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 771 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## g2
+running 1 test
+test e2e::relay::relay_workload ... 
+thread 'e2e::relay::relay_workload' (583545081) panicked at crates/moonframe/src/e2e/relay_shared.rs:108:13:
+assertion `left == right` failed
+  left: Some(261)
+ right: Some(260)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 771 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## g3
+running 1 test
+test e2e::relay::relay_workload ... relay,GPUI,260,false,initial,draw=5,name=[58.0, 198.5, 26.0, 22.5],time=[214.0, 200.0, 29.0, 19.5]
+relay_ax,GPUI,initial,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Button", "Off", true), ("Button", "Redlines", true), ("Button", "Rulers", true), ("Button", "Box", true), ("Button", "Between", true), ("Window", "", false)]
+relay,GPUI,260,false,preview,draw=5,name=[46.0, 190.5, 26.0, 22.5],time=[46.0, 221.0, 208.0, 22.5]
+relay_ax,GPUI,preview,[("Button", "user-plus", false), ("Button", "Off", true), ("Button", "Redlines", true), ("Button", "Rulers", true), ("Button", "Box", true), ("Button", "Between", true), ("Window", "", false)]
+
+thread 'e2e::relay::relay_workload' (583561699) panicked at crates/moonframe/src/e2e/relay.rs:68:9:
+assertion `left == right` failed
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 771 filtered out; finished in 0.16s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## g4
+running 1 test
+test e2e::relay::relay_workload ... relay,GPUI,260,false,initial,draw=5,name=[58.0, 198.5, 26.0, 22.5],time=[214.0, 200.0, 29.0, 19.5]
+relay_ax,GPUI,initial,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay,GPUI,260,false,preview,draw=5,name=[46.0, 190.5, 26.0, 22.5],time=[46.0, 221.0, 208.0, 22.5]
+relay_ax,GPUI,preview,[("Button", "user-plus", false), ("Window", "", false)]
+relay,GPUI,260,false,apply,draw=10,name=[58.0, 220.0, 26.0, 22.5],time=[58.0, 244.5, 185.0, 19.5]
+relay_ax,GPUI,apply,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay_input,GPUI,260,false,settled_us=13015
+relay,GPUI,260,false,work,draw=15,name=[58.0, 133.5, 26.0, 22.5],time=[58.0, 158.0, 185.0, 19.5]
+relay_ax,GPUI,work,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay,GPUI,260,false,inverse,draw=5,name=[46.0, 99.0, 26.0, 22.5],time=[220.0, 99.0, 34.0, 22.5]
+relay_ax,GPUI,inverse,[("Button", "user-plus", false), ("Window", "", false)]
+relay,GPUI,260,false,undo,draw=20,name=[58.0, 133.5, 26.0, 22.5],time=[214.0, 135.0, 29.0, 19.5]
+relay_ax,GPUI,undo,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay_idle,GPUI,260,false,drains=8,draws=0,views=0
+
+thread 'e2e::relay::relay_workload' (583578771) panicked at crates/moonframe/src/e2e/relay_shared.rs:110:13:
+assertion `left == right` failed: Map({"feature": String("time_inline"), "input": String("unknown"), "line": Integer(155), "minimum": Integer(0), "shown": Bool(true)})
+  left: Some(String("unknown"))
+ right: Some(String("measured"))
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 771 filtered out; finished in 0.84s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## g5
+running 1 test
+test e2e::relay::relay_workload ... relay,GPUI,260,false,initial,draw=5,name=[58.0, 198.5, 26.0, 22.5],time=[214.0, 200.0, 29.0, 19.5]
+relay_ax,GPUI,initial,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+
+thread '<unnamed>' (583613646) panicked at crates/moonframe/src/e2e/relay.rs:206:9:
+assertion failed: format!("{:?}",snap.tree).contains("9:42")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (583613610) panicked at crates/moonframe/src/e2e/relay.rs:208:15:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+
+thread 'e2e::relay::relay_workload' (583613607) panicked at crates/moonframe/src/e2e/relay.rs:186:118:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 780 filtered out; finished in 0.44s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## r3
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 2.69s
+## g6
+error[E0277]: the trait bound `moonframe_core::Roots: std::convert::From<&std::path::PathBuf>` is not satisfied
+   --> crates/moonframe/src/e2e/relay.rs:206:57
+    |
+206 |         let mut ws=crate::capabilities::open_for_window(&root,false,None);
+    |                    ------------------------------------ ^^^^^ the trait `std::convert::From<&std::path::PathBuf>` is not implemented for `moonframe_core::Roots`
+    |                    |
+    |                    required by a bound introduced by this call
+    |
+    = help: consider casting the `&std::path::PathBuf` value to `&std::path::Path`
+    = note: required for `&std::path::PathBuf` to implement `Into<moonframe_core::Roots>`
+note: required by a bound in `open_for_window`
+   --> crates/moonframe/src/capabilities.rs:104:17
+    |
+103 | pub(crate) fn open_for_window(
+104 |     roots: impl Into<Roots>,
+    |                 ^^^^^^^^^^^ required by this bound in `open_for_window`
+help: consider dereferencing here
+    |
+206 |         let mut ws=crate::capabilities::open_for_window(&*root,false,None);
+    |                                                          +
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `moonframe` (lib test) due to 1 previous error
+## g7
+running 1 test
+test e2e::relay::relay_workload ... relay,GPUI,260,false,initial,draw=5,name=[58.0, 198.5, 26.0, 22.5],time=[214.0, 200.0, 29.0, 19.5]
+relay_ax,GPUI,initial,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+
+thread '<unnamed>' (583675841) panicked at crates/moonframe/src/e2e/relay_shared.rs:211:9:
+[("relay", Error { message: "provider failed: this build has no native `relay` provider; enable its feature", detail: None })]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (583675819) panicked at crates/moonframe/src/e2e/relay.rs:415:10:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+
+thread 'e2e::relay::relay_workload' (583675816) panicked at crates/moonframe/src/e2e/relay.rs:323:18:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 780 filtered out; finished in 0.22s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## g8
+running 1 test
+test e2e::relay::relay_workload ... relay,GPUI,260,false,initial,draw=5,name=[58.0, 198.5, 26.0, 22.5],time=[214.0, 200.0, 29.0, 19.5]
+relay_ax,GPUI,initial,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay,GPUI,260,false,preview,draw=5,name=[58.0, 212.5, 26.0, 22.5],time=[58.0, 237.0, 185.0, 19.5]
+relay_ax,GPUI,preview,[("Button", "user-plus", false), ("Window", "", false)]
+relay,GPUI,260,false,apply,draw=10,name=[58.0, 220.0, 26.0, 22.5],time=[58.0, 244.5, 185.0, 19.5]
+relay_ax,GPUI,apply,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay_pixels,GPUI-replay,260,false,undo=false,changed=35180
+relay_input,GPUI,260,false,settled_us=12757
+relay,GPUI,260,false,work,draw=15,name=[58.0, 133.5, 26.0, 22.5],time=[58.0, 158.0, 185.0, 19.5]
+relay_ax,GPUI,work,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay,GPUI,260,false,inverse,draw=5,name=[58.0, 126.0, 26.0, 22.5],time=[214.0, 127.5, 29.0, 19.5]
+relay_ax,GPUI,inverse,[("Button", "user-plus", false), ("Window", "", false)]
+relay,GPUI,260,false,undo,draw=20,name=[58.0, 133.5, 26.0, 22.5],time=[214.0, 135.0, 29.0, 19.5]
+relay_ax,GPUI,undo,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay_pixels,GPUI-replay,260,false,undo=true,changed=26394
+
+thread '<unnamed>' (583693252) panicked at crates/moonframe/src/e2e/relay.rs:315:5:
+assertion `left == right` failed
+  left: 120
+ right: 118
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'e2e::relay::relay_workload' (583693249) panicked at crates/moonframe/src/e2e/relay.rs:330:18:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 780 filtered out; finished in 1.28s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## g9
+running 1 test
+test e2e::relay::relay_workload ... relay,GPUI,260,false,initial,draw=5,name=[58.0, 198.5, 26.0, 22.5],time=[214.0, 200.0, 29.0, 19.5]
+relay_ax,GPUI,initial,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay,GPUI,260,false,preview,draw=5,name=[58.0, 212.5, 26.0, 22.5],time=[58.0, 237.0, 185.0, 19.5]
+relay_ax,GPUI,preview,[("Button", "user-plus", false), ("Window", "", false)]
+relay,GPUI,260,false,apply,draw=10,name=[58.0, 220.0, 26.0, 22.5],time=[58.0, 244.5, 185.0, 19.5]
+relay_ax,GPUI,apply,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay_pixels,GPUI-replay,260,false,undo=false,changed=35180
+relay_input,GPUI,260,false,settled_us=18888
+relay,GPUI,260,false,work,draw=15,name=[58.0, 133.5, 26.0, 22.5],time=[58.0, 158.0, 185.0, 19.5]
+relay_ax,GPUI,work,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay,GPUI,260,false,inverse,draw=5,name=[58.0, 126.0, 26.0, 22.5],time=[214.0, 127.5, 29.0, 19.5]
+relay_ax,GPUI,inverse,[("Button", "user-plus", false), ("Window", "", false)]
+relay,GPUI,260,false,undo,draw=20,name=[58.0, 133.5, 26.0, 22.5],time=[214.0, 135.0, 29.0, 19.5]
+relay_ax,GPUI,undo,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay_pixels,GPUI-replay,260,false,undo=true,changed=26394
+relay_motion,GPUI,260,false,focused=2,after_blur=2
+
+thread '<unnamed>' (583717398) panicked at crates/moonframe/src/e2e/relay.rs:319:5:
+assertion `left == right` failed
+  left: 125
+ right: 123
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'e2e::relay::relay_workload' (583717395) panicked at crates/moonframe/src/e2e/relay.rs:341:18:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 780 filtered out; finished in 1.44s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## g10
+running 1 test
+test e2e::relay::relay_workload ... relay,GPUI,260,false,initial,draw=5,name=[58.0, 198.5, 26.0, 22.5],time=[214.0, 200.0, 29.0, 19.5]
+relay_ax,GPUI,initial,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay,GPUI,260,false,preview,draw=5,name=[58.0, 212.5, 26.0, 22.5],time=[58.0, 237.0, 185.0, 19.5]
+relay_ax,GPUI,preview,[("Button", "user-plus", false), ("Window", "", false)]
+relay,GPUI,260,false,apply,draw=10,name=[58.0, 220.0, 26.0, 22.5],time=[58.0, 244.5, 185.0, 19.5]
+relay_ax,GPUI,apply,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "E Example 9:41 Hi", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay_pixels,GPUI-replay,260,false,undo=false,changed=35180
+relay_input,GPUI,260,false,settled_us=12766
+relay,GPUI,260,false,work,draw=15,name=[58.0, 133.5, 26.0, 22.5],time=[58.0, 158.0, 185.0, 19.5]
+relay_ax,GPUI,work,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay,GPUI,260,false,inverse,draw=5,name=[58.0, 126.0, 26.0, 22.5],time=[214.0, 127.5, 29.0, 19.5]
+relay_ax,GPUI,inverse,[("Button", "user-plus", false), ("Window", "", false)]
+relay,GPUI,260,false,undo,draw=20,name=[58.0, 133.5, 26.0, 22.5],time=[214.0, 135.0, 29.0, 19.5]
+relay_ax,GPUI,undo,[("Button", "Invite a contact", true), ("Button", "All", true), ("Button", "Unread", true), ("Button", "Pinned", true), ("Button", "Requests", true), ("Button", "B Bea 9:42 Bye", true), ("Window", "", false)]
+relay_pixels,GPUI-replay,260,false,undo=true,changed=26394
+
+thread '<unnamed>' (583745561) panicked at crates/moonframe/src/e2e/relay.rs:320:9:
+assertion failed: win.focused(cx).is_none()
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'e2e::relay::relay_workload' (583745558) panicked at crates/moonframe/src/e2e/relay.rs:351:18:
+called `Result::unwrap()` on an `Err` value: Any { .. }
+FAILED
+
+failures:
+
+failures:
+    e2e::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 780 filtered out; finished in 1.28s
+
+error: test failed, to rerun pass `-p moonframe --lib`
+## r4
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 2.29s
+## g11
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 780 filtered out; finished in 7.71s
+## lint
+error: using `chunks_exact` with a constant chunk size
+   --> crates/moonframe-rune/src/tests/relay.rs:180:18
+    |
+180 |                 .chunks_exact(4)
+    |                  ^^^^^^^^^^^^^^^ help: consider using `as_chunks` instead: `as_chunks::<4>().0.iter()`
+    |
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+    = note: `-D clippy::chunks-exact-to-as-chunks` implied by `-D warnings`
+    = help: to override `-D warnings` add `#[allow(clippy::chunks_exact_to_as_chunks)]`
+
+error: using `chunks_exact` with a constant chunk size
+   --> crates/moonframe-rune/src/tests/relay.rs:181:26
+    |
+181 |                 .zip(new.chunks_exact(4))
+    |                          ^^^^^^^^^^^^^^^
+    |
+help: consider using `as_chunks::<4>()` instead
+   --> crates/moonframe-rune/src/tests/relay.rs:181:26
+    |
+181 |                 .zip(new.chunks_exact(4))
+    |                          ^^^^^^^^^^^^^^^
+    = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#chunks_exact_to_as_chunks
+
+error: could not compile `moonframe-rune` (lib test) due to 2 previous errors
+warning: build failed, waiting for other jobs to finish...

@@ -15,7 +15,7 @@ use {
         hosted::{HostView, Registry, ViewInit},
     },
     gpui_kit::{AssetSource, Context, Window},
-    moonframe_providers::{Native, Natives},
+    moonframe_providers::{Native, Natives, window_agent::WindowAgent},
     std::{
         io,
         path::{Path, PathBuf},
@@ -31,6 +31,7 @@ use {
 /// [keeps](Self::keep) them), the packages the user installed, the app's
 /// own folder, and the user's `~/.config/<name>` on top.
 pub struct Moonframe {
+    pub(crate) capture: Option<InitialCapture>,
     pub(crate) entries: moonframe_core::entries::Entries,
     pub(crate) view_diagnostics: Option<moonframe_core::ViewDiagnostics>,
     pub(crate) providers: moonframe_providers::ProviderOptions,
@@ -85,7 +86,27 @@ pub(crate) enum AppSource {
     Embedded(Arc<dyn Fn(&Path) -> io::Result<PathBuf> + Send + Sync>),
 }
 
+pub(crate) enum InitialCapture {
+    Agent(WindowAgent),
+    Picker(moonframe_core::CapturePicker),
+}
+
 impl Moonframe {
+    /// Arm one authorized Inspect Element capture in the initial workspace.
+    /// The host receives the result privately, including a failed selection.
+    /// Replaces any previous picker or [window agent](Self::window_agent).
+    pub fn capture_on_pick(mut self, picker: moonframe_core::CapturePicker) -> Self {
+        self.capture = Some(InitialCapture::Picker(picker));
+        self
+    }
+
+    /// Serve a private Inspect Element session until the initial window closes.
+    /// Replaces any previous agent or [picker](Self::capture_on_pick).
+    pub fn window_agent(mut self, agent: WindowAgent) -> Self {
+        self.capture = Some(InitialCapture::Agent(agent));
+        self
+    }
+
     /// The app `name` (a-z, 0-9, `-` and `_`): its folders are
     /// `~/.config/<name>`, `~/.cache/<name>` and `~/.local/state/<name>`.
     /// Its title is the name until [`title`](Self::title) says another,
@@ -124,6 +145,7 @@ impl Moonframe {
             options: Vec::new(),
             on_options: None,
             log: format!("error,moonframe=info,{}=info", name.replace('-', "_")),
+            capture: None,
             identity,
             app: None,
             project: None,

@@ -1,0 +1,33 @@
+[sheprd: the command exited 1]
+pilot.jsonl 4b1bcd29e0f94ee55a7af8e8c8291cd72314cb4a69320da47d97ecb64f8dc46f
+Traceback (most recent call last):
+  File "$REPO/scripts/explorer/notify-peers/machine.py", line 68, in <module>
+    run(Path(sys.argv[1]).resolve(),sys.argv[2])
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$REPO/scripts/explorer/notify-peers/machine.py", line 41, in run
+                print(host.execute(work,f"""
+                      ~~~~~~~~~~~~^^^^^^^^^^
+    shasum -a 256 -c payload.sha256 compiled.sha256 >/dev/null
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    python3 -IB run.py {step}
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+    """,130))
+    ^^^^^^^^
+  File "$REPO/scripts/explorer/reader-hosts/guest.py", line 29, in execute
+    return machine("exec", "--timeout", str(limit), "--cwd", guest(work), "--",
+                   "/bin/bash", "-ec", '[[ $(sysctl -n hw.model) == VirtualMac* ]]\n' + script,
+                   limit=limit+6)
+  File "$REPO/scripts/explorer/reader-hosts/guest.py", line 17, in machine
+    return subprocess.check_output([S, "machine", action, NAME, *args],
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                   timeout=limit, text=True).strip()
+                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 473, in check_output
+    return run(*popenargs, stdout=PIPE, timeout=timeout, check=True,
+           ~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+               **kwargs).stdout
+               ^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.7/Frameworks/Python.framework/Versions/3.14/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/Applications/Sheprd.app/Contents/MacOS/sheprd', 'machine', 'exec', 'moonframe-cast', '--timeout', '130', '--cwd', '$PRIVATE_GUEST', '--', '/bin/bash', '-ec', '[[ $(sysctl -n hw.model) == VirtualMac* ]]\n\nshasum -a 256 -c payload.sha256 compiled.sha256 >/dev/null\npython3 -IB run.py pilot\n']' returned non-zero exit status 1.

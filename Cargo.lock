@@ -8305,7 +8305,9 @@ version = "1.10.0"
 dependencies = [
  "moonframe-core",
  "moonframe-providers",
+ "notify",
  "rustix 1.1.6",
+ "serde_json",
  "tempfile",
 ]
 

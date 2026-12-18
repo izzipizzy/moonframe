@@ -1,0 +1,42 @@
+
+running 8 tests
+test button_fallback ... 
+thread 'button_fallback' (536947355) panicked at <scratch>/listener_press.rs:223:9:
+assertion `left == right` failed
+  left: 192.0
+ right: 96.0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test button_listener ... 
+thread 'button_listener' (536947373) panicked at <scratch>/listener_press.rs:223:9:
+assertion `left == right` failed
+  left: 192.0
+ right: 96.0
+FAILED
+test disabled_button ... ok
+test disabled_link ... ok
+test hidden_link_retains_focus_action ... ok
+test link_fallback ... 
+thread 'link_fallback' (536947380) panicked at <scratch>/listener_press.rs:223:9:
+assertion `left == right` failed
+  left: 192.0
+ right: 96.0
+FAILED
+test link_listener ... 
+thread 'link_listener' (536947382) panicked at <scratch>/listener_press.rs:223:9:
+assertion `left == right` failed
+  left: 192.0
+ right: 96.0
+FAILED
+test missing_bounds ... ok
+
+failures:
+
+failures:
+    button_fallback
+    button_listener
+    link_fallback
+    link_listener
+
+test result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

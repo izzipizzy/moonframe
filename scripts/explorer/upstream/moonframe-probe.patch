@@ -1,0 +1,12 @@
+--- a/crates/moonframe/src/app/view.rs
++++ b/crates/moonframe/src/app/view.rs
+@@ -12,6 +12,9 @@
+         crate::capture::schedule(window, cx);
+         #[cfg(feature = "profiler")]
+         crate::frame_log::schedule(window, cx);
++        if tracing::enabled!(target: "moonframe::interaction", tracing::Level::TRACE) {
++            window.on_next_present(|| moonframe_core::perf::mark("submitted", "gpui"));
++        }
+         moonframe_core::perf::mark("build", "gpui");
+         let started = std::time::Instant::now();
+         let gallery_open = self.gallery.is_some_and(|gallery| {

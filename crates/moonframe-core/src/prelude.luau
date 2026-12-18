@@ -2,19 +2,24 @@
 -- sealed, so a module can call them but not change them. Each `ui` function
 -- tags a table with its element type; the host checks the rest.
 
--- The line of the module that is calling, which the host puts here.
-local caller_line = __caller_line
+local caller_line, raw_type, raw_isfrozen, raw_clone, record_guard, record_width = ...
 
 local function element(kind: string, primary: string?)
 	return function(props: any)
-		if props == nil then
+		local tag = raw_type(props)
+		if tag == "table" then
+			if raw_isfrozen(props) then
+				props = table.clone(props)
+			end
+		elseif props == nil then
 			props = {}
-		elseif type(props) == "string" and primary then
+		elseif tag == "string" and primary then
 			props = { [primary] = props }
-		elseif type(props) ~= "table" then
-			error(`ui.{kind} takes a table`, 2)
-		elseif table.isfrozen(props) then
+		elseif type(props) == "table" then
+			-- Read-only app proxies also present as tables to mods.
 			props = table.clone(props)
+		else
+			error(`ui.{kind} takes a table`, 2)
 		end
 		-- `ui.text { "hi", tone = "muted" }` reads as `text = "hi"`.
 		if primary and props[1] ~= nil and props[primary] == nil then
@@ -91,6 +96,129 @@ ui.button = element("button", "label")
 ui.item = element("item", "label")
 ui.region = element("region", "name")
 ui.mount = element("mount", "mod")
+
+-- Name a local click once. The public target is also the update message.
+-- Keep the caller's element (including a memoized one) untouched.
+local function action_target(name: string, id: string)
+	if raw_type(name) ~= "string" or raw_type(id) ~= "string" then
+		error("ui.action expects an action name and a target id (both strings)", 2)
+	end
+	return table.freeze({ action = name, id = id })
+end
+
+local function bind_action(target, control)
+	local kind = if raw_type(control) == "table" then control.type else nil
+	if kind ~= "row" and kind ~= "column" and kind ~= "button" and kind ~= "item" then
+		error("ui.action expects a row, column, button or item", 2)
+	end
+	if control.msg ~= nil or control.semantic ~= nil or control.to ~= nil or control.command ~= nil
+		or control.browser ~= nil or control.window ~= nil or control.copy ~= nil then
+		error("ui.action supplies both semantic and msg and needs a control without another click", 2)
+	end
+	local result = raw_clone(control)
+	result.semantic = target
+	result.msg = target
+	return result
+end
+
+function ui.action(name: string, id: string, control)
+	return bind_action(action_target(name, id), control)
+end
+
+-- The row and its explanation share the same comparison result. Keep
+-- operands (for example paths and conversation ids) in the caller.
+function ui.selection(predicate: "keyboard_cursor" | "selected_item" | "open_item", selected: boolean)
+	return { predicate = predicate, selected = selected }
+end
+
+-- Use one immutable result for the conditional child and the parent
+-- control. Never coerce a string into a width, or false into a missing band.
+local function width(value)
+	if raw_type(value) == "number" and value >= 0 and value <= 100000 then
+		return value
+	end
+	return nil
+end
+
+local function identifier(value)
+	return raw_type(value) == "string" and #value <= 64 and string.match(value, "^[A-Za-z_][A-Za-z0-9_]*$")
+end
+
+function ui.width_decision(spec)
+	local feature, constant, minimum, public = spec.feature, spec.constant, width(spec.minimum), spec.public
+	if not identifier(feature) or (constant ~= nil and not identifier(constant)) then
+		error("width_decision expects ASCII identifiers of at most 64 bytes", 2)
+	end
+	if not minimum or (public ~= nil and raw_type(public) ~= "boolean") then
+		error("width_decision expects a minimum in 0..100000 and optional boolean public", 2)
+	end
+	local fallback = spec.unknown_shown
+	if fallback ~= nil and raw_type(fallback) ~= "boolean" then
+		error("width_decision expects boolean unknown_shown", 2)
+	end
+	local band = spec.band
+	return record_width(feature, public == true, constant, minimum, width(spec.prop),
+		if raw_type(band) == "boolean" then band else nil, width(spec.measured), caller_line(), fallback == true)
+end
+
+-- Only the target travels as a message. Evaluate availability again in
+-- update, since a shortcut or queued click can outlive the drawn control.
+function ui.declare_action<T>(spec: {
+	action: string,
+	id: string,
+	available: (T) -> (boolean, string),
+	guard_input: string?,
+	effects: { string },
+})
+	local target = action_target(spec.action, spec.id)
+	local available = spec.available
+	local input = spec.guard_input
+	if input ~= nil and not identifier(input) then
+		error("guard_input must be an ASCII identifier of at most 64 bytes", 2)
+	end
+	local effects = table.freeze(raw_clone(spec.effects))
+	local line = caller_line()
+	local function bind(state: T, control, kind: string)
+		local result = bind_action(target, control)
+		if result.type ~= kind or result.disabled ~= nil or result.declaration ~= nil then
+			error("declared actions need a " .. kind .. " without disabled or declaration", 3)
+		end
+		if input ~= nil and raw_type(state) ~= "boolean" then
+			error("guard_input requires a boolean argument", 3)
+		end
+		local enabled, reason = available(state)
+		if raw_type(enabled) ~= "boolean" then
+			error("action availability must return a boolean and a reason", 3)
+		end
+		local declaration = { enabled = enabled, reason = reason, effects = effects, __line = line }
+		if input ~= nil then
+			table.freeze(declaration)
+			record_guard(declaration, available, { target = target, name = input, value = state })
+		elseif not enabled then
+			record_guard(declaration, available)
+		end
+		result.declaration = declaration
+		if kind == "button" then
+			result.disabled = not enabled
+		elseif not enabled then
+			result.msg = nil
+		end
+		return result
+	end
+	return table.freeze({
+		target = target,
+		available = available,
+		matches = function(msg)
+			return type(msg) == "table" and msg.action == target.action and msg.id == target.id
+		end,
+		button = function(state: T, control)
+			return bind(state, control, "button")
+		end,
+		row = function(state: T, control)
+			return bind(state, control, "row")
+		end,
+	})
+end
 
 -- `ui.memo(key, deps, build)`: what `build()` returned the last time this
 -- view asked for `key` with equal `deps`, or `build()` now. Dependencies

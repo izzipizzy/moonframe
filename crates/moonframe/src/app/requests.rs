@@ -41,7 +41,6 @@ impl MoonframeApp {
         cx: &mut Context<Self>,
     ) {
         match request {
-            Request::Command(Command::Inspect) => self.inspect_for(from, cx),
             Request::Command(Command::Reload) => {
                 // At most one a second, however mods ask.
                 let now = std::time::Instant::now();
@@ -57,7 +56,7 @@ impl MoonframeApp {
                 self.requested_reload = Some(now);
                 self.reload(cx);
             },
-            Request::Command(command) => self.run(command, window, cx),
+            Request::Command(command) => self.run(from, command, window, cx),
             Request::Appearance(appearance) => self.set_appearance(appearance, cx),
             Request::Sound(sound) => self.play(from, &sound),
             Request::Icon(icon) => self.show_icon(from, &icon),

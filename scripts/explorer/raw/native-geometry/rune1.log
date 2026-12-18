@@ -1,0 +1,44 @@
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+   Compiling moonframe-core v1.10.0 ($STUDY/moon/crates/moonframe-core)
+   Compiling accesskit_consumer v0.39.2 ($STUDY/consumer)
+   Compiling rune-staging v0.0.1 ($STUDY/rune/crates/rune)
+error[E0433]: cannot find module or crate `std` in this scope
+   --> $STUDY/consumer/src/node.rs:374:24
+    |
+374 | ...   if std::env::var("GEOMETRY").as_deref() == Ok("refined") && node.clips_children() && node.raw_bounds().is_some_and(|r| !r.con...
+    |          ^^^ use of unresolved module or unlinked crate `std`
+    |
+    = help: if you wanted to use a crate named `std`, use `cargo add std` to add it to your `Cargo.toml`
+
+For more information about this error, try `rustc --explain E0433`.
+error: could not compile `accesskit_consumer` (lib) due to 1 previous error
+warning: build failed, waiting for other jobs to finish...

@@ -1,0 +1,4 @@
+a07d399ac4ba40b0685bef8462c496870d320fadcc9e57aceab9d219bf580206  crates/moonframe-core/src/component/catalogue.rs
+0c90d5b981214224138b92f9d99f8a4edf305ce9a10d143b45b15ad9b44a9208  crates/moonframe-core/src/roots.rs
+4fd47e51d6b2227955f9f5c6ed9b45750292379f7b1cfcdb66fc4db6c16a06ff  crates/moonframe-core/src/workspace/load/tests/recheck.rs
+261c75bcdadedbdf453fd4b12788d194e206b9fb4e4011d489fff80553aba241  crates/moonframe-core/src/workspace/load/tests.rs

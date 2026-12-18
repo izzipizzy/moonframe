@@ -1,0 +1,39 @@
+--- component.rs
++++ component.rs
+@@ -268,3 +268,30 @@
+-        self.sources
+-            .iter()
+-            .map(|(name, source)| {
++        use std::{sync::atomic::{AtomicUsize,Ordering},thread};
++        let jobs:Vec<_>=self.sources.iter().collect();
++        let next=AtomicUsize::new(0);
++        let run=|library:&Library| {
++            let mut result=Vec::new();
++            while let Some(&(name,source))=jobs.get(next.fetch_add(1,Ordering::Relaxed)) {
++                result.push(library.entry(name,source,sheet));
++            }
++            result
++        };
++        let count=std::env::var("MF_WORKERS").ok().and_then(|s| s.parse::<usize>().ok()).unwrap_or(4);
++        thread::scope(|scope| {
++            let mut handles=Vec::new();
++            for _ in 1..count {
++                let snapshot=self.snapshot();
++                let run=&run;
++                if let Ok(worker)=thread::Builder::new().spawn_scoped(scope,move || run(&Library::from_snapshot(snapshot))) {
++                    handles.push(worker);
++                }
++            }
++            let mut result=run(self);
++            for worker in handles {
++                if let Ok(rows)=worker.join(){result.extend(rows);}
++            }
++            result.sort_unstable_by(|a,b| a.name.cmp(&b.name));
++            result
++        })
++    }
++
++    fn entry(&self,name:&String,source:&Source,sheet:&Stylesheet)->Component {
+@@ -303,2 +329,0 @@
+-            })
+-            .collect()

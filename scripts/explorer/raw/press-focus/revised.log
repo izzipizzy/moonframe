@@ -1,0 +1,31 @@
+
+running 13 tests
+test tests::blocked ... Back: before=("Draft", "seedd") receipts=[] after=("Draft", "seeddd")
+ok
+test tests::child ... Child: before=("Draft", "seedd") receipts=["click Child Draft seedd"] after=("Draft", "seeddd")
+ok
+test tests::disabled ... Disabled: before=("Draft", "seedd") receipts=[] after=("Draft", "seeddd")
+ok
+test tests::explicit_click ... Explicit: before=("Draft", "seedd") receipts=["listener Explicit Draft seedd"] after=("Draft", "seeddd")
+ok
+test tests::explicit_focus ... focus: before=("Plain", "seedd") receipts=[] after=("Plain", "seedd")
+ok
+test tests::focus_then_click ... focused: before=("Plain", "seedd") receipts=["click Plain Plain seedd"] after=("Plain", "seedd")
+ok
+test tests::opt_in ... OptIn: before=("OptIn", "seedd") receipts=["click OptIn OptIn seedd"] after=("OptIn", "seedd")
+ok
+test tests::parent ... Parent: before=("Draft", "seedd") receipts=["click Parent Draft seedd"] after=("Draft", "seeddd")
+ok
+test tests::plain ... Plain: before=("Draft", "seedd") receipts=["click Plain Draft seedd"] after=("Draft", "seeddd")
+ok
+test tests::pointer_focus ... pointer: before=("Plain", "seedd") receipts=["click Plain Plain seedd"] after=("Plain", "seedd")
+ok
+test tests::pointer_occlusion ... pointer-back: before=("Front", "seedd") receipts=["click Front Front seedd"] after=("Front", "seedd")
+ok
+test tests::pointer_prevent_default ... pointer-keep: before=("Draft", "seedd") receipts=["click Keep Draft seedd"] after=("Draft", "seeddd")
+ok
+test tests::prevent_default ... Keep: before=("Draft", "seedd") receipts=["click Keep Draft seedd"] after=("Draft", "seeddd")
+ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+

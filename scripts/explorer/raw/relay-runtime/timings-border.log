@@ -1,0 +1,11 @@
+verified 3315d225 app/components/conversation-list.luau
+verified 3315d225 examples/relay/mods/sidebar/main.luau
+cost before median_ns 904229.0 p95_ns 1004500 max_ns 1153208
+cost inline median_ns 895520.5 p95_ns 1016000 max_ns 1073542
+cost below median_ns 903396.0 p95_ns 1025125 max_ns 5392667
+cost-final before median_ns 944063.0 p95_ns 1078750 max_ns 3296833
+cost-final inline median_ns 941146.0 p95_ns 1119625 max_ns 6095041
+cost-final below median_ns 939166.5 p95_ns 1074166 max_ns 1218959
+cost-border before median_ns 910229.5 p95_ns 1035000 max_ns 7295916
+cost-border inline median_ns 912167.0 p95_ns 1026833 max_ns 10945333
+cost-border below median_ns 914291.5 p95_ns 1041500 max_ns 2586375

@@ -12,8 +12,17 @@ local COMMANDS: { any } = {
 	{ id = "branch", label = "Switch branch…", icon = "git-branch", detail = "main", group = "Git" },
 	{ id = "commit", label = "Commit all changes", icon = "git-commit-horizontal", detail = "14 files", group = "Git" },
 	{ id = "push", label = "Push to origin", icon = "upload", keywords = "publish remote", group = "Git" },
-	{ id = "theme", label = "Toggle light and dark", icon = "sun", shortcut = "cmd-shift-l", group = "View" },
-	{ id = "reload", label = "Reload window", icon = "refresh-cw", shortcut = "cmd-r", group = "View" },
+	{ id = "theme", action = "demo.choose", label = "Toggle light and dark", icon = "sun", shortcut = "cmd-shift-l", group = "View" },
+	{
+		id = "reload",
+		action = "demo.choose",
+		label = "Reload window",
+		icon = "refresh-cw",
+		shortcut = "cmd-r",
+		group = "View",
+		disabled = true,
+		disabled_reason = "Save changes first",
+	},
 }
 
 type State = {

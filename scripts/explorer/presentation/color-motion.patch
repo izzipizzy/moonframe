@@ -1,0 +1,20 @@
+--- a/crates/moonframe-rune/src/render/leaves.rs
++++ b/crates/moonframe-rune/src/render/leaves.rs
+@@ -48,7 +48,7 @@
+             return element;
+         };
+         let (owner, action) = (place.owner.to_owned(), action.clone());
+-        element.on_press_tx(move |ui: &mut Ui, tx: &mut Tx| match &action {
++        element.on_press_tx(move |ui: &mut Ui, tx: &mut Tx| { if std::env::var_os("MOONFRAME_INSTANT_LIST").is_some() { tx.color_motion(rune::Spring::NONE); } match &action {
+             Action::Send { to, msg } if held => {
+                 let msg = ui.workspace().modifiers().added_to(msg);
+                 let action = Action::Send {
+@@ -57,7 +57,7 @@
+                 };
+                 ui.act(&owner, &action, tx);
+             },
+-            action => ui.act(&owner, action, tx),
++            action => ui.act(&owner, action, tx), }
+         })
+     }
+ 

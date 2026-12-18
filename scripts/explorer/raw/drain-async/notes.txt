@@ -1,0 +1,51 @@
+16 December 2026 PST. Dedicated background moonframe-cast, VirtualMac2,1, macOS 27.2 26B123, four vCPUs, 8 GB, 2560x1440 pixels at 2x. Guest versions in guest.txt. Host Apple silicon, 16 logical cores. Native released first. Both pilot and main after perf.go. Initial agent check during resume reported "moonframe-cast is not running". Recheck found pre-authorized Accessibility and Screen Recording, no prompts. No other failures, no discarded runs. Four pilots and all 24 official windows succeeded. Guest pointer saved via CGEventGetLocation and restored and checked via CGWarpMouseCursorPosition before removing this private stage. Guest suspension requested and reservation released. No host UI or input.
+
+Provenance
+See ../drain-window/notes.txt, guest.sha256 and the corresponding build transcripts. Reused identical target/window16/base and candidate, including the shared stamps and final opt-level=1 example override. No rebuild of the Moonframe or Rune binaries. Pinned Moonframe 3315d225 plus prior combined changes and Rune a8ca769b944598e179f33cc6843629b90e6ca831. Only the latter arm has the ordered drain patch and guard/early diagnostics. Same launch-memory toolbox, matching observer sources, app --no-user, no Rune collector or scene trace. Fresh per-window PID and state. Driver adaptation only exports the worker trace path and collects it after shutdown. stage.py refuses changed pinned driver, observer or binary hashes. The guest app starts a local process provider through provider.toml. No network, user content, real projects or artificial delay in the task. JSONL includes shell origin, worker and parent PIDs, synthetic query, answer, app traces, RGB extrema, decoded tag data and clock anchors. No screen images or arbitrary diagnostic output saved.
+
+After capture, renamed the host fixture to provider.toml.txt so automatic formatting preserves the exact bytes. stage.py copies this to provider.toml in the guest and report.py compares it against the original guest digest. Measured stage.py SHA-256 was 46537ff1b4db371460d187e6c1cf51417b3d2a66eb1a374d3621d64ed637bac7. Only the copy step changed. host.sha256 covers the replayable version.
+
+Commands
+Use the repository root, a fresh target/async16, the original target/window16 pair and target/memory16/toolbox. Restore inputs as in the drain-window build if needed and compare SHA-256. Fresh runs should use a separate scratch checkout and empty output, never reuse sealed evidence. Commands below show the payloads. Each build/check/measurement ran with this prefix
+/Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270
+
+S=/Applications/Sheprd.app/Contents/MacOS/sheprd
+D=scripts/explorer/drain-async
+P=scripts/explorer/drain-window
+W=target/async16
+OUT=scripts/explorer/raw/drain-async
+mkdir "$W" "$OUT"
+python3 -B "$D/stage.py"
+COPYFILE_DISABLE=1 tar -cf "$W/probes.tar" -C "$W/guest" .
+"$S" machine claim moonframe-cast --wait 10
+"$S" machine start moonframe-cast
+"$S" machine agent moonframe-cast
+G=$("$S" machine exec moonframe-cast --timeout 20 -- mktemp -d /tmp/mfdrain.XXXXXXXX)
+python3 -IB "$P/transfer.py" "$G" "$W/probes.tar"
+
+Run guest commands only via "$S" machine exec moonframe-cast --timeout 185 --cwd "$G" -- /bin/bash -ec '...' on the isolated, already authorized guest. Before the pilot save guest pointer position. Guest preparation
+tar -xf probes.tar
+(sw_vers; sysctl -n hw.model; clang --version|head -1; swiftc --version; python3 --version; shasum -a 256 rune-*-parallel; bash guest.sh) |tee guest.txt
+
+Host, inspect pilot before official run
+bash "$P/batch.sh" "$G" "$OUT" pilot
+bash "$P/batch.sh" "$G" "$OUT" main
+
+Execute the contents of drain-async/collect.sh inside the guest working directory. The toolbox digest covers the sorted per-file shasum output. Host retrieval and manifest
+python3 -IB "$P/transfer.py" "$G" "$W/results.tgz" receive
+tar -xzkf "$W/results.tgz" -C "$OUT"
+(cd "$OUT" && grep -E "jsonl$|txt$|toolbox.sha256$" guest.sha256 | shasum -a 256 -c -)
+(cd scripts/explorer/raw/drain-async; shasum -a 256 guest.sha256 *-load.jsonl ../drain-window/guest.sha256 ../../drain-async/stage.py ../../drain-window/{probe.py,report.py,batch.sh,observer.sh,guest.sh,transfer.py} ../../frame-delivery/load.py > host.sha256)
+Restore guest pointer, remove only the verified guest stage, suspend and release. One-shot transfer restricted to the guest private network. Transfer SHA-256 values in this session
+19952fc6331bb1846649f648edbe088bf79443364a27e62695b1810cb58f99aa  probes.tar
+154f22f2b441a877087cab3acb9266ad51a5bf2a96323462d5a34038a2f38cb5  results.tgz
+
+Offline, Python standard library, extracted scripts/explorer tree with relative paths intact
+python3 -IB scripts/explorer/drain-async/report.py
+python3 -IB scripts/explorer/drain-async/report.py --csv | cmp - scripts/explorer/drain-async/trials.csv
+python3 -IB scripts/explorer/drain-async/test_report.py -v
+(cd scripts/explorer/raw/drain-async && shasum -a 256 -c checksums.sha256)
+
+Each batch is a JSON object per fresh launch, same layout as drain-window plus worker = [ready, job]. Times except cpu_ns are guest microseconds. Rust Unix microseconds align to CACurrentMediaTime using the midpoint of the pre-post request bracket, independently checked at application up and worker ready. Worker times already use CACurrentMediaTime. The job records read completion, start after decode, finish after filtering/ranking, CPU time and return from stdout flush. The timing log write follows publication. Calls to the observer and worker are instrumented in both arms. Host load samples use a separate clock.
+
+report.py checks both batches, returns official rows via trials(), per-cell medians and counts via groups(), paired candidate minus baseline medians via pairs()[hold]["all" or "both_wait"]. The CSV preserves raw block order. up_* uses application mouse-up return, post_* starts just before posting down. posted_hold_us is after-down-post to after-up-post. prior_age_us and down_commit refer to the last submission before up return. first_gap_us spans that commit to the first post-up submission. gap_us and under_period instead use the pair ending at the first changed drawable. min_following_gap_us covers subsequent observed gaps. up_green_* is the first sampled exact green, sustained through the last sample. up_display_us is stream metadata, up_callback_us is observer entry. Pace 10 is stopped + Wait, 11 stopped + Now, 1 Now, 2 Tick. Before_tick compares first changed submission with the first observed display-link callback following up. See plans/drain-async.md for analysis.

@@ -5,7 +5,10 @@
 //! the pick ([`PickReport`]); the report is written here for all of them.
 
 use {
-    crate::{Action, Data, Input, Node, ViewContext, Workspace},
+    crate::{
+        Action, ActionPermission, ActionScope, Data, Input, Node, SemanticAction, ViewContext,
+        Workspace,
+    },
     std::{fmt::Write as _, path::Path},
 };
 
@@ -141,7 +144,81 @@ pub struct PickReport<'a> {
     pub copy_to: Option<&'a Path>,
 }
 
+fn width_reason(layout: &Data) -> Option<String> {
+    let feature = layout.get("feature")?.as_str()?.replace('_', " ");
+    let minimum = layout.get("minimum")?.as_f64()?;
+    let decision = if layout.get("shown")?.as_bool()? {
+        "show"
+    } else {
+        "hide"
+    };
+    let input = layout.get("input")?.as_str()?;
+    let mut reason = match input {
+        "band" => format!("The parent chose to {decision} {feature}. The exact width is unknown."),
+        "unknown" => format!("Waiting for a width to decide whether to show {feature}."),
+        "prop" | "measured" => {
+            let source = if input == "prop" {
+                "supplied"
+            } else {
+                "measured"
+            };
+            let width = layout.get("width")?.as_f64()?;
+            let comparison = layout.get("comparison")?.as_str()?;
+            format!(
+                "The layout rule chose to {decision} {feature} because the {source} width is {width} {comparison} {minimum} pt."
+            )
+        },
+        _ => return None,
+    };
+    if let Some(line) = layout.get("minimum_line").and_then(Data::as_i64) {
+        let _ = write!(reason, " Minimum declared on line {line}.");
+    }
+    Some(reason)
+}
+
 impl Workspace {
+    /// While recording inspector hits, retain the exact draw of a public
+    /// layout decision even without a connected agent. Never resolve it
+    /// by matching text against a later frame.
+    pub fn inspector_action(&self, owner: &str, node: &Node) -> Option<(String, SemanticAction)> {
+        let action = node.semantic_action()?;
+        let revision = if node.has_public_layout() {
+            self.slot(owner)?.action_revision(owner)
+        } else {
+            self.capture_pick_revision(owner)?
+        };
+        Some((revision, action.clone()))
+    }
+
+    /// Extend an inspector report with the public rule that the picked
+    /// control evaluated. Never infer visibility, clipping or presentation.
+    pub fn pick_report_with_action(
+        &self,
+        pick: &PickReport,
+        asker: Option<&str>,
+        action: Option<&(String, SemanticAction)>,
+    ) -> String {
+        let mut out = self.pick_report(pick, asker);
+        if let Some((revision, target)) = action
+            && self.may_read_context(pick.owner, asker)
+            && let Ok(report) = self.explain_action(
+                pick.owner,
+                ActionScope {
+                    permission: ActionPermission::Read,
+                    namespace: None,
+                },
+                target,
+                revision,
+                None,
+            )
+            && let Some(layout) = report.get("declared").and_then(|d| d.get("layout"))
+            && let Some(reason) = width_reason(layout)
+        {
+            let _ = writeln!(out, "- {reason}");
+        }
+        out
+    }
+
     /// The report on `pick` for `asker`, the mod it is handed to, or the
     /// user's own (none). What the element sends and its mod's values are
     /// read only as [`Workspace::may_read_context`] allows.

@@ -1,0 +1,8 @@
+patching file 'src/element.rs'
+patching file 'src/window.rs'
+patching file 'src/window/a11y/debug.rs'
+patching file 'src/window/a11y/debug/listener_press.rs'
+src/element.rs e1432878896068a9b10a385c56d0172a688b3fe4f103909abedffbe52c0a89cb
+src/window.rs 7bf371e0bdd5b5ed89d03025df8f0fa12f1710809a0411d8a8ed4564532751e4
+src/window/a11y/debug.rs 31683a8d163818df1527f5f5a5019be4875e333d61a278ac0674493ea49f16cb
+src/window/a11y/debug/listener_press.rs be1cc972dd293a470a1dedcb7417f8781004c8e92d33b689665cf81de750d8b0
