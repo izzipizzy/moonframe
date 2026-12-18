@@ -1,10 +1,11 @@
 //! Real shipped view, isolated Luau workers, conditional publication and reload.
 use {
     crate::{
-        source_files::commit_reviewed,
+        source_files::{CommitError, commit_reviewed},
         window_agent::{
             AgentClient, WindowAgent,
             proposal::threshold::{ThresholdEdit, ThresholdGrant, ThresholdMode, ThresholdUndo},
+            tests::{REVIEWED_WRITES, assert_unwritten},
         },
     },
     moonframe_core::{ActionPermission, CaptureGrant, Data, SemanticAction, Workspace},
@@ -187,10 +188,16 @@ impl Session {
         let (patch, undo) = preview.approve(ws, &current).unwrap();
         let receipt =
             commit_reviewed(dir.path().canonicalize().unwrap(), "explorer", patch, || {}).unwrap();
-        assert_eq!(
-            receipt.recv_timeout(Duration::from_secs(5)).unwrap(),
-            Ok(())
-        );
+        let result = receipt.recv_timeout(Duration::from_secs(5)).unwrap();
+        if !REVIEWED_WRITES {
+            assert_eq!(result, Err(CommitError::Unsupported));
+            assert_eq!(fs::read_to_string(dir.path().join(FILE)).unwrap(), current);
+            drop(edit);
+            assert_unwritten(&self.ask(ws, outcome));
+            return None;
+        }
+        assert_eq!(result, Ok(()));
+        assert_eq!(undo.is_some(), edit.after() != SOURCE);
         assert_eq!(
             fs::read_to_string(dir.path().join(FILE)).unwrap(),
             edit.after()
@@ -221,7 +228,9 @@ fn shipped_threshold_and_fresh_undo_keep_new_selection() {
     let layout = &report["declared"]["layout"];
     assert_eq!(layout["width"], 239, "{report}");
     assert_eq!(layout["shown"], false);
-    let undo = session.publish(&dir, &mut ws, 220).unwrap();
+    let Some(undo) = session.publish(&dir, &mut ws, 220) else {
+        return;
+    };
     ws.send(
         OWNER,
         OWNER,
@@ -386,7 +395,9 @@ fn measured_width_supports_review_but_a_band_or_unknown_width_does_not() {
         Data::map([("pane", true.into()), ("width", Data::Integer(239))]),
     );
     let mut session = Session::open(&mut ws, offer(SOURCE), true);
-    let undo = session.publish(&dir, &mut ws, 220).unwrap();
+    let Some(undo) = session.publish(&dir, &mut ws, 220) else {
+        return;
+    };
     let mut different = target();
     different.id = "/sample/other.rs".into();
     let mut fresh = Session::pick(&mut ws, ThresholdMode::Undo(undo), true, different);
@@ -408,12 +419,16 @@ fn racing_writer_wins_after_approval() {
     fs::write(dir.path().join(FILE), "independent edit").unwrap();
     let receipt =
         commit_reviewed(dir.path().canonicalize().unwrap(), "explorer", patch, || {}).unwrap();
-    assert_eq!(
-        receipt.recv_timeout(Duration::from_secs(5)).unwrap(),
-        Err(crate::source_files::CommitError::Conflict)
-    );
-    edit.conflict();
-    assert_eq!(session.ask(&mut ws, outcome)["state"], "conflict");
+    let result = receipt.recv_timeout(Duration::from_secs(5)).unwrap();
+    if REVIEWED_WRITES {
+        assert_eq!(result, Err(CommitError::Conflict));
+        edit.conflict();
+        assert_eq!(session.ask(&mut ws, outcome)["state"], "conflict");
+    } else {
+        assert_eq!(result, Err(CommitError::Unsupported));
+        drop(edit);
+        assert_unwritten(&session.ask(&mut ws, outcome));
+    }
     assert_eq!(
         fs::read_to_string(dir.path().join(FILE)).unwrap(),
         "independent edit"
@@ -424,7 +439,9 @@ fn racing_writer_wins_after_approval() {
 fn undo_rejects_source_with_an_intervening_edit() {
     let (dir, mut ws) = project(SOURCE, "");
     let mut session = Session::open(&mut ws, offer(SOURCE), true);
-    let undo = session.publish(&dir, &mut ws, 220).unwrap();
+    let Some(undo) = session.publish(&dir, &mut ws, 220) else {
+        return;
+    };
     let path = dir.path().join(FILE);
     let changed = format!("{}\n-- new work", fs::read_to_string(&path).unwrap());
     fs::write(&path, &changed).unwrap();

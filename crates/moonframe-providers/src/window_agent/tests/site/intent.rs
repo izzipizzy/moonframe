@@ -2,13 +2,16 @@
 //! and rendered label are visible only to the reviewing host.
 use {
     crate::{
-        source_files::commit_reviewed,
+        source_files::{CommitError, commit_reviewed},
         window_agent::{
             SiteMode,
             proposal::site::{SiteField, SiteGrant, SiteUndo, WrittenSite},
-            tests::site::{
-                PEERS, Session,
-                fixture::{FILE, LINE, NAME, OWNER, SOURCE, project, target},
+            tests::{
+                REVIEWED_WRITES, assert_unwritten,
+                site::{
+                    PEERS, Session,
+                    fixture::{FILE, LINE, NAME, OWNER, SOURCE, project, target},
+                },
             },
         },
     },
@@ -61,7 +64,7 @@ fn publish(
     ws: &Workspace,
     root: &Path,
     expected: &str,
-) -> (WrittenSite, SiteUndo) {
+) -> Option<(WrittenSite, SiteUndo)> {
     let edit = client.queue.try_recv().unwrap();
     let captures = edit.capture(ws, PEERS).unwrap();
     let (pending, job) = captures.prepare(ws).unwrap();
@@ -82,13 +85,19 @@ fn publish(
         || {},
     )
     .unwrap();
-    assert_eq!(write.recv_timeout(Duration::from_secs(5)).unwrap(), Ok(()));
+    let result = write.recv_timeout(Duration::from_secs(5)).unwrap();
+    if !REVIEWED_WRITES {
+        assert_eq!(result, Err(CommitError::Unsupported));
+        assert_eq!(fs::read_to_string(&file).unwrap(), SOURCE);
+        return None;
+    }
+    assert_eq!(result, Ok(()));
     assert_eq!(
         fs::read_to_string(&file).unwrap(),
         SOURCE.replace("Queue task", expected)
     );
     let written = edit.written().unwrap();
-    (written, undo.unwrap())
+    Some((written, undo.unwrap()))
 }
 
 #[test]
@@ -97,7 +106,10 @@ fn another_authorized_choice_loaded_instead_cannot_confirm_this_proposal() {
     let mut ws = Workspace::open_for_window(root.path(), false, None, Default::default());
     let mut client = session(&mut ws);
     let read = propose(&mut client, &mut ws, "k7");
-    let (written, _) = publish(&client, &ws, root.path(), "Schedule job");
+    let Some((written, _)) = publish(&client, &ws, root.path(), "Schedule job") else {
+        assert_unwritten(&client.ask(&mut ws, read));
+        return;
+    };
     fs::write(
         root.path().join(FILE),
         SOURCE.replace("Queue task", "Launch build"),
@@ -130,7 +142,10 @@ fn only_current_verified_load_confirms_the_selected_public_mapping() {
             .find(|(_, v)| *v == intent)
             .unwrap();
         let read = propose(&mut client, &mut ws, key);
-        let (written, undo) = publish(&client, &ws, root.path(), expected);
+        let Some((written, undo)) = publish(&client, &ws, root.path(), expected) else {
+            assert_unwritten(&client.ask(&mut ws, read));
+            continue;
+        };
         let result = client.ask(&mut ws, read.clone());
         assert_eq!(result["state"], "written");
         assert!(result.get("confirmation").is_none());

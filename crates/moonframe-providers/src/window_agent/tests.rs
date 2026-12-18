@@ -23,6 +23,16 @@ use {
     tempfile::TempDir,
 };
 
+// The reviewed writer requires an exclusive rename. Other platforms still
+// exercise proposal, preview, approval and the worker's refusal.
+const REVIEWED_WRITES: bool = cfg!(any(target_os = "macos", target_os = "linux"));
+
+fn assert_unwritten(result: &Value) {
+    assert_eq!(result["state"], "denied");
+    assert_eq!(result["written"], false);
+    assert!(result.get("confirmation").is_none());
+}
+
 const GRANT: CaptureGrant<'static> = CaptureGrant {
     owner: "note#left",
     inputs: &["privateTopic"],
