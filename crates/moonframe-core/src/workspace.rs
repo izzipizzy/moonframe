@@ -494,7 +494,7 @@ impl Workspace {
                     .map(|(key, mounted)| (key.as_str(), &mut mounted.slot)),
             );
         for (name, slot) in slots {
-            let state = match slot.module.as_ref().map(Module::state) {
+            let state = match slot.module.as_mut().and_then(Module::state_for_save) {
                 Some(Ok(state)) => state,
                 Some(Err(error)) => {
                     slot.update_error.get_or_insert_with(|| lost_state(error));
