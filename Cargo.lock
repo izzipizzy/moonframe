@@ -8459,12 +8459,14 @@ dependencies = [
  "cpal",
  "moonframe-core",
  "moonframe-providers",
+ "moonframe-voice-core",
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
  "objc2-speech",
  "serde",
  "serde_json",
  "tempfile",
+ "thiserror 2.0.21",
  "toml 1.2.0+spec-1.1.0",
  "tracing",
  "ureq",
@@ -8546,6 +8548,18 @@ dependencies = [
  "tempfile",
  "toml 1.2.0+spec-1.1.0",
  "tracing",
+]
+
+[[package]]
+name = "moonframe-voice-core"
+version = "1.10.0"
+dependencies = [
+ "base64 0.23.1",
+ "secrecy",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "url",
 ]
 
 [[package]]

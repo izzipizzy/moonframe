@@ -46,6 +46,7 @@ members = [
   "crates/moonframe-torrent",
   "crates/moonframe-transcripts",
   "crates/moonframe-usage",
+  "crates/moonframe-voice-core",
   "examples/host",
   "examples/portable/host",
 ]
@@ -177,6 +178,7 @@ moonframe-terminals        = { path = "crates/moonframe-terminals" }
 moonframe-torrent          = { path = "crates/moonframe-torrent" }
 moonframe-transcripts      = { path = "crates/moonframe-transcripts" }
 moonframe-usage            = { path = "crates/moonframe-usage" }
+moonframe-voice-core       = { path = "crates/moonframe-voice-core" }
 notify                     = "9"
 objc2                      = "0.6"
 objc2-app-kit              = { default-features = false, features = ["NSApplication", "NSImage", "NSResponder", "std"], version = "0.3" }

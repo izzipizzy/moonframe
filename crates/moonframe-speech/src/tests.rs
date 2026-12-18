@@ -2,9 +2,12 @@
 #![cfg_attr(not(unix), allow(dead_code, unused_imports))]
 
 // keep-sorted start
+mod capture;
+mod cloud;
 mod host_engine;
 mod http_client;
 mod remote_cancel;
+mod remote_providers;
 // keep-sorted end
 
 use {
