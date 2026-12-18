@@ -24,12 +24,12 @@ impl Workspace {
         self.library = Library::read(self.roots.entries("components", "luau"))
             .with_features(&self.capabilities)
             .with_words(self.words.clone());
-        self.components = self.library.catalogue(&self.stylesheet);
-        let mut rules = Rules::default();
-        for component in &self.components {
-            rules.layer(&component.rules);
-        }
-        self.stylesheet.components = rules;
+        self.components = if self.demos_shown {
+            self.library.catalogue(&self.stylesheet)
+        } else {
+            self.library.catalogue_without_previews(&self.stylesheet)
+        };
+        self.apply_component_rules();
         self.load_scopes();
         self.demos_stale = !self.demos_shown;
         if self.demos_shown {
@@ -191,6 +191,23 @@ impl Workspace {
 
     pub fn stylesheet(&self) -> &Stylesheet {
         &self.stylesheet
+    }
+
+    /// Layers every component's default `styles` into `self.stylesheet`.
+    fn apply_component_rules(&mut self) {
+        let mut rules = Rules::default();
+        for component in &self.components {
+            rules.layer(&component.rules);
+        }
+        self.stylesheet.components = rules;
+    }
+
+    /// Builds every component's full catalogue entry (with its preview) and
+    /// loads its live demo when the Components window opens.
+    pub(super) fn load_catalogue_and_demos(&mut self) {
+        self.components = self.library.catalogue(&self.stylesheet);
+        self.apply_component_rules();
+        self.load_demos();
     }
 
     /// Loads every component's demo, its file or one made from its example,

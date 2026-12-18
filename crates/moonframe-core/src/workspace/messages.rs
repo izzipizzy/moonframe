@@ -81,13 +81,13 @@ impl Workspace {
         );
     }
 
-    /// Runs the component demos only while the Components window shows them.
+    /// Runs component previews and live demos only while the Components window shows them.
     pub fn show_demos(&mut self, shown: bool) {
         if shown != self.demos_shown {
             self.demos_shown = shown;
             if shown {
                 if std::mem::take(&mut self.demos_stale) {
-                    self.load_demos();
+                    self.load_catalogue_and_demos();
                 }
                 self.redraw();
             }
