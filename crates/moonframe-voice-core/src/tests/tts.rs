@@ -35,7 +35,7 @@ fn custom(address: Option<&str>, model: Option<&str>) -> SpeechAccount {
 #[test]
 fn every_provider_has_a_name_an_id_and_a_default_voice() {
     let mut ids = HashSet::new();
-    for provider in SpeechProvider::ALL {
+    for &provider in SpeechProvider::ALL {
         assert!(!provider.name().is_empty());
         assert!(ids.insert(provider.id()));
         assert_eq!(SpeechProvider::from_id(provider.id()), Some(provider));
@@ -56,7 +56,7 @@ fn every_provider_has_a_name_an_id_and_a_default_voice() {
 
 #[test]
 fn an_account_checks_its_key_voice_and_address() {
-    for provider in SpeechProvider::ALL {
+    for &provider in SpeechProvider::ALL {
         if provider != SpeechProvider::Custom {
             assert!(account(provider).valid(), "{provider:?}");
             assert!(!SpeechAccount::new(provider, "").valid());

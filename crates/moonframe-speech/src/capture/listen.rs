@@ -2,6 +2,7 @@
 //!
 //! The device callback only downmixes and passes samples on over a bounded
 //! channel, dropping them when the worker falls behind, so it never waits.
+//! A device failure goes apart from them, in a slot that never drops it.
 //! The worker owns the stream, resamples, runs each 20 ms frame through the
 //! [`Vad`], and reports levels and finished utterances.
 
@@ -17,10 +18,11 @@ use {
     moonframe_voice_core::Wav,
     std::{
         sync::{
-            Arc,
+            Arc, Mutex, MutexGuard, OnceLock, PoisonError,
             atomic::{AtomicBool, Ordering},
             mpsc::{Receiver, RecvTimeoutError, SyncSender, TrySendError, sync_channel},
         },
+        thread::{self, ThreadId},
         time::Duration,
     },
 };
@@ -48,12 +50,52 @@ pub enum Heard {
 }
 
 struct Control {
-    stop: AtomicBool,
+    gate: Gate,
     send_now: AtomicBool,
 }
 
+/// Lets events through until closed, and closing waits for one under way:
+/// once [`close`](Self::close) returns, nothing more is delivered.
+#[derive(Default)]
+struct Gate {
+    closed: AtomicBool,
+    delivering: Mutex<()>,
+    /// The thread delivering, which may close it from inside a delivery.
+    worker: OnceLock<ThreadId>,
+}
+
+impl Gate {
+    fn lock(&self) -> MutexGuard<'_, ()> {
+        self.delivering
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn closed(&self) -> bool {
+        self.closed.load(Ordering::SeqCst)
+    }
+
+    /// Runs `deliver` unless closed, holding off a close until it is done.
+    fn deliver(&self, deliver: impl FnOnce()) {
+        let _delivering = self.lock();
+        if !self.closed() {
+            deliver();
+        }
+    }
+
+    fn close(&self) {
+        self.closed.store(true, Ordering::SeqCst);
+        // From inside a delivery the lock is this thread's own: that
+        // delivery is the last, as the flag is checked before each.
+        if self.worker.get() != Some(&thread::current().id()) {
+            drop(self.lock());
+        }
+    }
+}
+
 /// Listens until dropped or stopped. The stream closes on the worker
-/// shortly after, and nothing is reported once `stop` returns.
+/// shortly after, and nothing is reported once `stop` returns: it waits for
+/// an event being delivered to be done.
 pub struct Listener {
     control: Arc<Control>,
 }
@@ -65,18 +107,15 @@ impl Listener {
     /// a refused permission arrives as [`Heard::Failed`].
     pub fn start(events: impl Fn(Heard) + Send + 'static) -> Result<Self, CaptureError> {
         let control = Arc::new(Control {
-            stop: AtomicBool::new(false),
+            gate: Gate::default(),
             send_now: AtomicBool::new(false),
         });
         let worker = Arc::clone(&control);
-        std::thread::Builder::new()
+        thread::Builder::new()
             .name("speech-listen".into())
             .spawn(move || {
-                let report = |heard: Heard| {
-                    if !worker.stop.load(Ordering::Acquire) {
-                        events(heard);
-                    }
-                };
+                let _ = worker.gate.worker.set(thread::current().id());
+                let report = |heard: Heard| worker.gate.deliver(|| events(heard));
                 if let Err(error) = listen(&worker, &report) {
                     report(Heard::Failed(error.to_string()));
                 }
@@ -89,8 +128,10 @@ impl Listener {
         self.control.send_now.store(true, Ordering::Release);
     }
 
+    /// Stops listening. Called from `events`, the event under way is the
+    /// last; from elsewhere, it returns once no event is being delivered.
     pub fn stop(&self) {
-        self.control.stop.store(true, Ordering::Release);
+        self.control.gate.close();
     }
 }
 
@@ -100,10 +141,8 @@ impl Drop for Listener {
     }
 }
 
-enum Input {
-    Samples(Vec<f32>),
-    Failed(cpal::Error),
-}
+/// The device's first failure, kept until the worker reads it.
+type Failure = Arc<Mutex<Option<cpal::Error>>>;
 
 fn listen(control: &Control, report: &dyn Fn(Heard)) -> Result<(), CaptureError> {
     let device = cpal::default_host()
@@ -114,15 +153,17 @@ fn listen(control: &Control, report: &dyn Fn(Heard)) -> Result<(), CaptureError>
     })?;
     let config = supported.config();
     let (sender, input) = sync_channel(BACKLOG);
+    let failure = Failure::default();
+    let failed = Arc::clone(&failure);
     let stream = match supported.sample_format() {
-        SampleFormat::F32 => open::<f32>(&device, &config, sender),
-        SampleFormat::F64 => open::<f64>(&device, &config, sender),
-        SampleFormat::I8 => open::<i8>(&device, &config, sender),
-        SampleFormat::I16 => open::<i16>(&device, &config, sender),
-        SampleFormat::I32 => open::<i32>(&device, &config, sender),
-        SampleFormat::U8 => open::<u8>(&device, &config, sender),
-        SampleFormat::U16 => open::<u16>(&device, &config, sender),
-        SampleFormat::U32 => open::<u32>(&device, &config, sender),
+        SampleFormat::F32 => open::<f32>(&device, &config, sender, failed),
+        SampleFormat::F64 => open::<f64>(&device, &config, sender, failed),
+        SampleFormat::I8 => open::<i8>(&device, &config, sender, failed),
+        SampleFormat::I16 => open::<i16>(&device, &config, sender, failed),
+        SampleFormat::I32 => open::<i32>(&device, &config, sender, failed),
+        SampleFormat::U8 => open::<u8>(&device, &config, sender, failed),
+        SampleFormat::U16 => open::<u16>(&device, &config, sender, failed),
+        SampleFormat::U32 => open::<u32>(&device, &config, sender, failed),
         other => {
             return Err(CaptureError::Device(format!(
                 "The microphone's format {other} isn't supported"
@@ -132,7 +173,7 @@ fn listen(control: &Control, report: &dyn Fn(Heard)) -> Result<(), CaptureError>
     stream.play().map_err(|error| {
         CaptureError::Device(format!("Could not start the microphone: {error}"))
     })?;
-    let result = run(control, &input, config.sample_rate, report);
+    let result = run(control, &input, &failure, config.sample_rate, report);
     drop(stream);
     result
 }
@@ -140,29 +181,28 @@ fn listen(control: &Control, report: &dyn Fn(Heard)) -> Result<(), CaptureError>
 fn open<T>(
     device: &cpal::Device,
     config: &StreamConfig,
-    sender: SyncSender<Input>,
+    sender: SyncSender<Vec<f32>>,
+    failure: Failure,
 ) -> Result<cpal::Stream, CaptureError>
 where
     T: SizedSample,
     f32: FromSample<T>,
 {
     let channels = usize::from(config.channels).max(1);
-    let failures = sender.clone();
     device
         .build_input_stream::<T, _, _>(
             *config,
             move |data: &[T], _: &cpal::InputCallbackInfo| {
                 // A full channel means the worker is behind: drop this block
                 // rather than wait on the audio thread.
-                if let Err(TrySendError::Full(_)) =
-                    sender.try_send(Input::Samples(downmix(data, channels)))
-                {
+                if let Err(TrySendError::Full(_)) = sender.try_send(downmix(data, channels)) {
                     tracing::trace!(target: "moonframe::speech", "listener dropped a block");
                 }
             },
             move |error: cpal::Error| {
                 if error.kind() != ErrorKind::Xrun {
-                    let _ = failures.try_send(Input::Failed(error));
+                    let mut slot = failure.lock().unwrap_or_else(PoisonError::into_inner);
+                    slot.get_or_insert(error);
                 }
             },
             None,
@@ -188,7 +228,8 @@ where
 
 fn run(
     control: &Control,
-    input: &Receiver<Input>,
+    input: &Receiver<Vec<f32>>,
+    failure: &Failure,
     rate: u32,
     report: &dyn Fn(Heard),
 ) -> Result<(), CaptureError> {
@@ -198,19 +239,23 @@ fn run(
     let mut frames = 0usize;
     let mut level = 0f32;
     let send = |samples: Vec<f32>| report(Heard::Utterance(Wav::from_f32(RATE, &samples)));
-    while !control.stop.load(Ordering::Acquire) {
+    while !control.gate.closed() {
+        let failed = failure
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
+        if let Some(error) = failed {
+            return Err(CaptureError::Device(format!(
+                "The microphone stopped: {error}"
+            )));
+        }
         if control.send_now.swap(false, Ordering::AcqRel)
             && let Some(samples) = vad.end_now()
         {
             send(samples);
         }
         let samples = match input.recv_timeout(WAIT) {
-            Ok(Input::Samples(samples)) => samples,
-            Ok(Input::Failed(error)) => {
-                return Err(CaptureError::Device(format!(
-                    "The microphone stopped: {error}"
-                )));
-            },
+            Ok(samples) => samples,
             Err(RecvTimeoutError::Timeout) => continue,
             Err(RecvTimeoutError::Disconnected) => return Ok(()),
         };
@@ -233,4 +278,61 @@ fn run(
         pending.drain(..whole);
     }
     Ok(())
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use {
+        super::Gate,
+        std::{
+            sync::{
+                Arc,
+                atomic::{AtomicUsize, Ordering},
+                mpsc,
+            },
+            thread,
+            time::Duration,
+        },
+    };
+
+    #[test]
+    fn closing_waits_for_a_delivery_and_lets_none_after() {
+        let gate = Arc::new(Gate::default());
+        let delivered = Arc::new(AtomicUsize::new(0));
+        let (started, delivering) = mpsc::channel();
+        let worker = {
+            let (gate, delivered) = (Arc::clone(&gate), Arc::clone(&delivered));
+            thread::spawn(move || {
+                gate.deliver(|| {
+                    started.send(()).unwrap();
+                    thread::sleep(Duration::from_millis(100));
+                    delivered.fetch_add(1, Ordering::SeqCst);
+                });
+                gate.deliver(|| {
+                    delivered.fetch_add(1, Ordering::SeqCst);
+                });
+            })
+        };
+        delivering.recv().unwrap();
+        gate.close();
+        // The slow delivery finished before close returned.
+        assert_eq!(delivered.load(Ordering::SeqCst), 1);
+        worker.join().unwrap();
+        assert_eq!(delivered.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn closing_from_inside_a_delivery_does_not_wait_on_itself() {
+        let gate = Gate::default();
+        gate.worker.set(thread::current().id()).unwrap();
+        let mut calls = 0;
+        gate.deliver(|| {
+            calls += 1;
+            gate.close();
+        });
+        gate.deliver(|| calls += 1);
+        assert_eq!(calls, 1);
+        assert!(gate.closed());
+    }
 }

@@ -101,3 +101,28 @@ fn link_words_are_the_apps_own() {
         "Open the link in the chat now."
     ]);
 }
+
+#[test]
+fn a_sentence_end_inside_a_link_is_not_a_cut() {
+    let mut chunks = SpeechChunks::default();
+    let answer = "See [Hello. World](https://x.test/a. b) now. Then more";
+    assert_eq!(chunks.next(answer), ["See Hello. World now."]);
+    assert_eq!(chunks.finish(answer), ["Then more"]);
+}
+
+#[test]
+fn a_sentence_end_inside_a_table_cell_is_not_a_cut() {
+    let answer =
+        "Results. | Check | Note |\n|---|---|\n| Lint | Done. Fine. |\n| Tests | Ok. |\nAll good. ";
+    let mut chunks = SpeechChunks::default();
+    let mut pieces = Vec::new();
+    // Arriving a character at a time, as a stream does.
+    for end in answer.char_indices().map(|(at, _)| at) {
+        pieces.extend(chunks.next(&answer[..end]));
+    }
+    pieces.extend(chunks.finish(answer));
+    let spoken = pieces.join(" ");
+    assert!(!spoken.contains('|'), "{pieces:?}");
+    assert!(!spoken.contains("Fine"), "{pieces:?}");
+    assert!(spoken.ends_with("All good."), "{pieces:?}");
+}

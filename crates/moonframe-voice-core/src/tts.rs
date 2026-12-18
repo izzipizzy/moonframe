@@ -46,7 +46,7 @@ impl VoiceChoice {
 
 impl SpeechProvider {
     /// Every one, in the order a picker lists them.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: &'static [Self] = &[
         Self::ElevenLabs,
         Self::OpenAI,
         Self::Gemini,
@@ -84,7 +84,8 @@ impl SpeechProvider {
     /// The one with the settings name `id`, ignoring case.
     pub fn from_id(id: &str) -> Option<Self> {
         Self::ALL
-            .into_iter()
+            .iter()
+            .copied()
             .find(|provider| provider.id().eq_ignore_ascii_case(id.trim()))
     }
 

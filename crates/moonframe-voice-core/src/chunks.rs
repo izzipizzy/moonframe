@@ -84,46 +84,77 @@ impl SpeechChunks {
             GATHER
         };
         let mut last_sentence = None;
+        // Inside a link's `[label]` or `(target)`: no sentence ends there.
+        let (mut label, mut target) = (false, false);
+        // Where the last table row ended: a run-on is never cut before it.
+        let mut after_table = start;
         let mut index = start;
         while index < text.len() {
-            // A directive line, such as `::button[Yes! Open it](url)`, is
-            // read whole or not at all: no sentence ends inside it.
-            if (index == 0 || text[index - 1] == '\n') && opens_directive(&text[index..]) {
-                let offset = text[index..].iter().position(|c| *c == '\n')?;
-                index += offset;
-                last_sentence = Some(index);
+            if index == 0 || text[index - 1] == '\n' {
+                (label, target) = (false, false);
+                // A directive line, such as `::button[Yes! Open it](url)`,
+                // or a table row is read whole or not at all: no sentence
+                // ends inside it, and a table is never split from its
+                // header, so it is still known for one and left out.
+                if opens_directive(&text[index..]) {
+                    let offset = text[index..].iter().position(|c| *c == '\n')?;
+                    index += offset;
+                    last_sentence = Some(index);
+                } else if table_row(&text[index..]) {
+                    let offset = text[index..].iter().position(|c| *c == '\n')?;
+                    index += offset;
+                    after_table = index;
+                }
             }
             let character = text[index];
             // A blank line ends a paragraph: always a place to stop.
             if character == '\n' && text.get(index + 1) == Some(&'\n') {
                 return Some(index + 2);
             }
-            if matches!(character, '.' | '!' | '?') {
-                let next = index + 1;
-                // A sentence ends where a space or a new line follows, not in
-                // "v1.2"; the end of the text may not be its end yet.
-                if matches!(text.get(next), Some(' ' | '\n')) {
-                    last_sentence = Some(next);
-                    if next - start >= want {
-                        return Some(next);
+            match character {
+                '[' if !target => label = true,
+                ']' if label => {
+                    label = false;
+                    target = text.get(index + 1) == Some(&'(');
+                },
+                ')' if target => target = false,
+                '.' | '!' | '?' if !label && !target => {
+                    let next = index + 1;
+                    // A sentence ends where a space or a new line follows,
+                    // not in "v1.2"; the end of the text may not be its end
+                    // yet.
+                    if matches!(text.get(next), Some(' ' | '\n')) {
+                        last_sentence = Some(next);
+                        if next - start >= want {
+                            return Some(next);
+                        }
                     }
-                }
+                },
+                _ => {},
             }
             if index - start >= LONGEST {
                 if let Some(end) = last_sentence {
                     return Some(end);
                 }
-                if let Some(space) = text[start..=index].iter().rposition(|c| *c == ' ')
-                    && space > 0
+                let from = after_table.max(start);
+                if let Some(space) = text[from..=index].iter().rposition(|c| *c == ' ')
+                    && from + space > start
                 {
-                    return Some(start + space);
+                    return Some(from + space);
                 }
-                return Some(index);
+                if index > after_table {
+                    return Some(index);
+                }
             }
             index += 1;
         }
         None
     }
+}
+
+/// Whether `line` could be a table row: a pipe before its end.
+fn table_row(line: &[char]) -> bool {
+    line.iter().take_while(|c| **c != '\n').any(|c| *c == '|')
 }
 
 /// Whether `line` starts with a directive: `::`, indented three spaces at

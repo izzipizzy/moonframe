@@ -29,7 +29,7 @@ pub enum TranscriptionProvider {
 
 impl TranscriptionProvider {
     /// Every one, in the order a picker lists them.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: &'static [Self] = &[
         Self::OpenAI,
         Self::Groq,
         Self::Deepgram,
@@ -68,7 +68,8 @@ impl TranscriptionProvider {
     /// The one with the settings name `id`, ignoring case.
     pub fn from_id(id: &str) -> Option<Self> {
         Self::ALL
-            .into_iter()
+            .iter()
+            .copied()
             .find(|provider| provider.id().eq_ignore_ascii_case(id.trim()))
     }
 

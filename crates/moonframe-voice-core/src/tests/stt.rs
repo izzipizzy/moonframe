@@ -24,7 +24,7 @@ fn ask(account: &TranscriptionAccount, options: &TranscriptionOptions) -> crate:
 #[test]
 fn every_provider_has_a_name_a_default_model_among_its_choices_and_an_id() {
     let mut ids = HashSet::new();
-    for provider in TranscriptionProvider::ALL {
+    for &provider in TranscriptionProvider::ALL {
         assert!(!provider.name().is_empty());
         assert_eq!(provider.model_choices()[0], provider.default_model());
         assert!(ids.insert(provider.id()));
@@ -51,7 +51,7 @@ fn every_provider_has_a_name_a_default_model_among_its_choices_and_an_id() {
 
 #[test]
 fn only_a_compatible_service_needs_an_address_and_may_go_without_a_key() {
-    for provider in TranscriptionProvider::ALL {
+    for &provider in TranscriptionProvider::ALL {
         let compatible = provider == TranscriptionProvider::Compatible;
         assert_eq!(provider.needs_address(), compatible);
         assert_eq!(provider.key_optional(), compatible);

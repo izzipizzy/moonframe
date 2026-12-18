@@ -11,7 +11,7 @@ use {
 };
 
 /// The prebuilt voices and the style Google gives each.
-pub const VOICES: [(&str, &str); 30] = [
+pub const VOICES: &[(&str, &str)] = &[
     ("Kore", "Firm"),
     ("Puck", "Upbeat"),
     ("Charon", "Informative"),

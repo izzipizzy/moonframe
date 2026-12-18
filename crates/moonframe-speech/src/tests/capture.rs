@@ -184,3 +184,27 @@ fn a_manual_take_records_until_it_is_finished() {
     let error = Recorder::start_with(&refusing, 5).err().unwrap();
     assert_eq!(error.to_string(), "No microphone found");
 }
+
+#[test]
+fn speech_under_way_when_listening_starts_is_heard() {
+    let mut vad = Vad::default();
+    // No quiet lead-in: the first frame is already speech.
+    let mut audio = tone(0.2, 300.0, SECOND, SECOND);
+    audio.extend(tone(0.001, 100.0, SECOND, SECOND * 2));
+    let steps = steps(&mut vad, &audio);
+    assert_eq!(steps.first(), Some(&VadStep::Speaking), "{steps:?}");
+    assert!(matches!(steps.get(1), Some(VadStep::Ended(samples)) if !samples.is_empty()));
+}
+
+#[test]
+fn a_noisy_room_at_the_start_is_not_speech_and_speech_over_it_is() {
+    let mut vad = Vad::default();
+    let mut audio = tone(0.01, 120.0, SECOND, SECOND * 3);
+    assert!(steps(&mut vad, &audio).is_empty());
+    audio.clear();
+    audio.extend(tone(0.2, 300.0, SECOND, SECOND));
+    audio.extend(tone(0.01, 120.0, SECOND, SECOND * 2));
+    let steps = steps(&mut vad, &audio);
+    assert_eq!(steps.first(), Some(&VadStep::Speaking), "{steps:?}");
+    assert!(matches!(steps.get(1), Some(VadStep::Ended(_))));
+}
