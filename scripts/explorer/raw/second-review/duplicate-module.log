@@ -1,0 +1,6 @@
+error: file is loaded as a module multiple times: `crates/moonframe/src/e2e/command_palette/../../../examples/cairn_review/../review/controller.rs`
+  = help: replace all but one `mod` item with `use` items
+  = help: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#duplicate_mod
+  = note: `-D clippy::duplicate-mod` implied by `-D warnings`
+  = help: to override `-D warnings` add `#[allow(clippy::duplicate_mod)]`
+error: could not compile `moonframe` (lib test) due to 1 previous error

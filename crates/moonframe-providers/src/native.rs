@@ -25,16 +25,33 @@ use {
 
 mod access;
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Dispatch {
+    pub(crate) window: Option<u64>,
+    pub(crate) sequence: Option<std::num::NonZeroU64>,
+}
+
 thread_local! {
     /// The window whose message the provider on this thread is handling,
     /// which what it sends meanwhile answers.
-    static ANSWERING: Cell<Option<u64>> = const { Cell::new(None) };
+    static ANSWERING: Cell<Option<Dispatch>> = const { Cell::new(None) };
+}
+
+pub(crate) fn dispatch_sequence() -> Option<std::num::NonZeroU64> {
+    ANSWERING.get()?.sequence
 }
 
 /// Which of the app's windows a message came from, kept by a native
 /// provider to answer it later ([`Handle::origin`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Origin(Option<u64>);
+
+impl Origin {
+    /// The window that sent the message, or `None` outside a multi-window dispatch.
+    pub fn window(self) -> Option<u64> {
+        self.0
+    }
+}
 
 /// A provider written in Rust and built into the app.
 ///
@@ -77,15 +94,22 @@ impl Handle {
     /// `events`: what the host makes, and what a native provider's own
     /// tests make to drive it.
     pub fn new(name: &str, dir: &Path, settings: Data, events: crate::Events) -> Self {
+        Self::with_publish(name, dir, settings, events, crate::Publish::All)
+    }
+
+    /// Like a provider launched with the specified manifest delivery policy.
+    pub fn with_publish(
+        name: &str,
+        dir: &Path,
+        settings: Data,
+        events: crate::Events,
+        publish: crate::Publish,
+    ) -> Self {
         Self {
             name: name.to_owned(),
             dir: dir.to_owned(),
             settings,
-            publisher: crate::Publisher::new(
-                name.to_owned(),
-                Arc::clone(&events),
-                crate::Publish::All,
-            ),
+            publisher: crate::Publisher::new(name.to_owned(), Arc::clone(&events), publish),
             events,
             access: None,
         }
@@ -108,7 +132,15 @@ impl Handle {
 
     /// Shares `data` as `app.<name>`.
     pub fn publish(&self, data: Data) {
+        moonframe_core::perf::mark("publish", &self.name);
         self.publisher.publish(data);
+    }
+
+    /// A replaceable answer. With publish = "latest" a superseded result
+    /// can still be rejected when its event reaches the foreground.
+    pub fn publish_revision(&self, data: Data, revision: crate::latest::Revision) {
+        moonframe_core::perf::mark("publish", &self.name);
+        self.publisher.publish_revision(data, Some(revision));
     }
 
     /// Shares JSON as `app.<name>`, bounded like a process provider's; one
@@ -126,7 +158,7 @@ impl Handle {
             provider: self.name.clone(),
             to: to.to_owned(),
             msg,
-            origin: ANSWERING.get(),
+            origin: self.origin().0,
         });
     }
 
@@ -135,7 +167,7 @@ impl Handle {
     /// `receive` returns (each tick, say) still reaches only that window's
     /// mod. Outside `receive` it is every window.
     pub fn origin(&self) -> Origin {
-        Origin(ANSWERING.get())
+        Origin(ANSWERING.get().and_then(|dispatch| dispatch.window))
     }
 
     /// Sends `msg` to the mod `to` in the window `origin` names, as
@@ -229,6 +261,10 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
                 ANSWERING.set(message.origin);
                 let result = guarded(&mut || {
                     if let Some(data) = data.take() {
+                        moonframe_core::perf::mark("receive", host.name());
+                        tracing::trace!(target: "moonframe::interaction", stage="receive",
+                            at_us=%moonframe_core::perf::unix_micros(), provider=%host.name().escape_debug(),
+                            dispatch=?dispatch_sequence(), "provider dispatch");
                         provider.receive(&host, &message.from, data);
                     }
                     Ok(())
@@ -253,8 +289,15 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use {
-        super::*,
-        std::sync::{Arc, Mutex},
+        crate::{
+            Event,
+            native::{ANSWERING, Dispatch, Handle},
+        },
+        moonframe_core::Data,
+        std::{
+            path::Path,
+            sync::{Arc, Mutex, atomic::Ordering},
+        },
     };
 
     #[test]
@@ -269,7 +312,10 @@ mod tests {
             })
         };
         let host = Handle::new("p", Path::new("."), Data::Nil, events);
-        ANSWERING.set(Some(3));
+        ANSWERING.set(Some(Dispatch {
+            window: Some(3),
+            sequence: std::num::NonZeroU64::new(1),
+        }));
         let origin = host.origin();
         ANSWERING.set(None);
         // Later, on a tick: the plain send is for every window.

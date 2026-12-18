@@ -330,6 +330,7 @@ const GATE_KEYS: &[&str] = &[
     "editors",
     "files",
     "folders",
+    "readers",
     "recorders",
     "starters",
     "writers",
@@ -352,6 +353,11 @@ const GATED: &[(&str, &str, &[&str])] = &[
         "docs",
         include_str!("../../../app/providers/docs/provider.toml"),
         &["writers"],
+    ),
+    (
+        "files",
+        include_str!("../../../app/providers/files/provider.toml"),
+        &["readers"],
     ),
     (
         "git",

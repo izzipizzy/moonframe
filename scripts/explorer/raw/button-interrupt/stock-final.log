@@ -1,0 +1,3 @@
+   Compiling moonframe v1.10.0 (<scratch>/native/project/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 19.10s
+  Executable unittests src/lib.rs (<scratch>/native/project/target/debug/build/moonframe/0115d8131e4dbfcb/out/moonframe-0115d8131e4dbfcb)

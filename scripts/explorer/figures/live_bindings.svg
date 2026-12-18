@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="775" role="img" aria-labelledby="title desc">
+<title id="title">Which Luau action fired on release?</title><desc id="desc">The same button keeps a drag listener during changes to its click handler. Each cell reports the actual action received in a guest window.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1050.00" height="775" fill="#f9faf8"/>
+<text x="42" y="40" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / GPUI / LIVE LUAU BUTTON</text>
+<text x="40" y="90" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">Which action fired on release?</text>
+<text x="42" y="128" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">The button kept its identity and drag listener through two redraws during each gesture.</text>
+<text x="43" y="185" font-size="15" fill="#486176" font-weight="600" text-anchor="start">Input</text>
+<text x="159" y="185" font-size="15" fill="#486176" font-weight="600" text-anchor="start">During the hold</text>
+<text x="545" y="185" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Stock GPUI</text>
+<text x="735" y="185" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">First fix</text>
+<text x="914" y="185" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Revised fix</text>
+<rect x="42.00" y="197" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="229" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Mouse</text>
+<text x="159" y="229" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Same handler</text>
+<rect x="463.00" y="205" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="545" y="229" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="653.00" y="205" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="735" y="229" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="832.00" y="205" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="229" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="42.00" y="248" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="280" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Mouse</text>
+<text x="159" y="280" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Replaced handler</text>
+<rect x="463.00" y="256" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="545" y="280" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">New</text>
+<rect x="653.00" y="256" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="735" y="280" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">New</text>
+<rect x="832.00" y="256" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="280" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">New</text>
+<rect x="42.00" y="299" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="331" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Mouse</text>
+<text x="159" y="331" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Disabled, then enabled</text>
+<rect x="463.00" y="307" width="164.00" height="36" fill="#f9e2d6"/>
+<text x="545" y="331" font-size="16" fill="#9d401e" font-weight="600" text-anchor="middle">New</text>
+<rect x="653.00" y="307" width="164.00" height="36" fill="#f9e2d6"/>
+<text x="735" y="331" font-size="16" fill="#9d401e" font-weight="600" text-anchor="middle">New</text>
+<rect x="832.00" y="307" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="331" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Canceled</text>
+<rect x="42.00" y="350" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="382" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Space</text>
+<text x="159" y="382" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Same handler</text>
+<rect x="463.00" y="358" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="545" y="382" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="653.00" y="358" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="735" y="382" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="832.00" y="358" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="382" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="42.00" y="401" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="433" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Space</text>
+<text x="159" y="433" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Replaced handler</text>
+<rect x="463.00" y="409" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="545" y="433" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">New</text>
+<rect x="653.00" y="409" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="735" y="433" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">New</text>
+<rect x="832.00" y="409" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="433" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">New</text>
+<rect x="42.00" y="452" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="484" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Space</text>
+<text x="159" y="484" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Disabled, then enabled</text>
+<rect x="463.00" y="460" width="164.00" height="36" fill="#f9e2d6"/>
+<text x="545" y="484" font-size="16" fill="#9d401e" font-weight="600" text-anchor="middle">New</text>
+<rect x="653.00" y="460" width="164.00" height="36" fill="#f9e2d6"/>
+<text x="735" y="484" font-size="16" fill="#9d401e" font-weight="600" text-anchor="middle">New</text>
+<rect x="832.00" y="460" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="484" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Canceled</text>
+<rect x="42.00" y="503" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="535" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Space</text>
+<text x="159" y="535" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Held with a repeat</text>
+<rect x="463.00" y="511" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="545" y="535" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="653.00" y="511" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="735" y="535" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="832.00" y="511" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="535" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Old</text>
+<rect x="42.00" y="554" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="586" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Space</text>
+<text x="159" y="586" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Repeat after re-enabling</text>
+<rect x="463.00" y="562" width="164.00" height="36" fill="#f9e2d6"/>
+<text x="545" y="586" font-size="16" fill="#9d401e" font-weight="600" text-anchor="middle">New</text>
+<rect x="653.00" y="562" width="164.00" height="36" fill="#f9e2d6"/>
+<text x="735" y="586" font-size="16" fill="#9d401e" font-weight="600" text-anchor="middle">New</text>
+<rect x="832.00" y="562" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="586" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Canceled</text>
+<rect x="42.00" y="605" width="966.00" height="1" fill="#d7e0e1"/>
+<text x="43" y="637" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Space</text>
+<text x="159" y="637" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Repeat without key down</text>
+<rect x="463.00" y="613" width="164.00" height="36" fill="#f9e2d6"/>
+<text x="545" y="637" font-size="16" fill="#9d401e" font-weight="600" text-anchor="middle">Old</text>
+<rect x="653.00" y="613" width="164.00" height="36" fill="#f9e2d6"/>
+<text x="735" y="637" font-size="16" fill="#9d401e" font-weight="600" text-anchor="middle">Old</text>
+<rect x="832.00" y="613" width="164.00" height="36" fill="#e2f0ef"/>
+<text x="914" y="637" font-size="16" fill="#096c74" font-weight="600" text-anchor="middle">Canceled</text>
+<text x="42" y="694" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Old and New identify the Luau handler. Orange marks a callback that should have been suppressed.</text>
+<text x="42" y="736" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">After release, 54 of 54 fresh presses reached the current handler.</text>
+</g></svg>

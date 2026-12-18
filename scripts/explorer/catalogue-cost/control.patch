@@ -1,0 +1,137 @@
+--- component.rs
++++ component.rs
+@@ -7,2 +6,0 @@
+-
+-mod catalogue;
+@@ -268,33 +266,39 @@
+-    fn entry(&self, name: &str, source: &Source, sheet: &Stylesheet) -> Component {
+-        let read = describe(self, name, sheet);
+-        let (about, preview) = match read {
+-            Ok((about, preview)) => (about, preview),
+-            Err(error) => (About::default(), Err(error)),
+-        };
+-        // A component whose styles do not read shows why instead of
+-        // a preview drawn without them.
+-        let (rules, preview) = match about.rules {
+-            Ok(rules) => (rules, preview),
+-            Err(error) => (Rules::default(), Err(error)),
+-        };
+-        Component {
+-            name: name.to_owned(),
+-            path: source.path.clone(),
+-            title: about.title.unwrap_or_else(|| name.to_owned()),
+-            description: about.description.unwrap_or_default(),
+-            category: about.category.unwrap_or_else(|| "Other".to_owned()),
+-            when: about.when.unwrap_or_default(),
+-            props: about.props,
+-            icon: about.icon,
+-            tab: about.tab,
+-            demo: about
+-                .usage
+-                .is_none()
+-                .then(|| about.example.as_ref().map(|example| demo(name, example)))
+-                .flatten(),
+-            usage: about
+-                .usage
+-                .unwrap_or_else(|| usage(name, about.example.as_ref())),
+-            rules,
+-            preview,
+-        }
++    /// Every component, read for the window's list.
++    pub(crate) fn catalogue(&self, sheet: &Stylesheet) -> Vec<Component> {
++        self.sources
++            .iter()
++            .map(|(name, source)| {
++                let read = describe(self, name, sheet);
++                let (about, preview) = match read {
++                    Ok((about, preview)) => (about, preview),
++                    Err(error) => (About::default(), Err(error)),
++                };
++                // A component whose styles do not read shows why instead of
++                // a preview drawn without them.
++                let (rules, preview) = match about.rules {
++                    Ok(rules) => (rules, preview),
++                    Err(error) => (Rules::default(), Err(error)),
++                };
++                Component {
++                    name: name.clone(),
++                    path: source.path.clone(),
++                    title: about.title.unwrap_or_else(|| name.clone()),
++                    description: about.description.unwrap_or_default(),
++                    category: about.category.unwrap_or_else(|| "Other".to_owned()),
++                    when: about.when.unwrap_or_default(),
++                    props: about.props,
++                    icon: about.icon,
++                    tab: about.tab,
++                    demo: about
++                        .usage
++                        .is_none()
++                        .then(|| about.example.as_ref().map(|example| demo(name, example)))
++                        .flatten(),
++                    usage: about
++                        .usage
++                        .unwrap_or_else(|| usage(name, about.example.as_ref())),
++                    rules,
++                    preview,
++                }
++            })
++            .collect()
+@@ -306 +309,0 @@
+-#[cfg_attr(test, derive(PartialEq))]
+--- vm.rs
++++ vm.rs
+@@ -16 +15,0 @@
+-        sync::Arc,
+@@ -271,3 +270,3 @@
+-pub(crate) const MAX_COMPILED: usize = 512;
+-
+-type BytecodeCache = HashMap<Rc<str>, Arc<[u8]>>;
++const MAX_COMPILED: usize = 512;
++
++type BytecodeCache = HashMap<Rc<str>, Rc<[u8]>>;
+@@ -282,33 +280,0 @@
+-/// Only this module can pair compiler output with its exact source.
+-/// Catalogue workers move bytecode between caches, never a Lua state.
+-pub(crate) struct CachedChunk<'a> {
+-    source: &'a str,
+-    bytecode: Arc<[u8]>,
+-}
+-
+-impl<'a> CachedChunk<'a> {
+-    pub(crate) fn get(source: &'a str) -> Option<Self> {
+-        COMPILED.with_borrow(|cache| {
+-            Some(Self {
+-                source,
+-                bytecode: cache.get(source)?.clone(),
+-            })
+-        })
+-    }
+-
+-    pub(crate) fn install(self) {
+-        COMPILED.with_borrow_mut(|cache| {
+-            if !cache.contains_key(self.source) {
+-                remember(cache, self.source.into(), self.bytecode);
+-            }
+-        });
+-    }
+-}
+-
+-fn remember(cache: &mut BytecodeCache, source: Rc<str>, bytecode: Arc<[u8]>) {
+-    if cache.len() >= MAX_COMPILED {
+-        cache.clear();
+-    }
+-    cache.insert(source, bytecode);
+-}
+-
+@@ -319 +285 @@
+-    bytecode: Arc<[u8]>,
++    bytecode: Rc<[u8]>,
+@@ -330 +296 @@
+-        let bytecode: Arc<[u8]> = compiler().compile(source).ok()?.into();
++        let bytecode: Rc<[u8]> = compiler().compile(source).ok()?.into();
+@@ -332 +298,4 @@
+-        remember(cache, source.clone(), bytecode.clone());
++        if cache.len() >= MAX_COMPILED {
++            cache.clear();
++        }
++        cache.insert(source.clone(), bytecode.clone());

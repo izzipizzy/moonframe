@@ -1,0 +1,518 @@
+{
+  "base": "6df26c21",
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "profile": "dev debug=0 incremental=0",
+  "sha256": {
+    "app/components/demos/tabs.luau": "27c841d667e67f283868ff1ab65de3278ad2ef66024b7465cccc9e05accfd3c4",
+    "app/components/tabs.luau": "61a885161368c61e4af0823e0eb47e003dcf0d379e3be062ab50bafaabea45c1",
+    "target/tab-base/tabs.luau": "590ebaba2468163fe69fe50a2e4cb01f3407bc96bbb5ba2c609d1d48db5ee13a",
+    "target/tab-base/main.luau": "2aea11592458ddf18a949f8e791231f080af6aee1241e102279d88734c3d8c8c",
+    "crates/moonframe-docs/examples/tab_actions.rs": "d87dd421eff76e53efe60107b6037da09144fffd4da9dcbc53f843f04f334479",
+    "scripts/explorer/authoring/tabs/trial.py": "7b44d6fc7fedba97ca9b9bcae0097782ceac43461d0e8efc5b9005880629b819",
+    "scripts/explorer/authoring/tabs/task.md": "e5c474e51df67d798d4b64c77ce91a56fefab300fa60b5295639e3ac775736e7",
+    "target/debug/examples/tab_actions": "31c87e4b50939af2126ac4a786a635f69a73beb5a0ea022c1d5a7b43fb7df3a7",
+    "target/debug/examples/actions": "7024c8599b34951abf5aa8ff4ad5e83bbe34c9d9413f7766a2fea2f2d1b80b4a"
+  },
+  "before_actions_projection_capture_replay": [
+    {
+      "actions": [],
+      "owner": "shell",
+      "permission": "operate",
+      "revision": "f0c65f8a4ee3dd07"
+    },
+    {
+      "actions": [],
+      "coverage": "built",
+      "owner": "shell",
+      "permission": "operate",
+      "revision": "f0c65f8a4ee3dd07",
+      "version": 1
+    },
+    {
+      "captured": true,
+      "revision": "f0c65f8a4ee3dd07",
+      "summary": {
+        "inputs": 0,
+        "kind": "module",
+        "props": false,
+        "reads": 0,
+        "state": true,
+        "version": 1,
+        "windows": 0
+      }
+    },
+    {
+      "current": true,
+      "matches": true,
+      "revision": "f0c65f8a4ee3dd07"
+    }
+  ],
+  "after": [
+    {
+      "request": {
+        "method": "actions",
+        "owner": "shell"
+      },
+      "reply": {
+        "actions": [
+          {
+            "action": "demo.close",
+            "ambiguous": false,
+            "disabled": true,
+            "id": "api",
+            "selected": false,
+            "supported": false
+          },
+          {
+            "action": "demo.close",
+            "ambiguous": false,
+            "disabled": false,
+            "id": "docs",
+            "selected": false,
+            "supported": true
+          },
+          {
+            "action": "demo.close",
+            "ambiguous": false,
+            "disabled": false,
+            "id": "forge",
+            "selected": false,
+            "supported": true
+          },
+          {
+            "action": "demo.close",
+            "ambiguous": false,
+            "disabled": false,
+            "id": "notes",
+            "selected": false,
+            "supported": true
+          }
+        ],
+        "owner": "shell",
+        "permission": "operate",
+        "revision": "7b045d9609216efe"
+      }
+    },
+    {
+      "request": {
+        "method": "projection",
+        "owner": "shell",
+        "revision": "7b045d9609216efe"
+      },
+      "reply": {
+        "actions": [
+          {
+            "action": "demo.close",
+            "ambiguous": false,
+            "available": false,
+            "disabled": true,
+            "id": "api",
+            "parent": null,
+            "role": "button",
+            "selected": false,
+            "supported": false
+          },
+          {
+            "action": "demo.close",
+            "ambiguous": false,
+            "available": true,
+            "disabled": false,
+            "id": "docs",
+            "parent": null,
+            "role": "button",
+            "selected": false,
+            "supported": true
+          },
+          {
+            "action": "demo.close",
+            "ambiguous": false,
+            "available": true,
+            "disabled": false,
+            "id": "forge",
+            "parent": null,
+            "role": "button",
+            "selected": false,
+            "supported": true
+          },
+          {
+            "action": "demo.close",
+            "ambiguous": false,
+            "available": true,
+            "disabled": false,
+            "id": "notes",
+            "parent": null,
+            "role": "button",
+            "selected": false,
+            "supported": true
+          }
+        ],
+        "coverage": "built",
+        "owner": "shell",
+        "permission": "operate",
+        "revision": "7b045d9609216efe",
+        "version": 1
+      }
+    },
+    {
+      "request": {
+        "method": "capture",
+        "owner": "shell",
+        "revision": "7b045d9609216efe"
+      },
+      "reply": {
+        "captured": true,
+        "revision": "7b045d9609216efe",
+        "summary": {
+          "inputs": 0,
+          "kind": "module",
+          "props": false,
+          "reads": 0,
+          "state": true,
+          "version": 1,
+          "windows": 0
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "replay",
+        "owner": "shell",
+        "revision": "7b045d9609216efe"
+      },
+      "reply": {
+        "current": true,
+        "matches": true,
+        "revision": "7b045d9609216efe"
+      }
+    },
+    {
+      "request": {
+        "method": "explain",
+        "owner": "shell",
+        "action": "demo.close",
+        "id": "api",
+        "revision": "7b045d9609216efe"
+      },
+      "reply": {
+        "declared": {
+          "action": {
+            "availability_line": 25,
+            "effects": [],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 33
+          },
+          "classes": [],
+          "classes_omitted": true
+        },
+        "observed": {
+          "disabled": true,
+          "display_sites": {
+            "incomplete": false,
+            "text_owner_lines": []
+          },
+          "draw_cause": "initial evaluation",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 122
+        },
+        "unknown": [
+          "selection_predicate",
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome",
+          "reason_display"
+        ],
+        "version": 1
+      }
+    },
+    {
+      "request": {
+        "method": "invoke",
+        "owner": "shell",
+        "action": "demo.close",
+        "id": "api",
+        "revision": "7b045d9609216efe"
+      },
+      "reply": {
+        "error": {
+          "code": "disabled",
+          "hint": "Query again after the control is enabled."
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "invoke",
+        "owner": "shell",
+        "action": "demo.close",
+        "id": "docs",
+        "revision": "7b045d9609216efe"
+      },
+      "reply": {
+        "dispatched": true
+      }
+    },
+    {
+      "request": {
+        "method": "invoke",
+        "owner": "shell",
+        "action": "demo.close",
+        "id": "docs",
+        "revision": "7b045d9609216efe"
+      },
+      "reply": {
+        "error": {
+          "code": "stale",
+          "hint": "Use the saved revision for replay or release, otherwise query the current draw."
+        }
+      }
+    },
+    {
+      "request": {
+        "method": "replay",
+        "owner": "shell",
+        "revision": "7b045d9609216efe"
+      },
+      "reply": {
+        "current": false,
+        "matches": true,
+        "revision": "7b045d9609216efe"
+      }
+    }
+  ],
+  "workspace": {
+    "accepted_once": {
+      "keyboard": "forge",
+      "pointer": "notes",
+      "semantic": "docs"
+    },
+    "order_after_rotate": [
+      "docs",
+      "forge",
+      "notes",
+      "api"
+    ],
+    "pinned": {
+      "observed_pinned": true,
+      "public": {
+        "declared": {
+          "action": {
+            "availability_line": 25,
+            "effects": [],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 33
+          },
+          "classes": [],
+          "classes_omitted": true
+        },
+        "observed": {
+          "disabled": true,
+          "display_sites": {
+            "incomplete": false,
+            "text_owner_lines": []
+          },
+          "draw_cause": "initial evaluation",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 122
+        },
+        "unknown": [
+          "selection_predicate",
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome",
+          "reason_display"
+        ],
+        "version": 1
+      }
+    },
+    "private_send_ns_before_after": [
+      [
+        582833,
+        489750
+      ],
+      [
+        600000,
+        537708
+      ],
+      [
+        451750,
+        407708
+      ],
+      [
+        365458,
+        380166
+      ],
+      [
+        360792,
+        359625
+      ],
+      [
+        355334,
+        358208
+      ],
+      [
+        353834,
+        363250
+      ],
+      [
+        1260208,
+        357750
+      ],
+      [
+        626459,
+        492792
+      ],
+      [
+        888000,
+        967500
+      ],
+      [
+        623917,
+        2365750
+      ],
+      [
+        385750,
+        471584
+      ],
+      [
+        385541,
+        365375
+      ],
+      [
+        371833,
+        360791
+      ],
+      [
+        369875,
+        361833
+      ],
+      [
+        367417,
+        364375
+      ],
+      [
+        370583,
+        634083
+      ],
+      [
+        481667,
+        659416
+      ],
+      [
+        407125,
+        412333
+      ],
+      [
+        362083,
+        382250
+      ],
+      [
+        356500,
+        384458
+      ],
+      [
+        353375,
+        374625
+      ],
+      [
+        352791,
+        356125
+      ],
+      [
+        350667,
+        352083
+      ],
+      [
+        350750,
+        351208
+      ],
+      [
+        351667,
+        350500
+      ],
+      [
+        350542,
+        352958
+      ],
+      [
+        350917,
+        350916
+      ],
+      [
+        350875,
+        350500
+      ],
+      [
+        355541,
+        349250
+      ],
+      [
+        350333,
+        359042
+      ],
+      [
+        361333,
+        359334
+      ]
+    ],
+    "remaining_selected": "api",
+    "repinned_local_requests": 2,
+    "stale_invoke": "stale",
+    "unpinned": {
+      "observed_pinned": false,
+      "public": {
+        "declared": {
+          "action": {
+            "availability_line": null,
+            "effects": [],
+            "enabled": true,
+            "reason": "available",
+            "source_line": 33
+          },
+          "classes": [],
+          "classes_omitted": true
+        },
+        "observed": {
+          "disabled": false,
+          "display_sites": null,
+          "draw_cause": "message delivered to update",
+          "last_event": {
+            "cause": "message delivered to update",
+            "kind": "draw",
+            "succeeded": true
+          },
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 122
+        },
+        "unknown": [
+          "selection_predicate",
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      }
+    }
+  }
+}

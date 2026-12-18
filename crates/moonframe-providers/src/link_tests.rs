@@ -111,6 +111,33 @@ fn output_is_published_before_reading_the_next_line() {
 }
 
 #[test]
+fn replacing_a_latest_provider_retires_its_undrained_notification() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(
+        root,
+        "providers/meter/provider.toml",
+        "kind = 'process'\ncommand = ['sh', '-c', 'cat value.json; cat >/dev/null']\npublish = 'latest'\n",
+    );
+    write(root, "providers/meter/value.json", "1\n");
+    let (events, received) = events();
+    let mut providers = Providers::start(root.into(), root.join("build"), events);
+    let next = || loop {
+        match received.recv_timeout(LONG).unwrap() {
+            Event::Newest { newest, .. } => break newest,
+            Event::Link { .. } => continue,
+            event => panic!("expected a latest publication, got {event:?}"),
+        }
+    };
+    let first = next();
+    write(root, "providers/meter/value.json", "2\n");
+    providers.restart("meter").unwrap();
+    let second = next();
+    assert_eq!(second.take(), Some(Data::Integer(2)));
+    assert_eq!(first.take(), None);
+}
+
+#[test]
 fn a_latest_provider_leaves_the_app_only_the_newest() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();

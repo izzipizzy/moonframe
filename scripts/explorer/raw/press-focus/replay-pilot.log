@@ -1,0 +1,27 @@
+F
+======================================================================
+FAIL: test_focus_and_keys (__main__.Delivery.test_focus_and_keys)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "<workspace>/scripts/explorer/press-focus/replay.py", line 146, in test_focus_and_keys
+    self.assertEqual(calls, actions, name)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: [['focus', 'Plain', 'Plain', 'seedddddddddd'[43 chars]dd']] != [['click', 'Plain', 'Plain', 'seedddddddddd'[43 chars]dd']]
+
+First differing element 0:
+['focus', 'Plain', 'Plain', 'seedddddddddd']
+['click', 'Plain', 'Plain', 'seedddddddddd']
+
+- [['focus', 'Plain', 'Plain', 'seedddddddddd'],
+-  ['click', 'Plain', 'Plain', 'seedddddddddd']]
+? ^                                            ^
+
++ [['click', 'Plain', 'Plain', 'seedddddddddd'],
+? ^                                            ^
+
++  ['focus', 'Plain', 'Plain', 'seedddddddddd']] : pointer-Plain
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (failures=1)

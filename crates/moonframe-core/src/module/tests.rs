@@ -1,4 +1,7 @@
-use super::*;
+use {
+    crate::{Data, component::Library, module::Module},
+    std::rc::Rc,
+};
 
 /// Enough checks to tell apart from a module that did nothing.
 const WORK: u64 = 1_000_000;
@@ -16,9 +19,9 @@ fn the_work_of_init_is_read_before_the_next_call_starts_the_count_over() {
             view = function() return ui.text('') end,
         }",
     );
-    assert!(module.peaks.seen().1 >= WORK);
+    assert!(module.peaks.as_ref().unwrap().seen().1 >= WORK);
     module.update(&Data::Nil).unwrap();
-    assert!(module.peaks.seen().1 >= WORK);
+    assert!(module.peaks.as_ref().unwrap().seen().1 >= WORK);
 }
 
 #[test]
@@ -28,7 +31,10 @@ fn the_work_of_its_top_level_is_read_with_or_without_init() {
             "for i = 1, 1000000 do end
             return mod {{ {init} view = function() return ui.text('') end }}"
         ));
-        assert!(module.peaks.seen().1 >= WORK, "with `{init}`");
+        assert!(
+            module.peaks.as_ref().unwrap().seen().1 >= WORK,
+            "with `{init}`"
+        );
     }
 }
 
@@ -44,5 +50,15 @@ fn the_memory_init_keeps_is_read() {
             view = function() return ui.text('') end,
         }",
     );
-    assert!(module.peaks.seen().0 > 1024 * 1024);
+    assert!(module.peaks.as_ref().unwrap().seen().0 > 1024 * 1024);
+}
+
+#[test]
+fn loaded_mods_share_retained_source_by_text() {
+    let source = "return mod { view = function() return ui.text('shared') end }";
+    let first = load(source);
+    let second = load(source);
+    let first = first.capture_source.unwrap();
+    assert_eq!(&*first, source);
+    assert!(Rc::ptr_eq(&first, &second.capture_source.unwrap()));
 }

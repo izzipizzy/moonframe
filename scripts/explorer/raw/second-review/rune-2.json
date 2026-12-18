@@ -1,0 +1,59 @@
+{
+  "renderer": "rune",
+  "binary": "a16a019a8b3b15a7595a6f9e664d4d2108eeb738e682e7c4cc5848f57c19a37e",
+  "inputs": {
+    "examples/cairn/style.luau": "38ed0faed9aa29a31dedc3fd2867d2e73da6847a28ed120a496c676fac1c098c",
+    "examples/cairn/mods/palette/main.luau": "df5c357c0d9dbe0087fb7b1629ce7dfa9c09a1e2a40b505ef1f6b884160d9689",
+    "app/style.luau": "e0af7903d796dc01bcdd9f533562fffcc03cfcff80bb22c0e7fbd05745e26900",
+    "crates/moonframe-app/examples/window_agent/main.luau": "4e4ca6dec20a161e53059ed45f6a561b3983da2648eeefcdd8b4a41f8d6ca4b3",
+    "crates/moonframe-app/examples/window_agent/mods/inbox/main.luau": "3b59e0171763c371777f9ae449d2b5f24bdb458b745fa832808b40f8b40635d6",
+    "crates/moonframe-core/src/workspace/capture/edit/library/job.rs": "40d7afe6a0377bb0fc3b15140308c001b2988b661861ebe70419e7bc2e73d308",
+    "crates/moonframe-providers/src/window_agent/host.rs": "f6e3cf882e3984d7d4d52d2aab51181931bc32ed2e848ad2b8f458083eb5a020",
+    "crates/moonframe-providers/src/window_agent/proposal/module.rs": "bcf369084fb83651357f2e2e76dfb819810734546a5cce7c13b49f6b11bbc00e",
+    "scripts/explorer/second-review/record.py": "619bca244c79663cae15f2ddee2010b0b5420cf433b0adc5b582bb18bb15c396",
+    "crates/moonframe/examples/cairn_review/main.luau": "710575a35713ee168f2bf7964d43dba7a5e79b37409164a757ee5c3343ac6e5d",
+    "crates/moonframe/examples/cairn_review/run.rs": "d3366f78ba1c413e96fca238bef9069c42a146744bb2e85b5a927caa865e2e57",
+    "app/components/command-palette.luau": "87b428cd97f88fd992208ac40acddf092bc58c2b03fd99d5f65dc61c4d1be1ab",
+    "app/components/icon-button.luau": "c4f9b83fb4ad0032f2865320c73656587d87cc837937bb539997b29b2a850361",
+    "app/components/kbd.luau": "3c654512516076407ef0604b94b750944738a9f37e1c2a00095163d672dd7c2e",
+    "app/components/key-hints.luau": "b9d7377135ad6ec695cb13fc362d9f51403dfdfe7383b17dd4597eb193e238f0",
+    "app/components/nav-buttons.luau": "ee425d057e1cf1b22b22491d1ac5afa229ff062c68af977b33f2e19e49492647",
+    "app/components/status-bar.luau": "30923131f002bbd7e6e1e60e83a630f68d9a3239c2fcaa172ca2c6df1aba9e51",
+    "app/components/tabs.luau": "61a885161368c61e4af0823e0eb47e003dcf0d379e3be062ab50bafaabea45c1",
+    "app/components/title-bar.luau": "77c71961c3afbc88dd1e5c44312fb77892bc0b77c6c1adeda617b7a6cdef66e6",
+    "app/components/conversation-list.luau": "64e6ce65d3c10a9f25985c978914dd6de8c0afb94d1cf02cd7c0009d7c1707d8",
+    "app/components/avatar.luau": "c717f4ca785b188c3a97c18664d8fc66c29582ad0990ca8e30dd21651c4179c5",
+    "app/components/count-bubble.luau": "1d3056358482d95ff097c7b1e1349fc441e23aa3044bb8cdc289f5f82a39b8e2",
+    "crates/moonframe/src/e2e/inbox/interactive.rs": "dd8b8e89ee3e433281e8d30838893d981d88cebba96f2bf9b15448d32b77d6ea",
+    "crates/moonframe/src/e2e/command_palette/interactive.rs": "331c5872fed7e6112b4ce17c66ffe30d5f98a520464af67293b26b923873da98",
+    "crates/moonframe-rune/src/tests/inbox/interactive.rs": "d7551659ef21b789e17fa3a9c8c18acbbe81be3af1411f5d67b383071bfadb59",
+    "crates/moonframe-rune/src/tests/command_palette/interactive.rs": "803524cb421cae3097978cb5ab2851326f22a01ade59e3b620100d80b1d4a241",
+    "crates/moonframe/examples/inbox_review.rs": "855d359296af3b00d59f400a3497e792437739deb14453887835802001b5e330",
+    "crates/moonframe/examples/cairn_review.rs": "408a7e073abc8ce2583d7e980aba64a74a2764cac14aadd2975dbf49fd637ecd",
+    "crates/moonframe-rune/examples/inbox_review.rs": "55438b79dcc7681190d1344eb7f6a26c51d1adcbf9801afea05c35f905f921e9",
+    "crates/moonframe-rune/examples/cairn_review.rs": "6a1dc8c82c54082978cc8c5727d06a92c3c5a298c4eb75616b2f49d1567faaad",
+    "crates/moonframe/examples/inbox_review/console.rs": "7fc31a02bc8c6592c74b6d1d7ec9c78cfbda3a5d4f7a3a1833889a2362f8e415",
+    "crates/moonframe/examples/inbox_review/harness.rs": "2a7cfc44ab4f499a24b3fdd74a04288ea78c390a10dbac88eec76492fbcfe6ae",
+    "crates/moonframe/examples/cairn_review/console.rs": "8e3e4ac78e1777d0b2c042be5f90beed47d47104b9ee3ac95f89b03834fc22db",
+    "crates/moonframe/examples/cairn_review/harness.rs": "80efeb849e07d5b39e50dc936f4f8cd642bb114735daf05155708a2b3c30ba5c",
+    "crates/moonframe/examples/review/controller.rs": "f3dd06670fc902cc6a5b42519a2fd49f097ca9f2cfdab38f6546c367700529c3",
+    "crates/moonframe/examples/review/stream.rs": "ba2ebff81d67462ac8fb4ae5ec3b182d20afd8d49fa27b053fdc3b5fe5595fd1",
+    "crates/moonframe/examples/review/run.rs": "f78ad7c97a64dd279e59d911adcc4440c0748dacf3b11b78c380109502688851"
+  },
+  "runs": [
+    {
+      "test": "tests::command_palette::journey::interactive::interactive_review",
+      "app": "cairn",
+      "code": 0,
+      "output": "\nrunning 1 test\ntest tests::command_palette::journey::interactive::interactive_review ... interactive_reply {\"command\":\"\",\"answer\":\"review connected | disposable Cairn | open Commands, type zzq, then enter preview\",\"elapsed_us\":20}\ninteractive_reply {\"command\":\"undo\",\"answer\":\"review error wrong direction\",\"elapsed_us\":53}\ninteractive_reply {\"command\":\"preview\",\"answer\":\"review error no eligible empty label\",\"elapsed_us\":7742}\nreview_timing id=1 capture_ns=629084 replay_ns=3335333\ninteractive_reply {\"command\":\"preview\",\"answer\":\"review ready 1 apply \\\"No matching commands\\\" -> \\\"No commands found\\\" | approve 1 or decline 1\",\"elapsed_us\":4424}\ninteractive_reply {\"command\":\"approve 999\",\"answer\":\"review error wrong review id\",\"elapsed_us\":38}\ninteractive_reply {\"command\":\"decline 1\",\"answer\":\"review declined 1\",\"elapsed_us\":81}\ninteractive_draw {\"label\":\"No matching commands\",\"query_bytes\":3,\"focused\":true,\"visible\":[811.5,91.0,137.0,20.0],\"draw\":3}\nreview_timing id=2 capture_ns=412084 replay_ns=3193375\ninteractive_reply {\"command\":\"preview\",\"answer\":\"review ready 2 apply \\\"No matching commands\\\" -> \\\"No commands found\\\" | approve 2 or decline 2\",\"elapsed_us\":3830}\ninteractive_reply {\"command\":\"approve 2\",\"answer\":\"review stale 2\",\"elapsed_us\":238}\ninteractive_reply {\"command\":\"approve 2\",\"answer\":\"review error wrong review id\",\"elapsed_us\":28}\ninteractive_draw {\"label\":\"No matching commands\",\"query_bytes\":4,\"focused\":true,\"visible\":[811.5,91.0,137.0,20.0],\"draw\":5}\nreview_timing id=3 capture_ns=398042 replay_ns=2937208\ninteractive_reply {\"command\":\"preview\",\"answer\":\"review ready 3 apply \\\"No matching commands\\\" -> \\\"No commands found\\\" | approve 3 or decline 3\",\"elapsed_us\":3552}\ninteractive_reply {\"command\":\"approve 3\",\"answer\":\"review written 3 | status checks the watcher reload\",\"elapsed_us\":997}\ninteractive_reply {\"command\":\"status\",\"answer\":\"review loaded applied\",\"elapsed_us\":435}\ninteractive_draw {\"label\":\"No commands found\",\"query_bytes\":4,\"focused\":true,\"visible\":[821.0,91.0,118.0,20.0],\"draw\":6}\nreview_timing id=4 capture_ns=362125 replay_ns=2932667\ninteractive_reply {\"command\":\"undo\",\"answer\":\"review ready 4 undo \\\"No commands found\\\" -> \\\"No matching commands\\\" | approve 4 or decline 4\",\"elapsed_us\":3449}\ninteractive_reply {\"command\":\"approve 4\",\"answer\":\"review written 4 | status checks the watcher reload\",\"elapsed_us\":978}\ninteractive_reply {\"command\":\"status\",\"answer\":\"review loaded original\",\"elapsed_us\":411}\ninteractive_draw {\"label\":\"No matching commands\",\"query_bytes\":9,\"focused\":true,\"visible\":[811.5,91.0,137.0,20.0],\"draw\":10}\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 257 filtered out; finished in 0.13s\n\n",
+      "elapsed_s": 0.14291354198940098
+    },
+    {
+      "test": "tests::inbox::interactive::interactive_review",
+      "app": "inbox",
+      "code": 0,
+      "output": "\nrunning 1 test\ntest tests::inbox::interactive::interactive_review ... inbox_reply {\"command\":\"\",\"answer\":\"review connected | disposable Inbox | component-wide draft prefix | click a conversation, then enter preview\",\"elapsed_us\":22}\ninbox_reply {\"command\":\"preview\",\"answer\":\"review error select a conversation or wait for reload\",\"elapsed_us\":109}\ninbox_reply {\"command\":\"undo\",\"answer\":\"review error wrong direction\",\"elapsed_us\":21}\nreview_timing id=1 capture_ns=517292 replay_ns=5016958\ninbox_reply {\"command\":\"preview\",\"answer\":\"review ready 1 apply \\\"Draft: \\\" -> \\\"Unsent draft: \\\" | component-wide draft prefix | approve 1 or decline 1\",\"elapsed_us\":5741}\ninbox_reply {\"command\":\"approve 999\",\"answer\":\"review error wrong review id\",\"elapsed_us\":25}\ninbox_reply {\"command\":\"decline 1\",\"answer\":\"review declined 1\",\"elapsed_us\":44}\ninbox_draw {\"selected\":\"2\",\"prefix\":\"Draft: \",\"sample\":{\"visible\":[68.0,186.0,220.0,23.0],\"draw\":3}}\nreview_timing id=2 capture_ns=411000 replay_ns=3438417\ninbox_reply {\"command\":\"preview\",\"answer\":\"review ready 2 apply \\\"Draft: \\\" -> \\\"Unsent draft: \\\" | component-wide draft prefix | approve 2 or decline 2\",\"elapsed_us\":3977}\ninbox_reply {\"command\":\"approve 2\",\"answer\":\"review stale 2\",\"elapsed_us\":190}\ninbox_reply {\"command\":\"approve 2\",\"answer\":\"review error wrong review id\",\"elapsed_us\":20}\ninbox_draw {\"selected\":\"3\",\"prefix\":\"Draft: \",\"sample\":{\"visible\":[68.0,186.0,220.0,23.0],\"draw\":5}}\nreview_timing id=3 capture_ns=468167 replay_ns=3740791\ninbox_reply {\"command\":\"preview\",\"answer\":\"review ready 3 apply \\\"Draft: \\\" -> \\\"Unsent draft: \\\" | component-wide draft prefix | approve 3 or decline 3\",\"elapsed_us\":4365}\ninbox_reply {\"command\":\"approve 3\",\"answer\":\"review written 3 | status checks the watcher reload\",\"elapsed_us\":1238}\ninbox_reply {\"command\":\"status\",\"answer\":\"review loaded applied\",\"elapsed_us\":552}\ninbox_draw {\"selected\":\"3\",\"prefix\":\"Unsent draft: \",\"sample\":{\"visible\":[68.0,186.0,269.0,23.0],\"draw\":7}}\nreview_timing id=4 capture_ns=463250 replay_ns=3274625\ninbox_reply {\"command\":\"undo\",\"answer\":\"review ready 4 undo \\\"Unsent draft: \\\" -> \\\"Draft: \\\" | component-wide draft prefix | approve 4 or decline 4\",\"elapsed_us\":3893}\ninbox_reply {\"command\":\"approve 3\",\"answer\":\"review error wrong review id\",\"elapsed_us\":18}\ninbox_draw {\"selected\":\"4\",\"prefix\":\"Unsent draft: \",\"sample\":{\"visible\":[68.0,186.0,269.0,23.0],\"draw\":9}}\ninbox_reply {\"command\":\"approve 4\",\"answer\":\"review written 4 | status checks the watcher reload\",\"elapsed_us\":921}\ninbox_reply {\"command\":\"status\",\"answer\":\"review loaded original\",\"elapsed_us\":558}\ninbox_draw {\"selected\":\"4\",\"prefix\":\"Draft: \",\"sample\":{\"visible\":[68.0,186.0,220.0,23.0],\"draw\":10}}\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 257 filtered out; finished in 0.16s\n\n",
+      "elapsed_s": 0.1760233340319246
+    }
+  ]
+}

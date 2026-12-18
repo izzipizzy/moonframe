@@ -156,8 +156,10 @@ compiled capabilities, not checks that a backend is installed, a provider
 is configured, or the platform implements native web views. They are present
 in headless checks as well as the window. Requesting an omitted browser or
 terminal displays a diagnostic explaining which feature to enable.
-The same applies to rich Markdown and writing fields. The `docs` file
-provider, `markdown` renderer and `prose` editor are independent; select the
+The same applies to rich Markdown and writing fields. On GPUI, enable
+`docs` for both the editor's native `docs` provider and Explorer's read-only
+`files` provider. The separate `files` feature controls WASM access.
+The `docs` providers, `markdown` renderer and `prose` editor are independent. Select the
 ones the app uses. For example, a Markdown preview needs `markdown`, while
 a prose-writing app needs `prose`. `chat-markdown` draws through the native
 renderer, so it needs `markdown` too. `markdown` brings `syntax`, the

@@ -1,0 +1,8 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+    Finished `dev` profile [unoptimized] target(s) in 27.55s
+0f4fd5fb1dec1875b370c9c2dcde35eb06065e7c849f86ea6e7d7ec028ea17c0  <handoff>/cairn-gpui-wired
+88608b7546960af23a0d7d51c7269ef4296c3587c2b178445f846543f80ce31d  <handoff>/inbox-gpui-wired

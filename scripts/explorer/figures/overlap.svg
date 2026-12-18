@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1070" height="712" role="img" aria-labelledby="title desc">
+<title id="title">Which button heard the press?</title><desc id="desc">The same GPUI app with two different accessibility patches. Callbacks are grouped by request, including two real pointer controls.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1070.00" height="712" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   GPUI   /   MACOS GUEST</text>
+<text x="38" y="86" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">Which button heard the press?</text>
+<text x="40" y="122" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">One application run per patch. Each cell lists every callback observed after the request.</text>
+<text x="40" y="176" font-size="17" fill="#486176" font-weight="600" text-anchor="start">AXPress scenario</text>
+<text x="321" y="176" font-size="17" fill="#486176" font-weight="600" text-anchor="start">Target</text>
+<text x="505" y="176" font-size="17" fill="#486176" font-weight="600" text-anchor="start">Previous patch</text>
+<text x="786" y="176" font-size="17" fill="#486176" font-weight="600" text-anchor="start">Bound handler</text>
+<text x="40" y="214" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Blocked center</text>
+<text x="321" y="214" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Back</text>
+<rect x="490.00" y="190" width="261.00" height="34" fill="#f7e4dc"/>
+<text x="505" y="214" font-size="18" fill="#9a401f" font-weight="600" text-anchor="start">Front</text>
+<rect x="771.00" y="190" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="214" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">No callback</text>
+<text x="40" y="253" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Blocking layer</text>
+<text x="321" y="253" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Front</text>
+<rect x="490.00" y="229" width="261.00" height="34" fill="#daeeea"/>
+<text x="505" y="253" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Front</text>
+<rect x="771.00" y="229" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="253" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Front</text>
+<text x="40" y="292" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Explicit handler</text>
+<text x="321" y="292" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Custom</text>
+<rect x="490.00" y="268" width="261.00" height="34" fill="#daeeea"/>
+<text x="505" y="292" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Explicit</text>
+<rect x="771.00" y="268" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="292" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Explicit</text>
+<text x="40" y="331" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Shared hit area</text>
+<text x="321" y="331" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Shared</text>
+<rect x="490.00" y="307" width="261.00" height="34" fill="#f7e4dc"/>
+<text x="505" y="331" font-size="18" fill="#9a401f" font-weight="600" text-anchor="start">Glass</text>
+<rect x="771.00" y="307" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="331" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Shared</text>
+<text x="40" y="370" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Contains another button</text>
+<text x="321" y="370" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Parent</text>
+<rect x="490.00" y="346" width="261.00" height="34" fill="#f7e4dc"/>
+<text x="505" y="370" font-size="18" fill="#9a401f" font-weight="600" text-anchor="start">Child + Parent</text>
+<rect x="771.00" y="346" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="370" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Parent</text>
+<text x="40" y="409" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Inside another button</text>
+<text x="321" y="409" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Child</text>
+<rect x="490.00" y="385" width="261.00" height="34" fill="#f7e4dc"/>
+<text x="505" y="409" font-size="18" fill="#9a401f" font-weight="600" text-anchor="start">Child + Parent</text>
+<rect x="771.00" y="385" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="409" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Child</text>
+<text x="40" y="448" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Shared upper layer</text>
+<text x="321" y="448" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Glass</text>
+<rect x="490.00" y="424" width="261.00" height="34" fill="#daeeea"/>
+<text x="505" y="448" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Glass</text>
+<rect x="771.00" y="424" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="448" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Glass</text>
+<text x="40" y="487" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Over explicit handler</text>
+<text x="321" y="487" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Shield</text>
+<rect x="490.00" y="463" width="261.00" height="34" fill="#daeeea"/>
+<text x="505" y="487" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Shield</text>
+<rect x="771.00" y="463" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="487" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Shield</text>
+<text x="40" y="533" font-size="17" fill="#486176" font-weight="600" text-anchor="start">Pointer controls</text>
+<text x="40" y="574" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Pointer at center</text>
+<text x="321" y="574" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Front</text>
+<rect x="490.00" y="550" width="261.00" height="34" fill="#daeeea"/>
+<text x="505" y="574" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Front</text>
+<rect x="771.00" y="550" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="574" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Front</text>
+<text x="40" y="613" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Pointer at exposed edge</text>
+<text x="321" y="613" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Back</text>
+<rect x="490.00" y="589" width="261.00" height="34" fill="#daeeea"/>
+<text x="505" y="613" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Back</text>
+<rect x="771.00" y="589" width="261.00" height="34" fill="#daeeea"/>
+<text x="786" y="613" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Back</text>
+<text x="40" y="656" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">The overlap blocks a pointer at the center of Back. Suppressing that fallback prevents a click on Front.</text>
+<text x="40" y="684" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Direct accessibility requests in a virtual Mac. VoiceOver navigation and physical hardware require separate tests.</text>
+</g></svg>

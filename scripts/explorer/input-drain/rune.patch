@@ -1,0 +1,438 @@
+--- a/crates/rune/src/hot.rs
++++ b/crates/rune/src/hot.rs
+@@ -550,6 +550,40 @@
+         assert_eq!(png_size, (60, 40));
+     }
+ 
++    #[cfg(target_os = "macos")]
++    #[test]
++    fn restart_press_waits_for_handler_replacement() {
++        let hub: &'static Hub = Box::leak(Box::default());
++        let mut rt = crate::Runtime::new((1u8, Vec::<u8>::new()), |s, _| {
++            let generation = s.0;
++            el().size(40.0, 40.0).on_press(move |s: &mut (u8, Vec<u8>)| s.1.push(generation))
++        }, (80.0, 80.0), Env::default());
++        rt.wall_start = Some(crate::time::Instant::now());
++        rt.frame(crate::frame::clock::RESUME_STEP);
++        rt.pointer_move(10.0, 10.0);
++        for _ in 0..120 {
++            if !rt.frame(crate::frame::clock::RESUME_STEP) { break; }
++        }
++        rt.pointer_down(10.0, 10.0);
++        rt.frame(crate::frame::clock::RESUME_STEP);
++        assert!(rt.rests());
++        rt.hot = Some(Session::join(hub, Arc::new(|| {})));
++        assert!(!rt.rests());
++        rt.pointer_up(10.0, 10.0);
++        // Even a patch arriving between Wait and Tick must win.
++        rt.drain_restart_press();
++        assert!(rt.state.1.is_empty());
++        rt.state.0 = 2;
++        hub.patched();
++        assert!(rt.patch_pending());
++        rt.drain_restart_press();
++        assert!(rt.state.1.is_empty());
++        rt.frame(0.0);
++        rt.frame(0.0);
++        assert_eq!(rt.state.1, [2]);
++        assert!(!rt.patch_pending());
++    }
++
+     #[test]
+     fn a_pending_patch_keeps_a_window_stale_until_a_frame_rebuilds_it() {
+         let hub: &'static Hub = Box::leak(Box::default());
+--- a/crates/rune/src/runtime.rs
++++ b/crates/rune/src/runtime.rs
+@@ -343,6 +343,8 @@
+ mod live_check;
+ pub(crate) use live_check::fold_live;
+ mod frame;
++#[cfg(all(test, target_os = "macos"))]
++mod restart_tests;
+ mod cx;
+ pub use cx::{Cx, Env, Waker, commit_generation};
+ pub(crate) use cx::caret_of;
+--- a/crates/rune/src/runtime/frame.rs
++++ b/crates/rune/src/runtime/frame.rs
+@@ -284,6 +284,46 @@
+     pub fn settle_all(&mut self) {
+         self.settle = true;
+         self.dirty = true;
++    }
++
++    fn poll_frame(&mut self, tx: &mut Tx) -> bool {
++        let Some(poll) = self.poll else { return false };
++        let mut one = self.transaction();
++        let changed = self.idle_meter.polled(crate::tooling::perf_warn::timed("poll", || app_call!(poll, &mut self.state, self.clock, &mut one)));
++        if changed { self.watch.meter.poll(); }
++        merge(tx, one);
++        changed
++    }
++
++    /// A stopped link restarted without a drawable opportunity. Only a lone release
++    /// on an otherwise resting runtime can move. Everything that may require routing,
++    /// a timer, a hot handler swap or motion catch-up stays with frame_step.
++    #[cfg(target_os = "macos")]
++    pub(crate) fn drain_restart_press(&mut self) {
++        if self.queue.len() != 1 || !matches!(self.queue.iter().next(), Some(Action::Press(_, crate::PointerButton::Primary)))
++            || self.pointer_captured() || self.playground.is_some() || !self.can_advance_poll()
++            || self.commits == 0 || self.tracing() || crate::tooling::interaction::on() { return; }
++        let Some(now) = self.wall_clock() else { return };
++        let queue = std::mem::take(&mut self.queue);
++        // rests also excludes a live hot session, even before it reports a patch.
++        if !self.rests() {
++            self.queue = queue;
++            return;
++        }
++        let _input = crate::input::time::scope(None);
++        let mut tx = std::mem::take(&mut self.pending);
++        if self.poll.is_some() {
++            self.clock = now;
++            self.dirty |= self.poll_frame(&mut tx);
++            self.resting_wake_frame(true);
++        }
++        for Queued { action, at } in queue {
++            let _stamp = crate::input::time::scope(at);
++            self.dirty |= self.run_action(action, &mut tx);
++            self.run_pick_reads(&mut tx);
++        }
++        // The next admitted frame owns latching, wake scheduling, motion and commit.
++        self.pending = tx;
+     }
+ 
+     /// Advances animation time by `dt` real seconds, runs queued handlers, re-runs the view only
+@@ -418,15 +458,9 @@
+         self.wake_deadlines.drain(..due);
+         self.fire_hover_delays();
+         self.fire_press_repeat();
+-        if let Some(poll) = self.poll.filter(|_| !polled) {
+-            let mut one = self.transaction();
+-            // Scheduling does not imply a model change.
+-            if self.idle_meter.polled(crate::tooling::perf_warn::timed("poll", || app_call!(poll, &mut self.state, self.clock, &mut one))) {
+-                ran = true;
+-                why |= CommitWhy::POLL;
+-                self.watch.meter.poll();
+-            }
+-            merge(&mut tx, one);
++        if !polled && self.poll_frame(&mut tx) {
++            ran = true;
++            why |= CommitWhy::POLL;
+         }
+         if self.playground.as_ref().is_some_and(|p| p.polls()) {
+             let mut one = self.transaction();
+--- a/crates/rune/src/runtime/motion/timer_wake.rs
++++ b/crates/rune/src/runtime/motion/timer_wake.rs
+@@ -101,6 +101,12 @@
+         self.schedule_wakes_from(polled, wakes);
+     }
+ 
++    /// No outstanding timer poll, scheduled callback or pending wake can cross the press.
++    #[cfg(target_os = "macos")]
++    pub(super) fn can_advance_poll(&self) -> bool {
++        self.timer_wake.asked.is_none() && self.wake_deadlines.is_empty() && self.pending.wakes.is_empty()
++    }
++
+     /// Nothing but a timer asks this runtime for a frame.
+     pub(crate) fn rests(&self) -> bool {
+         #[cfg(feature = "hot")]
+--- /dev/null
++++ b/crates/rune/src/runtime/restart_tests.rs
+@@ -0,0 +1,270 @@
++use crate::platform::display_link::Opportunity::{Now, Tick, Wait};
++use crate::runtime::Runtime;
++use crate::time::Instant;
++use crate::{Cx, El, Env, Ime, Key, KeyEvent, Tx, el};
++use std::time::Duration;
++
++#[derive(Default)]
++struct App {
++    events: Vec<&'static str>,
++    releases: Vec<Option<Instant>>,
++    timer: bool,
++    changed: bool,
++}
++
++fn view(s: &App, _: &mut Cx<App>) -> El {
++    el().size(60.0 + s.releases.len() as f32, 60.0)
++        .key("button")
++        .on_window_focus(|s: &mut App, focused, _| {
++            s.events.push(if focused {
++                "in"
++            } else {
++                "out"
++            })
++        })
++        .on_press_tx(|s: &mut App, tx| {
++            s.events.push("press");
++            s.releases.push(tx.input_time());
++            if s.timer {
++                tx.wake_after(Duration::from_secs(3));
++            }
++        })
++        .child(el().size(2.0, 10.0).absolute(45.0, 10.0).ime_cursor())
++}
++
++fn setup() -> Runtime<App> {
++    button(true)
++}
++
++fn button(enter: bool) -> Runtime<App> {
++    let mut rt = Runtime::new(App::default(), view, (100.0, 100.0), Env::default());
++    rt.wall_start = Some(Instant::now());
++    rt.poll = Some(|app, _, tx| {
++        assert_eq!(tx.input_time(), None);
++        app.events.push("poll");
++        if app.timer {
++            tx.wake_after(Duration::from_secs(2));
++        }
++        app.changed
++    });
++    rt.frame(crate::frame::clock::RESUME_STEP);
++    if enter {
++        rt.pointer_move(10.0, 10.0);
++        for _ in 0..120 {
++            if !rt.frame(crate::frame::clock::RESUME_STEP) {
++                break;
++            }
++        }
++    }
++    rt.pointer_down(10.0, 10.0);
++    rt.frame(crate::frame::clock::RESUME_STEP);
++    rt.state.events.clear();
++    rt
++}
++
++fn up(rt: &mut Runtime<App>) -> Instant {
++    let stamp = Instant::now();
++    let _scope = crate::input::time::scope(Some(stamp));
++    rt.pointer_up(10.0, 10.0);
++    stamp
++}
++
++#[test]
++fn one_press_before_tick_one_commit_after_and_both_wakes_survive() {
++    for changed in [false, true] {
++        let mut rt = setup();
++        let before = (rt.commits, rt.t);
++        let stamp = up(&mut rt);
++        rt.state.timer = true;
++        rt.state.changed = changed;
++        assert_eq!(rt.paced_target(true, Wait), None);
++        assert_eq!(rt.state.events, ["poll", "press"]);
++        assert_eq!(rt.state.releases, [Some(stamp)]);
++        assert_eq!((rt.commits, rt.t), before);
++        assert_eq!(rt.wake_deadline(), None);
++        assert!(!rt.has_pending_input());
++        assert_eq!(rt.paced_target(false, Wait), None);
++        assert_eq!(rt.paced_target(true, Wait), None);
++        let target = Instant::now();
++        assert_eq!(rt.paced_target(false, Tick(target)), Some(Some(target)));
++        rt.frame(0.0);
++        assert_eq!(rt.commits, before.0 + 1);
++        assert_eq!(rt.state.events, ["poll", "press"]);
++        assert_eq!(rt.wake_deadlines, [rt.clock + 2.0, rt.clock + 3.0]);
++        rt.frame(0.0);
++        assert_eq!(rt.state.events, ["poll", "press", "poll"]);
++        assert_eq!(rt.state.releases, [Some(stamp)]);
++    }
++}
++
++#[test]
++fn running_wait_and_immediate_opportunities_leave_the_queue_alone() {
++    // Without a preceding pointer move, a release can also carry a hover.
++    let mut cold = button(false);
++    let stamp = up(&mut cold);
++    assert!(cold.queue.len() > 1 || cold.animating);
++    assert_eq!(cold.paced_target(true, Wait), None);
++    assert!(cold.state.events.is_empty());
++    cold.frame(0.0);
++    assert_eq!(cold.state.releases, [Some(stamp)]);
++    for (restart, op) in [(false, Wait), (true, Now), (true, Tick(Instant::now()))] {
++        let mut rt = setup();
++        let stamp = up(&mut rt);
++        assert_eq!(rt.paced_target(restart, op), op.target());
++        assert!(rt.state.events.is_empty());
++        rt.frame(0.0);
++        assert_eq!(rt.state.events, ["poll", "press"]);
++        assert_eq!(rt.state.releases, [Some(stamp)]);
++    }
++}
++
++#[test]
++fn timer_dirty_motion_and_already_polled_frames_keep_their_order() {
++    for case in 0..6 {
++        let mut rt = setup();
++        let stamp = up(&mut rt);
++        match case {
++            0 => rt.schedule_wakes([Duration::ZERO]),
++            1 => rt.schedule_wakes([Duration::from_secs(10)]),
++            2 => rt.update(|app, _| app.events.push("update")),
++            3 => {
++                rt.update_if(|_, tx| {
++                    tx.wake_after(Duration::from_secs(2));
++                    false
++                });
++            },
++            4 => rt.animating = true,
++            _ => rt.resting_wake_frame(true),
++        }
++        let events = rt.state.events.clone();
++        rt.drain_restart_press();
++        assert_eq!(rt.state.events, events);
++        assert!(rt.has_pending_input());
++        rt.frame(0.0);
++        assert_eq!(rt.state.releases, [Some(stamp)]);
++        let after = &rt.state.events[events.len()..];
++        if case == 5 {
++            assert_eq!(after, ["press"]);
++        } else {
++            assert_eq!(after, ["poll", "press"]);
++        }
++    }
++}
++
++fn key() -> KeyEvent {
++    KeyEvent {
++        key: Key::Down,
++        mods: Default::default(),
++    }
++}
++
++#[test]
++fn mixed_queue_keeps_key_repeat_ime_and_window_focus_in_place() {
++    let mut rt = setup();
++    rt.on_key = Some(|s, _, tx| {
++        s.events.push(if tx.key_repeat() {
++            "repeat"
++        } else {
++            "key"
++        });
++        true
++    });
++    rt.app_ime.hook = Some(|s, event, _| {
++        s.events.push(match event {
++            Ime::Commit(_) => "commit",
++            Ime::Preedit(..) => "preedit",
++            _ => "ime",
++        });
++        true
++    });
++    rt.window_focus(true);
++    let stamp = up(&mut rt);
++    rt.key(key());
++    rt.repeat_key(key());
++    rt.ime(Ime::Preedit("か".into(), None));
++    rt.ime(Ime::Commit("家".into()));
++    rt.window_focus(false);
++    rt.drain_restart_press();
++    assert!(rt.state.events.is_empty());
++    rt.frame(0.0);
++    assert_eq!(
++        rt.state.events,
++        [
++            "poll", "in", "press", "key", "repeat", "preedit", "commit", "out"
++        ]
++    );
++    assert_eq!(rt.state.releases, [Some(stamp)]);
++}
++
++#[test]
++fn next_key_after_an_early_press_sees_the_changed_state() {
++    let mut rt = setup();
++    rt.on_key = Some(|s, _, _| {
++        assert_eq!(s.releases.len(), 1);
++        s.events.push("key");
++        true
++    });
++    up(&mut rt);
++    rt.drain_restart_press();
++    rt.key(key());
++    rt.frame(0.0);
++    assert_eq!(rt.state.events, ["poll", "press", "key"]);
++}
++
++#[test]
++fn drag_up_stays_before_press() {
++    let mut rt = Runtime::new(
++        Vec::<String>::new(),
++        |_, _| {
++            el().size(60.0, 60.0)
++                .on_drag(|s: &mut Vec<String>, d, _| s.push(format!("{:?}", d.phase)))
++                .on_press(|s: &mut Vec<String>| s.push("press".into()))
++        },
++        (100.0, 100.0),
++        Env::default(),
++    );
++    rt.wall_start = Some(Instant::now());
++    rt.frame(0.0);
++    rt.pointer_down(10.0, 10.0);
++    rt.frame(0.0);
++    rt.pointer_move(11.0, 10.0);
++    rt.pointer_up(11.0, 10.0);
++    rt.drain_restart_press();
++    assert_eq!(rt.state, ["Down"]);
++    rt.frame(0.0);
++    rt.frame(0.0);
++    assert_eq!(rt.state, ["Down", "Move", "Up", "press"]);
++}
++
++#[test]
++fn early_poll_does_not_step_the_frame_clock_twice() {
++    use crate::frame::clock::{FrameClock, RESUME_STEP};
++    let mut rt = setup();
++    up(&mut rt);
++    let start = Instant::now();
++    let mut clock = FrameClock::new(start);
++    let t = rt.t;
++    rt.wall_start = Some(start - Duration::from_secs(2));
++    assert_eq!(rt.paced_target(true, Wait), None);
++    assert_eq!(rt.state.events, ["poll", "press"]);
++    assert_eq!(clock.last(), start);
++    assert_eq!(rt.t, t);
++    assert!(rt.clock >= 2.0);
++    let target = start + Duration::from_millis(40);
++    let before = rt.wall_clock().unwrap();
++    let (_, dt) = clock.advance(&mut rt, target, false);
++    assert!((before..=rt.wall_clock().unwrap()).contains(&rt.clock));
++    assert_eq!(dt, RESUME_STEP);
++    assert_eq!(clock.last(), target);
++    assert!((rt.t - t - RESUME_STEP).abs() < 1e-6);
++    assert_eq!(rt.state.events, ["poll", "press"]);
++}
++
++#[test]
++fn idle_restart_does_not_wake_the_app() {
++    let mut rt = setup();
++    let commits = rt.commits;
++    assert_eq!(rt.paced_target(true, Wait), None);
++    assert!(rt.state.events.is_empty());
++    assert_eq!(rt.commits, commits);
++}
+--- a/crates/rune/src/window/draw.rs
++++ b/crates/rune/src/window/draw.rs
+@@ -9,6 +9,15 @@
+ /// A steady run at the display's rate, then rest, changes the rate once per interaction.
+ #[cfg(target_os = "windows")]
+ const STEADY: Duration = Duration::from_secs(1);
++
++#[cfg(target_os = "macos")]
++impl<S: 'static> Runtime<S> {
++    pub(crate) fn paced_target(&mut self, restarting: bool, opportunity: crate::platform::display_link::Opportunity) -> Option<Option<Instant>> {
++        let target = opportunity.target();
++        if restarting && target.is_none() { self.drain_restart_press(); }
++        target
++    }
++}
+ 
+ impl<S: 'static> Host<S> {
+     /// A shown frame with no drawable. Asking for a redraw here would turn the loop at once, for
+@@ -98,7 +107,8 @@
+             if l.native.prime > 0 && !pacing.running() {
+                 None
+             } else {
+-                let Some(target) = pacing.next_frame().target() else { return };
++                let restarting = !pacing.running();
++                let Some(target) = self.rt.paced_target(restarting, pacing.next_frame()) else { return };
+                 target
+             }
+         } else { None };

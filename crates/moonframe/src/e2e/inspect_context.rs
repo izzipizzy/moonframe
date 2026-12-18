@@ -104,3 +104,69 @@ fn a_pick_saved_by_another_window_since_stays(cx: &mut TestAppContext) {
         "another window's pick"
     );
 }
+
+const INSPECT_LAYOUT: &str = include_str!("../../../moonframe-core/fixtures/inspect-layout.luau");
+
+#[gpui_kit::test]
+fn layout_only_click_never_writes_a_report_or_consumes_capture(cx: &mut TestAppContext) {
+    use moonframe_core::{CaptureGrant, CapturePicker, SHELL};
+    let mut window = open(cx, INSPECT_LAYOUT);
+    let file = crate::app::selection_file();
+    std::fs::write(&file, "previous selection").unwrap();
+    let app = window.app.clone();
+    app.update(window.cx, |app, _| {
+        app.workspace.arm_capture(
+            CapturePicker::new(
+                CaptureGrant {
+                    owner: SHELL,
+                    inputs: &[],
+                },
+                |_| panic!("layout inspection consumed a capture grant"),
+            )
+            .with_action(),
+        );
+    });
+    for (label, result) in [
+        ("descendant", "studio.select/second"),
+        ("private", "miss"),
+        ("duplicate", "miss"),
+        ("escape", "miss"),
+    ] {
+        window.click("arm");
+        assert_eq!(window.log(), "armed/0/0");
+        if label == "escape" {
+            window.keys("escape");
+        } else {
+            window.click(label);
+        }
+        assert_eq!(window.log(), format!("{result}/0/0"));
+        app.read_with(window.cx, |app, _| {
+            assert!(!app.inspector.picking);
+            assert!(app.inspector.selected.is_none());
+            assert!(app.workspace.capture_pick_revision(SHELL).is_some());
+        });
+        assert_eq!(
+            std::fs::read_to_string(&file).unwrap(),
+            "previous selection"
+        );
+    }
+}
+
+#[gpui_kit::test]
+fn layout_only_does_not_rebind_a_stale_hover(cx: &mut TestAppContext) {
+    let mut window = open(cx, INSPECT_LAYOUT);
+    window.click("arm");
+    let at = window.bounds("descendant").center();
+    window.cx.simulate_mouse_move(at, None, Modifiers::none());
+    window.settle();
+    let app = window.app.clone();
+    app.update(window.cx, |app, cx| {
+        let old = app.inspector.hovered.as_ref().unwrap().placed.clone();
+        assert!(old.crumb.picked_action.is_some());
+        app.deliver(moonframe_core::SHELL, Data::from("redraw"), cx);
+        app.select(Some(old), cx);
+    });
+    window.settle();
+    assert_eq!(window.log(), "miss/0/1");
+    assert!(!crate::app::selection_file().exists());
+}

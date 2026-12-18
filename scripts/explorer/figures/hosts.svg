@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="680" role="img" aria-labelledby="title desc">
+<title id="title">Reading the same Luau view in two live windows</title><desc id="desc">Each bar is one matched pair of process medians. A bar above zero means the callback traversal read the checked view faster.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1090.00" height="680" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / LUAU / MACOS GUEST</text>
+<text x="38" y="86" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Did the reader get faster in live windows?</text>
+<text x="40" y="122" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Same 96 conversations, same selection changes. Each bar compares two launches of the same renderer.</text>
+<text x="40" y="186" font-size="24" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="520" y="186" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">4 of 8 faster</text>
+<text x="94" y="242" font-size="15" fill="#486176" font-weight="400" text-anchor="end">+85%</text>
+<rect x="105.00" y="237" width="415.00" height="1" fill="#d5e0e1"/>
+<text x="94" y="330" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0%</text>
+<rect x="105.00" y="325" width="415.00" height="1" fill="#486176"/>
+<text x="94" y="418" font-size="15" fill="#486176" font-weight="400" text-anchor="end">-85%</text>
+<rect x="105.00" y="413" width="415.00" height="1" fill="#d5e0e1"/>
+<rect x="111.00" y="325" width="39.88" height="53.30808192799193" fill="#b35a33"/>
+<text x="130.9375" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1</text>
+<rect x="162.88" y="309.5820997820382" width="39.88" height="15.4179002179618" fill="#096c74"/>
+<text x="182.8125" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2</text>
+<rect x="214.75" y="325" width="39.88" height="4.810615363502039" fill="#b35a33"/>
+<text x="234.6875" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">3</text>
+<rect x="266.62" y="317.251055588408" width="39.88" height="7.748944411591998" fill="#096c74"/>
+<text x="286.5625" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">4</text>
+<rect x="318.50" y="295.2638213037646" width="39.88" height="29.736178696235417" fill="#096c74"/>
+<text x="338.4375" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">5</text>
+<rect x="370.38" y="325" width="39.88" height="84.49007877647252" fill="#b35a33"/>
+<text x="390.3125" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">6</text>
+<rect x="422.25" y="325" width="39.88" height="3.7320466268032644" fill="#b35a33"/>
+<text x="442.1875" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">7</text>
+<rect x="474.12" y="319.26013694055166" width="39.88" height="5.73986305944833" fill="#096c74"/>
+<text x="494.0625" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">8</text>
+<text x="40" y="486" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Iterator</text>
+<text x="520" y="486" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">3.799 ms</text>
+<text x="40" y="518" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Callback</text>
+<text x="520" y="518" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">4.828 ms</text>
+<text x="40" y="550" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Median paired saving</text>
+<text x="520" y="550" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+0.97%</text>
+<text x="570" y="186" font-size="24" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="1050" y="186" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">5 of 8 faster</text>
+<text x="624" y="242" font-size="15" fill="#486176" font-weight="400" text-anchor="end">+85%</text>
+<rect x="635.00" y="237" width="415.00" height="1" fill="#d5e0e1"/>
+<text x="624" y="330" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0%</text>
+<rect x="635.00" y="325" width="415.00" height="1" fill="#486176"/>
+<text x="624" y="418" font-size="15" fill="#486176" font-weight="400" text-anchor="end">-85%</text>
+<rect x="635.00" y="413" width="415.00" height="1" fill="#d5e0e1"/>
+<rect x="641.00" y="317.900818491001" width="39.88" height="7.0991815089989805" fill="#096c74"/>
+<text x="660.9375" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1</text>
+<rect x="692.88" y="317.2072742470191" width="39.88" height="7.792725752980917" fill="#096c74"/>
+<text x="712.8125" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2</text>
+<rect x="744.75" y="312.8445606939084" width="39.88" height="12.155439306091552" fill="#096c74"/>
+<text x="764.6875" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">3</text>
+<rect x="796.62" y="317.3013608284052" width="39.88" height="7.698639171594791" fill="#096c74"/>
+<text x="816.5625" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">4</text>
+<rect x="848.50" y="322.2656177220873" width="39.88" height="2.734382277912685" fill="#096c74"/>
+<text x="868.4375" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">5</text>
+<rect x="900.38" y="325" width="39.88" height="9.013412691796152" fill="#b35a33"/>
+<text x="920.3125" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">6</text>
+<rect x="952.25" y="325" width="39.88" height="55.25726405199988" fill="#b35a33"/>
+<text x="972.1875" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">7</text>
+<rect x="1004.12" y="325" width="39.88" height="10.350692548175225" fill="#b35a33"/>
+<text x="1024.0625" y="439" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">8</text>
+<text x="570" y="486" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Iterator</text>
+<text x="1050" y="486" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">4.810 ms</text>
+<text x="570" y="518" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Callback</text>
+<text x="1050" y="518" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">4.809 ms</text>
+<text x="570" y="550" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Median paired saving</text>
+<text x="1050" y="550" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+4.75%</text>
+<rect x="40.00" y="580" width="1010.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="613" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Read time only. Each launch contributes one warm median. Bars above zero mean less time spent reading.</text>
+<text x="40" y="645" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Development hosts with optimized core. The clocks exclude layout, rendering and display.</text>
+</g></svg>

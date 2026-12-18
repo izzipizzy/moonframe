@@ -1,0 +1,67 @@
+17 December 2026 PST. Exclusive background moonframe-cast, VirtualMac2,1 arm64 macOS 27.2, 4 vCPUs and 8 GiB, 2560x1440 pixels at 2x. Preauthorized input and screen capture in the guest. Synthetic --no-user Luau, temporary state, no host windows or input, no images retained. Host 16 logical cores. The separate host load samples bound each guest batch and do not synchronize host and guest clocks.
+
+Reused the exact target/window16/{base,candidate} binaries. See ../drain-window/notes.txt for their locked offline builds from 3315d225 plus the combined launch fixture, pinned Rune a8ca769b944598e179f33cc6843629b90e6ca831 and timing probes. Release dependencies with final example opt-level=1. Only the candidate has input-drain/rune.patch. No guard, display link or production edits. Neither binary includes drain-identity's additional variant tracer. guest.sha256 matches ../drain-control/guest.sha256 on both binaries, Luau, serial worker, provider manifest and receipt/Metal hooks. Stage verifies the corrected control observer before changing the driver. Guest compiles the measurement tools, no app rebuild.
+
+Reproduction from repository root in a fresh directory. Use a new output directory each time and retain partial attempts. Each build, test or check including machine commands is wrapped in
+/Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270
+
+D=scripts/explorer/drain-arrival
+P=scripts/explorer/drain-window
+S=/Applications/Sheprd.app/Contents/MacOS/sheprd
+W=$(mktemp -d)
+OUT=$(mktemp -d)
+shasum -a 256 target/window16/{base,candidate}
+python3 -IB "$D/stage.py" "$W/guest"
+(cd "$W/guest" && swiftc -typecheck -D PIXEL -parse-as-library gesture.swift stamps.swift)
+cp "$D/cursor.py" "$W/guest/"
+COPYFILE_DISABLE=1 tar -cf "$W/probes.tar" -C "$W/guest" .
+
+The stage expects target/memory16/toolbox, target/window16/base and target/window16/candidate, plus scripts/explorer and its prior manifests. Only after the exclusive timing signal, on a previously suspended authorized guest
+"$S" machine claim moonframe-cast --wait 20
+"$S" machine start moonframe-cast
+"$S" machine agent moonframe-cast
+G=$("$S" machine exec moonframe-cast --timeout 20 -- mktemp -d /tmp/mfdrain.XXXXXXXX)
+python3 -IB "$P/transfer.py" "$G" "$W/probes.tar"
+
+Inside guest stage via machine exec moonframe-cast --timeout 145 --cwd "$G" -- /bin/bash -ec '...'
+set -o pipefail
+tar -xf probes.tar
+python3 -B cursor.py save
+(sw_vers; sysctl -n hw.model hw.ncpu hw.memsize; clang --version|head -1; swiftc --version; python3 --version; shasum -a 256 rune-*-parallel; bash guest.sh) |tee guest.txt
+
+Host, one per rail command
+bash "$D/batch.sh" "$G" "$OUT" pilot
+bash "$D/batch.sh" "$G" "$OUT" first
+bash "$D/batch.sh" "$G" "$OUT" second
+bash "$D/batch.sh" "$G" "$OUT" third
+
+Run the contents of collect.sh inside the guest stage after checking counts. Then run python3 -B cursor.py restore in the same guest directory. Receive on host
+python3 -IB "$P/transfer.py" "$G" "$W/results.tgz" receive
+tar -xzkf "$W/results.tgz" -C "$OUT"
+(cd "$OUT" && grep -E "jsonl$|txt$|toolbox.sha256$" guest.sha256 |shasum -a 256 -c -)
+Delete only the private verified guest stage after checking the path, guest model and result hash, then suspend and release the lease. One-shot transfer hashes verified at both ends
+a314d414823e78cc810ae2c7f0b2be880848af210ff493d7c43482bddef2c33c  probes.tar
+a279d773c2695fff4a1b646b9a1c531bace19eb8aef052747b022a06604b452f  results.tgz
+
+Attempts and limitations
+Two agent handshake resets during resume. Readiness confirmed before transfer. Four pilot and all 24 official windows completed with no reruns. Guest pointer restored and checked. The original inherited strict replay stopped with invalid early action on pilot candidate 8. Checking each window also surfaced invalid guard. The initial test assumption of complete diagnostics failed with missing pace. No missing send, settled, native receipt or worker publication. The following candidate triplets (zero-based block, service ms, one-based seq) each lack one parsed diagnostic
+-1 8 15 guard
+1 65 10 press
+2 65 16 pace
+3 8 15 guard
+4 65 12 pace
+Cause unknown. All five have an explicit early stamp after shell settled and before the next application mouse-up or end. Replay checks only these exceptions and the remaining observed sequence. No missing value inferred. The raw files are the original JSON projections, not complete process stderr. A repeat with other trace gaps must audit the new set independently. The pilot includes a 23104 µs late post and stays separate from all official CSVs.
+
+Records extend ../drain-stream/notes.txt and ../drain-control/notes.txt. Each row is one fresh window. epoch and due are guest CACurrentMediaTime microseconds. Due offsets were embedded in Swift before capture. posts entries are [lane,x,before_down,after_down,after_up]. No extra mouse motion events. The 12 ms hold follows down post, up time varies. The first click is due 30 ms after the observer receives the PID and sets its epoch. The second burst starts 1500 ms after the first scheduled down. The provider receives precomputed synthetic queries sequentially and waits until a monotonic deadline per job. Its publication time follows the flushed response. Application up uses sendEvent return. Rust wall stamps use request bracket midpoint conversion with independent AppKit checks. events.csv intended_us, actual_us, after_down_us, after_up_us and receipt_us are absolute guest monotonic timestamps. Other time columns are durations. Unknown or inapplicable fields are blank, gap names unexpected omissions. Trial green_us starts at final up post return and final_green_us at final intended down. Both stop at observer entry for the first fully green sample that stays green.
+
+Host input manifest recipe in the study directory layout
+cd scripts/explorer/raw/drain-arrival; shasum -a 256 guest.sha256 *-load.jsonl ../drain-control/guest.sha256 ../../drain-control/{stage.py,run.py,report.py} ../../drain-stream/{stage.py,run.py,main.luau,report.py} ../../drain-async/{stage.py,worker.py,provider.toml.txt} ../../drain-window/{report.py,observer.sh,guest.sh,transfer.py,probe.py} ../../frame-delivery/load.py ../../drain-arrival/{stage.py,batch.sh,collect.sh,run.py,cursor.py} > host.sha256; shasum -a 256 -c host.sha256
+
+Offline verification from the extracted kit without VM, binaries or network
+D=scripts/explorer/drain-arrival
+python3 -IB "$D/test_report.py" -v
+python3 -IB "$D/report.py"
+python3 -IB "$D/report.py" --csv |cmp - "$D/trials.csv"
+python3 -IB "$D/report.py" --events |cmp - "$D/events.csv"
+python3 -IB "$D/report.py" --bursts |cmp - "$D/bursts.csv"
+(cd scripts/explorer/raw/drain-arrival && shasum -a 256 -c host.sha256 && shasum -a 256 -c checksums.sha256)

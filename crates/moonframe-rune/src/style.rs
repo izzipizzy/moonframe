@@ -5,7 +5,7 @@ use {
     crate::theme::Palette,
     moonframe_core::{
         Align, Area, Border, Font, FontSize, Frame, Resolved, Scroll, Shadow, ShadowPreset, Sides,
-        Style, Token, Weight,
+        Style, Token, TransitionKind, Weight,
     },
     rune::{Color, El, Family, ScrollSpec, TextStyle, col, el, row},
 };
@@ -176,6 +176,15 @@ pub(crate) fn looked(
     palette: Palette,
 ) -> El {
     let style = &look.base;
+    // Rune inherits the element's spring. An explicit transition on a
+    // descendant restores motion even under an instant parent.
+    if let Some(transition) = style.transition {
+        element = if transition.kind == TransitionKind::None || transition.duration.is_zero() {
+            element.motion(rune::Spring::NONE)
+        } else {
+            element.motion(rune::tok::motion::DEFAULT)
+        };
+    }
     if let Some(gradient) = style.gradient {
         element = element.linear_gradient(gradient.angle, [
             (0., palette.color(&gradient.from)),

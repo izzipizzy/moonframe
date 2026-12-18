@@ -75,11 +75,7 @@ impl MoonframeApp {
             );
         self.activity_user_gesture = gesture;
         if let Some(command) = self.workspace.dispatch(from, action) {
-            if command == Command::Inspect {
-                self.inspect_for(from, cx);
-            } else {
-                self.run(command, window, cx);
-            }
+            self.run(from, command, window, cx);
         }
         self.flush(from, cx);
         self.activity_user_gesture = false;

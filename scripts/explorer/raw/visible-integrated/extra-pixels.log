@@ -1,0 +1,82 @@
+    Finished `test` profile [unoptimized] target(s) in 1.28s
+     Running unittests src/lib.rs (target/debug/build/moonframe-rune/d94de27cd5ca9a8a/out/moonframe_rune-d94de27cd5ca9a8a)
+
+running 2 tests
+test tests::relay::clipped_and_stale_picks_are_rejected ... visible_controls,Rune,wrong_owner=denied,copy=missing,reorder=stale,reenable=empty,clipped=rejected
+ok
+test tests::relay::relay_workload ... relay,Rune,260,false,initial,draw=3,name=[58.0, 202.0, 26.0, 23.0],time=[217.0, 203.5, 26.0, 20.0]
+relay_ax,Rune,initial,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("E Example 9:41 Hi", Button, true), ("B Bea 9:42 Bye", Button, true)]
+visible_pick,width=260,trace=false,undo=false,point=(70.0, 210.0)
+visible_hit,Rune,draw=4,point=(70,210),miss_rejected=true
+relay,Rune,260,false,preview,draw=1,name=[58.0, 215.0, 26.0, 23.0],time=[58.0, 240.0, 185.0, 20.0]
+relay_ax,Rune,preview,[("user-plus", Button, false)]
+relay,Rune,260,false,apply,draw=7,name=[58.0, 224.0, 26.0, 23.0],time=[58.0, 249.0, 185.0, 20.0]
+relay_ax,Rune,apply,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("E Example 9:41 Hi", Button, true), ("B Bea 9:42 Bye", Button, true)]
+relay_client,Rune,260,false,undo=false,permission=none,queued=true,loaded=true
+relay_pixels,Rune,260,false,undo=false,changed=9282
+relay_input,Rune,260,false,settled_us=16606
+relay,Rune,260,false,work,draw=14,name=[58.0, 136.0, 26.0, 23.0],time=[58.0, 161.0, 185.0, 20.0]
+relay_ax,Rune,work,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("B Bea 9:42 Bye", Button, true)]
+visible_pick,width=260,trace=false,undo=true,point=(70.0, 145.0)
+visible_hit,Rune,draw=16,point=(70,145),miss_rejected=true
+relay,Rune,260,false,inverse,draw=1,name=[58.0, 127.0, 26.0, 23.0],time=[217.0, 128.5, 26.0, 20.0]
+relay_ax,Rune,inverse,[("user-plus", Button, false)]
+relay,Rune,260,false,undo,draw=18,name=[58.0, 136.0, 26.0, 23.0],time=[217.0, 137.5, 26.0, 20.0]
+relay_ax,Rune,undo,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("B Bea 9:42 Bye", Button, true)]
+relay_client,Rune,260,false,undo=true,permission=none,queued=true,loaded=true
+relay_pixels,Rune,260,false,undo=true,changed=6925
+relay_motion,Rune,260,false,untouched=0,focused=1,after_blur=0
+relay_peer,blocked=true,padding=8192,status=waiting
+relay_idle,Rune,260,false,polls=8,frames=8,animating=0,commits=0,views=0,deadline=none
+relay,Rune,260,true,initial,draw=3,name=[58.0, 202.0, 26.0, 23.0],time=[217.0, 203.5, 26.0, 20.0]
+relay_ax,Rune,initial,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("E Example 9:41 Hi", Button, true), ("B Bea 9:42 Bye", Button, true)]
+visible_pick,width=260,trace=true,undo=false,point=(70.0, 210.0)
+visible_hit,Rune,draw=4,point=(70,210),miss_rejected=true
+relay,Rune,260,true,preview,draw=1,name=[58.0, 215.0, 26.0, 23.0],time=[58.0, 240.0, 185.0, 20.0]
+relay_ax,Rune,preview,[("user-plus", Button, false)]
+relay,Rune,260,true,apply,draw=6,name=[58.0, 224.0, 26.0, 23.0],time=[58.0, 249.0, 185.0, 20.0]
+relay_ax,Rune,apply,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("E Example 9:41 Hi", Button, true), ("B Bea 9:42 Bye", Button, true)]
+relay_client,Rune,260,true,undo=false,permission=none,queued=true,loaded=true
+relay_pixels,Rune,260,true,undo=false,changed=9282
+relay_input,Rune,260,true,settled_us=14978
+relay,Rune,260,true,work,draw=13,name=[58.0, 136.0, 26.0, 23.0],time=[58.0, 161.0, 185.0, 20.0]
+relay_ax,Rune,work,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("B Bea 9:42 Bye", Button, true)]
+visible_pick,width=260,trace=true,undo=true,point=(70.0, 145.0)
+visible_hit,Rune,draw=15,point=(70,145),miss_rejected=true
+relay,Rune,260,true,inverse,draw=1,name=[58.0, 127.0, 26.0, 23.0],time=[217.0, 128.5, 26.0, 20.0]
+relay_ax,Rune,inverse,[("user-plus", Button, false)]
+relay,Rune,260,true,undo,draw=17,name=[58.0, 136.0, 26.0, 23.0],time=[217.0, 137.5, 26.0, 20.0]
+relay_ax,Rune,undo,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("B Bea 9:42 Bye", Button, true)]
+relay_client,Rune,260,true,undo=true,permission=none,queued=true,loaded=true
+relay_pixels,Rune,260,true,undo=true,changed=6925
+relay_motion,Rune,260,true,untouched=0,focused=1,after_blur=0
+relay_peer,blocked=true,padding=8192,status=waiting
+relay_idle,Rune,260,true,polls=8,frames=8,animating=0,commits=0,views=0,deadline=none
+relay,Rune,280,false,initial,draw=3,name=[58.0, 202.0, 26.0, 23.0],time=[237.0, 203.5, 26.0, 20.0]
+relay_ax,Rune,initial,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("E Example 9:41 Hi", Button, true), ("B Bea 9:42 Bye", Button, true)]
+visible_pick,width=280,trace=false,undo=false,point=(70.0, 210.0)
+visible_hit,Rune,draw=4,point=(70,210),miss_rejected=true
+relay,Rune,280,false,preview,draw=1,name=[58.0, 193.0, 26.0, 23.0],time=[237.0, 194.5, 26.0, 20.0]
+relay_ax,Rune,preview,[("user-plus", Button, false)]
+relay,Rune,280,false,apply,draw=6,name=[58.0, 202.0, 26.0, 23.0],time=[237.0, 203.5, 26.0, 20.0]
+relay_ax,Rune,apply,[("Invite a contact", Button, true), ("All", Button, true), ("Unread", Button, true), ("Pinned", Button, true), ("Requests", Button, true), ("E Example 9:41 Hi", Button, true), ("B Bea 9:42 Bye", Button, true)]
+relay_pixels,Rune,280,false,undo=false,changed=76
+
+thread 'tests::relay::relay_workload' (587092602) panicked at crates/moonframe-rune/src/tests/relay.rs:265:13:
+assertion `left == right` failed
+  left: true
+ right: false
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread '<unnamed>' (587093287) panicked at crates/moonframe-rune/src/tests/relay.rs:195:54:
+called `Result::unwrap()` on an `Err` value: SendError { .. }
+FAILED
+
+failures:
+
+failures:
+    tests::relay::relay_workload
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.89s
+
+error: test failed, to rerun pass `-p moonframe-rune --lib`

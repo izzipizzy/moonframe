@@ -65,6 +65,7 @@ mod http_access;
 mod installed;
 mod json;
 mod kept;
+pub mod latest;
 pub mod lines;
 mod manifest;
 pub mod mcp;
@@ -75,12 +76,14 @@ mod outbox;
 mod portable;
 mod process;
 pub mod program;
+mod publication;
 mod run_state;
 mod running;
 #[cfg(feature = "secrets")]
 mod secrets;
 #[cfg(all(unix, feature = "socket"))]
 mod socket;
+pub mod source_files;
 #[cfg(feature = "storage")]
 mod storage;
 mod stream;
@@ -94,6 +97,7 @@ mod wasm;
 #[cfg(not(feature = "wasm"))]
 #[path = "wasm_left_out.rs"]
 mod wasm;
+pub mod window_agent;
 // keep-sorted end
 
 #[cfg(feature = "tokio")]
@@ -127,12 +131,13 @@ use {
     fingerprint::Fingerprint,
     kept::Kept,
     moonframe_core::{Data, Error, Roots},
+    publication::Publisher,
     running::Running,
     std::{
         collections::{BTreeMap, BTreeSet},
         path::{Path, PathBuf},
         sync::{
-            Arc, Mutex, PoisonError,
+            Arc, Mutex,
             atomic::{AtomicBool, Ordering},
             mpsc,
         },
@@ -147,9 +152,8 @@ use {
 pub(crate) struct Message {
     pub(crate) from: String,
     pub(crate) data: Data,
-    /// Which of the app's windows sent it (see [`Providers::send_for`]);
-    /// providers never see it, but a native's reply carries it back.
-    pub(crate) origin: Option<u64>,
+    /// Internal dispatch metadata. Never serialized into the provider message.
+    pub(crate) origin: Option<native::Dispatch>,
 }
 
 /// What a provider reports to the app.
@@ -217,61 +221,10 @@ impl Link {
 
 /// The newest of a `publish = "latest"` provider's data.
 #[derive(Clone, Debug, Default)]
-pub struct Newest(Arc<Mutex<Option<Data>>>);
-
-impl Newest {
-    /// Takes it, if a publish left any.
-    pub fn take(&self) -> Option<Data> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner).take()
-    }
-
-    /// Keeps `data` over what was there; whether that was nothing, so
-    /// the app has yet to hear of it.
-    fn put(&self, data: Data) -> bool {
-        self.0
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .replace(data)
-            .is_none()
-    }
-}
-
-/// Publishes for one provider, from any of its threads.
-#[derive(Clone)]
-pub(crate) struct Publisher {
-    pub(crate) name: String,
-    events: Events,
-    /// Where the data goes if the provider is `publish = "latest"`.
-    newest: Option<Newest>,
-}
-
-impl Publisher {
-    fn new(name: String, events: Events, publish: Publish) -> Self {
-        Self {
-            name,
-            events,
-            newest: (publish == Publish::Latest).then(Newest::default),
-        }
-    }
-
-    pub(crate) fn of(context: &Context) -> Self {
-        context.publisher.clone()
-    }
-
-    pub(crate) fn publish(&self, data: Data) {
-        let provider = self.name.clone();
-        match &self.newest {
-            None => (self.events)(Event::Published { provider, data }),
-            Some(newest) => {
-                if newest.put(data) {
-                    (self.events)(Event::Newest {
-                        provider,
-                        newest: newest.clone(),
-                    });
-                }
-            },
-        }
-    }
+pub struct Newest {
+    pending: Arc<Mutex<Option<publication::Packet>>>,
+    // Each managed run has its own stop flag, including runs without a Latest worker.
+    stopped: Option<Arc<AtomicBool>>,
 }
 
 /// The providers of an app, each running on its own thread.
@@ -377,6 +330,7 @@ pub fn project() -> Option<PathBuf> {
 }
 
 pub struct Providers {
+    last_dispatch: u64,
     roots: Roots,
     /// Where wasm providers are built.
     build_dir: PathBuf,
@@ -540,6 +494,7 @@ impl Providers {
     ) -> Self {
         let build_dir = build_dir.into();
         let mut providers = Self {
+            last_dispatch: 0,
             roots,
             build_dir: std::path::absolute(&build_dir).unwrap_or(build_dir),
             events,
@@ -688,7 +643,8 @@ impl Providers {
                 _ => None,
             }
             .map(|time| (time, left.clone()));
-            let publisher = Publisher::new(name.clone(), self.events.clone(), manifest.publish);
+            let publisher = Publisher::new(name.clone(), self.events.clone(), manifest.publish)
+                .until_stopped(&stop);
             let context = Context {
                 ready: ready.clone(),
                 capabilities: self.options.capabilities.clone(),
@@ -902,11 +858,20 @@ impl Providers {
             .running
             .get(name)
             .ok_or_else(|| Error::new(format!("no provider named `{name}`")))?;
+        moonframe_core::perf::mark("enqueue", name);
+        self.last_dispatch = self.last_dispatch.wrapping_add(1);
+        let dispatch = native::Dispatch {
+            window: origin,
+            sequence: std::num::NonZeroU64::new(self.last_dispatch),
+        };
+        tracing::trace!(target: "moonframe::interaction", stage="enqueue",
+            at_us=%moonframe_core::perf::unix_micros(), provider=%name.escape_debug(),
+            owner=%from.escape_debug(), window=?origin, dispatch=?dispatch.sequence, "provider dispatch");
         running
             .send(Message {
                 from: from.to_owned(),
                 data: message,
-                origin,
+                origin: Some(dispatch),
             })
             .map_err(|_| Error::new(format!("provider `{name}` has stopped")))
     }

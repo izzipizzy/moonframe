@@ -1,0 +1,270 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="886" viewBox="0 0 1160 886" role="img" aria-labelledby="title desc">
+<title id="title">Review work on the window thread</title><desc id="desc">Median and maximum time for the capture callback and the completion callback. Rows show declared and materialized sizes.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1160.00" height="886" fill="#f9faf8"/>
+<text x="36" y="39" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   REVIEW   /   DEBUG TEST WINDOWS</text>
+<text x="1124" y="39" font-size="14" fill="#486176" font-weight="700" text-anchor="end">16 DEC 2026</text>
+<text x="34" y="85" font-size="36" fill="#132d42" font-weight="700" text-anchor="start">How long is the window busy during a preview?</text>
+<text x="36" y="122" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Dots show medians. Ticks mark the slowest call. The dashed line marks 8.33 ms. Both axes use a log scale.</text>
+<text x="36" y="166" font-size="16" fill="#132d42" font-weight="600" text-anchor="start">List per consumer</text>
+<text x="228" y="166" font-size="16" fill="#132d42" font-weight="600" text-anchor="start">Host</text>
+<text x="350" y="166" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Capture and prepare</text>
+<text x="716" y="166" font-size="14" fill="#486176" font-weight="600" text-anchor="end">Median ms</text>
+<text x="350.0" y="193" font-size="13" fill="#486176" font-weight="400" text-anchor="middle">0.1 ms</text>
+<rect x="350.00" y="203" width="1.00" height="576" fill="#ccdada"/>
+<text x="436.0337532143131" y="193" font-size="13" fill="#486176" font-weight="400" text-anchor="middle">1 ms</text>
+<rect x="436.03" y="203" width="1.00" height="576" fill="#ccdada"/>
+<text x="522.0675064286262" y="193" font-size="13" fill="#486176" font-weight="400" text-anchor="middle">10 ms</text>
+<rect x="522.07" y="203" width="1.00" height="576" fill="#ccdada"/>
+<text x="608.1012596429393" y="193" font-size="13" fill="#486176" font-weight="400" text-anchor="middle">100 ms</text>
+<rect x="608.10" y="203" width="1.00" height="576" fill="#ccdada"/>
+<path d="M 515.2402980633356 203 v 576" stroke="#815173" stroke-dasharray="4 3"/>
+<text x="756" y="166" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Check and complete</text>
+<text x="1122" y="166" font-size="14" fill="#486176" font-weight="600" text-anchor="end">Median ms</text>
+<text x="756.0" y="193" font-size="13" fill="#486176" font-weight="400" text-anchor="middle">0.1 ms</text>
+<rect x="756.00" y="203" width="1.00" height="576" fill="#ccdada"/>
+<text x="842.033753214313" y="193" font-size="13" fill="#486176" font-weight="400" text-anchor="middle">1 ms</text>
+<rect x="842.03" y="203" width="1.00" height="576" fill="#ccdada"/>
+<text x="928.0675064286262" y="193" font-size="13" fill="#486176" font-weight="400" text-anchor="middle">10 ms</text>
+<rect x="928.07" y="203" width="1.00" height="576" fill="#ccdada"/>
+<text x="1014.1012596429393" y="193" font-size="13" fill="#486176" font-weight="400" text-anchor="middle">100 ms</text>
+<rect x="1014.10" y="203" width="1.00" height="576" fill="#ccdada"/>
+<path d="M 921.2402980633356 203 v 576" stroke="#815173" stroke-dasharray="4 3"/>
+<rect x="36.00" y="204" width="1088.00" height="1" fill="#cddcdc"/>
+<text x="36" y="233" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Dense   8 × 1</text>
+<text x="36" y="258" font-size="15" fill="#486176" font-weight="400" text-anchor="start">8 built in total</text>
+<text x="228" y="226" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  baseline</text>
+<rect x="446.22" y="220.25" width="78.71" height="1.5" fill="#096c74"/>
+<circle cx="446.22213986920116" cy="221" r="4" fill="#096c74"/>
+<rect x="523.93" y="216" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="226" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">1.313</text>
+<rect x="759.10" y="220.25" width="31.26" height="1.5" fill="#096c74"/>
+<circle cx="759.0982254047282" cy="221" r="4" fill="#096c74"/>
+<rect x="789.35" y="216" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="226" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.109</text>
+<text x="228" y="244" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  optimized</text>
+<rect x="420.66" y="238.25" width="19.89" height="1.5" fill="#096c74"/>
+<circle cx="420.65559674246134" cy="239" r="4" fill="#096c74"/>
+<rect x="439.54" y="234" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="244" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.663</text>
+<rect x="757.36" y="238.25" width="14.56" height="1.5" fill="#096c74"/>
+<circle cx="757.3605681293552" cy="239" r="4" fill="#096c74"/>
+<rect x="770.92" y="234" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="244" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.104</text>
+<text x="228" y="269" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  baseline</text>
+<rect x="425.86" y="263.25" width="2.48" height="1.5" fill="#9d491b"/>
+<circle cx="425.86357564910105" cy="264" r="4" fill="#9d491b"/>
+<rect x="427.34" y="259" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="269" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.762</text>
+<rect x="762.08" y="263.25" width="19.63" height="1.5" fill="#9d491b"/>
+<circle cx="762.0786873853551" cy="264" r="4" fill="#9d491b"/>
+<rect x="780.71" y="259" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="269" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.118</text>
+<text x="228" y="287" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  optimized</text>
+<rect x="445.11" y="281.25" width="97.31" height="1.5" fill="#9d491b"/>
+<circle cx="445.1118058141415" cy="282" r="4" fill="#9d491b"/>
+<rect x="541.42" y="277" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="287" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">1.275</text>
+<rect x="762.13" y="281.25" width="74.10" height="1.5" fill="#9d491b"/>
+<circle cx="762.1313618857158" cy="282" r="4" fill="#9d491b"/>
+<rect x="835.23" y="277" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="287" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.118</text>
+<rect x="36.00" y="300" width="1088.00" height="1" fill="#cddcdc"/>
+<text x="36" y="329" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Dense   96 × 1</text>
+<text x="36" y="354" font-size="15" fill="#486176" font-weight="400" text-anchor="start">96 built in total</text>
+<text x="228" y="322" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  baseline</text>
+<rect x="520.43" y="316.25" width="63.30" height="1.5" fill="#096c74"/>
+<circle cx="520.4346422841904" cy="317" r="4" fill="#096c74"/>
+<rect x="582.73" y="312" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="322" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">9.572</text>
+<rect x="829.90" y="316.25" width="64.13" height="1.5" fill="#096c74"/>
+<circle cx="829.8987390386468" cy="317" r="4" fill="#096c74"/>
+<rect x="893.03" y="312" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="322" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.723</text>
+<text x="228" y="340" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  optimized</text>
+<rect x="508.49" y="334.25" width="16.39" height="1.5" fill="#096c74"/>
+<circle cx="508.49279809975394" cy="335" r="4" fill="#096c74"/>
+<rect x="523.89" y="330" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="340" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">6.954</text>
+<rect x="814.59" y="334.25" width="28.64" height="1.5" fill="#096c74"/>
+<circle cx="814.5902750177312" cy="335" r="4" fill="#096c74"/>
+<rect x="842.23" y="330" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="340" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.480</text>
+<text x="228" y="365" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  baseline</text>
+<rect x="509.98" y="359.25" width="3.68" height="1.5" fill="#9d491b"/>
+<circle cx="509.98447806008437" cy="360" r="4" fill="#9d491b"/>
+<rect x="512.67" y="355" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="365" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">7.237</text>
+<rect x="830.86" y="359.25" width="3.02" height="1.5" fill="#9d491b"/>
+<circle cx="830.8599865789729" cy="360" r="4" fill="#9d491b"/>
+<rect x="832.88" y="355" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="365" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.742</text>
+<text x="228" y="383" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  optimized</text>
+<rect x="520.64" y="377.25" width="16.81" height="1.5" fill="#9d491b"/>
+<circle cx="520.6415136035091" cy="378" r="4" fill="#9d491b"/>
+<rect x="536.45" y="373" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="383" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">9.626</text>
+<rect x="833.51" y="377.25" width="8.98" height="1.5" fill="#9d491b"/>
+<circle cx="833.507970261487" cy="378" r="4" fill="#9d491b"/>
+<rect x="841.49" y="373" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="383" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.796</text>
+<rect x="36.00" y="396" width="1088.00" height="1" fill="#cddcdc"/>
+<text x="36" y="425" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Dense   96 × 4</text>
+<text x="36" y="450" font-size="15" fill="#486176" font-weight="400" text-anchor="start">384 built in total</text>
+<text x="228" y="418" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  baseline</text>
+<rect x="582.08" y="412.25" width="13.18" height="1.5" fill="#096c74"/>
+<circle cx="582.0759371255706" cy="413" r="4" fill="#096c74"/>
+<rect x="594.26" y="408" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="418" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">49.831</text>
+<rect x="892.54" y="412.25" width="57.81" height="1.5" fill="#096c74"/>
+<circle cx="892.5419796239585" cy="413" r="4" fill="#096c74"/>
+<rect x="949.35" y="408" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="418" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">3.864</text>
+<text x="228" y="436" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  optimized</text>
+<rect x="560.05" y="430.25" width="4.30" height="1.5" fill="#096c74"/>
+<circle cx="560.0542870308321" cy="431" r="4" fill="#096c74"/>
+<rect x="563.35" y="426" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="436" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">27.640</text>
+<rect x="861.21" y="430.25" width="32.94" height="1.5" fill="#096c74"/>
+<circle cx="861.2060834605591" cy="431" r="4" fill="#096c74"/>
+<rect x="893.15" y="426" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="436" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">1.671</text>
+<text x="228" y="461" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  baseline</text>
+<rect x="567.59" y="455.25" width="20.03" height="1.5" fill="#9d491b"/>
+<circle cx="567.5911902692169" cy="456" r="4" fill="#9d491b"/>
+<rect x="586.62" y="451" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="461" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">33.817</text>
+<rect x="881.11" y="455.25" width="13.22" height="1.5" fill="#9d491b"/>
+<circle cx="881.1110935965845" cy="456" r="4" fill="#9d491b"/>
+<rect x="893.33" y="451" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="461" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">2.846</text>
+<text x="228" y="479" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  optimized</text>
+<rect x="600.13" y="473.25" width="23.68" height="1.5" fill="#9d491b"/>
+<circle cx="600.1298849813223" cy="474" r="4" fill="#9d491b"/>
+<rect x="622.81" y="469" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="479" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">80.788</text>
+<rect x="879.63" y="473.25" width="10.14" height="1.5" fill="#9d491b"/>
+<circle cx="879.6251246497621" cy="474" r="4" fill="#9d491b"/>
+<rect x="888.77" y="469" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="479" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">2.735</text>
+<rect x="36.00" y="492" width="1088.00" height="1" fill="#cddcdc"/>
+<text x="36" y="521" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Virtual   96 × 1</text>
+<text x="36" y="546" font-size="15" fill="#486176" font-weight="400" text-anchor="start">64 built in total</text>
+<text x="228" y="514" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  baseline</text>
+<rect x="495.70" y="508.25" width="100.61" height="1.5" fill="#096c74"/>
+<circle cx="495.6954655555058" cy="509" r="4" fill="#096c74"/>
+<rect x="595.30" y="504" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="514" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">4.937</text>
+<rect x="833.13" y="508.25" width="94.94" height="1.5" fill="#096c74"/>
+<circle cx="833.133506773983" cy="509" r="4" fill="#096c74"/>
+<rect x="927.07" y="504" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="514" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.788</text>
+<text x="228" y="532" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  optimized</text>
+<rect x="496.53" y="526.25" width="16.13" height="1.5" fill="#096c74"/>
+<circle cx="496.5285250780612" cy="527" r="4" fill="#096c74"/>
+<rect x="511.66" y="522" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="532" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">5.048</text>
+<rect x="801.30" y="526.25" width="35.40" height="1.5" fill="#096c74"/>
+<circle cx="801.2968967851978" cy="527" r="4" fill="#096c74"/>
+<rect x="835.69" y="522" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="532" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.336</text>
+<text x="228" y="557" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  baseline</text>
+<rect x="501.68" y="551.25" width="12.17" height="1.5" fill="#9d491b"/>
+<circle cx="501.6772685550178" cy="552" r="4" fill="#9d491b"/>
+<rect x="512.85" y="547" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="557" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">5.794</text>
+<rect x="820.65" y="551.25" width="17.78" height="1.5" fill="#9d491b"/>
+<circle cx="820.6450320125512" cy="552" r="4" fill="#9d491b"/>
+<rect x="837.42" y="547" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="557" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.564</text>
+<text x="228" y="575" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  optimized</text>
+<rect x="528.48" y="569.25" width="36.98" height="1.5" fill="#9d491b"/>
+<circle cx="528.4775670817156" cy="570" r="4" fill="#9d491b"/>
+<rect x="564.46" y="565" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="575" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">11.872</text>
+<rect x="826.90" y="569.25" width="30.52" height="1.5" fill="#9d491b"/>
+<circle cx="826.8991373257084" cy="570" r="4" fill="#9d491b"/>
+<rect x="856.42" y="565" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="575" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.667</text>
+<rect x="36.00" y="588" width="1088.00" height="1" fill="#cddcdc"/>
+<text x="36" y="617" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Virtual   1,024 × 1</text>
+<text x="36" y="642" font-size="15" fill="#486176" font-weight="400" text-anchor="start">64 built in total</text>
+<text x="228" y="610" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  baseline</text>
+<rect x="494.98" y="604.25" width="73.75" height="1.5" fill="#096c74"/>
+<circle cx="494.9845986030591" cy="605" r="4" fill="#096c74"/>
+<rect x="567.74" y="600" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="610" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">4.844</text>
+<rect x="817.23" y="604.25" width="29.83" height="1.5" fill="#096c74"/>
+<circle cx="817.2288534695833" cy="605" r="4" fill="#096c74"/>
+<rect x="846.06" y="600" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="610" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.515</text>
+<text x="228" y="628" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  optimized</text>
+<rect x="495.39" y="622.25" width="2.48" height="1.5" fill="#096c74"/>
+<circle cx="495.39118974765915" cy="623" r="4" fill="#096c74"/>
+<rect x="496.87" y="618" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="628" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">4.897</text>
+<rect x="802.63" y="622.25" width="42.55" height="1.5" fill="#096c74"/>
+<circle cx="802.6320838919461" cy="623" r="4" fill="#096c74"/>
+<rect x="844.18" y="618" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="628" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.348</text>
+<text x="228" y="653" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  baseline</text>
+<rect x="490.94" y="647.25" width="9.25" height="1.5" fill="#9d491b"/>
+<circle cx="490.9383482803212" cy="648" r="4" fill="#9d491b"/>
+<rect x="499.19" y="643" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="653" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">4.347</text>
+<rect x="809.04" y="647.25" width="30.50" height="1.5" fill="#9d491b"/>
+<circle cx="809.0396449205126" cy="648" r="4" fill="#9d491b"/>
+<rect x="838.54" y="643" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="653" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.414</text>
+<text x="228" y="671" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  optimized</text>
+<rect x="519.25" y="665.25" width="36.57" height="1.5" fill="#9d491b"/>
+<circle cx="519.2515386607164" cy="666" r="4" fill="#9d491b"/>
+<rect x="554.83" y="661" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="671" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">9.274</text>
+<rect x="823.69" y="665.25" width="69.86" height="1.5" fill="#9d491b"/>
+<circle cx="823.6897418008975" cy="666" r="4" fill="#9d491b"/>
+<rect x="892.55" y="661" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="671" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.612</text>
+<rect x="36.00" y="684" width="1088.00" height="1" fill="#cddcdc"/>
+<text x="36" y="713" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Virtual   1,024 × 4</text>
+<text x="36" y="738" font-size="15" fill="#486176" font-weight="400" text-anchor="start">256 built in total</text>
+<text x="228" y="706" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  baseline</text>
+<rect x="543.62" y="700.25" width="30.82" height="1.5" fill="#096c74"/>
+<circle cx="543.6247597188293" cy="701" r="4" fill="#096c74"/>
+<rect x="573.44" y="696" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="706" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">17.806</text>
+<rect x="862.87" y="700.25" width="46.34" height="1.5" fill="#096c74"/>
+<circle cx="862.8697736950893" cy="701" r="4" fill="#096c74"/>
+<rect x="908.21" y="696" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="706" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">1.747</text>
+<text x="228" y="724" font-size="13" fill="#096c74" font-weight="400" text-anchor="start">GPUI  optimized</text>
+<rect x="541.60" y="718.25" width="7.36" height="1.5" fill="#096c74"/>
+<circle cx="541.6039773811026" cy="719" r="4" fill="#096c74"/>
+<rect x="547.96" y="714" width="2.00" height="10" fill="#096c74"/>
+<text x="716" y="724" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">16.869</text>
+<rect x="841.98" y="718.25" width="10.25" height="1.5" fill="#096c74"/>
+<circle cx="841.9800038452915" cy="719" r="4" fill="#096c74"/>
+<rect x="851.23" y="714" width="2.00" height="10" fill="#096c74"/>
+<text x="1122" y="724" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">0.999</text>
+<text x="228" y="749" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  baseline</text>
+<rect x="546.33" y="743.25" width="6.95" height="1.5" fill="#9d491b"/>
+<circle cx="546.325818245698" cy="744" r="4" fill="#9d491b"/>
+<rect x="552.27" y="739" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="749" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">19.141</text>
+<rect x="863.91" y="743.25" width="22.61" height="1.5" fill="#9d491b"/>
+<circle cx="863.9057530765666" cy="744" r="4" fill="#9d491b"/>
+<rect x="885.51" y="739" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="749" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">1.796</text>
+<text x="228" y="767" font-size="13" fill="#9d491b" font-weight="400" text-anchor="start">Rune  optimized</text>
+<rect x="564.15" y="761.25" width="64.65" height="1.5" fill="#9d491b"/>
+<circle cx="564.1548928071489" cy="762" r="4" fill="#9d491b"/>
+<rect x="627.81" y="757" width="2.00" height="10" fill="#9d491b"/>
+<text x="716" y="767" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">30.846</text>
+<rect x="879.34" y="761.25" width="13.92" height="1.5" fill="#9d491b"/>
+<circle cx="879.3439908997188" cy="762" r="4" fill="#9d491b"/>
+<rect x="892.26" y="757" width="2.00" height="10" fill="#9d491b"/>
+<text x="1122" y="767" font-size="15" fill="#132d42" font-weight="500" text-anchor="end">2.714</text>
+<rect x="36.00" y="780" width="1088.00" height="1" fill="#cddcdc"/>
+<text x="36" y="816" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Six previews per dot, including stale, apply and undo. Built rows include virtual overscan across all consumers.</text>
+<text x="36" y="848" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Source  /  review-scale  ·  Load varied across builds. Worker replay, rendering and display are outside these timings.</text>
+</g></svg>

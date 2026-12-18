@@ -111,8 +111,7 @@ displays = []
 # `app:dock`: a badge and a progress bar on the Dock icon (macOS). Off by
 # default; the starter turns it on.
 dock = []
-# The `docs` native provider: reads and saves the project's text files
-# for the markdown editor.
+# The editor's native `docs` provider and Explorer's read-only `files` provider.
 docs = ["dep:moonframe-docs"]
 # The `library` native provider (`app.library`): a folder of markdown
 # documents, for a writing app. Off by default; the starter turns it on.

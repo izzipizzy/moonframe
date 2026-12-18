@@ -1,0 +1,204 @@
+{
+  "host": "gpui",
+  "binary": "88608b7546960af23a0d7d51c7269ef4296c3587c2b178445f846543f80ce31d",
+  "observer": "ec837d60274063afba734ddc4c27ebd77c1c134f8b593498e7dfb097ef060bff",
+  "driver": "597bf3aa6a1553e86f81862b997fcec781249f60d2e9634ed4ab928df1b30816",
+  "events": [
+    {
+      "kind": "reply",
+      "value": "connected | disposable Inbox | component-wide draft prefix | click a conversation, then enter preview",
+      "us": 238897
+    },
+    {
+      "kind": "capture",
+      "value": "opened",
+      "sha256": "94f93fcf832cb09f3fc6f3dd31d9b63a217a908d07f6edf230fe959b4dfef9ce",
+      "us": 1990538
+    },
+    {
+      "kind": "click",
+      "value": "Kai Chen",
+      "point": {
+        "x": 98,
+        "y": 204
+      },
+      "us": 2752394
+    },
+    {
+      "kind": "capture",
+      "value": "initial",
+      "sha256": "979744491bfb5e8533c63c538bbad7dacc5b2678b3e989e315448c0433c5d5a3",
+      "us": 3287909
+    },
+    {
+      "kind": "command",
+      "value": "preview",
+      "us": 3287917
+    },
+    {
+      "kind": "reply",
+      "value": "ready 1 apply \"Draft: \" -> \"Unsent draft: \" | component-wide draft prefix | approve 1 or decline 1",
+      "us": 3295197
+    },
+    {
+      "kind": "command",
+      "value": "decline 1",
+      "us": 3295202
+    },
+    {
+      "kind": "reply",
+      "value": "declined 1",
+      "us": 3295326
+    },
+    {
+      "kind": "capture",
+      "value": "declined",
+      "sha256": "979744491bfb5e8533c63c538bbad7dacc5b2678b3e989e315448c0433c5d5a3",
+      "us": 3832106
+    },
+    {
+      "kind": "command",
+      "value": "preview",
+      "us": 3832111
+    },
+    {
+      "kind": "reply",
+      "value": "ready 2 apply \"Draft: \" -> \"Unsent draft: \" | component-wide draft prefix | approve 2 or decline 2",
+      "us": 3837244
+    },
+    {
+      "kind": "click",
+      "value": "Nora Bell",
+      "point": {
+        "x": 98,
+        "y": 268
+      },
+      "us": 4589446
+    },
+    {
+      "kind": "capture",
+      "value": "changed",
+      "sha256": "e6a969f11fa37f759d7aadb231cecaee47ae7c6300ac025be2c1aec808e098c9",
+      "us": 5137971
+    },
+    {
+      "kind": "command",
+      "value": "approve 2",
+      "us": 5137977
+    },
+    {
+      "kind": "reply",
+      "value": "stale 2",
+      "us": 5138296
+    },
+    {
+      "kind": "capture",
+      "value": "stale",
+      "sha256": "e6a969f11fa37f759d7aadb231cecaee47ae7c6300ac025be2c1aec808e098c9",
+      "us": 5674809
+    },
+    {
+      "kind": "command",
+      "value": "preview",
+      "us": 5674822
+    },
+    {
+      "kind": "reply",
+      "value": "ready 3 apply \"Draft: \" -> \"Unsent draft: \" | component-wide draft prefix | approve 3 or decline 3",
+      "us": 5679557
+    },
+    {
+      "kind": "command",
+      "value": "approve 3",
+      "us": 5679562
+    },
+    {
+      "kind": "reply",
+      "value": "written 3 | status checks the watcher reload",
+      "us": 5680808
+    },
+    {
+      "kind": "command",
+      "value": "status",
+      "us": 6683925
+    },
+    {
+      "kind": "reply",
+      "value": "loaded applied",
+      "us": 6684695
+    },
+    {
+      "kind": "capture",
+      "value": "applied",
+      "sha256": "7171a618597f18f02a253e13a3d39ea6204af8006ed914d1e105ab16333585b5",
+      "us": 7279549
+    },
+    {
+      "kind": "click",
+      "value": "Amir Hassan",
+      "point": {
+        "x": 98,
+        "y": 332
+      },
+      "us": 8148442
+    },
+    {
+      "kind": "capture",
+      "value": "selected",
+      "sha256": "8ff9a6932f12ac561d9b8bd6567797b22a6cf8dcec466b92e8930f3082f601e8",
+      "us": 12433466
+    },
+    {
+      "kind": "command",
+      "value": "undo",
+      "us": 12433484
+    },
+    {
+      "kind": "reply",
+      "value": "ready 4 undo \"Unsent draft: \" -> \"Draft: \" | component-wide draft prefix | approve 4 or decline 4",
+      "us": 12468538
+    },
+    {
+      "kind": "command",
+      "value": "approve 4",
+      "us": 12468549
+    },
+    {
+      "kind": "reply",
+      "value": "written 4 | status checks the watcher reload",
+      "us": 12474357
+    },
+    {
+      "kind": "command",
+      "value": "status",
+      "us": 13478005
+    },
+    {
+      "kind": "reply",
+      "value": "loaded original",
+      "us": 13482302
+    },
+    {
+      "kind": "capture",
+      "value": "restored",
+      "sha256": "9cd3f54671c6d286dd309ed31ffcbf556e1fe680a9d0f59596fb76d0a41f66c0",
+      "us": 14981259
+    },
+    {
+      "kind": "click",
+      "value": "Nora Bell",
+      "point": {
+        "x": 98,
+        "y": 268
+      },
+      "us": 16223745
+    },
+    {
+      "kind": "capture",
+      "value": "reselected",
+      "sha256": "e6a969f11fa37f759d7aadb231cecaee47ae7c6300ac025be2c1aec808e098c9",
+      "us": 17073927
+    }
+  ],
+  "complete": true
+}

@@ -1,0 +1,9 @@
+host,case,receipt_us,watch_us,begin_us,end_us,observed_us,frame,weight
+GPUI,Approved,2491,11847,218541,398791,400118,21,600
+GPUI,Conflict,702,10543,220713,394922,396231,21,700
+GPUI,Replaced,7538,10015,216803,494837,496317,21,700
+GPUI,Denied,38,,,,,,
+Rune,Approved,3337,6401,6461,275697,276708,6,600
+Rune,Conflict,6593,11312,13612,244031,244994,6,700
+Rune,Replaced,1873,12057,12081,220826,221897,6,700
+Rune,Denied,210,,,,,,

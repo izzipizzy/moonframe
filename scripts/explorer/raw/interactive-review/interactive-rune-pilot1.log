@@ -1,0 +1,25 @@
+
+running 1 test
+test tests::command_palette::journey::interactive::interactive_review ... interactive_reply {"command":"","answer":"review connected | disposable Cairn | open Commands, type zzq, then enter preview","elapsed_us":114}
+interactive_reply {"command":"undo","answer":"review error wrong direction","elapsed_us":143}
+interactive_reply {"command":"preview","answer":"review error no eligible empty label","elapsed_us":7549}
+interactive_reply {"command":"preview","answer":"review ready 1 apply \"No matching commands\" -> \"No commands found\" | approve 1 or decline 1","elapsed_us":3460}
+interactive_reply {"command":"approve 999","answer":"review error wrong review id","elapsed_us":37}
+interactive_reply {"command":"decline 1","answer":"review declined 1","elapsed_us":59}
+interactive_draw {"label":"No matching commands","query_bytes":3,"focused":true,"visible":[811.5,91.0,137.0,20.0],"draw":3}
+interactive_reply {"command":"preview","answer":"review ready 2 apply \"No matching commands\" -> \"No commands found\" | approve 2 or decline 2","elapsed_us":3276}
+interactive_reply {"command":"approve 2","answer":"review stale 2","elapsed_us":165}
+interactive_reply {"command":"approve 2","answer":"review error wrong review id","elapsed_us":14}
+interactive_draw {"label":"No matching commands","query_bytes":4,"focused":true,"visible":[811.5,91.0,137.0,20.0],"draw":5}
+interactive_reply {"command":"preview","answer":"review ready 3 apply \"No matching commands\" -> \"No commands found\" | approve 3 or decline 3","elapsed_us":3465}
+interactive_reply {"command":"approve 3","answer":"review written 3 | status checks the watcher reload","elapsed_us":1203}
+interactive_reply {"command":"status","answer":"review loaded applied","elapsed_us":358}
+interactive_draw {"label":"No commands found","query_bytes":4,"focused":true,"visible":[821.0,91.0,118.0,20.0],"draw":6}
+interactive_reply {"command":"undo","answer":"review ready 4 undo \"No commands found\" -> \"No matching commands\" | approve 4 or decline 4","elapsed_us":3238}
+interactive_reply {"command":"approve 4","answer":"review written 4 | status checks the watcher reload","elapsed_us":1003}
+interactive_reply {"command":"status","answer":"review loaded original","elapsed_us":370}
+interactive_draw {"label":"No matching commands","query_bytes":9,"focused":true,"visible":[811.5,91.0,137.0,20.0],"draw":10}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 256 filtered out; finished in 0.14s
+

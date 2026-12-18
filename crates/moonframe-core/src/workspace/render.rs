@@ -340,7 +340,7 @@ impl Workspace {
                 true
             },
             None => {
-                slot.dirty = true;
+                slot.dirty.get_or_insert(ViewCause::List);
                 self.settle();
                 true
             },

@@ -1,0 +1,24 @@
+
+running 2 tests
+test removing_click_listener_cancels_pending_key_press ... 
+thread 'removing_click_listener_cancels_pending_key_press' (547892399) panicked at <workspace>/scripts/explorer/focus-policy/lifecycle.rs:67:17:
+assertion `left == right` failed
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test removing_click_listener_cancels_pending_mouse_press ... 
+thread 'removing_click_listener_cancels_pending_mouse_press' (547892400) panicked at <workspace>/scripts/explorer/focus-policy/lifecycle.rs:67:17:
+assertion `left == right` failed
+  left: 1
+ right: 0
+FAILED
+
+failures:
+
+failures:
+    removing_click_listener_cancels_pending_key_press
+    removing_click_listener_cancels_pending_mouse_press
+
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

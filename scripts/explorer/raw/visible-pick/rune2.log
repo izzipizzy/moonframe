@@ -1,0 +1,43 @@
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling moonframe-git v1.10.0 (<repo>/crates/moonframe-git)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling moonframe-forge v1.10.0 (<repo>/crates/moonframe-forge)
+   Compiling moonframe-acp v1.10.0 (<repo>/crates/moonframe-acp)
+   Compiling moonframe-terminals v1.10.0 (<repo>/crates/moonframe-terminals)
+   Compiling moonframe-shell v1.10.0 (<repo>/crates/moonframe-shell)
+   Compiling moonframe-procs v1.10.0 (<repo>/crates/moonframe-procs)
+   Compiling moonframe-transcripts v1.10.0 (<repo>/crates/moonframe-transcripts)
+   Compiling moonframe-docs v1.10.0 (<repo>/crates/moonframe-docs)
+   Compiling moonframe-pi v1.10.0 (<repo>/crates/moonframe-pi)
+   Compiling moonframe-audio v1.10.0 (<repo>/crates/moonframe-audio)
+   Compiling moonframe-projects v1.10.0 (<repo>/crates/moonframe-projects)
+   Compiling moonframe-chat v1.10.0 (<repo>/crates/moonframe-chat)
+   Compiling moonframe-speech v1.10.0 (<repo>/crates/moonframe-speech)
+   Compiling moonframe-usage v1.10.0 (<repo>/crates/moonframe-usage)
+   Compiling moonframe-planner v1.10.0 (<repo>/crates/moonframe-planner)
+   Compiling moonframe-documents v1.10.0 (<repo>/crates/moonframe-documents)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe-rune v1.10.0 (<repo>/crates/moonframe-rune)
+    Finished `test` profile [unoptimized] target(s) in 16.39s
+     Running unittests src/lib.rs (target/debug/build/moonframe-rune/d94de27cd5ca9a8a/out/moonframe_rune-d94de27cd5ca9a8a)
+
+running 1 test
+test tests::relay::relay_workload ... visible_controls,Rune,wrong_owner=denied,copy=missing,reorder=stale,reenable=empty,clipped=rejected
+
+thread 'tests::relay::relay_workload' (586911097) panicked at crates/moonframe-rune/src/tests/relay.rs:199:5:
+assertion `left == right` failed
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+
+failures:
+
+failures:
+    tests::relay::relay_workload
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.07s
+
+error: test failed, to rerun pass `-p moonframe-rune --lib`

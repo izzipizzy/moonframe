@@ -1,0 +1,46 @@
+gpui
+
+thread 'check' (578882585) panicked at crates/moonframe-core/src/module.rs:730:13:
+assertion `left == right` failed
+  left: None
+ right: Some("0")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<core::option::Option<&str>, core::option::Option<&str>>
+   4: <moonframe_core::module::Module>::render_view
+   5: <moonframe_core::workspace::Slot>::render
+   6: <moonframe_core::workspace::Workspace>::render
+   7: <moonframe_core::workspace::Workspace>::settle
+   8: <moonframe_core::workspace::Workspace>::reload
+   9: <moonframe_core::workspace::Workspace>::build::<moonframe_core::roots::Roots>
+  10: <moonframe_core::workspace::Workspace>::open_with_capabilities::<moonframe_core::roots::Roots>
+  11: moonframe::capabilities::open::<moonframe_core::roots::Roots>
+  12: moonframe::cli::check::{closure#0}
+  13: moonframe::app_icons::noting::<moonframe_core::workspace::Workspace, moonframe::cli::check::{closure#0}>
+  14: moonframe::cli::check
+  15: moonframe::cli::main::{closure#7}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.
+rune
+checked_view 1 0 0 0 0 0 19393523053232 808063460551500 19393523053516 19393523053652 19393523053655 19393523053784 808063460574375 19393523053786
+
+thread 'check' (578883253) panicked at crates/moonframe-core/src/module.rs:730:13:
+assertion `left == right` failed
+  left: None
+ right: Some("0")
+stack backtrace:
+   0: __rustc::rust_begin_unwind
+   1: core::panicking::panic_fmt
+   2: core::panicking::assert_failed_inner
+   3: core::panicking::assert_failed::<core::option::Option<&str>, core::option::Option<&str>>
+   4: <moonframe_core::module::Module>::render_view
+   5: <moonframe_core::workspace::Slot>::render
+   6: <moonframe_core::workspace::Workspace>::render
+   7: <moonframe_core::workspace::Workspace>::settle
+   8: <moonframe_core::workspace::Workspace>::reload
+   9: <moonframe_core::workspace::Workspace>::build::<moonframe_core::roots::Roots>
+  10: <moonframe_core::workspace::Workspace>::open_with_capabilities::<moonframe_core::roots::Roots>
+  11: moonframe_rune::launch::checked
+  12: <moonframe_rune::launch::Moonframe>::run::{closure#1}
+note: Some details are omitted, run with `RUST_BACKTRACE=full` for a verbose backtrace.

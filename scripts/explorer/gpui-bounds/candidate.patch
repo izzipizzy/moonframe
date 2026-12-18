@@ -1,0 +1,32 @@
+--- a/crates/moonframe/src/render.rs
++++ b/crates/moonframe/src/render.rs
+@@ -23,7 +23,7 @@
+ mod input;
+ mod keyed;
+ mod layered;
+-mod list;
++pub(crate) mod list;
+ #[cfg_attr(not(feature = "map"), path = "render/map_left_out.rs")]
+ mod map;
+ #[cfg_attr(not(feature = "markdown"), path = "render/markdown_left_out.rs")]
+--- a/crates/moonframe/src/render/list.rs
++++ b/crates/moonframe/src/render/list.rs
+@@ -10,6 +10,7 @@
+ };
+
+ // keep-sorted start
++pub(crate) mod current;
+ mod leaving;
+ mod range;
+ mod scroll;
+@@ -118,6 +119,10 @@
+         // Keyed rows that went since the last frame, shrinking away.
+         let leaving = leaving::Leaving::plan(painter, place, self, showed);
+         let rows: Vec<AnyElement> = painter.faded(look.base.opacity, |painter| {
++            if leaving.extra() == 0. && current::eligible(self, painter, place) {
++                return vec![current::deferred(self, place, cx)];
++            }
++            current::record(place.owner, self.rows.len(), self.rows.len(), false);
+             let mut rows: Vec<AnyElement> = self
+                 .rows
+                 .iter()

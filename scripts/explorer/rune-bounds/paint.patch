@@ -1,0 +1,15 @@
+--- a/crates/moonframe-rune/src/tests/bounds.rs
++++ b/crates/moonframe-rune/src/tests/bounds.rs
+@@ -104,6 +104,12 @@
+ fn scene(window: &Runtime<Ui>, seq: u64) {
+     use std::hash::{DefaultHasher, Hash, Hasher};
+     let mut paint = DefaultHasher::new();
++    for (index, i) in window.instances.iter().enumerate() {
++        eprintln!(
++            "draw {seq} {index} {:?} {:?} {:?} {:?} {:?} {:?} {:?}",
++            i.rect, i.radii, i.fill, i.border, i.params, i.clip, i.fade
++        );
++    }
+     for i in &window.instances {
+         for a in [i.rect, i.radii, i.fill, i.border, i.params, i.clip] {
+             a.map(f32::to_bits).hash(&mut paint);

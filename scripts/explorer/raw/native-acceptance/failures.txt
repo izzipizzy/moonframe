@@ -1,0 +1,8 @@
+Experiment notes, separate from machine recordings.
+
+Guest transport initially timed out during concurrent builds and returned OS error 35. A compile before staging completed had missing input. Retried transfer with digest checks, then compiled in the guest.
+Pilot before enabling the input method parent returned -50 from TISSelectInputSource for both builds. Baseline Rune had an empty first scan and no fixture labels on the repeat scan. See pilot.jsonl.
+During Kotoeri use macOS logged IMKCFRunLoopWakeUpReliable messaging errors. See return-wait.log for the repeat.
+The first US Return control completed GPUI and stopped before Rune input at the foreground PID guard. The completed row is in return.jsonl. Terminal error follows.
+subprocess.CalledProcessError: Command '['./probe-return', '22508']' returned non-zero exit status 3.
+The 4 s startup wait repeated all three builds in return-wait.jsonl. No partial run is pooled into a complete series.

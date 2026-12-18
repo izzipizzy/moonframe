@@ -1,0 +1,9 @@
+   Compiling moonframe-core v1.10.0 (<work>/project/crates/moonframe-core)
+   Compiling moonframe v1.10.0 (<work>/project/crates/moonframe)
+   Compiling moonframe-providers v1.10.0 (<work>/project/crates/moonframe-providers)
+   Compiling moonframe-store v1.10.0 (<work>/project/crates/moonframe-store)
+   Compiling moonframe-activity v1.10.0 (<work>/project/crates/moonframe-activity)
+   Compiling moonframe-packages v1.10.0 (<work>/project/crates/moonframe-packages)
+   Compiling moonframe-docs v1.10.0 (<work>/project/crates/moonframe-docs)
+    Finished `test` profile [unoptimized] target(s) in 28.10s
+2002432f22c2048d10eabb525616fe339a7010ddf78b0e839ddda1088ad926ad  <work>/gpui-window

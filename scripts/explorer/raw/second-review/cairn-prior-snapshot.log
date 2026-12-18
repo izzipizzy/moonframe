@@ -1,0 +1,4 @@
+gpui ready n=12 median=3310.0 us range=2963..3958
+gpui written n=6 median=1060.5 us range=940..1173
+rune ready n=12 median=3284.5 us range=2851..3736
+rune written n=6 median=1020.5 us range=937..1213

@@ -1,0 +1,192 @@
+--- a/crates/moonframe-core/src/workspace/capture/edit/library/job.rs
++++ b/crates/moonframe-core/src/workspace/capture/edit/library/job.rs
+@@ -1,4 +1,6 @@
+-//! Freeze only approved draws. Both isolated VMs start and die on the worker.
++//! Freeze only approved draws. Every isolated VM stays on its creating thread.
++mod parallel;
++
+ use {
+     crate::{
+         CaptureError, CaptureGrant, ComponentCapture, Data, ListWindow, Node, Stylesheet,
+@@ -114,10 +116,7 @@
+         let library = Library::from_snapshot(self.library)
+             .replacing(&self.name, &self.after)
+             .ok_or(CaptureError::Missing)?;
+-        self.draws
+-            .into_iter()
+-            .map(|draw| draw.run(&library))
+-            .collect()
++        parallel::run(self.draws, &library)
+     }
+ }
+ 
+--- /dev/null
++++ b/crates/moonframe-core/src/workspace/capture/edit/library/job/parallel.rs
+@@ -0,0 +1,88 @@
++//! Rebuild independent owners in at most two batches. Only owned snapshots
++//! cross threads. The host predicate still runs in the original owner order.
++use {
++    crate::{CaptureError, Node, component::Library, workspace::capture::edit::library::job::Draw},
++    std::{
++        sync::atomic::{AtomicBool, Ordering},
++        thread,
++    },
++};
++
++type Pairs = Result<Vec<(Node, Node)>, CaptureError>;
++
++// One extra sandbox across all concurrent requests. This bit owns no
++// application data, and contention never waits or changes authorization.
++static BUSY: AtomicBool = AtomicBool::new(false);
++
++struct Permit<'a>(&'a AtomicBool);
++
++impl<'a> Permit<'a> {
++    fn acquire(busy: &'a AtomicBool) -> Option<Self> {
++        busy.compare_exchange(false, true, Ordering::Relaxed, Ordering::Relaxed)
++            .ok()
++            .map(|_| Self(busy))
++    }
++}
++
++impl Drop for Permit<'_> {
++    fn drop(&mut self) {
++        self.0.store(false, Ordering::Relaxed);
++    }
++}
++
++fn batch(draws: Vec<Draw>, library: &Library) -> Pairs {
++    draws.into_iter().map(|draw| draw.run(library)).collect()
++}
++
++pub(super) fn run(draws: Vec<Draw>, library: &Library) -> Pairs {
++    // Amortize thread startup and cold bytecode over at least two owners.
++    if draws.len() < 4 || !thread::available_parallelism().is_ok_and(|n| n.get() > 1) {
++        return batch(draws, library);
++    }
++    let Some(_permit) = Permit::acquire(&BUSY) else {
++        return batch(draws, library);
++    };
++    split(draws, library)
++}
++
++fn split(mut draws: Vec<Draw>, library: &Library) -> Pairs {
++    let mut tail = draws.split_off(draws.len().div_ceil(2));
++    let snapshot = library.snapshot();
++    let (first, second) = thread::scope(|scope| {
++        let helper = thread::Builder::new().spawn_scoped(scope, || {
++            let local = Library::from_snapshot(snapshot);
++            batch(std::mem::take(&mut tail), &local)
++        });
++        let first = batch(draws, library);
++        // Join even on a rejected first batch. A panic yields no partial
++        // evidence, and the first failing owner still determines the error.
++        let second = helper
++            .ok()
++            .map(|task| task.join().unwrap_or(Err(CaptureError::Replay)));
++        (first, second)
++    });
++    let mut pairs = first?;
++    // A failed thread launch leaves all tail draws here untouched.
++    pairs.extend(second.unwrap_or_else(|| batch(tail, library))?);
++    Ok(pairs)
++}
++
++#[cfg(test)]
++mod tests {
++    use {
++        crate::workspace::capture::edit::library::job::parallel::Permit,
++        std::{sync::atomic::AtomicBool, thread},
++    };
++
++    #[test]
++    fn overlapping_requests_cannot_each_start_a_helper() {
++        let busy = AtomicBool::new(false);
++        let first = Permit::acquire(&busy);
++        assert!(first.is_some());
++        thread::scope(|scope| {
++            scope.spawn(|| assert!(Permit::acquire(&busy).is_none()));
++        });
++        drop(first);
++        assert!(Permit::acquire(&busy).is_some());
++    }
++}
+--- a/crates/moonframe-core/src/workspace/capture/edit/library/tests.rs
++++ b/crates/moonframe-core/src/workspace/capture/edit/library/tests.rs
+@@ -522,3 +522,76 @@
+     let result = std::thread::spawn(move || job.run()).join().unwrap();
+     assert_eq!(result.err(), Some(CaptureError::Replay));
+ }
++
++#[test]
++fn five_owners_return_in_input_order_and_fail_closed_on_either_half() {
++    let source = |id: &str| {
++        format!(
++            r#"local leaf = use "leaf"
++        return mod {{
++            init = function() return {{label="{id}"}} end,
++            update = function(s) s.label = "changed" end,
++            view = function(s) return leaf {{value=s.label, touch=function() s.label="bad" end}} end,
++        }}"#
++        )
++    };
++    let (dir, mut ws) = open(
++        r#"return mod { view=function() return ui.column {
++            ui.mount "a", ui.mount "b", ui.mount "c", ui.mount "d", ui.mount "e"
++        } end }"#,
++        &[
++            ("a", &source("a")),
++            ("b", &source("b")),
++            ("c", &source("c")),
++            ("d", &source("d")),
++            ("e", &source("e")),
++        ],
++    );
++    let draws = ["d", "c", "a", "e", "b"].map(|owner| {
++        let grant = CaptureGrant { owner, inputs: &[] };
++        let revision = ws.component_revision(owner, grant).unwrap();
++        capture(&ws, (grant, revision))
++    });
++    let evidence = draws.each_ref().map(|(draw, grant)| (draw, *grant));
++    let next = LEAF.replace("ui.text(", r#"ui.text("next " .. "#);
++    assert_eq!(
++        ws.prepare_component_change("leaf", LEAF, &next, &evidence[..4])
++            .err(),
++        Some(CaptureError::Denied)
++    );
++    let run = |text: &str| {
++        ws.prepare_component_change("leaf", LEAF, text, &evidence)
++            .unwrap()
++            .run()
++    };
++    let views = run(&next).unwrap();
++    assert_eq!(views.len(), evidence.len());
++    for ((_, grant), (original, candidate)) in evidence.iter().zip(views) {
++        assert_eq!(ws.slot(grant.owner).unwrap().view(), Some(&original));
++        assert!(
++            matches!(candidate, crate::Node::Text(t) if t.text==format!("next {}",grant.owner))
++        );
++    }
++    let bad = |early: &str| {
++        format!(
++            r#"return component {{
++        build=function(p)
++            if p.value=="d" then {early} end
++            if p.value=="b" then error("later failed") end
++            return ui.text(p.value)
++        end,
++    }}"#
++        )
++    };
++    assert_eq!(run(&bad("")).err(), Some(CaptureError::Replay));
++    assert_eq!(
++        run(&bad("p.touch()")).err(),
++        Some(CaptureError::Unsupported)
++    );
++    ws.send("b", "b", Data::Nil);
++    assert_eq!(
++        ws.checked_component_path("leaf", LEAF, &evidence).err(),
++        Some(CaptureError::Stale)
++    );
++    drop(dir);
++}

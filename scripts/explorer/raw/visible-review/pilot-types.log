@@ -1,0 +1,7 @@
+examples/live-studio/components/playground.luau(34,9): TypeError: Cannot call a value of the union type:
+  | (StackProps) -> Element
+  | (StackProps) -> Element
+We are unable to determine the appropriate result type for such a call.
+examples/live-studio/main.luau(154,62): TypeError: Expected this to be 'string', but got '(string | string | string)?'; 
+`nil` is not a subtype of `string`
+error: recipe `types` failed with exit code 1

@@ -1,0 +1,59 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling moonframe-docs v1.10.0 (<repo>/crates/moonframe-docs)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 20.97s
+     Running unittests src/lib.rs (target/debug/build/moonframe/4115900a41ef93d6/out/moonframe-4115900a41ef93d6)
+
+running 2 tests
+test e2e::relay::clipped_and_stale_picks_are_rejected ... 
+thread 'e2e::relay::clipped_and_stale_picks_are_rejected' (586955782) panicked at crates/moonframe/src/e2e/relay.rs:228:14:
+called `Option::unwrap()` on a `None` value
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+thread 'e2e::relay::clipped_and_stale_picks_are_rejected' (586955782) panicked at <home>/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/gpui-0.3.0/src/app/entity_map.rs:192:36:
+cannot update moonframe::app::MoonframeApp while it is already being updated
+stack backtrace:
+   0:        0x10360dd48 - <<std[fc2dc0e29bad0514]::sys::backtrace::BacktraceLock>::print::DisplayBacktrace as core[7c9a2465c9c3076e]::fmt::Display>::fmt
+   1:        0x103627980 - core[7c9a2465c9c3076e]::fmt::write
+   2:        0x103615458 - <std[fc2dc0e29bad0514]::sys::stdio::unix::Stderr as core[7c9a2465c9c3076e]::io::write::Write>::write_fmt
+   3:        0x1035ebe0c - std[fc2dc0e29bad0514]::panicking::default_hook::{closure#0}
+   4:        0x103604ebc - std[fc2dc0e29bad0514]::panicking::default_hook
+   5:        0x10360537c - std[fc2dc0e29bad0514]::panicking::panic_with_hook
+   6:        0x1035ebe90 - std[fc2dc0e29bad0514]::panicking::panic_handler::{closure#0}
+   7:        0x1035e4b48 - std[fc2dc0e29bad0514]::sys::backtrace::__rust_end_short_backtrace::<std[fc2dc0e29bad0514]::panicking::panic_handler::{closure#0}, !>
+   8:        0x1035ecb54 - __rustc[488137f9e312a25f]::rust_begin_unwind
+   9:        0x1036cb3b0 - core[7c9a2465c9c3076e]::panicking::panic_fmt
+  10:        0x103692660 - gpui[44923fb098c2f411]::app::entity_map::double_lease_panic
+  11:        0x103061ea0 - <gpui[44923fb098c2f411]::app::entity_map::EntityMap>::lease_erased
+  12:        0x103068638 - <gpui[44923fb098c2f411]::app::App>::update_entity_erased
+  13:        0x10161a588 - <gpui[44923fb098c2f411]::app::context::Context<moonframe[7a559a86ecca8c70]::app::MoonframeApp>>::on_app_quit::<moonframe[7a559a86ecca8c70]::app::listeners::flush_on_quit::{closure#0}::{closure#0}, moonframe[7a559a86ecca8c70]::app::listeners::flush_on_quit::{closure#0}>::{closure#0}
+  14:        0x100d7a1e8 - <gpui[44923fb098c2f411]::app::App>::on_app_quit::<core[7c9a2465c9c3076e]::pin::Pin<alloc[ed648bc639c1e43f]::boxed::Box<dyn core[7c9a2465c9c3076e]::future::future::Future<Output = ()>>>, <gpui[44923fb098c2f411]::app::context::Context<moonframe[7a559a86ecca8c70]::app::MoonframeApp>>::on_app_quit<moonframe[7a559a86ecca8c70]::app::listeners::flush_on_quit::{closure#0}::{closure#0}, moonframe[7a559a86ecca8c70]::app::listeners::flush_on_quit::{closure#0}>::{closure#0}>::{closure#0}
+  15:        0x101406da0 - <<gpui[44923fb098c2f411]::app::App>::on_app_quit<core[7c9a2465c9c3076e]::pin::Pin<alloc[ed648bc639c1e43f]::boxed::Box<dyn core[7c9a2465c9c3076e]::future::future::Future<Output = ()>>>, <gpui[44923fb098c2f411]::app::context::Context<moonframe[7a559a86ecca8c70]::app::MoonframeApp>>::on_app_quit<moonframe[7a559a86ecca8c70]::app::listeners::flush_on_quit::{closure#0}::{closure#0}, moonframe[7a559a86ecca8c70]::app::listeners::flush_on_quit::{closure#0}>::{closure#0}>::{closure#0} as core[7c9a2465c9c3076e]::ops::function::FnOnce<(&mut gpui[44923fb098c2f411]::app::App,)>>::call_once::{shim:vtable#0}
+  16:        0x103098fb4 - <alloc[ed648bc639c1e43f]::boxed::Box<dyn for<'a> core[7c9a2465c9c3076e]::ops::function::FnOnce<(&'a mut gpui[44923fb098c2f411]::app::App,), Output = core[7c9a2465c9c3076e]::pin::Pin<alloc[ed648bc639c1e43f]::boxed::Box<dyn core[7c9a2465c9c3076e]::future::future::Future<Output = ()>>>>> as core[7c9a2465c9c3076e]::ops::function::FnOnce<(&mut gpui[44923fb098c2f411]::app::App,)>>::call_once
+  17:        0x10306ae78 - <gpui[44923fb098c2f411]::app::App>::shutdown
+  18:        0x10308b0a4 - <gpui[44923fb098c2f411]::app::test_context::TestAppContext>::quit
+  19:        0x1012c10f4 - <moonframe[7a559a86ecca8c70]::e2e::TestAppShutdown as core[7c9a2465c9c3076e]::ops::drop::Drop>::drop
+  20:        0x1013cccc4 - core[7c9a2465c9c3076e]::ptr::drop_glue::<moonframe[7a559a86ecca8c70]::e2e::TestAppShutdown>
+  21:        0x1013ccd44 - core[7c9a2465c9c3076e]::ptr::drop_glue::<moonframe[7a559a86ecca8c70]::e2e::Window>
+  22:        0x100fbff94 - moonframe[7a559a86ecca8c70]::e2e::relay::clipped_and_stale_picks_are_rejected
+  23:        0x100fa01b0 - moonframe[7a559a86ecca8c70]::e2e::relay::clipped_and_stale_picks_are_rejected::{closure#0}
+  24:        0x101453b4c - <moonframe[7a559a86ecca8c70]::e2e::relay::clipped_and_stale_picks_are_rejected::{closure#0} as core[7c9a2465c9c3076e]::ops::function::FnOnce<()>>::call_once
+  25:        0x101892c18 - test[6dddce7619dcf503]::__rust_begin_short_backtrace::<core[7c9a2465c9c3076e]::result::Result<(), alloc[ed648bc639c1e43f]::string::String>, fn() -> core[7c9a2465c9c3076e]::result::Result<(), alloc[ed648bc639c1e43f]::string::String>>
+  26:        0x10189dbe8 - test[6dddce7619dcf503]::run_test::{closure#0}
+  27:        0x10189979c - std[fc2dc0e29bad0514]::sys::backtrace::__rust_begin_short_backtrace::<test[6dddce7619dcf503]::run_test::{closure#1}, ()>
+  28:        0x10189fff0 - <std[fc2dc0e29bad0514]::thread::lifecycle::spawn_unchecked<test[6dddce7619dcf503]::run_test::{closure#1}, ()>::{closure#1} as core[7c9a2465c9c3076e]::ops::function::FnOnce<()>>::call_once::{shim:vtable#0}
+  29:        0x10360cd44 - <std[fc2dc0e29bad0514]::sys::thread::unix::Thread>::new::thread_start
+  30:        0x1843a9d00 - __pthread_exit
+
+thread 'e2e::relay::clipped_and_stale_picks_are_rejected' (586955782) panicked at /rustc/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/core/src/panicking.rs:233:5:
+panic in a destructor during cleanup
+thread caused non-unwinding panic. aborting.
+error: test failed, to rerun pass `-p moonframe --lib`
+
+Caused by:
+  process didn't exit successfully: `<repo>/target/debug/build/moonframe/4115900a41ef93d6/out/moonframe-4115900a41ef93d6 'e2e::relay::' --nocapture --test-threads=1` (signal: 6, SIGABRT: process abort signal)

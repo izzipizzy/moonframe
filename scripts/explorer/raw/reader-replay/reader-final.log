@@ -1,0 +1,20 @@
+baseline clean
+candidate clean
+samples.csv 24 rows verified
+controls.csv 24 rows verified
+clean.csv 48 rows verified
+summary.csv 44 rows verified
+draws.csv 156 rows verified
+processes.csv 32 rows verified
+replay us [32395.646, 31634.7705]
+stale [33555.354, 33078.0835]
+apply [31761.3335, 30881.3955]
+undo [30310.0, 29256.4585]
+reply us [34807.625, 33967.0205]
+stale [36075.4585, 35670.5415]
+apply [33935.187, 33036.271]
+undo [32490.646, 31401.9165]
+1min load 59.8876953125 70.11328125
+wins 20 / 24 median reduction % 4.358153816297144
+screen passed True
+confirmed reader versions, offline replay and formatting

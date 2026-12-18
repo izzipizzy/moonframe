@@ -1,0 +1,18 @@
+inbox 0 {"selected":"4","prefix":"Unsent draft: ","sample":{"visible":[68.0,186.0,269.0,23.0],"draw":8}}
+inbox_reply {"command":"approve 4","answer":"review written 4 | status checks the watcher reload","elapsed_us":2198}
+inbox_reply {"command":"status","answer":"review loaded original","elapsed_us":763}
+inbox_draw {"selected":"4","prefix":"Draft: ","sample":{"visible":[68.0,186.0,220.0,23.0],"draw":9}}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 257 filtered out; finished in 0.23s
+
+
+cairn 0 hing commands\" | approve 4 or decline 4","elapsed_us":6433}
+interactive_reply {"command":"approve 4","answer":"review written 4 | status checks the watcher reload","elapsed_us":1826}
+interactive_reply {"command":"status","answer":"review loaded original","elapsed_us":735}
+interactive_draw {"label":"No matching commands","query_bytes":9,"focused":true,"visible":[811.5,91.0,137.0,20.0],"draw":11}
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 257 filtered out; finished in 0.26s
+
+

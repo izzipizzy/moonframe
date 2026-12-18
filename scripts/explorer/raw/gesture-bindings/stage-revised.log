@@ -1,0 +1,6 @@
+patching file 'src/elements/div.rs'
+patching file 'src/elements/div/bindings.rs'
+stock 1774c5aef529b8bd64c129c6918c7e215779c90d4b1988c5e646bce055e49b86
+revised 8cace649f9f1334820923e9cdc9efc33469445838e2c85eef9ace95a07d22e12
+bindings.rs cafc18ec39b6c9585c409dcf9841972c90e6731fcc007b325c83ada14d511c32
+gpui.patch 04e423e66a2888f3e81924a22a87abf5b0d26078a16072505ffb074cbf5b495b

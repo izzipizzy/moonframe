@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="894" role="img" aria-labelledby="title desc">
+<title id="title">How much time goes into reading a Luau view?</title><desc id="desc">Median table scan and checked read timings from instrumented builds. The lower chart uses separate runs without the inner timers.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1090.00" height="894" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   LUAU   /   SERIAL RELEASE WORKER</text>
+<text x="38" y="85" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">How much time goes into reading a Luau view?</text>
+<text x="40" y="122" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Four consumers, 96 rows each. Every preview checks both the original and proposed views.</text>
+<text x="40" y="179" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Inside the reader</text>
+<text x="1050" y="179" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Median of 12 instrumented previews per build</text>
+<text x="40" y="218" font-size="16" fill="#486176" font-weight="600" text-anchor="start">Table traversal</text>
+<text x="493" y="218" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Tables</text>
+<text x="761" y="218" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Field scans</text>
+<text x="1050" y="218" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Full checked read</text>
+<rect x="40.00" y="231" width="1010.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="256" font-size="18" fill="#486176" font-weight="600" text-anchor="start">Per-entry iterator</text>
+<text x="493" y="256" font-size="18" fill="#132d42" font-weight="500" text-anchor="end">14,232</text>
+<text x="761" y="256" font-size="18" fill="#486176" font-weight="600" text-anchor="end">12.25 ms</text>
+<text x="1050" y="256" font-size="18" fill="#486176" font-weight="600" text-anchor="end">30.85 ms</text>
+<rect x="40.00" y="275" width="1010.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="300" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Single traversal callback</text>
+<text x="493" y="300" font-size="18" fill="#132d42" font-weight="500" text-anchor="end">14,232</text>
+<text x="761" y="300" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">9.77 ms</text>
+<text x="1050" y="300" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">28.05 ms</text>
+<text x="40" y="338" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Scan and read timings overlap. Each sums work across eight draws per preview.</text>
+<text x="40" y="396" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Command to ready reply</text>
+<text x="1050" y="396" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Separate builds without the inner timers</text>
+<rect x="252.00" y="449" width="1.00" height="122" fill="#d5e0e1"/>
+<text x="252" y="437" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="382.00" y="449" width="1.00" height="122" fill="#d5e0e1"/>
+<text x="382" y="437" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">15 ms</text>
+<rect x="512.00" y="449" width="1.00" height="122" fill="#d5e0e1"/>
+<text x="512" y="437" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">30 ms</text>
+<rect x="642.00" y="449" width="1.00" height="122" fill="#d5e0e1"/>
+<text x="642" y="437" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">45 ms</text>
+<rect x="772.00" y="449" width="1.00" height="122" fill="#d5e0e1"/>
+<text x="772" y="437" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">60 ms</text>
+<rect x="902.00" y="449" width="1.00" height="122" fill="#d5e0e1"/>
+<text x="902" y="437" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">75 ms</text>
+<text x="1050" y="437" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<text x="40" y="485" font-size="18" fill="#486176" font-weight="600" text-anchor="start">Iterator</text>
+<rect x="252.00" y="479" width="650.00" height="1" fill="#d5e0e1"/>
+<circle cx="862.47" cy="461.27" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="820.80" cy="462.81" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="726.61" cy="464.35" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="766.94" cy="465.90" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="731.84" cy="467.44" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="684.32" cy="468.98" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="728.71" cy="470.52" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="680.69" cy="472.06" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="680.93" cy="473.60" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="860.08" cy="475.15" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="828.08" cy="476.69" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="721.81" cy="478.23" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="785.40" cy="479.77" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="736.59" cy="481.31" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="668.12" cy="482.85" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="708.96" cy="484.40" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="698.57" cy="485.94" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="646.20" cy="487.48" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="670.62" cy="489.02" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="605.47" cy="490.56" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="597.92" cy="492.10" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="642.44" cy="493.65" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="607.50" cy="495.19" r="4.5" fill="#486176" stroke="white"/>
+<circle cx="593.60" cy="496.73" r="4.5" fill="#486176" stroke="white"/>
+<text x="1050" y="485" font-size="19" fill="#486176" font-weight="600" text-anchor="end">52.13 ms</text>
+<text x="40" y="547" font-size="18" fill="#096c74" font-weight="600" text-anchor="start">Callback</text>
+<rect x="252.00" y="541" width="650.00" height="1" fill="#d5e0e1"/>
+<circle cx="781.83" cy="523.27" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="743.91" cy="524.81" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="736.65" cy="526.35" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="701.72" cy="527.90" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="686.13" cy="529.44" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="656.57" cy="530.98" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="794.56" cy="532.52" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="744.45" cy="534.06" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="717.34" cy="535.60" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="859.19" cy="537.15" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="816.30" cy="538.69" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="782.38" cy="540.23" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="771.90" cy="541.77" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="729.59" cy="543.31" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="713.29" cy="544.85" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="660.13" cy="546.40" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="633.30" cy="547.94" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="618.38" cy="549.48" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="634.70" cy="551.02" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="612.85" cy="552.56" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="591.12" cy="554.10" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="634.88" cy="555.65" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="612.11" cy="557.19" r="4.5" fill="#096c74" stroke="white"/>
+<circle cx="594.36" cy="558.73" r="4.5" fill="#096c74" stroke="white"/>
+<text x="1050" y="547" font-size="19" fill="#096c74" font-weight="600" text-anchor="end">52.56 ms</text>
+<text x="40" y="613" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">One dot per preview. Each build ran in 8 processes with a stale decision, an approval and an undo in each.</text>
+<text x="40" y="645" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Timing ends at the preview reply, before the decision, file write, reload or display.</text>
+<rect x="40.00" y="674" width="1010.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="718" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Repeat with the same binaries</text>
+<text x="1050" y="718" font-size="17" fill="#096c74" font-weight="600" text-anchor="end">Replay faster in 20 of 24 pairs</text>
+<text x="94" y="746" font-size="15" fill="#486176" font-weight="400" text-anchor="end">+20%</text>
+<rect x="106.00" y="741" width="944.00" height="1" fill="#d5e0e1"/>
+<text x="94" y="784" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0%</text>
+<rect x="106.00" y="779" width="944.00" height="1" fill="#486176"/>
+<text x="94" y="822" font-size="15" fill="#486176" font-weight="400" text-anchor="end">-20%</text>
+<rect x="106.00" y="817" width="944.00" height="1" fill="#d5e0e1"/>
+<rect x="108.00" y="771.779630819322" width="35.33" height="7.220369180677952" fill="#096c74"/>
+<rect x="147.33" y="764.848452916132" width="35.33" height="14.15154708386801" fill="#096c74"/>
+<rect x="186.67" y="766.7811272050762" width="35.33" height="12.218872794923767" fill="#096c74"/>
+<rect x="226.00" y="771.1716870939579" width="35.33" height="7.8283129060421475" fill="#096c74"/>
+<rect x="265.33" y="775.0572466014169" width="35.33" height="3.9427533985831484" fill="#096c74"/>
+<rect x="304.67" y="779" width="35.33" height="3.543918330984661" fill="#b35a33"/>
+<rect x="344.00" y="766.4685524225083" width="35.33" height="12.531447577491654" fill="#096c74"/>
+<rect x="383.33" y="768.335473612988" width="35.33" height="10.664526387011987" fill="#096c74"/>
+<rect x="422.67" y="772.0456822728381" width="35.33" height="6.954317727161837" fill="#096c74"/>
+<rect x="462.00" y="775.4703091377205" width="35.33" height="3.529690862279451" fill="#096c74"/>
+<rect x="501.33" y="761.6235098398761" width="35.33" height="17.376490160123886" fill="#096c74"/>
+<rect x="540.67" y="778.0212804837635" width="35.33" height="0.9787195162364892" fill="#096c74"/>
+<rect x="580.00" y="779" width="35.33" height="2.25583623465478" fill="#b35a33"/>
+<rect x="619.33" y="749.7017123548219" width="35.33" height="29.29828764517816" fill="#096c74"/>
+<rect x="658.67" y="760.7656700064226" width="35.33" height="18.234329993577393" fill="#096c74"/>
+<rect x="698.00" y="747.9939133244294" width="35.33" height="31.00608667557056" fill="#096c74"/>
+<rect x="737.33" y="770.267328404113" width="35.33" height="8.732671595887" fill="#096c74"/>
+<rect x="776.67" y="779" width="35.33" height="7.89562830915756" fill="#b35a33"/>
+<rect x="816.00" y="773.0654121148785" width="35.33" height="5.934587885121412" fill="#096c74"/>
+<rect x="855.33" y="766.2521004733413" width="35.33" height="12.747899526658625" fill="#096c74"/>
+<rect x="894.67" y="763.2478689981685" width="35.33" height="15.752131001831426" fill="#096c74"/>
+<rect x="934.00" y="774.4026078765976" width="35.33" height="4.59739212340239" fill="#096c74"/>
+<rect x="973.33" y="767.8125598477764" width="35.33" height="11.1874401522237" fill="#096c74"/>
+<rect x="1012.67" y="779" width="35.33" height="17.774806573139436" fill="#b35a33"/>
+<text x="40" y="844" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Replay time saved per pair, in run order. Bars above the line are faster. Median saving +4.36%.</text>
+<text x="40" y="871" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Each pair compares two process medians. Replay excludes capture, completion and transport.</text>
+</g></svg>

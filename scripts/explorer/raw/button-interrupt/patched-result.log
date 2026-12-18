@@ -1,0 +1,39 @@
+f047291f78e884d4582e6dad85ba0e4eaebdde4c773c824e18ea3232b70dcf07  <scratch>/native/patched-tests
+e2e::interrupt::pointer_interrupt: test
+
+running 4 tests
+test e2e::interrupt::keyboard_interrupt ... BUTTON {"input":"keyboard","case":"interrupt","step":"seed","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":22}
+BUTTON {"input":"keyboard","case":"interrupt","step":"down","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":26}
+BUTTON {"input":"keyboard","case":"interrupt","step":"middle","count":1,"disabled":true,"revision":1,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":false,"frame":31}
+BUTTON {"input":"keyboard","case":"interrupt","step":"ready","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":36}
+BUTTON {"input":"keyboard","case":"interrupt","step":"up","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":40}
+BUTTON {"input":"keyboard","case":"interrupt","step":"fresh","count":2,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":45}
+BUTTON {"input":"keyboard","case":"interrupt","step":"repeat","count":3,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":50}
+ok
+test e2e::interrupt::keyboard_redraw ... BUTTON {"input":"keyboard","case":"redraw","step":"seed","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":22}
+BUTTON {"input":"keyboard","case":"redraw","step":"down","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":26}
+BUTTON {"input":"keyboard","case":"redraw","step":"middle","count":1,"disabled":false,"revision":1,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":31}
+BUTTON {"input":"keyboard","case":"redraw","step":"ready","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":36}
+BUTTON {"input":"keyboard","case":"redraw","step":"up","count":2,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":41}
+BUTTON {"input":"keyboard","case":"redraw","step":"fresh","count":3,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":46}
+BUTTON {"input":"keyboard","case":"redraw","step":"repeat","count":4,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":true,"click":true,"frame":51}
+ok
+test e2e::interrupt::pointer_interrupt ... BUTTON {"input":"pointer","case":"interrupt","step":"seed","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":16}
+BUTTON {"input":"pointer","case":"interrupt","step":"down","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":21}
+BUTTON {"input":"pointer","case":"interrupt","step":"middle","count":1,"disabled":true,"revision":1,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":false,"frame":26}
+BUTTON {"input":"pointer","case":"interrupt","step":"ready","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":31}
+BUTTON {"input":"pointer","case":"interrupt","step":"up","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":36}
+BUTTON {"input":"pointer","case":"interrupt","step":"fresh","count":2,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":42}
+BUTTON {"input":"pointer","case":"interrupt","step":"repeat","count":3,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":48}
+ok
+test e2e::interrupt::pointer_redraw ... BUTTON {"input":"pointer","case":"redraw","step":"seed","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":16}
+BUTTON {"input":"pointer","case":"redraw","step":"down","count":1,"disabled":false,"revision":0,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":21}
+BUTTON {"input":"pointer","case":"redraw","step":"middle","count":1,"disabled":false,"revision":1,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":26}
+BUTTON {"input":"pointer","case":"redraw","step":"ready","count":1,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":31}
+BUTTON {"input":"pointer","case":"redraw","step":"up","count":2,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":36}
+BUTTON {"input":"pointer","case":"redraw","step":"fresh","count":3,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":42}
+BUTTON {"input":"pointer","case":"redraw","step":"repeat","count":4,"disabled":false,"revision":2,"id":"11328799329274292351","element":"Name(\"shell/0/0\")","focus":false,"click":true,"frame":48}
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 709 filtered out; finished in 3.27s
+

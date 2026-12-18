@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "<repo>/scripts/explorer/reader-submit/prepare.py", line 126, in <module>
+    prepare(args.work, args.directory)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/reader-submit/prepare.py", line 87, in prepare
+    generated = generate(sources)
+  File "<repo>/scripts/explorer/reader-submit/prepare.py", line 73, in generate
+    "marker.swift": observer(sources["payload/marker.swift"], sources["submit.py"]),
+                    ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<repo>/scripts/explorer/reader-submit/prepare.py", line 44, in observer
+    line, = [s for s in text.splitlines() if f'emit("{event} ' in s]
+    ^^^^^
+ValueError: too many values to unpack (expected 1, got 2)

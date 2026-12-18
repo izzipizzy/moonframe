@@ -1,0 +1,162 @@
+--- a/crates/moonframe-rune/src/lib.rs
++++ b/crates/moonframe-rune/src/lib.rs
+@@ -48,6 +48,8 @@
+ mod terminal;
+ #[cfg(all(test, unix))]
+ mod tests;
++#[cfg(test)]
++mod probe;
+ mod theme;
+ #[cfg_attr(not(unix), path = "video_left_out.rs")]
+ mod video;
+@@ -158,6 +160,8 @@
+ /// Everything the window keeps. Rune hands views `&Ui`, so what a view has to
+ /// record while it draws sits in cells.
+ pub struct Ui {
++    #[cfg(test)]
++    probe: probe::Probe,
+     /// The workspace and what every window shares; see `windows`.
+     pub(crate) shared: Rc<windows::Shared>,
+     /// The mod this window shows, in a window of its own; `None` in the
+@@ -719,6 +723,8 @@
+             carry_targets: RefCell::default(),
+             markdown_reveals: RefCell::default(),
+             inspecting: inspect::Inspecting::default(),
++            #[cfg(test)]
++            probe: probe::Probe::default(),
+             crumbs: RefCell::default(),
+             browsers: browser::Browsers::default(),
+             videos: video::Videos::default(),
+--- a/crates/moonframe-rune/src/render.rs
++++ b/crates/moonframe-rune/src/render.rs
+@@ -334,7 +334,11 @@
+             mounts: place.mounts + 1,
+             ..place.clone()
+         };
++        #[cfg(test)]
++        let start = std::time::Instant::now();
+         let drawn = self.node(view, &inner);
++        #[cfg(test)]
++        self.ui.probe.owner(owner).mount(start);
+         let Some(error) = slot.error() else {
+             return drawn;
+         };
+@@ -383,6 +387,8 @@
+     }
+
+     pub(crate) fn node(&self, node: &'w Node, place: &Place<'w>) -> El {
++        #[cfg(test)]
++        self.ui.probe.owner(place.owner).node();
+         let drawn = self.drawn(node, place);
+         if self.ui.inspecting.asker.is_none() {
+             return drawn;
+--- a/crates/moonframe-rune/src/render/containers.rs
++++ b/crates/moonframe-rune/src/render/containers.rs
+@@ -504,8 +504,12 @@
+         let end = list.start + list.rows.len();
+         let above = heights.top(list.start);
+         let below = heights.total(list.count) - heights.top(end);
+-        let rows = self
+-            .nodes(&list.rows, place)
++        #[cfg(test)]
++        let start = std::time::Instant::now();
++        let rows = self.nodes(&list.rows, place);
++        #[cfg(test)]
++        self.ui.probe.owner(place.owner).rows(start, rows.len());
++        let rows = rows
+             .into_iter()
+             .enumerate()
+             .map(|(offset, built)| built.h(heights.height(list.start + offset)).w_full());
+--- a/crates/moonframe-rune/src/tests/inbox.rs
++++ b/crates/moonframe-rune/src/tests/inbox.rs
+@@ -183,13 +183,19 @@
+ impl Frames {
+     fn step(&mut self, window: &mut Runtime<Ui>) {
+         window.frame(FRAME);
+-        self.observe(window);
++        self.observe(window, false);
++    }
++
++    fn measured(&mut self, window: &mut Runtime<Ui>, case: &str, step: usize) -> bool {
++        let idle = crate::probe::measure(window, case, step, FRAME);
++        self.observe(window, true);
++        idle
+     }
+
+     // Only the driver steps the runtime. The observer gets a shared reference
+     // after paint and never requests work. At 1x, instance and element bounds
+     // are in the same units. Each synthetic preview is a distinct run of Xs.
+-    fn observe(&mut self, window: &Runtime<Ui>) {
++    fn observe(&mut self, window: &Runtime<Ui>, measured: bool) {
+         self.seq += 1;
+         let elements = window.elements();
+         for (owner, left) in [("left", true), ("right", false)] {
+@@ -231,6 +237,7 @@
+                 Some(*marker)
+             });
+             let Some(stamp) = rows.next() else {
++                assert!(!measured, "missing {owner} preview");
+                 continue;
+             };
+             assert!(rows.all(|row| row == stamp));
+@@ -280,6 +287,7 @@
+     let mut window = Runtime::new(ui, view, (800., 600.), Env::new(true, 1.));
+     window.poll = Some(poll);
+     window.on_key = Some(on_key);
++    crate::probe::Probe::connect(&mut window);
+     let mut frames = Frames::default();
+
+     frames.step(&mut window);
+@@ -339,14 +347,14 @@
+     right.request(2);
+     right.wait();
+     left.request(1);
+-    frames.step(&mut window);
++    frames.measured(&mut window, "right", 0);
+     focused(&window, "right");
+     check(&window, "left", 1, 0);
+     check(&window, "right", 2, 2);
+     assert_eq!(visible_names(&window), names);
+     assert!(!window.update_if(|ui, tx| poll(ui, 0., tx)));
+     left.release();
+-    frames.step(&mut window);
++    frames.measured(&mut window, "left", 0);
+     focused(&window, "right");
+     check(&window, "left", 3, 1);
+     check(&window, "right", 2, 2);
+@@ -364,6 +372,35 @@
+             .collect();
+         assert_eq!(requests, [1, winner]);
+     }
++    let verify = |window: &Runtime<Ui>| {
++        focused(window, "right");
++        check(window, "left", 3, 1);
++        check(window, "right", 2, 2);
++        assert_eq!(visible_names(window), names);
++    };
++    window.invalidate();
++    let invalidated_idle = frames.measured(&mut window, "invalidate", 0);
++    verify(&window);
++    // Reproduce the earlier explicit clean frame. Then follow only the
++    // host's continuation decision, without settling any tracks by hand.
++    let mut idle = frames.measured(&mut window, "clean", 0);
++    verify(&window);
++    assert!(!invalidated_idle && !idle);
++    for step in 1..=240 {
++        idle = frames.measured(&mut window, "settled", step);
++        verify(&window);
++        if idle {
++            break;
++        }
++    }
++    assert!(idle);
++    assert!(window.wake_deadline().is_none());
++    assert!(!window.update_if(|ui, tx| poll(ui, 0., tx)));
++    assert!(rune::inbox_decision(&window).0);
++    // Inject one more explicitly after the host would have stopped.
++    assert!(frames.measured(&mut window, "forced", 0));
++    verify(&window);
++    assert!(window.wake_deadline().is_none());
+     key(&mut window, Key::Up);
+     frames.step(&mut window);
+     click(&mut window, "left", None);

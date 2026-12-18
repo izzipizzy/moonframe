@@ -1,0 +1,1231 @@
+{
+  "host": "7b0067df98e4e3dc6beb4c3b42635dc31a6a1c18a186d77580935489e363011e",
+  "author_files": {
+    "client.py": "e0bac51e8b03ce9101fbf6d898854f73dd608c60e58c185c7ccf1fdb5101d31c",
+    "describe.json": "9fe9f5867097a584f8edd5e3531a53b07e023f9550033f04c889ba5643d233bb",
+    "task.md": "b586c65634a2f00dd024cec242302ecea3cd6eefe5918198c0c88126a6b1dd57"
+  },
+  "runs": {
+    "mapped": {
+      "exchanges": [
+        {
+          "request": {
+            "method": "describe"
+          },
+          "reply": {
+            "action_permission": "read",
+            "edit_site": {
+              "choices": [
+                "c1",
+                "c9"
+              ],
+              "field": "label",
+              "intents": {
+                "c1": "Describe submission for a later time",
+                "c9": "Describe immediate submission"
+              },
+              "method": "propose_site",
+              "mode": "apply",
+              "site": "entry_label"
+            },
+            "inspection_enabled": true,
+            "outcome": {
+              "confirmation": "On verified load only, match site, change and intent against this offer. Draw and presentation are separate.",
+              "draw": [
+                "unobserved",
+                "observed"
+              ],
+              "presentation": "unsupported",
+              "requires": "Same connection, proposal and original revision from the queue reply.",
+              "states": [
+                "queued",
+                "denied",
+                "conflict",
+                "superseded",
+                "written",
+                "load_failed",
+                "loaded"
+              ]
+            },
+            "permission": "read",
+            "picked": {
+              "missing": "No public control was picked.",
+              "requires": "action discovery and a ready pick on its original draw",
+              "returns": "query snapshot with owner, revision, permission, item.action and item.id",
+              "stale": "Start a new pick session after a draw change."
+            },
+            "projection": {
+              "availability": "Available means supported, enabled and unambiguous. Dispatch still requires operate and a current revision.",
+              "coverage": "Built public controls for this owner in catalog order. Visibility is unknown.",
+              "permission": "read",
+              "requires": "read or operate, authorized owner (ready pick on a window) and current revision from actions",
+              "schema": {
+                "properties": {
+                  "actions": {
+                    "items": {
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "parent": {
+                          "description": "Zero-based index of the nearest public ancestor in actions, or null.",
+                          "minimum": 0,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "selected": {
+                          "type": "boolean"
+                        },
+                        "supported": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "action",
+                        "ambiguous",
+                        "available",
+                        "disabled",
+                        "id",
+                        "parent",
+                        "role",
+                        "selected",
+                        "supported"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "coverage": {
+                    "const": "built"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "permission": {
+                    "enum": [
+                      "read",
+                      "operate"
+                    ]
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "actions",
+                  "coverage",
+                  "owner",
+                  "permission",
+                  "revision",
+                  "version"
+                ],
+                "type": "object"
+              },
+              "version": 1
+            },
+            "requests": [
+              {
+                "method": "describe"
+              },
+              {
+                "method": "status"
+              },
+              {
+                "method": "verify",
+                "revision": "string"
+              },
+              {
+                "method": "release",
+                "revision": "string"
+              },
+              {
+                "method": "outcome",
+                "proposal": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "change": "string",
+                "id": "string",
+                "method": "propose_site",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "method": "actions"
+              },
+              {
+                "method": "picked"
+              },
+              {
+                "method": "actions",
+                "owner": "string"
+              },
+              {
+                "method": "changes",
+                "owner": "string"
+              },
+              {
+                "method": "unsubscribe",
+                "owner": "string"
+              },
+              {
+                "method": "projection",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "query",
+                "owner": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "subscribe",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "explain",
+                "owner": "string",
+                "revision": "string"
+              }
+            ],
+            "scope": "picked_owner",
+            "version": 1
+          }
+        },
+        {
+          "request": {
+            "method": "actions"
+          },
+          "reply": {
+            "actions": [
+              {
+                "action": "jobs.submit",
+                "ambiguous": false,
+                "disabled": false,
+                "id": "build",
+                "selected": false,
+                "supported": true
+              }
+            ],
+            "owner": "shell/job-card#build",
+            "permission": "read",
+            "revision": "0ecfced7c047f969"
+          }
+        },
+        {
+          "request": {
+            "method": "picked"
+          },
+          "reply": {
+            "item": {
+              "action": "jobs.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "build",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "shell/job-card#build",
+            "permission": "read",
+            "revision": "0ecfced7c047f969"
+          }
+        },
+        {
+          "request": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "method": "propose_site",
+            "revision": "0ecfced7c047f969",
+            "change": "c1"
+          },
+          "reply": {
+            "proposal": "2c32d7859fcfc88a",
+            "proposed": true,
+            "revision": "0ecfced7c047f969"
+          }
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "2c32d7859fcfc88a",
+            "revision": "0ecfced7c047f969"
+          },
+          "reply": {
+            "confirmation": {
+              "change": "c1",
+              "intent": "Describe submission for a later time",
+              "site": "entry_label"
+            },
+            "draw": "unobserved",
+            "loaded_revision": "bcd6ff48aa2c0c86",
+            "presentation": "unsupported",
+            "proposal": "2c32d7859fcfc88a",
+            "revision": "0ecfced7c047f969",
+            "state": "loaded",
+            "written": true
+          }
+        },
+        {
+          "request": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "method": "query"
+          },
+          "reply": {
+            "item": {
+              "action": "jobs.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "build",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "shell/job-card#build",
+            "permission": "read",
+            "revision": "bcd6ff48aa2c0c86"
+          }
+        }
+      ],
+      "evidence": {
+        "requested": true,
+        "verified": true,
+        "evidence": {
+          "offer": {
+            "site": "entry_label",
+            "change": "c1",
+            "intent": "Describe submission for a later time"
+          },
+          "picked": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "revision": "0ecfced7c047f969"
+          },
+          "proposal": "2c32d7859fcfc88a",
+          "state": "loaded",
+          "draw": "unobserved",
+          "confirmed": {
+            "site": "entry_label",
+            "change": "c1",
+            "intent": "Describe submission for a later time",
+            "loaded_revision": "bcd6ff48aa2c0c86"
+          },
+          "current": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "revision": "bcd6ff48aa2c0c86"
+          }
+        },
+        "unknowns": [
+          "The public intent does not reveal the exact label text or prove submission behavior.",
+          "Control identity does not establish visibility. A draw does not prove presentation."
+        ]
+      },
+      "exit": 0
+    },
+    "reversed": {
+      "exchanges": [
+        {
+          "request": {
+            "method": "describe"
+          },
+          "reply": {
+            "action_permission": "read",
+            "edit_site": {
+              "choices": [
+                "c1",
+                "c9"
+              ],
+              "field": "label",
+              "intents": {
+                "c1": "Describe immediate submission",
+                "c9": "Describe submission for a later time"
+              },
+              "method": "propose_site",
+              "mode": "apply",
+              "site": "entry_label"
+            },
+            "inspection_enabled": true,
+            "outcome": {
+              "confirmation": "On verified load only, match site, change and intent against this offer. Draw and presentation are separate.",
+              "draw": [
+                "unobserved",
+                "observed"
+              ],
+              "presentation": "unsupported",
+              "requires": "Same connection, proposal and original revision from the queue reply.",
+              "states": [
+                "queued",
+                "denied",
+                "conflict",
+                "superseded",
+                "written",
+                "load_failed",
+                "loaded"
+              ]
+            },
+            "permission": "read",
+            "picked": {
+              "missing": "No public control was picked.",
+              "requires": "action discovery and a ready pick on its original draw",
+              "returns": "query snapshot with owner, revision, permission, item.action and item.id",
+              "stale": "Start a new pick session after a draw change."
+            },
+            "projection": {
+              "availability": "Available means supported, enabled and unambiguous. Dispatch still requires operate and a current revision.",
+              "coverage": "Built public controls for this owner in catalog order. Visibility is unknown.",
+              "permission": "read",
+              "requires": "read or operate, authorized owner (ready pick on a window) and current revision from actions",
+              "schema": {
+                "properties": {
+                  "actions": {
+                    "items": {
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "parent": {
+                          "description": "Zero-based index of the nearest public ancestor in actions, or null.",
+                          "minimum": 0,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "selected": {
+                          "type": "boolean"
+                        },
+                        "supported": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "action",
+                        "ambiguous",
+                        "available",
+                        "disabled",
+                        "id",
+                        "parent",
+                        "role",
+                        "selected",
+                        "supported"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "coverage": {
+                    "const": "built"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "permission": {
+                    "enum": [
+                      "read",
+                      "operate"
+                    ]
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "actions",
+                  "coverage",
+                  "owner",
+                  "permission",
+                  "revision",
+                  "version"
+                ],
+                "type": "object"
+              },
+              "version": 1
+            },
+            "requests": [
+              {
+                "method": "describe"
+              },
+              {
+                "method": "status"
+              },
+              {
+                "method": "verify",
+                "revision": "string"
+              },
+              {
+                "method": "release",
+                "revision": "string"
+              },
+              {
+                "method": "outcome",
+                "proposal": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "change": "string",
+                "id": "string",
+                "method": "propose_site",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "method": "actions"
+              },
+              {
+                "method": "picked"
+              },
+              {
+                "method": "actions",
+                "owner": "string"
+              },
+              {
+                "method": "changes",
+                "owner": "string"
+              },
+              {
+                "method": "unsubscribe",
+                "owner": "string"
+              },
+              {
+                "method": "projection",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "query",
+                "owner": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "subscribe",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "explain",
+                "owner": "string",
+                "revision": "string"
+              }
+            ],
+            "scope": "picked_owner",
+            "version": 1
+          }
+        },
+        {
+          "request": {
+            "method": "actions"
+          },
+          "reply": {
+            "actions": [
+              {
+                "action": "jobs.submit",
+                "ambiguous": false,
+                "disabled": false,
+                "id": "build",
+                "selected": false,
+                "supported": true
+              }
+            ],
+            "owner": "shell/job-card#build",
+            "permission": "read",
+            "revision": "bc4c3fc942e1fe52"
+          }
+        },
+        {
+          "request": {
+            "method": "picked"
+          },
+          "reply": {
+            "item": {
+              "action": "jobs.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "build",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "shell/job-card#build",
+            "permission": "read",
+            "revision": "bc4c3fc942e1fe52"
+          }
+        },
+        {
+          "request": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "method": "propose_site",
+            "revision": "bc4c3fc942e1fe52",
+            "change": "c9"
+          },
+          "reply": {
+            "proposal": "89eb2c9b5d04ef22",
+            "proposed": true,
+            "revision": "bc4c3fc942e1fe52"
+          }
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "89eb2c9b5d04ef22",
+            "revision": "bc4c3fc942e1fe52"
+          },
+          "reply": {
+            "confirmation": {
+              "change": "c9",
+              "intent": "Describe submission for a later time",
+              "site": "entry_label"
+            },
+            "draw": "unobserved",
+            "loaded_revision": "5ea5550aa15e7ee5",
+            "presentation": "unsupported",
+            "proposal": "89eb2c9b5d04ef22",
+            "revision": "bc4c3fc942e1fe52",
+            "state": "loaded",
+            "written": true
+          }
+        },
+        {
+          "request": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "method": "query"
+          },
+          "reply": {
+            "item": {
+              "action": "jobs.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "build",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "shell/job-card#build",
+            "permission": "read",
+            "revision": "5ea5550aa15e7ee5"
+          }
+        }
+      ],
+      "evidence": {
+        "requested": true,
+        "verified": true,
+        "evidence": {
+          "offer": {
+            "site": "entry_label",
+            "change": "c9",
+            "intent": "Describe submission for a later time"
+          },
+          "picked": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "revision": "bc4c3fc942e1fe52"
+          },
+          "proposal": "89eb2c9b5d04ef22",
+          "state": "loaded",
+          "draw": "unobserved",
+          "confirmed": {
+            "site": "entry_label",
+            "change": "c9",
+            "intent": "Describe submission for a later time",
+            "loaded_revision": "5ea5550aa15e7ee5"
+          },
+          "current": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "revision": "5ea5550aa15e7ee5"
+          }
+        },
+        "unknowns": [
+          "The public intent does not reveal the exact label text or prove submission behavior.",
+          "Control identity does not establish visibility. A draw does not prove presentation."
+        ]
+      },
+      "exit": 0
+    },
+    "redacted": {
+      "exchanges": [
+        {
+          "request": {
+            "method": "describe"
+          },
+          "reply": {
+            "action_permission": "read",
+            "edit_site": {
+              "choices": [
+                "c1",
+                "c9"
+              ],
+              "field": "label",
+              "method": "propose_site",
+              "mode": "apply",
+              "site": "entry_label"
+            },
+            "inspection_enabled": true,
+            "outcome": {
+              "draw": [
+                "unobserved",
+                "observed"
+              ],
+              "presentation": "unsupported",
+              "requires": "Same connection, proposal and original revision from the queue reply.",
+              "states": [
+                "queued",
+                "denied",
+                "conflict",
+                "superseded",
+                "written",
+                "load_failed",
+                "loaded"
+              ]
+            },
+            "permission": "read",
+            "picked": {
+              "missing": "No public control was picked.",
+              "requires": "action discovery and a ready pick on its original draw",
+              "returns": "query snapshot with owner, revision, permission, item.action and item.id",
+              "stale": "Start a new pick session after a draw change."
+            },
+            "projection": {
+              "availability": "Available means supported, enabled and unambiguous. Dispatch still requires operate and a current revision.",
+              "coverage": "Built public controls for this owner in catalog order. Visibility is unknown.",
+              "permission": "read",
+              "requires": "read or operate, authorized owner (ready pick on a window) and current revision from actions",
+              "schema": {
+                "properties": {
+                  "actions": {
+                    "items": {
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "parent": {
+                          "description": "Zero-based index of the nearest public ancestor in actions, or null.",
+                          "minimum": 0,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "selected": {
+                          "type": "boolean"
+                        },
+                        "supported": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "action",
+                        "ambiguous",
+                        "available",
+                        "disabled",
+                        "id",
+                        "parent",
+                        "role",
+                        "selected",
+                        "supported"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "coverage": {
+                    "const": "built"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "permission": {
+                    "enum": [
+                      "read",
+                      "operate"
+                    ]
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "actions",
+                  "coverage",
+                  "owner",
+                  "permission",
+                  "revision",
+                  "version"
+                ],
+                "type": "object"
+              },
+              "version": 1
+            },
+            "requests": [
+              {
+                "method": "describe"
+              },
+              {
+                "method": "status"
+              },
+              {
+                "method": "verify",
+                "revision": "string"
+              },
+              {
+                "method": "release",
+                "revision": "string"
+              },
+              {
+                "method": "outcome",
+                "proposal": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "change": "string",
+                "id": "string",
+                "method": "propose_site",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "method": "actions"
+              },
+              {
+                "method": "picked"
+              },
+              {
+                "method": "actions",
+                "owner": "string"
+              },
+              {
+                "method": "changes",
+                "owner": "string"
+              },
+              {
+                "method": "unsubscribe",
+                "owner": "string"
+              },
+              {
+                "method": "projection",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "query",
+                "owner": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "subscribe",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "explain",
+                "owner": "string",
+                "revision": "string"
+              }
+            ],
+            "scope": "picked_owner",
+            "version": 1
+          }
+        }
+      ],
+      "evidence": {
+        "requested": false,
+        "verified": false,
+        "evidence": {},
+        "unknowns": [
+          "The public intent does not reveal the exact label text or prove submission behavior.",
+          "Control identity does not establish visibility. A draw does not prove presentation.",
+          "Request failed or reply was incomplete at step: Find one matching public intent"
+        ]
+      },
+      "exit": 0
+    },
+    "advanced": {
+      "exchanges": [
+        {
+          "request": {
+            "method": "describe"
+          },
+          "reply": {
+            "action_permission": "read",
+            "edit_site": {
+              "choices": [
+                "c1",
+                "c9"
+              ],
+              "field": "label",
+              "intents": {
+                "c1": "Describe submission for a later time",
+                "c9": "Describe immediate submission"
+              },
+              "method": "propose_site",
+              "mode": "apply",
+              "site": "entry_label"
+            },
+            "inspection_enabled": true,
+            "outcome": {
+              "confirmation": "On verified load only, match site, change and intent against this offer. Draw and presentation are separate.",
+              "draw": [
+                "unobserved",
+                "observed"
+              ],
+              "presentation": "unsupported",
+              "requires": "Same connection, proposal and original revision from the queue reply.",
+              "states": [
+                "queued",
+                "denied",
+                "conflict",
+                "superseded",
+                "written",
+                "load_failed",
+                "loaded"
+              ]
+            },
+            "permission": "read",
+            "picked": {
+              "missing": "No public control was picked.",
+              "requires": "action discovery and a ready pick on its original draw",
+              "returns": "query snapshot with owner, revision, permission, item.action and item.id",
+              "stale": "Start a new pick session after a draw change."
+            },
+            "projection": {
+              "availability": "Available means supported, enabled and unambiguous. Dispatch still requires operate and a current revision.",
+              "coverage": "Built public controls for this owner in catalog order. Visibility is unknown.",
+              "permission": "read",
+              "requires": "read or operate, authorized owner (ready pick on a window) and current revision from actions",
+              "schema": {
+                "properties": {
+                  "actions": {
+                    "items": {
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "parent": {
+                          "description": "Zero-based index of the nearest public ancestor in actions, or null.",
+                          "minimum": 0,
+                          "type": [
+                            "integer",
+                            "null"
+                          ]
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "selected": {
+                          "type": "boolean"
+                        },
+                        "supported": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "action",
+                        "ambiguous",
+                        "available",
+                        "disabled",
+                        "id",
+                        "parent",
+                        "role",
+                        "selected",
+                        "supported"
+                      ],
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "coverage": {
+                    "const": "built"
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "permission": {
+                    "enum": [
+                      "read",
+                      "operate"
+                    ]
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "const": 1
+                  }
+                },
+                "required": [
+                  "actions",
+                  "coverage",
+                  "owner",
+                  "permission",
+                  "revision",
+                  "version"
+                ],
+                "type": "object"
+              },
+              "version": 1
+            },
+            "requests": [
+              {
+                "method": "describe"
+              },
+              {
+                "method": "status"
+              },
+              {
+                "method": "verify",
+                "revision": "string"
+              },
+              {
+                "method": "release",
+                "revision": "string"
+              },
+              {
+                "method": "outcome",
+                "proposal": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "change": "string",
+                "id": "string",
+                "method": "propose_site",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "method": "actions"
+              },
+              {
+                "method": "picked"
+              },
+              {
+                "method": "actions",
+                "owner": "string"
+              },
+              {
+                "method": "changes",
+                "owner": "string"
+              },
+              {
+                "method": "unsubscribe",
+                "owner": "string"
+              },
+              {
+                "method": "projection",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "query",
+                "owner": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "subscribe",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "action": "string",
+                "id": "string",
+                "method": "explain",
+                "owner": "string",
+                "revision": "string"
+              }
+            ],
+            "scope": "picked_owner",
+            "version": 1
+          }
+        },
+        {
+          "request": {
+            "method": "actions"
+          },
+          "reply": {
+            "actions": [
+              {
+                "action": "jobs.submit",
+                "ambiguous": false,
+                "disabled": false,
+                "id": "build",
+                "selected": false,
+                "supported": true
+              }
+            ],
+            "owner": "shell/job-card#build",
+            "permission": "read",
+            "revision": "0e86df21de1d5716"
+          }
+        },
+        {
+          "request": {
+            "method": "picked"
+          },
+          "reply": {
+            "item": {
+              "action": "jobs.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "build",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "shell/job-card#build",
+            "permission": "read",
+            "revision": "0e86df21de1d5716"
+          }
+        },
+        {
+          "request": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "method": "propose_site",
+            "revision": "0e86df21de1d5716",
+            "change": "c1"
+          },
+          "reply": {
+            "proposal": "c8433239ffa09d42",
+            "proposed": true,
+            "revision": "0e86df21de1d5716"
+          }
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "c8433239ffa09d42",
+            "revision": "0e86df21de1d5716"
+          },
+          "reply": {
+            "error": {
+              "code": "stale"
+            }
+          }
+        }
+      ],
+      "evidence": {
+        "requested": true,
+        "verified": false,
+        "evidence": {
+          "offer": {
+            "site": "entry_label",
+            "change": "c1",
+            "intent": "Describe submission for a later time"
+          },
+          "picked": {
+            "owner": "shell/job-card#build",
+            "action": "jobs.submit",
+            "id": "build",
+            "revision": "0e86df21de1d5716"
+          },
+          "proposal": "c8433239ffa09d42",
+          "state": null,
+          "draw": "unknown"
+        },
+        "unknowns": [
+          "The public intent does not reveal the exact label text or prove submission behavior.",
+          "Control identity does not establish visibility. A draw does not prove presentation.",
+          "No confirmed load for this proposal."
+        ]
+      },
+      "exit": 0
+    }
+  }
+}

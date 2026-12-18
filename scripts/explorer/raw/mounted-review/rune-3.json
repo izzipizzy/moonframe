@@ -1,0 +1,41 @@
+{
+  "renderer": "rune",
+  "test": "tests::command_palette::journey::mounted::mounted_review",
+  "mode": "scripted",
+  "executable_sha256": "82bc2ea24ea7cd79637185f2453296eb54dc590cccb6ddea8d4bbcc56ddf5376",
+  "sha256": {
+    "scripts/explorer/mounted-review/review.py": "a7872cc68080d63830f9c41ad4eff2560bd498b5ce5c07b728cd8fff695bde94",
+    "scripts/explorer/mounted-review/record.py": "e3dfd0f1a71b536b5c85da5435b25ba22bb1d81539549db2cd211312140f8c99",
+    "crates/moonframe/src/e2e/palette_mounted.rs": "6cd0a16d2b8ffa88bad667fae3a0e01134010b1f6e5fda8abefdddc4cb2c70db",
+    "crates/moonframe/src/e2e/command_palette/mounted.rs": "c19ea80f18589de4b91b2cb8e0866136d998d89c94b345a4b436a6f07bd736c3",
+    "crates/moonframe-rune/src/tests/command_palette/mounted.rs": "5f792c13a7bde328262ce7bcb4222d1b47fa09c9d46d7637b697c7646275a534"
+  },
+  "request": {
+    "proposal": "cairn-empty-1",
+    "scope": "One disposable Cairn palette per GPUI and Rune test window. If approved, automatically restore original bytes after a fresh review. No commands or sessions will run.",
+    "target": "app/components/command-palette.luau",
+    "from": "No matching commands",
+    "to": "No commands found",
+    "inputs_sha256": {
+      "examples/cairn/main.luau": "7ef34db13ef6ec266c4422ef420bc58d183e099a60e31327bd93ab8aceda851f",
+      "examples/cairn/style.luau": "38ed0faed9aa29a31dedc3fd2867d2e73da6847a28ed120a496c676fac1c098c",
+      "examples/cairn/mods/palette/main.luau": "174445a180a61b40c6153fdef2d64ba259f90e5da04425e659a83faf9c74ff3e",
+      "app/components/command-palette.luau": "87b428cd97f88fd992208ac40acddf092bc58c2b03fd99d5f65dc61c4d1be1ab",
+      "app/components/icon-button.luau": "c4f9b83fb4ad0032f2865320c73656587d87cc837937bb539997b29b2a850361",
+      "app/components/kbd.luau": "3c654512516076407ef0604b94b750944738a9f37e1c2a00095163d672dd7c2e",
+      "app/components/key-hints.luau": "b9d7377135ad6ec695cb13fc362d9f51403dfdfe7383b17dd4597eb193e238f0",
+      "app/components/nav-buttons.luau": "ee425d057e1cf1b22b22491d1ac5afa229ff062c68af977b33f2e19e49492647",
+      "app/components/status-bar.luau": "30923131f002bbd7e6e1e60e83a630f68d9a3239c2fcaa172ca2c6df1aba9e51",
+      "app/components/tabs.luau": "61a885161368c61e4af0823e0eb47e003dcf0d379e3be062ab50bafaabea45c1",
+      "app/components/title-bar.luau": "77c71961c3afbc88dd1e5c44312fb77892bc0b77c6c1adeda617b7a6cdef66e6"
+    },
+    "candidate_sha256": "3388b86e13d185562e343a3e59314993bfa2905b8a94490d84792be753248456",
+    "reply": {
+      "proposal": "cairn-empty-1",
+      "decision": "approve or refuse"
+    }
+  },
+  "elapsed_s": 0.24789541692007333,
+  "output": "\nrunning 1 test\ntest tests::command_palette::journey::mounted::mounted_review ... mounted_review {\"phase\":\"Refuse\",\"renderer\":\"rune\",\"revision\":\"cb881446c8645a4d\",\"parent_revision\":\"401f8aee5efe9cd1\",\"approved\":false,\"query_bytes\":4,\"preview_us\":6923,\"through_disk_us\":7061}\nmounted_draw {\"label\":\"No matching commands\",\"revision\":\"cb881446c8645a4d\",\"before\":[811.5,91.0,137.0,20.0],\"visible\":[811.5,91.0,137.0,20.0],\"reopened\":false,\"commit\":5,\"through_draw_us\":15987}\nmounted_review {\"phase\":\"Apply\",\"renderer\":\"rune\",\"revision\":\"cb881446c8645a4d\",\"parent_revision\":\"401f8aee5efe9cd1\",\"approved\":true,\"query_bytes\":4,\"preview_us\":5455,\"through_disk_us\":7124}\nmounted_draw {\"label\":\"No commands found\",\"revision\":\"48159cadccbda941\",\"before\":[811.5,91.0,137.0,20.0],\"visible\":[821.0,91.0,118.0,20.0],\"reopened\":true,\"commit\":11,\"through_draw_us\":41003}\nmounted_review {\"phase\":\"Undo\",\"renderer\":\"rune\",\"revision\":\"6c02da914de64a26\",\"parent_revision\":\"b9208eeeefd4c0b9\",\"approved\":true,\"query_bytes\":9,\"preview_us\":5175,\"through_disk_us\":6548}\nmounted_draw {\"label\":\"No matching commands\",\"revision\":\"f4fd0bb354ad3f32\",\"before\":[821.0,91.0,118.0,20.0],\"visible\":[811.5,91.0,137.0,20.0],\"reopened\":true,\"commit\":18,\"through_draw_us\":43418}\nok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 254 filtered out; finished in 0.23s\n\n",
+  "returncode": 0
+}

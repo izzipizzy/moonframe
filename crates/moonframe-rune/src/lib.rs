@@ -19,6 +19,7 @@ mod agent_files;
 mod browser;
 #[cfg(all(test, unix))]
 mod coverage;
+mod devtools;
 #[path = "../../moonframe/src/dock.rs"]
 #[allow(dead_code, reason = "shared with `moonframe`, which uses more of it")]
 mod dock;
@@ -30,6 +31,7 @@ mod icons;
 mod inspect;
 mod keys;
 mod launch;
+mod list_anchor;
 mod map;
 mod menus;
 mod natives;
@@ -40,6 +42,13 @@ mod persist;
 #[allow(dead_code, reason = "shared with `moonframe`, which uses more of it")]
 mod profiles;
 mod render;
+#[cfg(all(
+    test,
+    not(feature = "sealed"),
+    any(target_os = "macos", target_os = "linux")
+))]
+#[path = "../../moonframe/examples/review/controller.rs"]
+mod review_controller;
 #[path = "../../moonframe/src/settings.rs"]
 #[allow(dead_code, reason = "shared with `moonframe`, which uses more of it")]
 mod settings;
@@ -57,7 +66,10 @@ mod windows;
 pub use {
     launch::{Moonframe, View},
     moonframe_core::{self, Data, ListSource, SharedList},
-    moonframe_providers::{AsyncNative, Handle, Native},
+    moonframe_providers::{
+        AsyncNative, Handle, Native,
+        window_agent::{AgentClient, EditPermission, WindowAgent},
+    },
     rune, rust_embed,
 };
 use {
@@ -67,7 +79,7 @@ use {
         Workspace,
     },
     moonframe_packages::{identity, packages, paths},
-    moonframe_providers::{Event, Natives, Providers},
+    moonframe_providers::{Event, Events, Natives, Providers},
     rune::{AppHandle, Cx, El, FileDialogOptions, ImageCache, TextEdit, Tx, Waker},
     std::{
         cell::{Cell, RefCell},
@@ -117,6 +129,9 @@ const COMPILED: &[(&str, bool)] = &[
 
 /// Rows built beyond those showing, on each side, as the GPUI list does.
 const OVERSCAN: usize = 16;
+/// Poll sees the previous frame's offset. Refill while the built rows can
+/// still cover a wheel step of up to three rows in either direction.
+const REFILL_MARGIN: usize = 3;
 
 /// A text field's edit state, kept across renders by its key.
 #[derive(Default)]
@@ -141,13 +156,17 @@ pub(crate) struct Field {
 
 /// A `ui.list` on screen: where it is scrolled, written as Rune lays it out.
 pub(crate) struct Watched {
+    pub(crate) drawn: bool,
+    pub(crate) asked: Option<moonframe_core::ListScrollTo>,
+    pub(crate) pending: Option<moonframe_core::ListScroll>,
+    anchor: Option<moonframe_core::ListAnchor>,
     pub(crate) owner: String,
     pub(crate) id: String,
     pub(crate) row_height: moonframe_core::RowHeights,
     pub(crate) count: usize,
     pub(crate) window: ListWindow,
-    /// Scrolled offset and viewport height, in points.
-    pub(crate) seen: Rc<Cell<(f32, f32)>>,
+    pub(crate) padding_top: f32,
+    pub(crate) seen: Rc<Cell<rune::ScrollPos>>,
 }
 
 /// Everything the window keeps. Rune hands views `&Ui`, so what a view has to
@@ -155,6 +174,8 @@ pub(crate) struct Watched {
 pub struct Ui {
     /// The workspace and what every window shares; see `windows`.
     pub(crate) shared: Rc<windows::Shared>,
+    window_agent: Option<WindowAgent>,
+    source_access: Option<devtools::Access>,
     /// The mod this window shows, in a window of its own; `None` in the
     /// main window, which shows the shell.
     pub(crate) shows: Option<String>,
@@ -171,8 +192,6 @@ pub struct Ui {
     /// The last change other windows made that this one has drawn.
     pub(crate) seen: Cell<u64>,
     pub(crate) dark: bool,
-    /// What the system asks for, read as the view runs and applied by `poll`.
-    pub(crate) system_dark: Cell<bool>,
     pub(crate) fields: RefCell<HashMap<String, Field>>,
     pub(crate) lists: RefCell<HashMap<String, Watched>>,
     /// Pane sizes the user dragged to, by the pane's path.
@@ -273,7 +292,7 @@ impl Ui {
     /// `appearance`, as it was saved or just chosen.
     pub(crate) fn show_appearance(&mut self, appearance: Appearance) {
         self.shared.appearance.set(appearance);
-        self.dark = appearance.is_dark(self.system_dark.get());
+        self.dark = appearance.is_dark(self.shared.system_dark.get());
         let mut workspace = self.workspace_mut();
         workspace.set_dark(self.dark);
         workspace.set_appearance(appearance, BTreeMap::new());
@@ -282,12 +301,13 @@ impl Ui {
     /// Does what a mod asked of the app; true when the view has to run.
     fn request(&mut self, from: &str, request: Request, tx: &mut Tx) -> bool {
         match request {
-            Request::Command(Command::Inspect) => {
-                self.inspect_for(from);
-                true
-            },
+            Request::Devtools(request) => self.source_request(from, request),
             Request::Command(command) => {
-                self.act(APP, &Action::Command(command), tx);
+                match command {
+                    Command::Inspect => self.inspect_for(from),
+                    Command::InspectLayout => self.inspect_layout_for(from),
+                    _ => self.act(APP, &Action::Command(command), tx),
+                }
                 true
             },
             Request::Open(url) => {
@@ -399,6 +419,7 @@ impl Ui {
         }
         // Bound first: an arm may change the workspace again.
         let command = self.workspace_mut().dispatch(from, action);
+        self.forward_ready();
         match command {
             // The rest go to the main window, which keeps the menus and the
             // appearance; a mod's window closes, hides and zooms itself.
@@ -411,6 +432,7 @@ impl Ui {
                 Err(problem) => tracing::error!("cannot start the app again: {problem}"),
             },
             Some(Command::Inspect) => self.inspect_for(from),
+            Some(Command::InspectLayout) => self.inspect_layout_for(from),
             Some(Command::CloseWindow) => tx.close_window(),
             Some(Command::Minimize) => tx.minimize(),
             Some(Command::Maximize) => tx.toggle_maximized(),
@@ -433,6 +455,30 @@ impl Ui {
     /// Delivers a control's message to the mod `to`.
     pub(crate) fn send(&mut self, from: &str, to: &str, msg: Data) {
         self.workspace_mut().send(from, to, msg);
+        self.forward_ready();
+    }
+
+    // Rune polls before running input handlers. Start work on already
+    // running providers during the handler so it can overlap this frame.
+    // Defer the entire batch if starting a provider is necessary. A mod
+    // window has no providers and still leaves its batch to the main one.
+    fn forward_ready(&mut self) {
+        if self.polling.get() {
+            return;
+        }
+        let Some(providers) = &self.providers else {
+            return;
+        };
+        let ready = {
+            let workspace = self.workspace();
+            workspace.has_outgoing()
+                && workspace
+                    .outbox_targets()
+                    .all(|name| providers.running(name))
+        };
+        if ready {
+            self.send_outbox();
+        }
     }
 
     /// Opens the mod `name` in its window, as `from` asked, or says why not.
@@ -455,7 +501,8 @@ impl Ui {
             .as_ref()
             .map(|events| events.try_iter().collect())
             .unwrap_or_default();
-        let changed = !events.is_empty();
+        let mut changed = false;
+        let mut captured = false;
         for event in events {
             match event {
                 Event::Published { provider, data } => {
@@ -463,9 +510,20 @@ impl Ui {
                 },
                 // The newest there is by now, not what was first sent.
                 Event::Newest { provider, newest } => {
-                    if let Some(data) = newest.take() {
-                        self.workspace_mut().set_host(&provider, data);
+                    tracing::trace!(target: "moonframe::interaction",
+                        at_us=%moonframe_core::perf::unix_micros(), renderer="rune",
+                        stage="mailbox_drain", provider=%provider.escape_debug());
+                    let Some((data, input)) = newest.take_with_input() else {
+                        continue;
+                    };
+                    if !captured && matches!(data, Data::VirtualList(_)) {
+                        let workspace = self.workspace();
+                        for list in self.lists.borrow_mut().values_mut() {
+                            list.anchor = list.top_anchor(&workspace);
+                        }
+                        captured = true;
                     }
+                    self.workspace_mut().set_host_input(&provider, data, input);
                 },
                 Event::Link { provider, link } => {
                     self.links.insert(provider, link.data());
@@ -500,6 +558,7 @@ impl Ui {
                         .send(&format!("{PROVIDER}{provider}"), &to, msg);
                 },
             }
+            changed = true;
         }
         changed
     }
@@ -507,12 +566,18 @@ impl Ui {
     /// Starts what views now want, and passes on what mods sent providers.
     fn flush_outbox(&mut self) {
         let wanted = self.workspace().wanted_providers();
-        // A drain, which other windows need not draw.
-        let outbox = self.shared.workspace_mut().take_outbox();
+        if let Some(providers) = &mut self.providers {
+            providers.want(wanted);
+        }
+        self.send_outbox();
+    }
+
+    fn send_outbox(&mut self) {
         let Some(providers) = &mut self.providers else {
             return;
         };
-        providers.want(wanted);
+        // A drain, which other windows need not draw.
+        let outbox = self.shared.workspace_mut().take_outbox();
         let refused: Vec<_> = outbox
             .into_iter()
             .filter_map(|(provider, sender, message)| {
@@ -526,17 +591,61 @@ impl Ui {
     }
 
     /// Asks mods for the rows of each list that have scrolled into view.
-    fn refill_lists(&mut self) -> bool {
+    fn refill_lists(&mut self, tx: &mut Tx) -> bool {
         let mut changed = false;
-        for list in self.lists.get_mut().values() {
-            let (offset, height) = list.seen.get();
-            let shown = list.row_height.shown(offset, height, list.count);
+        for (key, list) in self.lists.borrow_mut().iter_mut() {
+            let position = list.seen.get();
+            let (offset, height) = (position.offset[1], position.viewport[1]);
+            if height <= 0. {
+                continue;
+            }
+            // Act once, after layout provides a viewport. Refill the destination
+            // in this poll so jumping beyond the built rows does not flash blank.
+            let mut destination = offset;
+            let mut count = list.count;
+            if let Some(request) = list.pending.take() {
+                destination = request
+                    .offset(
+                        offset,
+                        height,
+                        list.padding_top,
+                        &list.row_height,
+                        list.count,
+                    )
+                    .min(position.max[1]);
+            } else if let Some(anchor) = list.anchor.take()
+                && let Some((shift, new_count)) = list.prepend_shift(&self.workspace(), &anchor)
+            {
+                // The old maximum excludes the new rows. Rune clamps this
+                // offset against the replacement layout in this frame.
+                destination += shift;
+                count = new_count;
+            }
+            if (destination - offset).abs() > 0.5 {
+                tx.scroll_to_instant(key.clone(), 0., destination);
+                changed = true;
+            }
+            // Rune measures from the scroll container, row geometry from row zero.
+            let shown = list
+                .row_height
+                .shown(destination - list.padding_top, height, count);
             let built = list.window.start..list.window.start + list.window.len;
-            if shown.start < built.start || shown.end > built.end {
+            moonframe_core::perf::list(
+                "rune",
+                &list.owner,
+                &list.id,
+                count,
+                height,
+                &shown,
+                &built,
+            );
+            if shown.start.saturating_sub(REFILL_MARGIN) < built.start
+                || shown.end.saturating_add(REFILL_MARGIN).min(count) > built.end
+            {
                 let start = shown.start.saturating_sub(OVERSCAN);
                 let window = ListWindow {
                     start,
-                    len: (shown.len() + 2 * OVERSCAN).min(list.count - start),
+                    len: (shown.len() + 2 * OVERSCAN).min(count - start),
                 };
                 changed |=
                     self.shared
@@ -564,7 +673,7 @@ fn compiled() -> BTreeMap<String, bool> {
 
 impl Ui {
     fn open(roots: impl Into<Roots>, store: Option<Box<dyn Persist>>) -> Self {
-        let mut workspace = Workspace::open_with_capabilities(roots, true, store, compiled());
+        let mut workspace = Workspace::open_for_window(roots, true, store, compiled());
         icons::load_app_folders(workspace.roots());
         workspace.set_host("renderer", Data::from("rune"));
         // Rune's default window has macOS's buttons over its content, and a
@@ -594,6 +703,8 @@ impl Ui {
     fn new(shared: Rc<windows::Shared>, shows: Option<String>) -> Self {
         Self {
             shared,
+            window_agent: None,
+            source_access: None,
             shows,
             opened: false,
             titlebar: Titlebar::System,
@@ -602,7 +713,6 @@ impl Ui {
             polling: Cell::new(false),
             seen: Cell::new(0),
             dark: true,
-            system_dark: Cell::new(true),
             fields: RefCell::default(),
             lists: RefCell::default(),
             panes: HashMap::new(),
@@ -659,6 +769,29 @@ impl Ui {
     }
 }
 
+fn provider_events(provider_wake: Waker) -> (Events, Receiver<Event>) {
+    let (sender, events) = channel();
+    let notify = move |event: Event| {
+        // The send moves the name. Keep a copy only for traced notifications.
+        let name = match &event {
+            Event::Newest { provider, .. } => {
+                tracing::event_enabled!(target: "moonframe::interaction", tracing::Level::TRACE)
+                    .then(|| provider.clone())
+            },
+            _ => None,
+        };
+        if sender.send(event).is_ok() {
+            if let Some(provider) = name {
+                tracing::trace!(target: "moonframe::interaction",
+                    at_us=%moonframe_core::perf::unix_micros(), renderer="rune",
+                    stage="wake_request", provider=%provider.escape_debug());
+            }
+            provider_wake();
+        }
+    };
+    (Arc::new(notify), events)
+}
+
 /// Starts the providers: their events wake the window from their threads.
 fn setup(ui: &mut Ui, waker: Waker) {
     ui.images = Some(ImageCache::new(Arc::clone(&waker)));
@@ -669,19 +802,16 @@ fn setup(ui: &mut Ui, waker: Waker) {
         ui.shared.opening_step(name, "set up");
         return;
     }
-    let provider_wake = Arc::clone(&waker);
-    let (sender, events) = channel();
+    if let Some(handle) = ui.app.clone() {
+        ui.install_agent(move |drain| handle.update_if(drain));
+    }
+    let (notify, events) = provider_events(Arc::clone(&waker));
     let roots = ui.workspace().roots().clone();
     let wanted = ui.workspace().wanted_providers();
     let providers = Providers::start_wanting(
         roots,
         paths::builds(),
-        Arc::new(move |event| {
-            // Only fails once the window, and the receiver with it, has gone.
-            if sender.send(event).is_ok() {
-                provider_wake();
-            }
-        }),
+        notify,
         std::mem::take(&mut ui.natives),
         wanted,
     );
@@ -702,12 +832,20 @@ fn capture_delay() -> Option<Duration> {
 }
 
 fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
-    ui.system_dark.set(cx.system_dark());
+    if ui.is_main() {
+        moonframe_core::perf::mark("build", "rune");
+        ui.shared.system_dark.set(cx.system_dark());
+    }
     let began = Instant::now();
     let window = render::window(ui);
     ui.stack_ends.drawn();
+    ui.lists
+        .borrow_mut()
+        .retain(|_, list| std::mem::take(&mut list.drawn));
     if let Some(name) = &ui.shows {
         ui.shared.drew(name, began.elapsed());
+    } else {
+        moonframe_core::perf::mark("built", "rune");
     }
     window
 }
@@ -716,6 +854,10 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
 /// and were sent, lists to refill, and what mods asked of a host this backend
 /// does not have yet.
 fn poll(ui: &mut Ui, _: f64, tx: &mut Tx) -> bool {
+    if ui.is_main() {
+        tracing::trace!(target: "moonframe::interaction",
+            at_us=%moonframe_core::perf::unix_micros(), renderer="rune", stage="poll_entry");
+    }
     ui.polling.set(true);
     let changed = polled(ui, tx);
     ui.polling.set(false);
@@ -724,6 +866,11 @@ fn poll(ui: &mut Ui, _: f64, tx: &mut Tx) -> bool {
 
 /// The poll's work; see [`poll`].
 fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
+    let prior = ui.touched.take();
+    let local = prior && ui.is_main() && {
+        let workspace = ui.workspace();
+        !workspace.stylesheet().animations_enabled() && !workspace.has_outgoing()
+    };
     let mut changed = false;
     // The first frames started what the view shows: let it answer, once.
     if (!ui.terminals.views.get_mut().is_empty() || ui.map_tiles.fetching())
@@ -732,16 +879,22 @@ fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
         std::thread::sleep(delay);
     }
     // Only `system` follows the system: a choice of light or dark stands.
-    let dark = ui.shared.appearance.get().is_dark(ui.system_dark.get());
+    let dark = ui
+        .shared
+        .appearance
+        .get()
+        .is_dark(ui.shared.system_dark.get());
     if dark != ui.dark {
         ui.dark = dark;
-        ui.workspace_mut().set_dark(dark);
+        if ui.is_main() {
+            ui.workspace_mut().set_dark(dark);
+        }
         changed = true;
     }
     // What mods read of the system whatever the window is, as it changes:
     // the workspace is every window's, so only a change wakes the others.
-    let system = ui.system_dark.get();
-    if ui.workspace().system_dark() != Some(system) {
+    let system = ui.shared.system_dark.get();
+    if ui.is_main() && ui.workspace().system_dark() != Some(system) {
         ui.workspace_mut().set_system_dark(system);
         changed = true;
     }
@@ -798,7 +951,7 @@ fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
     ui.tell_exits();
     ui.settle_pick(tx);
     ui.tell_blurs();
-    changed |= ui.refill_lists();
+    changed |= ui.refill_lists(tx);
     // And does what mods ask of providers and the app, whichever window
     // they were drawn in.
     if ui.is_main() {
@@ -824,8 +977,15 @@ fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
     }
     // What a handler since the last poll, or this poll, changed in the
     // workspace, the other windows draw too.
-    if ui.touched.take() {
-        ui.changed_workspace();
+    let during = ui.touched.take();
+    if prior || during {
+        // An instant handler already woke this poll. Keep its redraw and
+        // notify peers, but avoid asking for another poll just like it.
+        if local && !during && !changed && !ui.workspace().has_outgoing() {
+            ui.notify_mod_windows();
+        } else {
+            ui.changed_workspace();
+        }
         changed = true;
     }
     changed | ui.others_changed()

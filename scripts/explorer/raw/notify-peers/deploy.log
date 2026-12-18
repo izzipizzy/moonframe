@@ -1,0 +1,25 @@
+swift-driver version: 1.168.6 probes.tar ee1b83895419088ba3f63268ddc0c05ffb785f4a2a7b6ec73176b24e8b0235d0
+Watch.m: OK
+after: OK
+app/main.luau: OK
+app/mods/inbox/main.luau: OK
+app/providers/echo/provider.toml: OK
+app/providers/echo/worker.py: OK
+app/style.luau: OK
+before: OK
+driver.swift: OK
+run.py: OK
+session.swift: OK
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+VirtualMac2,1
+4
+8589934592
+Apple clang version 21.0.0 (clang-2100.4.1.1)
+Apple Swift version 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1)
+Target: arm64-apple-macosx27.2.0
+Python 3.9.6
+ccab106541d896fd56f556b94ac47e18ae62029395518c981dde58f7a4cd3e57  driver
+b2d51e30d0c7e7fa45145cf8e6c63ed68fe6e66b8619219ae40f12d6b4aa87b5  session
+5c097043ec43e11e2e0d80a3d64773455f742ab7c95b6bb965134a9de46b6c27  Watch.dylib

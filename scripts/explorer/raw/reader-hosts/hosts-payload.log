@@ -1,0 +1,13 @@
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: aarch64-apple-darwin
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+<work>/gpui-baseline:
+<work>/gpui-candidate:
+<work>/rune-baseline:
+<work>/rune-candidate:
+payload 13 files aecdb98cd0b84640b0daee7a54020b60946ada9698f36dbf83d208a87ad8a65a

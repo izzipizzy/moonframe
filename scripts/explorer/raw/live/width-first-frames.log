@@ -1,0 +1,132 @@
+test e2e::explorer::files_known_width_on_first_draw ... files-frame,GPUI,cursor,241,241,e4f932be33a9df10,keyboard_cursor,true
+files-frame,GPUI,enter,241,241,466d86d67859ef8a,selected_item,true
+width-first,GPUI,first,239,6,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,6,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,6,12 KB,None
+width-first,GPUI,first,239,6,0 B,None
+files-frame,GPUI,first,239,239,435e1c621b810e81,selected_item,false
+width-first,GPUI,settled,239,10,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,10,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,10,12 KB,None
+width-first,GPUI,settled,239,10,0 B,None
+files-frame,GPUI,settled,239,239,435e1c621b810e81,selected_item,false
+width-first,GPUI,first,240,15,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,240,15,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,240,15,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,240,15,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,240,240,5a27e268cc6a95ff,selected_item,true
+width-first,GPUI,settled,240,19,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,240,19,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,240,19,12 KB,Some(Bounds { origin: Point { x: 194px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,240,19,0 B,Some(Bounds { origin: Point { x: 208px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,240,240,5a27e268cc6a95ff,selected_item,true
+width-first,GPUI,first,241,24,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,241,24,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,241,24,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,241,24,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,241,241,7f4aacf6826bf010,selected_item,true
+width-first,GPUI,settled,241,28,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,241,28,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,241,28,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,241,28,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,241,241,7f4aacf6826bf010,selected_item,true
+width-first,GPUI,first,239,33,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,239,33,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,239,33,12 KB,None
+width-first,GPUI,first,239,33,0 B,None
+files-frame,GPUI,first,239,239,0eaa3694cb756d46,selected_item,false
+width-first,GPUI,settled,239,37,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,239,37,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,239,37,12 KB,None
+width-first,GPUI,settled,239,37,0 B,None
+files-frame,GPUI,settled,239,239,0eaa3694cb756d46,selected_item,false
+width-first,GPUI,first,241,42,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,first,241,42,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,first,241,42,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,first,241,42,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,first,241,241,15cd4de95710a483,selected_item,true
+width-first,GPUI,settled,241,46,main.rs,Some(Bounds { origin: Point { x: 62px, y: 88px }, size: Size { 59px × 22.5px } })
+width-first,GPUI,settled,241,46,icon,Bounds { origin: Point { x: 44px, y: 92.5px }, size: Size { 14px × 14px } }
+width-first,GPUI,settled,241,46,12 KB,Some(Bounds { origin: Point { x: 195px, y: 89.5px }, size: Size { 36px × 20px } })
+width-first,GPUI,settled,241,46,0 B,Some(Bounds { origin: Point { x: 209px, y: 113.5px }, size: Size { 22px × 20px } })
+files-frame,GPUI,settled,241,241,15cd4de95710a483,selected_item,true
+ok
+test e2e::explorer::files_sizes_follow_the_allocated_pane ... files-frame,GPUI,cursor,241,241,ab856c53da409d5a,keyboard_cursor,true
+files-frame,GPUI,enter,241,241,558b4214f53a8ed1,selected_item,true
+files-frame,GPUI,first,239,239,558b4214f53a8ed1,selected_item,true
+files-frame,GPUI,settled,239,239,7f092dda77464325,selected_item,false
+files-frame,GPUI,first,240,240,7f092dda77464325,selected_item,false
+files-frame,GPUI,settled,240,240,f9562c6c0d6f3278,selected_item,true
+files-frame,GPUI,first,241,241,f9562c6c0d6f3278,selected_item,true
+files-frame,GPUI,settled,241,241,f9562c6c0d6f3278,selected_item,true
+files-frame,GPUI,first,239,239,f9562c6c0d6f3278,selected_item,true
+files-frame,GPUI,settled,239,239,56cc100c39effa6c,selected_item,false
+files-frame,GPUI,first,241,241,56cc100c39effa6c,selected_item,false
+files-frame,GPUI,settled,241,241,02a19f1491ef9303,selected_item,true
+ok
+test tests::explorer::files_known_width_on_first_draw ... files-frame,Rune,cursor,241,241,72afc563ea272650,keyboard_cursor,true
+files-frame,Rune,enter,241,241,ef7c680cc0b085b2,selected_item,true
+files-frame,Rune,first,239,240.90625,e8fa9a99f3067724,selected_item,false
+width-first,Rune,first,239,240.90625,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,first,239,240.90625,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,239,240.90625,12 KB,None
+width-first,Rune,first,239,240.90625,0 B,None
+files-frame,Rune,settled,239,239,e8fa9a99f3067724,selected_item,false
+width-first,Rune,settled,239,239,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,settled,239,239,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,239,239,12 KB,None
+width-first,Rune,settled,239,239,0 B,None
+files-frame,Rune,first,240,239.04688,6c371376f5592e80,selected_item,true
+width-first,Rune,first,240,239.04688,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,first,240,239.04688,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,240,239.04688,12 KB,Some(([174.94531, 87.5, 54.101563, 20.0], [174.94531, 87.5, 54.101563, 20.0], false, 1.0))
+width-first,Rune,first,240,239.04688,0 B,Some(([182.6875, 111.5, 46.359375, 20.0], [182.6875, 111.5, 46.359375, 20.0], false, 1.0))
+files-frame,Rune,settled,240,240,6c371376f5592e80,selected_item,true
+width-first,Rune,settled,240,240,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,settled,240,240,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,240,240,12 KB,Some(([198.49219, 87.5, 31.5, 20.0], [198.49219, 87.5, 31.5, 20.0], false, 1.0))
+width-first,Rune,settled,240,240,0 B,Some(([210.99219, 111.5, 19.0, 20.0], [210.99219, 111.5, 19.0, 20.0], false, 1.0))
+files-frame,Rune,first,241,240.04688,c5be1838ce53ab57,selected_item,true
+width-first,Rune,first,241,240.04688,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,first,241,240.04688,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,241,240.04688,12 KB,Some(([198.54688, 87.5, 31.5, 20.0], [198.54688, 87.5, 31.5, 20.0], false, 1.0))
+width-first,Rune,first,241,240.04688,0 B,Some(([211.04688, 111.5, 19.0, 20.0], [211.04688, 111.5, 19.0, 20.0], false, 1.0))
+files-frame,Rune,settled,241,241,c5be1838ce53ab57,selected_item,true
+width-first,Rune,settled,241,241,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,settled,241,241,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,241,241,12 KB,Some(([199.5, 87.5, 31.5, 20.0], [199.5, 87.5, 31.5, 20.0], false, 1.0))
+width-first,Rune,settled,241,241,0 B,Some(([212.0, 111.5, 19.0, 20.0], [212.0, 111.5, 19.0, 20.0], false, 1.0))
+files-frame,Rune,first,239,240.90625,946c46cb9d9f0070,selected_item,false
+width-first,Rune,first,239,240.90625,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,first,239,240.90625,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,239,240.90625,12 KB,None
+width-first,Rune,first,239,240.90625,0 B,None
+files-frame,Rune,settled,239,239,946c46cb9d9f0070,selected_item,false
+width-first,Rune,settled,239,239,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,settled,239,239,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,239,239,12 KB,None
+width-first,Rune,settled,239,239,0 B,None
+files-frame,Rune,first,241,239.09375,2f8259179856c1ec,selected_item,true
+width-first,Rune,first,241,239.09375,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,first,241,239.09375,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,241,239.09375,12 KB,Some(([175.0, 87.5, 54.09375, 20.0], [175.0, 87.5, 54.09375, 20.0], false, 1.0))
+width-first,Rune,first,241,239.09375,0 B,Some(([182.74219, 111.5, 46.351563, 20.0], [182.74219, 111.5, 46.351563, 20.0], false, 1.0))
+files-frame,Rune,settled,241,241,2f8259179856c1ec,selected_item,true
+width-first,Rune,settled,241,241,icon,[44.0, 90.5, 14.0, 14.0]
+width-first,Rune,settled,241,241,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,241,241,12 KB,Some(([199.49219, 87.5, 31.5, 20.0], [199.49219, 87.5, 31.5, 20.0], false, 1.0))
+width-first,Rune,settled,241,241,0 B,Some(([211.99219, 111.5, 19.0, 20.0], [211.99219, 111.5, 19.0, 20.0], false, 1.0))
+ok
+test tests::explorer::files_sizes_follow_the_allocated_pane ... files-frame,Rune,cursor,241,241,b352489fe41f044a,keyboard_cursor,true
+files-frame,Rune,enter,241,241,1be9da2d59e33030,selected_item,true
+files-frame,Rune,first,239,240.90625,1be9da2d59e33030,selected_item,true
+files-frame,Rune,settled,239,239,eea98034a6639c18,selected_item,false
+files-frame,Rune,first,240,239.04688,eea98034a6639c18,selected_item,false
+files-frame,Rune,settled,240,240,21cd0309840a4db5,selected_item,true
+files-frame,Rune,first,241,240.04688,21cd0309840a4db5,selected_item,true
+files-frame,Rune,settled,241,241,21cd0309840a4db5,selected_item,true
+files-frame,Rune,first,239,240.90625,21cd0309840a4db5,selected_item,true
+files-frame,Rune,settled,239,239,dcb240747ee6c130,selected_item,false
+files-frame,Rune,first,241,239.09375,dcb240747ee6c130,selected_item,false
+files-frame,Rune,settled,241,241,e84cfeb2170fa320,selected_item,true
+ok
