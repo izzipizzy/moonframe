@@ -23,6 +23,7 @@ use {
     tempfile::TempDir,
 };
 const OWNER: &str = "explorer#files";
+const REVIEWED_WRITES: bool = cfg!(any(target_os = "macos", target_os = "linux"));
 
 struct App {
     agent: WindowAgent,
@@ -278,6 +279,16 @@ fn approved_rule_survives_reopen_and_undo_retains_later_work() {
     let preview = app.preview();
     assert_eq!(preview["sample"][1]["after"]["detail"], "12 KB");
     assert!(preview["sample"][1]["before"]["detail"].is_null());
+    if !REVIEWED_WRITES {
+        assert!(
+            app.command("approve", "error")["message"]
+                .as_str()
+                .unwrap()
+                .contains("exclusive rename unavailable")
+        );
+        assert_eq!(app.source(), SOURCE);
+        return;
+    }
     app.command("approve", "applied");
     app.ws.reload();
     assert_ne!(app.source(), SOURCE);
@@ -439,6 +450,16 @@ fn unfamiliar_agent_full_journey_reject_approve_verify_and_selective_undo() {
         info.propose_choice(&choice, send).unwrap()
     });
     app.wait_agent_phase("preview");
+    if !REVIEWED_WRITES {
+        assert!(
+            app.command("approve", "error")["message"]
+                .as_str()
+                .unwrap()
+                .contains("exclusive rename unavailable")
+        );
+        assert_eq!(app.source(), SOURCE);
+        return;
+    }
     app.command("approve", "applied");
     app.ws.reload();
     assert_ne!(app.source(), SOURCE);

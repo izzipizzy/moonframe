@@ -25,14 +25,13 @@ pub use {
     },
 };
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
 use {
-    crate::source_files::{CommitError, commit_reviewed},
-    std::{io, path::PathBuf, sync::mpsc::Receiver},
-};
-use {
-    crate::window_agent::proposal::ApprovedPatch,
+    crate::{
+        source_files::{CommitError, commit_reviewed},
+        window_agent::proposal::ApprovedPatch,
+    },
     moonframe_core::{CaptureError, Workspace},
+    std::{io, path::PathBuf, sync::mpsc::Receiver},
 };
 
 /// Monotonic stage of a single host-side review decision.
@@ -112,7 +111,8 @@ impl ApprovedReview {
     }
 
     /// Publish the approved bytes through the conditional source-file worker.
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
+    /// On platforms without exclusive rename, the worker returns
+    /// [CommitError::Unsupported] without writing disk.
     pub fn commit(
         self,
         root: PathBuf,

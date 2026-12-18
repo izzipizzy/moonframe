@@ -3,15 +3,19 @@
 //! edits all run through one generic [ReviewController] and declarative UI.
 
 use {
-    crate::window_agent::{
-        AgentClient, client,
-        proposal::{
-            layout::{LayoutGrant, LayoutPick, LayoutSession},
-            threshold::{ThresholdGrant, ThresholdMode},
-        },
-        review::{
-            LayoutReviewAdapter, LocalReviewAdapter, ReviewAdapter, ReviewBridge, ReviewController,
-            ReviewCopy, ReviewError, ReviewStage, ReviewSummary, ThresholdReviewAdapter,
+    crate::{
+        source_files::CommitError,
+        window_agent::{
+            AgentClient, client,
+            proposal::{
+                layout::{LayoutGrant, LayoutPick, LayoutSession},
+                threshold::{ThresholdGrant, ThresholdMode},
+            },
+            review::{
+                LayoutReviewAdapter, LocalReviewAdapter, ReviewAdapter, ReviewBridge,
+                ReviewController, ReviewCopy, ReviewError, ReviewStage, ReviewSummary,
+                ThresholdReviewAdapter,
+            },
         },
     },
     moonframe_core::{CaptureGrant, Data, Input, Node, SHELL, SemanticAction, Workspace},
@@ -26,6 +30,7 @@ use {
     tempfile::TempDir,
 };
 
+const REVIEWED_WRITES: bool = cfg!(any(target_os = "macos", target_os = "linux"));
 const WAIT: Duration = Duration::from_secs(5);
 const EXPLORER_FILE: &str = "mods/explorer/main.luau";
 const EXPLORER_SRC: &str = include_str!("../../../../../app/mods/explorer/main.luau");
@@ -87,7 +92,13 @@ fn drive_review<A: ReviewAdapter>(
             let receipt = approved
                 .commit(root.canonicalize().unwrap(), || {})
                 .expect("start commit_reviewed");
-            assert_eq!(receipt.recv_timeout(WAIT).unwrap(), Ok(()));
+            let result = receipt.recv_timeout(WAIT).unwrap();
+            if !REVIEWED_WRITES {
+                assert_eq!(result, Err(CommitError::Unsupported));
+                assert_eq!(fs::read_to_string(root.join(file)).unwrap(), current);
+                return Ok((summary, None));
+            }
+            assert_eq!(result, Ok(()));
             controller.written()?;
             assert_eq!(controller.stage(), ReviewStage::Written);
             ws.reload();
@@ -363,6 +374,14 @@ fn explorer_threshold_runs_through_generic_review_controller_and_selective_undo(
     )
     .unwrap();
     confirm_dialog_round_trip(&summary, true);
+    if !REVIEWED_WRITES {
+        assert!(inverse.is_none());
+        assert_eq!(
+            fs::read_to_string(dir.path().join(EXPLORER_FILE)).unwrap(),
+            EXPLORER_SRC
+        );
+        return;
+    }
     let inverse = inverse.expect("apply returns undo grant");
     assert_ne!(
         fs::read_to_string(dir.path().join(EXPLORER_FILE)).unwrap(),
@@ -702,6 +721,14 @@ fn relay_private_layout_runs_through_same_generic_review_controller_and_selectiv
     )
     .unwrap();
     confirm_dialog_round_trip(&summary, true);
+    if !REVIEWED_WRITES {
+        assert!(inverse.is_none());
+        assert_eq!(
+            fs::read_to_string(dir.path().join(RELAY_FILE)).unwrap(),
+            RELAY_SRC
+        );
+        return;
+    }
     let inverse = inverse.expect("apply returns inverse LayoutGrant");
     assert_ne!(
         fs::read_to_string(dir.path().join(RELAY_FILE)).unwrap(),
@@ -775,6 +802,14 @@ fn local_review_adapter_supports_conflict_stale_apply_and_undo() {
     )
     .unwrap();
     assert_eq!(summary.items.len(), 3);
+    if !REVIEWED_WRITES {
+        assert!(inverse.is_none());
+        assert_eq!(
+            fs::read_to_string(dir.path().join(RELAY_FILE)).unwrap(),
+            RELAY_SRC
+        );
+        return;
+    }
     let inverse = inverse.expect("local inverse");
     assert_eq!(inverse.before, after);
     assert_eq!(inverse.after, RELAY_SRC);
