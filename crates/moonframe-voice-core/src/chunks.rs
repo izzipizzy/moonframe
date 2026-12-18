@@ -4,7 +4,7 @@
 //! sentences up to a paragraph, so each request carries enough to sound
 //! natural and the next downloads while one plays.
 
-use crate::text::{LINK_WORDS, speakable_in};
+use crate::text::{LINK_WORDS, is_table_separator, speakable_in};
 
 /// How much text, in characters, the pieces after the first gather.
 pub const GATHER: usize = 220;
@@ -88,6 +88,9 @@ impl SpeechChunks {
         let (mut label, mut target) = (false, false);
         // Where the last table row ended: a run-on is never cut before it.
         let mut after_table = start;
+        // Whether the line before was a table row: then any line with a
+        // pipe is one too.
+        let mut in_table = false;
         let mut index = start;
         while index < text.len() {
             if index == 0 || text[index - 1] == '\n' {
@@ -100,10 +103,17 @@ impl SpeechChunks {
                     let offset = text[index..].iter().position(|c| *c == '\n')?;
                     index += offset;
                     last_sentence = Some(index);
-                } else if table_row(&text[index..]) {
-                    let offset = text[index..].iter().position(|c| *c == '\n')?;
-                    index += offset;
-                    after_table = index;
+                } else if let Some(row) = table_row(&text[index..], in_table) {
+                    in_table = true;
+                    match row {
+                        Row::Whole(length) => {
+                            index += length;
+                            after_table = index;
+                        },
+                        Row::Arriving => return None,
+                    }
+                } else {
+                    in_table = false;
                 }
             }
             let character = text[index];
@@ -152,9 +162,32 @@ impl SpeechChunks {
     }
 }
 
-/// Whether `line` could be a table row: a pipe before its end.
-fn table_row(line: &[char]) -> bool {
-    line.iter().take_while(|c| **c != '\n').any(|c| *c == '|')
+/// A table row at the start of a line.
+enum Row {
+    /// Complete, this long up to its newline.
+    Whole(usize),
+    /// Still arriving.
+    Arriving,
+}
+
+/// Whether `line` is a table row: one starting with a pipe, a complete
+/// separator row (`---|:--:`), or, `in_table`, any with a pipe. Other lines
+/// with a pipe are text, cut at their sentences. A row that runs past
+/// [`LONGEST`] without ending is text too, so it never holds up speech.
+fn table_row(line: &[char], in_table: bool) -> Option<Row> {
+    let end = line.iter().take(LONGEST).position(|c| *c == '\n');
+    let shown: String = line[..end.unwrap_or(line.len().min(LONGEST))]
+        .iter()
+        .collect();
+    let row = shown.trim_start().starts_with('|')
+        || (in_table && shown.contains('|'))
+        || (end.is_some() && is_table_separator(&shown));
+    match end {
+        _ if !row => None,
+        Some(length) => Some(Row::Whole(length)),
+        None if line.len() < LONGEST => Some(Row::Arriving),
+        None => None,
+    }
 }
 
 /// Whether `line` starts with a directive: `::`, indented three spaces at

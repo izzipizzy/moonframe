@@ -25,9 +25,11 @@ pub const MAX_FRAMES: usize = 120 * 50;
 /// level that ever does.
 const OVER_FLOOR: f32 = 3.0;
 const MIN_SPEECH_LEVEL: f32 = 0.004;
-/// How fast the floor rises toward a loud level before the first quiet
-/// frame: listening may start in a noisy room, or mid-sentence.
-const UNSETTLED_RISE: f32 = 0.02;
+/// Frames heard before deciding anything: the floor starts at the quietest
+/// of them, so listening may start in a noisy room, or mid-sentence, whose
+/// gaps between syllables are the room's level. Shorter than
+/// [`MIN_SPEECH_FRAMES`] plus a gap, and replayed once the floor is known.
+pub const WARMUP_FRAMES: usize = 25;
 
 /// The root mean square of `frame`.
 pub fn rms(frame: &[f32]) -> f32 {
@@ -112,8 +114,8 @@ pub enum VadStep {
 #[derive(Debug, Default)]
 pub struct Vad {
     floor: Option<f32>,
-    /// Whether a quiet frame was heard yet, so the floor is the room's.
-    settled: bool,
+    /// The first frames and their levels, until the floor is known.
+    warmup: Vec<(Vec<f32>, f32)>,
     /// The last moments before speech, so its first syllable is kept.
     preroll: VecDeque<f32>,
     utterance: Vec<f32>,
@@ -129,23 +131,48 @@ pub struct Vad {
 impl Vad {
     /// Hears one frame of [`FRAME`] samples, whose [`rms`] is `level`.
     pub fn frame(&mut self, frame: &[f32], level: f32) -> Option<VadStep> {
-        // The first frame may already be speech: start below anything that
-        // could be, and let the floor find the room.
-        let floor = *self
-            .floor
-            .get_or_insert(level.min(MIN_SPEECH_LEVEL / OVER_FLOOR));
+        if self.floor.is_none() {
+            self.warmup.push((frame.to_vec(), level));
+            if self.warmup.len() < WARMUP_FRAMES {
+                return None;
+            }
+            return self.settle();
+        }
+        self.step(frame, level)
+    }
+
+    /// Sets the floor at the quietest warm-up frame, then hears them all.
+    /// Only [`VadStep::Speaking`] can come of so few frames.
+    fn settle(&mut self) -> Option<VadStep> {
+        let quietest = self
+            .warmup
+            .iter()
+            .map(|(_, level)| *level)
+            .fold(f32::INFINITY, f32::min);
+        self.floor = Some(if quietest.is_finite() {
+            quietest.max(1e-5)
+        } else {
+            1e-5
+        });
+        let mut found = None;
+        for (frame, level) in std::mem::take(&mut self.warmup) {
+            if let Some(step) = self.step(&frame, level) {
+                found.get_or_insert(step);
+            }
+        }
+        found
+    }
+
+    fn step(&mut self, frame: &[f32], level: f32) -> Option<VadStep> {
+        let floor = self.floor.unwrap_or(1e-5);
         let loud = level > (floor * OVER_FLOOR).max(MIN_SPEECH_LEVEL);
-        self.settled |= !loud;
         // Fall quickly when the room gets quieter and rise slowly with it;
         // during speech rise slower still, so the pauses between words keep
         // the floor down while a new steady hum stops counting in seconds.
-        // Until a quiet frame, rise fast: a noisy room is not speech for
-        // long, and speech under way when listening started still ends.
         let weight = match (level < floor, loud) {
             (true, _) => 0.1,
             (false, false) => 0.005,
-            (false, true) if self.settled => 0.001,
-            (false, true) => UNSETTLED_RISE,
+            (false, true) => 0.001,
         };
         self.floor = Some((floor + (level - floor) * weight).max(1e-5));
         if !self.started {
@@ -186,6 +213,9 @@ impl Vad {
     /// The utterance so far, if any of it was speech, with the quiet after
     /// it cut short; the detector starts over.
     pub fn end_now(&mut self) -> Option<Vec<f32>> {
+        if self.floor.is_none() && !self.warmup.is_empty() {
+            self.settle();
+        }
         if self.voiced == 0 {
             return None;
         }

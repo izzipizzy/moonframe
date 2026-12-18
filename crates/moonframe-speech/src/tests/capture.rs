@@ -5,7 +5,7 @@ use {
     super::*,
     crate::capture::{
         FRAME, MAX_FRAMES, PREROLL_FRAMES, RATE as CAPTURE_RATE, Recorder, Resampler, TAIL_FRAMES,
-        Vad, VadStep, loudness, rms,
+        Vad, VadStep, WARMUP_FRAMES, loudness, rms,
     },
 };
 
@@ -185,26 +185,57 @@ fn a_manual_take_records_until_it_is_finished() {
     assert_eq!(error.to_string(), "No microphone found");
 }
 
+/// Words of 300 ms with 100 ms between them, as speech has gaps.
+fn words(count: usize) -> Vec<f32> {
+    let mut audio = Vec::new();
+    for _ in 0..count {
+        audio.extend(tone(0.2, 300.0, SECOND, SECOND * 3 / 10));
+        audio.extend(tone(0.001, 100.0, SECOND, SECOND / 10));
+    }
+    audio
+}
+
 #[test]
 fn speech_under_way_when_listening_starts_is_heard() {
     let mut vad = Vad::default();
     // No quiet lead-in: the first frame is already speech.
-    let mut audio = tone(0.2, 300.0, SECOND, SECOND);
+    let mut audio = words(4);
     audio.extend(tone(0.001, 100.0, SECOND, SECOND * 2));
     let steps = steps(&mut vad, &audio);
     assert_eq!(steps.first(), Some(&VadStep::Speaking), "{steps:?}");
-    assert!(matches!(steps.get(1), Some(VadStep::Ended(samples)) if !samples.is_empty()));
+    let Some(VadStep::Ended(samples)) = steps.get(1) else {
+        panic!("no utterance: {steps:?}");
+    };
+    // From the very start: the warm-up frames are heard once settled.
+    assert!(samples.len() >= SECOND * 3 / 2, "{}", samples.len());
 }
 
 #[test]
-fn a_noisy_room_at_the_start_is_not_speech_and_speech_over_it_is() {
+fn a_steady_room_at_the_start_is_never_speech_and_speech_over_it_is() {
+    for amplitude in [0.005, 0.02, 0.05, 0.1] {
+        let mut vad = Vad::default();
+        let room = tone(amplitude, 120.0, SECOND, SECOND * 3);
+        assert!(steps(&mut vad, &room).is_empty(), "{amplitude}");
+        assert_eq!(vad.end_now(), None);
+        let mut audio = tone(amplitude * 10.0, 300.0, SECOND, SECOND);
+        audio.extend(tone(amplitude, 120.0, SECOND, SECOND * 2));
+        let steps = steps(&mut vad, &audio);
+        assert_eq!(
+            steps.first(),
+            Some(&VadStep::Speaking),
+            "{amplitude}: {steps:?}"
+        );
+        assert!(
+            matches!(steps.get(1), Some(VadStep::Ended(_))),
+            "{amplitude}"
+        );
+    }
+}
+
+#[test]
+fn sending_now_during_the_warm_up_keeps_what_was_said() {
     let mut vad = Vad::default();
-    let mut audio = tone(0.01, 120.0, SECOND, SECOND * 3);
-    assert!(steps(&mut vad, &audio).is_empty());
-    audio.clear();
-    audio.extend(tone(0.2, 300.0, SECOND, SECOND));
-    audio.extend(tone(0.01, 120.0, SECOND, SECOND * 2));
-    let steps = steps(&mut vad, &audio);
-    assert_eq!(steps.first(), Some(&VadStep::Speaking), "{steps:?}");
-    assert!(matches!(steps.get(1), Some(VadStep::Ended(_))));
+    let audio = words(1);
+    assert!(steps(&mut vad, &audio[..FRAME * (WARMUP_FRAMES - 5)]).is_empty());
+    assert!(vad.end_now().is_some_and(|samples| !samples.is_empty()));
 }

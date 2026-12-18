@@ -15,7 +15,7 @@ pub use {
     listen::{Heard, Listener},
     vad::{
         FRAME, MAX_FRAMES, MIN_SPEECH_FRAMES, PAUSE_FRAMES, PREROLL_FRAMES, RATE, Resampler,
-        TAIL_FRAMES, Vad, VadStep, loudness, rms,
+        TAIL_FRAMES, Vad, VadStep, WARMUP_FRAMES, loudness, rms,
     },
 };
 

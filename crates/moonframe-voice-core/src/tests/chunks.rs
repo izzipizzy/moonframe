@@ -126,3 +126,37 @@ fn a_sentence_end_inside_a_table_cell_is_not_a_cut() {
     assert!(!spoken.contains("Fine"), "{pieces:?}");
     assert!(spoken.ends_with("All good."), "{pieces:?}");
 }
+
+#[test]
+fn a_line_with_a_pipe_that_is_no_table_is_still_cut_at_its_sentences() {
+    let mut chunks = SpeechChunks::default();
+    assert_eq!(chunks.next("Use a | b. Next sentence. "), ["Use a | b."]);
+    // A row that never ends is cut like any run-on, short enough to speak.
+    let mut chunks = SpeechChunks::default();
+    let endless = "| ".to_owned() + &"cell ".repeat(2000);
+    let mut pieces = chunks.next(&endless);
+    pieces.extend(chunks.finish(&endless));
+    assert!(
+        pieces.iter().all(|piece| piece.len() <= LONGEST + 1),
+        "{}",
+        pieces.len()
+    );
+}
+
+#[test]
+fn a_table_without_leading_pipes_is_still_left_out() {
+    let mut chunks = SpeechChunks::default();
+    let answer = "Results.\n\nName | State\n---|---\nLint | Done. Fine.\n\nAll good. ";
+    let mut pieces = Vec::new();
+    for end in answer.char_indices().map(|(at, _)| at) {
+        pieces.extend(chunks.next(&answer[..end]));
+    }
+    pieces.extend(chunks.finish(answer));
+    let spoken = pieces.join(" ");
+    assert!(spoken.starts_with("Results."), "{pieces:?}");
+    assert!(
+        !spoken.contains("Fine") && !spoken.contains('|'),
+        "{pieces:?}"
+    );
+    assert!(spoken.ends_with("All good."), "{pieces:?}");
+}

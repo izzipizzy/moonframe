@@ -72,7 +72,7 @@ fn is_table_line(line: &str) -> bool {
 }
 
 /// Whether `line` is a table's separator row (`|---|:--:|` or `---+---`).
-fn is_table_separator(line: &str) -> bool {
+pub(crate) fn is_table_separator(line: &str) -> bool {
     let trimmed = line.trim();
     let dashes = |cell: &str| {
         let cell = cell.trim();
