@@ -240,6 +240,7 @@ fn a_click_reaches_a_running_provider_before_the_next_poll() {
     assert!(click.dispatch.is_some());
     assert_eq!(click.revision.request, startup.revision.request + 1);
 
+    // A different window origin cannot clear the folder opened by `Origin(None)`.
     window
         .state
         .providers
@@ -252,10 +253,25 @@ fn a_click_reaches_a_running_provider_before_the_next_poll() {
             Data::map([("open", Data::from(""))]),
         )
         .unwrap();
+    assert!(ready.recv_timeout(Duration::from_millis(150)).is_err());
+    assert!(shows(&window, "Close"));
+
+    // Clearing through the original origin closes the folder and advances dispatch.
+    window
+        .state
+        .providers
+        .as_mut()
+        .unwrap()
+        .send(
+            "files",
+            moonframe_core::SHELL,
+            Data::map([("open", Data::from(""))]),
+        )
+        .unwrap();
     let second = next(&mut window, "Open");
     assert_eq!(second.worker, click.worker);
     assert!(second.dispatch > click.dispatch);
-    assert_eq!(second.revision.request, click.revision.request + 1);
+    assert_eq!(second.revision.request, click.revision.request + 2);
 }
 
 #[test]

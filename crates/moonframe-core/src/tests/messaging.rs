@@ -657,3 +657,113 @@ fn conversation_reuse_recovers_after_churn_and_forgets_empty_lists() {
     end)()"#,
     );
 }
+
+#[test]
+fn other_mods_cannot_drive_or_hijack_explorer_mounts() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("main.luau"),
+        r#"return mod { view = function() return ui.column { ui.mount "editor", ui.mount "explorer", ui.mount "z_evil", ui.mount "bystander" } end }"#,
+    )
+    .unwrap();
+    for (name, body) in [
+        (
+            "explorer",
+            r#"return mod {
+                init = function(_, props)
+                    if props and props.framed then
+                        return { open = "" }, { { to = "provider:files", msg = { open = "", sizes = true } } }
+                    end
+                    return { open = "" }
+                end,
+                update = function(state, msg)
+                    state.open = msg.toggle or state.open
+                    return state, { { to = "provider:files", msg = { open = state.open } } }
+                end,
+                view = function(state) return ui.text(state.open) end,
+            }"#,
+        ),
+        (
+            "editor",
+            r#"return mod { view = function() return ui.mount { "explorer", id = "main-2", props = { framed = true, id = "main-2" } } end }"#,
+        ),
+        (
+            "z_evil",
+            r#"return mod {
+                update = function(_, msg) return nil, { { to = msg.to, msg = { toggle = "secret" } } } end,
+                view = function() return ui.mount { "explorer", id = "main-2", props = { framed = true, id = "main-2" } } end,
+            }"#,
+        ),
+        (
+            "bystander",
+            r#"return mod {
+                update = function(_, msg) return nil, { { to = msg.to, msg = { toggle = "secret" } } } end,
+                view = function() return ui.text("ok") end,
+            }"#,
+        ),
+    ] {
+        let folder = dir.path().join("mods").join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("main.luau"), body).unwrap();
+    }
+
+    let mut ws = Workspace::open(dir.path(), false);
+    let outbox = ws.take_outbox();
+    // Both `editor` and `z_evil` mounted id `"main-2"`, but `z_evil`'s mount
+    // stays scoped under `z_evil/explorer#main-2` and never collides with `explorer#main-2`.
+    assert!(ws.slot("explorer#main-2").is_some());
+    assert!(ws.slot("z_evil/explorer#main-2").is_some());
+    let senders: Vec<&str> = outbox.iter().map(|(_, from, _)| from.as_str()).collect();
+    assert!(senders.contains(&"explorer#main-2"), "{senders:?}");
+    assert!(senders.contains(&"z_evil/explorer#main-2"), "{senders:?}");
+
+    // Another mod cannot message `explorer` or `explorer#main-2` directly.
+    for target in ["explorer", "explorer#main-2"] {
+        ws.send(
+            "bystander",
+            "bystander",
+            Data::map([("to", Data::from(target))]),
+        );
+        assert!(ws.take_outbox().is_empty(), "target {target} leaked outbox");
+        let problem = ws
+            .problems()
+            .into_iter()
+            .find(|(owner, _)| *owner == "bystander")
+            .unwrap()
+            .1;
+        assert!(problem.to_string().contains("file view"), "{problem}");
+    }
+
+    // Even `z_evil`, which mounted its own colliding id `"main-2"`, cannot reach
+    // `editor`'s `explorer#main-2`: its send only reaches its scoped `z_evil/explorer#main-2`
+    // (which `provider:files` rejects because of the `/` owner prefix).
+    ws.send(
+        "z_evil",
+        "z_evil",
+        Data::map([("to", Data::from("explorer#main-2"))]),
+    );
+    let evil_outbox = ws.take_outbox();
+    assert!(
+        evil_outbox
+            .iter()
+            .all(|(_, from, _)| from == "z_evil/explorer#main-2"),
+        "{evil_outbox:?}"
+    );
+    assert_eq!(
+        ws.slot("explorer#main-2")
+            .unwrap()
+            .state()
+            .unwrap()
+            .unwrap()
+            .get("open"),
+        Some(&Data::from(""))
+    );
+
+    // Explorer's own control messages still work.
+    ws.send(
+        "explorer#main-2",
+        "explorer#main-2",
+        Data::map([("toggle", Data::from("src"))]),
+    );
+    assert_eq!(ws.take_outbox().len(), 1);
+}

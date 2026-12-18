@@ -109,6 +109,22 @@ fn untrusted_mods_cannot_hijack_or_clear_explorer_views() {
             ("query", Data::from("")),
         ]),
     );
+    for sender in [
+        "evil/explorer#probe",
+        "evil/explorer#main-2",
+        "editor#fake/tab-view#main/explorer#probe",
+        "explorer/sub#1",
+    ] {
+        files.receive(
+            &handle,
+            sender,
+            Data::map([
+                ("open", Data::from("src")),
+                ("query", Data::from("other")),
+                ("sizes", Data::Bool(true)),
+            ]),
+        );
+    }
     for i in 0..=MAX_OPEN {
         files.receive(
             &handle,
@@ -129,9 +145,11 @@ fn untrusted_mods_cannot_hijack_or_clear_explorer_views() {
     let after = next_published(&rx);
     let json = to_json(&after);
     assert!(json["dirs"].get("src").is_some());
+    assert!(json["dirs"]["src"][0].get("size").is_none());
     assert_eq!(json["filters"]["explorer"]["query"], "needle");
     assert_eq!(json["filters"]["explorer#tab"]["query"], "other");
     assert!(json["filters"].get("evil").is_none());
+    assert!(json["filters"].get("evil/explorer#probe").is_none());
 }
 
 #[test]

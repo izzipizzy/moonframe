@@ -80,8 +80,14 @@ impl Files {
         let Some(readers) = &self.readers else {
             return true;
         };
-        let owner = moonframe_providers::owner(from);
-        let base = owner.split('#').next().unwrap_or(owner);
+        // Only top-level allowed mods (`explorer`) or their app-global
+        // instances (`explorer#<id>`, which `Instance::key` restricts to
+        // `shell` and `editor` mounts) may request views. Any scoped mount
+        // (`evil/explorer#<id>`) carries `/` and is refused.
+        if from.contains('/') {
+            return false;
+        }
+        let base = from.split('#').next().unwrap_or(from);
         readers.allows(base)
     }
 }

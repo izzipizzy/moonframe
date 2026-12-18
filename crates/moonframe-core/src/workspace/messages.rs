@@ -182,6 +182,20 @@ impl Workspace {
                 }
                 continue;
             }
+            // Only an explorer instance's own controls (or host provider
+            // replies) may drive it: another mod cannot send `{ toggle = ... }`
+            // or `{ filter = ... }` to force `provider:files` to list or size
+            // arbitrary subfolders.
+            if (to == crate::EXPLORER || to.starts_with("explorer#"))
+                && from != to
+                && !from.starts_with(PROVIDER)
+            {
+                if let Some(slot) = self.slot_mut(&from) {
+                    slot.update_error =
+                        Some(Error::new(format!("only `{to}` can drive its file view")));
+                }
+                continue;
+            }
             // What arrives as `provider/` or `app/` topic news comes from
             // the host only: a mod cannot pass one off to another.
             if !from.starts_with(TOPIC) && forged_topic(&msg) {
