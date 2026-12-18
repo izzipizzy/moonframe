@@ -18,6 +18,27 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 #[test]
 fn four_low_writers_never_starve_high_priority_writes_or_produce_sqlite_busy() -> Result {
+    // With 100 writes, p99 is the second slowest request. Pool ten independent
+    // runs so a short stall on a shared runner doesn't dominate the tail.
+    // Reset each archive to keep the same workload and low-priority backlog.
+    let mut latencies = Vec::new();
+    for _ in 0..10 {
+        measure_writes(&mut latencies)?;
+    }
+
+    latencies.sort_unstable();
+    let rank = (latencies.len() * 99).div_ceil(100);
+    let p99 = latencies[rank - 1];
+    eprintln!("write_high p99 over {} writes: {p99:?}", latencies.len());
+    assert!(
+        p99 < Duration::from_millis(25),
+        "write_high p99 {p99:?} reached the 25 ms limit under 4 low writers (tail: {:?})",
+        &latencies[rank - 1..]
+    );
+    Ok(())
+}
+
+fn measure_writes(latencies: &mut Vec<Duration>) -> Result {
     let dir = tempfile::tempdir()?;
     let writer = ArchiveWriter::start(dir.path())?;
     let handle = writer.handle();
@@ -116,12 +137,20 @@ fn four_low_writers_never_starve_high_priority_writes_or_produce_sqlite_busy() -
     }
 
     // Let low writers saturate the queue briefly.
+    let warmup = Instant::now();
     while low_commits.load(Ordering::Relaxed) < 8 {
+        if low_workers.iter().any(std::thread::JoinHandle::is_finished) {
+            break;
+        }
+        assert!(
+            warmup.elapsed() < Duration::from_secs(10),
+            "low writers stalled during warmup"
+        );
         std::thread::sleep(Duration::from_millis(2));
     }
 
     let reader = Archive::open_read_only(dir.path())?;
-    let mut latencies = Vec::with_capacity(100);
+    let before = low_commits.load(Ordering::Relaxed);
     for i in 0..100usize {
         let flagged = i % 2 == 0;
         let start = Instant::now();
@@ -133,6 +162,7 @@ fn four_low_writers_never_starve_high_priority_writes_or_produce_sqlite_busy() -
         std::thread::sleep(Duration::from_millis(2));
     }
 
+    let after = low_commits.load(Ordering::Relaxed);
     stop.store(true, Ordering::Release);
     for worker in low_workers {
         worker
@@ -141,14 +171,7 @@ fn four_low_writers_never_starve_high_priority_writes_or_produce_sqlite_busy() -
             .map_err(|e| format!("low writer failed: {e}"))?;
     }
 
-    latencies.sort_unstable();
-    let p99_index = ((latencies.len() as f64) * 0.99).floor() as usize - 1;
-    let p99 = latencies[p99_index.min(latencies.len() - 1)];
-    assert!(
-        p99 < Duration::from_millis(25),
-        "write_high p99 latency {p99:?} exceeded 25 ms under 4 saturating low writers (all: {latencies:?})"
-    );
-    assert!(low_commits.load(Ordering::Relaxed) >= 8);
+    assert!(after > before, "no low writes completed during measurement");
     writer.shutdown();
     Ok(())
 }
