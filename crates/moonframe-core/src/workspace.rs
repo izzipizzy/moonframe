@@ -573,14 +573,7 @@ impl Workspace {
         } else {
             self.versions.sources.remove(key);
         }
-        // Equal snapshots are still events for subscribers, not for views.
-        let deliveries = self.deliveries(&format!("{PROVIDER_TOPIC}{key}"), &value);
-        if !deliveries.is_empty() || self.host_value(key) != Some(&value) {
-            self.host.insert(key.to_owned(), SharedData::new(value));
-            self.host_problems.remove(key);
-            self.process(deliveries.into());
-            self.settle();
-        }
+        self.apply_publication(key, value);
         crate::perf::mark("applied", key);
         let drawn = self.views_run - before;
         if let Some(source) = input {

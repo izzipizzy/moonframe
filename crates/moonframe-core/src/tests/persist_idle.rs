@@ -17,11 +17,16 @@ fn repeated_snapshots_reuse_backing_data_but_still_reach_subscribers() {
     assert_eq!(w.set_host("snapshot", Data::from("ready")), 0);
     assert!(w.app_data()["snapshot"].ptr_eq(&held));
     w.set_host("notice", Data::from("same"));
+    let subscribed = w.app_data()["notice"].clone();
     w.set_host("notice", Data::from("same"));
+    assert!(w.app_data()["notice"].ptr_eq(&subscribed));
     assert_eq!(
         w.slot("counter").unwrap().state_field("n"),
         Some(Data::Integer(2))
     );
+    w.set_host("notice", Data::from("changed"));
+    assert!(!w.app_data()["notice"].ptr_eq(&subscribed));
+    assert_eq!(w.host_value("notice"), Some(&Data::from("changed")));
     w.clear_host("snapshot", Some(crate::Error::new("failed")));
     w.set_host("snapshot", Data::from("ready"));
     assert_eq!(w.host_problems().count(), 0);
