@@ -771,32 +771,45 @@ impl<'w> Draw<'w> for Icon {
         if let Some(size) = self.size {
             element = element.text_scaled(size, theme);
         }
-        let mut icon = GpuiIcon::default().path(self.name.path());
-        let turned = if self.spin {
-            painter.spin()
+        let icon = if self.spin
+            && let Some(period) = painter.spin_period()
+        {
+            SpinningIcon {
+                path: self.name.path().into(),
+                period,
+            }
+            .into_any_element()
         } else {
-            None
+            GpuiIcon::default()
+                .path(self.name.path())
+                .into_any_element()
         };
-        if let Some(turned) = turned {
-            icon = icon.rotate(radians(turned * std::f32::consts::TAU));
-        }
-        let element =
-            with_extras(element.child(icon), &self.extras, painter, place, cx).into_any_element();
-        if turned.is_none() {
-            return element;
-        }
-        // It turns in a live view of its own, as a map moves: the frames it
-        // asks for replay what stands still around it (see `cached`).
-        match painter.live_view(place) {
-            Some(view) => {
-                painter.live_again(view);
-                painter.in_live_view(element, place)
-            },
-            None => {
-                painter.animating = true;
-                element
-            },
-        }
+        with_extras(element.child(icon), &self.extras, painter, place, cx).into_any_element()
+    }
+}
+
+/// An SVG icon turned by GPUI inside the painted scene, so spinning costs no
+/// view re-renders. Matches `GpuiIcon`'s sizing and inherited text colour.
+#[derive(IntoElement)]
+struct SpinningIcon {
+    path: SharedString,
+    period: std::time::Duration,
+}
+
+impl RenderOnce for SpinningIcon {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let style = window.text_style();
+        let text_size = style.font_size.to_pixels(window.rem_size());
+        let path = component::resolve_icon_path(self.path, cx);
+        svg()
+            .flex_shrink_0()
+            .size(text_size)
+            .text_color(style.color)
+            .path(path)
+            .with_timed_transformation(TimedTransformation::rotation(
+                self.period,
+                Transformation::default(),
+            ))
     }
 }
 

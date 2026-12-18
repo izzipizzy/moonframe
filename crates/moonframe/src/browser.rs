@@ -3,13 +3,13 @@
 //! outlives reloads and hidden panes and ends with the app; Linux has none
 //! yet (see `native`).
 //!
-//! A page lies above the window's own drawing, as a child view at the
-//! element's bounds. Each frame the element records where it laid out, and
-//! [`presenter`], painted after every element has laid out, shows each page
-//! drawn this frame where it drew and hides every other one. Anything that
-//! floats over the layout (a popover, a toast, the inspector's card) calls
-//! [`cover`], and a page it reaches is hidden while it shows, since the
-//! window cannot draw over a native view.
+//! On macOS, a page is hosted through GPUI's `NativeView`, composited beneath
+//! the window's drawing so popovers, toasts and dialogs paint right over it.
+//! On Windows, a page lies above the window's own drawing as a child view at
+//! the element's bounds: each frame the element records where it laid out,
+//! [`presenter`] shows each drawn page and hides every other one, and anything
+//! floating over the layout calls [`cover`] so overlapping pages hide while it
+//! shows.
 //!
 //! What a page reports (loads, titles) arrives on its platform's callbacks;
 //! they queue it, and the app hands it to the mod as the `navigate` and
@@ -313,6 +313,15 @@ impl Page {
                 state.failed = Some(error);
             },
         }
+    }
+
+    /// The GPUI `NativeView` showing this page, on platforms that composite
+    /// native views beneath GPUI's content (macOS).
+    pub(crate) fn native_view(&self) -> Option<NativeView> {
+        self.native
+            .borrow()
+            .as_ref()
+            .and_then(native::Native::native_view)
     }
 
     /// Why the page has no view, if building it failed.
@@ -911,6 +920,9 @@ pub(crate) fn presenter(pages: Vec<Rc<Page>>) -> impl IntoElement {
                 let Some(view) = &*native else {
                     continue;
                 };
+                if view.native_view().is_some() {
+                    continue;
+                }
                 match drawn.filter(|(_, visible)| shows(*visible, &covers)) {
                     Some((bounds, visible)) => {
                         view.place(bounds, visible);
@@ -922,7 +934,9 @@ pub(crate) fn presenter(pages: Vec<Rc<Page>>) -> impl IntoElement {
             window.on_mouse_event(move |_: &MouseDownEvent, phase, _, _| {
                 if phase == DispatchPhase::Capture {
                     for page in &pages {
-                        if let Some(view) = &*page.native.borrow() {
+                        if let Some(view) = &*page.native.borrow()
+                            && view.native_view().is_none()
+                        {
                             view.blur();
                         }
                     }

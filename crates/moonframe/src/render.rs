@@ -99,7 +99,8 @@ static NO_RULES: LazyLock<Rules> = LazyLock::new(Rules::default);
 
 /// One turn of a spinning icon, before `animation_speed`.
 const SPIN_PERIOD: Duration = Duration::from_secs(1);
-/// When spinning icons started turning: all of them turn together.
+/// When repeating quiet animations started: all of them move in step.
+#[cfg(feature = "map")]
 static SPIN_EPOCH: LazyLock<Instant> = LazyLock::new(Instant::now);
 
 /// Mounts deep enough for any real layout; deeper is a mod mounting itself.
@@ -638,17 +639,19 @@ impl<'w, 'm> Painter<'w, 'm> {
         shown
     }
 
-    /// How far round a spinning icon is this frame, from 0 to 1; `None`
-    /// while `animation_speed` turns animations off. The icon asks for its
-    /// next frame itself.
-    fn spin(&self) -> Option<f32> {
-        self.quiet_phase(SPIN_PERIOD)
+    /// How long one turn of a spinning icon takes after `animation_speed`;
+    /// `None` while animations are off. GPUI turns the SVG in the scene
+    /// without re-rendering the view.
+    fn spin_period(&self) -> Option<Duration> {
+        let period = self.workspace.stylesheet().scaled(SPIN_PERIOD);
+        (!period.is_zero()).then_some(period)
     }
 
     /// How far through a repeating animation of `period` (before
     /// `animation_speed`) this frame is, from 0 to 1; `None` while
     /// animations are off. Every caller with the same period moves in step.
     /// The caller asks for the next frame.
+    #[cfg(feature = "map")]
     fn quiet_phase(&self, period: Duration) -> Option<f32> {
         let period = self.workspace.stylesheet().scaled(period);
         if period.is_zero() {

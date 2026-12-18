@@ -1,5 +1,5 @@
-//! A spinning icon turns in a live view of its own: the frames it asks for
-//! replay what stands still around it, and a change still draws.
+//! A spinning icon turns in GPUI's scene via `TimedTransformation`: it asks
+//! for no view re-renders while spinning, and a change still draws.
 
 use super::*;
 
@@ -24,28 +24,27 @@ return mod {
 }"#;
 
 impl Window<'_> {
-    /// Delivers the next frame, as the display would, and draws what it asked for.
-    fn next_frame(&mut self) {
-        self.cx.update(|window, cx| {
-            window.simulate_next_frame(cx);
-        });
+    /// Delivers the next frame, as the display would, and returns how many
+    /// next-frame callbacks ran.
+    fn next_frame(&mut self) -> usize {
+        let count = self.cx.update(|window, cx| window.simulate_next_frame(cx));
         self.cx.run_until_parked();
-    }
-
-    fn replayed(&mut self) -> bool {
-        let app = self.app.clone();
-        self.cx
-            .read_entity(&app, |app, _| app.replayed_last_frame())
+        count
     }
 }
 
 #[gpui_kit::test]
-fn a_spinner_replays_what_stands_still_and_a_change_still_draws(cx: &mut TestAppContext) {
+fn a_spinner_asks_for_no_view_frames_and_a_change_still_draws(cx: &mut TestAppContext) {
     let mut window = open(cx, SPINNER);
+    // Drain any post-open callbacks; afterwards the spinner schedules none.
+    window.next_frame();
     for _ in 0..3 {
-        window.next_frame();
+        assert_eq!(
+            window.next_frame(),
+            0,
+            "the spinner turns in the scene without asking for view frames"
+        );
     }
-    assert!(window.replayed(), "the spinner's frames replay the rest");
     assert!(window.shows("still"));
 
     let flip = window.bounds("flip").center();
@@ -54,12 +53,15 @@ fn a_spinner_replays_what_stands_still_and_a_change_still_draws(cx: &mut TestApp
     window.cx.run_until_parked();
     window.next_frame();
     assert_eq!(window.log(), "|flip");
-    assert!(window.shows("after"), "the change is drawn, not replayed");
+    assert!(window.shows("after"), "the change is drawn");
     assert!(!window.shows("before"));
 
     for _ in 0..3 {
-        window.next_frame();
+        assert_eq!(
+            window.next_frame(),
+            0,
+            "and afterwards the spinner still asks for no view frames"
+        );
     }
-    assert!(window.replayed(), "and then the spinner replays again");
     assert!(window.shows("after"));
 }
