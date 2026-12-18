@@ -19,6 +19,8 @@
 //! shells that end with it, as two windows keeping the same state would
 //! overwrite each other's.
 
+mod files;
+
 use {
     super::*,
     crate::{
@@ -279,12 +281,20 @@ impl Hub {
         cx.on_window_closed(|cx, id| {
             if let Some(hub) = hub_of(cx) {
                 hub.update(cx, |hub, _| {
-                    if let Some(member) =
-                        hub.windows.iter().find(|m| m.window == id && m.local_files)
-                    {
-                        let _ = hub
-                            .providers
-                            .send_for("fs", "@window", member.id, "close".into());
+                    if let Some(member) = hub.windows.iter().find(|m| m.window == id) {
+                        if member.local_files {
+                            let _ =
+                                hub.providers
+                                    .send_for("fs", "@window", member.id, "close".into());
+                        }
+                        if hub.latest.contains_key("files") {
+                            let _ = hub.providers.send_for(
+                                "files",
+                                "",
+                                member.id,
+                                Data::map([("closed", Data::Bool(true))]),
+                            );
+                        }
                     }
                     hub.windows.retain(|member| member.window != id)
                 });
@@ -327,6 +337,9 @@ impl Hub {
                 local_files: false,
             });
             let mut latest = this.latest.clone();
+            if let Some((data, _)) = latest.get_mut("files") {
+                *data = files::for_window(data, id);
+            }
             if id != 0
                 && let Some((data, _)) = latest.get("fs")
                 && this.local_files(data)
@@ -588,6 +601,18 @@ impl Hub {
                     (
                         member.app.clone(),
                         Delivery::Share(key.clone(), data.clone(), input),
+                    )
+                })
+                .collect();
+        }
+        if key == "files" {
+            return self
+                .windows
+                .iter()
+                .map(|member| {
+                    (
+                        member.app.clone(),
+                        Delivery::Share(key.clone(), files::for_window(&data, member.id), input),
                     )
                 })
                 .collect();

@@ -3,13 +3,16 @@
 // keep-sorted start
 mod excludes;
 mod rows;
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests;
 // keep-sorted end
 
 use {
     crate::explorer::rows::Folder,
     moonframe_core::Data,
     moonframe_providers::{
-        Handle, Native,
+        Handle, Mods, Native, Origin,
         latest::{Latest, Revision, Trigger},
     },
     notify::{RecommendedWatcher, RecursiveMode, Watcher},
@@ -25,6 +28,10 @@ use {
 
 const MAX_OPEN: usize = 100;
 
+/// Each explorer view is scoped to its verified window and sender so neither
+/// another window nor another mod can overwrite or clear its folders or filter.
+type ViewKey = (Origin, String);
+
 #[derive(Default, Clone, PartialEq)]
 struct View {
     sizes: bool,
@@ -35,7 +42,7 @@ struct View {
 #[derive(Default, Clone)]
 struct Request {
     root: Option<PathBuf>,
-    views: BTreeMap<String, View>,
+    views: BTreeMap<ViewKey, View>,
     changes: u64,
 }
 
@@ -45,6 +52,7 @@ struct Files {
     excludes: excludes::Rules,
     fallback: Arc<AtomicBool>,
     fixed: Option<PathBuf>,
+    readers: Option<Mods>,
 }
 
 /// Follows the same project selection as the editor.
@@ -64,13 +72,27 @@ impl Files {
     fn root(&self, host: &Handle) -> Option<PathBuf> {
         match &self.fixed {
             Some(path) => path.canonicalize().ok(),
-            None => crate::root(host.dir(), moonframe_providers::project().as_deref()),
+            None => crate::project_root(host.dir(), moonframe_providers::project().as_deref()),
         }
+    }
+
+    fn may_request(&self, from: &str) -> bool {
+        let Some(readers) = &self.readers else {
+            return true;
+        };
+        let owner = moonframe_providers::owner(from);
+        let base = owner.split('#').next().unwrap_or(owner);
+        readers.allows(base)
     }
 }
 
 impl Native for Files {
     fn start(&mut self, host: &Handle) -> Result<(), String> {
+        self.readers = if self.fixed.is_none() || host.settings().get("readers").is_some() {
+            Some(Mods::from_settings(host.settings(), "readers"))
+        } else {
+            None
+        };
         let initial = Request {
             root: self.root(host),
             ..Request::default()
@@ -113,6 +135,13 @@ impl Native for Files {
             return;
         };
         if from.is_empty() {
+            if message.get("closed").and_then(Data::as_bool) == Some(true) {
+                let origin = host.origin();
+                job.trigger().update(|request| {
+                    request.views.retain(|(window, _), _| *window != origin);
+                });
+                return;
+            }
             let root = self.root(host);
             if self.excludes.root != root {
                 self.excludes = excludes::Rules::for_root(root.as_deref());
@@ -123,8 +152,11 @@ impl Native for Files {
             });
             return;
         }
+        if !self.may_request(from) {
+            return;
+        }
         let text = |key| message.get(key).and_then(Data::as_str).unwrap_or_default();
-        let owner = text("owner");
+        let key = (host.origin(), from.to_owned());
         let open = text("open")
             .split('\n')
             .filter(|p| !p.is_empty())
@@ -137,11 +169,9 @@ impl Native for Files {
             if message.get("open").is_none() {
                 request.changes += 1;
             } else if !sizes && query.is_empty() && text("open").is_empty() {
-                request.views.remove(owner);
-            } else if request.views.len() < MAX_OPEN || request.views.contains_key(owner) {
-                request
-                    .views
-                    .insert(owner.to_owned(), View { open, query, sizes });
+                request.views.remove(&key);
+            } else if request.views.len() < MAX_OPEN || request.views.contains_key(&key) {
+                request.views.insert(key, View { open, query, sizes });
             }
         });
     }
@@ -153,7 +183,7 @@ struct Index {
     git: bool,
     sizes: bool,
     dirs: BTreeMap<String, Arc<Folder>>,
-    filters: BTreeMap<String, (View, Data)>,
+    filters: BTreeMap<ViewKey, (View, Data)>,
     changes: u64,
     watcher: Option<RecommendedWatcher>,
     watched: BTreeSet<PathBuf>,
@@ -276,9 +306,9 @@ impl Index {
         // Virtual lists compare by identity. Reusing the projection keeps a
         // redundant filesystem notification from invalidating every reader.
         self.filters
-            .retain(|owner, (view, _)| request.views.get(owner) == Some(view));
-        for (owner, view) in request.views {
-            if view.query.is_empty() || self.filters.contains_key(&owner) {
+            .retain(|key, (view, _)| request.views.get(key) == Some(view));
+        for (key, view) in request.views {
+            if view.query.is_empty() || self.filters.contains_key(&key) {
                 continue;
             }
             let matches = rows::matching(&self.dirs, &view.open, &view.query, rev)?;
@@ -286,13 +316,23 @@ impl Index {
                 ("query", Data::String(view.query.clone())),
                 ("rows", matches),
             ]);
-            self.filters.insert(owner, (view, data));
+            self.filters.insert(key, (view, data));
         }
-        let filters = self
-            .filters
-            .iter()
-            .map(|(owner, (_, data))| (owner.clone(), data.clone()))
-            .collect();
+        let mut filters = BTreeMap::new();
+        let mut windows: BTreeMap<String, BTreeMap<String, Data>> = BTreeMap::new();
+        for ((origin, owner), (_, data)) in &self.filters {
+            match origin.window() {
+                Some(id) => {
+                    windows
+                        .entry(id.to_string())
+                        .or_default()
+                        .insert(owner.clone(), data.clone());
+                },
+                None => {
+                    filters.insert(owner.clone(), data.clone());
+                },
+            }
+        }
         let name = if crate::home().as_ref() == Some(&root) {
             "~".to_owned()
         } else {
@@ -305,16 +345,22 @@ impl Index {
             .filter(|_| std::env::var_os("MOONFRAME_FILES").is_none())
             .or_else(|| moonframe_providers::launch_dir().map(Path::to_owned))
             .unwrap_or_else(|| root.clone());
-        Some(Data::map([
-            ("available", Data::Bool(true)),
-            ("root", Data::String(name)),
-            ("path", Data::String(root.to_string_lossy().into_owned())),
-            ("cwd", Data::String(cwd.to_string_lossy().into_owned())),
-            ("partial", Data::Bool(partial)),
-            ("filters", Data::Map(filters)),
-            ("expanded", Data::Map(positions)),
+        let mut fields = BTreeMap::from([
+            ("available".to_owned(), Data::Bool(true)),
+            ("root".to_owned(), Data::String(name)),
             (
-                "dirs",
+                "path".to_owned(),
+                Data::String(root.to_string_lossy().into_owned()),
+            ),
+            (
+                "cwd".to_owned(),
+                Data::String(cwd.to_string_lossy().into_owned()),
+            ),
+            ("partial".to_owned(), Data::Bool(partial)),
+            ("filters".to_owned(), Data::Map(filters)),
+            ("expanded".to_owned(), Data::Map(positions)),
+            (
+                "dirs".to_owned(),
                 Data::Map(
                     self.dirs
                         .iter()
@@ -322,7 +368,19 @@ impl Index {
                         .collect(),
                 ),
             ),
-        ]))
+        ]);
+        if !windows.is_empty() {
+            fields.insert(
+                "window_filters".to_owned(),
+                Data::Map(
+                    windows
+                        .into_iter()
+                        .map(|(id, map)| (id, Data::Map(map)))
+                        .collect(),
+                ),
+            );
+        }
+        Some(Data::Map(fields))
     }
 
     fn watch(

@@ -279,19 +279,24 @@ local function line(
 	}
 end
 
+-- Matches the verified sender key the native files provider uses for this
+-- explorer instance (`explorer` in the sidebar, `explorer#<id>` in a tab).
+local function view_key(props: any): string
+	local id = props and props.id
+	return if id and id ~= "" then `explorer#{id}` else "explorer"
+end
+
 -- Tells the provider which folders this explorer has open, one path per
--- line. Each explorer (the sidebar's, each tab's) sends its own `owner`, so
--- the provider lists what any of them has open.
+-- line. The provider keys each explorer view by its verified window and
+-- sender, so each sidebar or tab explorer keeps its own folders and filter.
 local function list_open(state: State, props: any): { any }
 	local paths = {}
 	for path in state.open do
 		table.insert(paths, path)
 	end
 	table.sort(paths)
-	local owner = props and props.id or ""
 	local request = {
 		open = table.concat(paths, "\n"),
-		owner = owner,
 		query = state.query,
 		sizes = props and props.framed or false,
 	}
@@ -409,7 +414,7 @@ return mod {
 		if state.collapsed then
 			return frame(column, { root })
 		end
-		local count, at, pending = rows(files, state, props and props.id or "")
+		local count, at, pending = rows(files, state, view_key(props))
 		local cursor = math.min(state.cursor or 0, count)
 		local current = if cursor > 0 then at(cursor) else nil
 		local previous = { move = math.max(1, cursor - 1) }

@@ -3,3 +3,8 @@
 interval = 3.0
 kind     = "native"
 publish  = "latest"
+
+[settings]
+# Only these mods (and their tab instances) may request open folders, sizes,
+# or filter queries; any other mod's messages are ignored.
+readers = ["explorer"]

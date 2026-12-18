@@ -415,7 +415,7 @@ fn main() -> Result<()> {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use {
-        crate::{Data, Live, OWNER, capture, replay, to_json, trace},
+        crate::{Data, Live, capture, replay, to_json, trace},
         std::fs,
     };
 
@@ -558,40 +558,38 @@ mod tests {
         let listing = to_json(&first);
         assert_eq!(listing["dirs"][""][0]["name"], "src");
         assert!(listing["dirs"][""][1].get("size").is_none());
-        let search = |owner: &str, open: &str| {
+        let search = |open: &str| {
             Data::map([
-                ("owner", Data::from(owner)),
                 ("query", Data::from("öLAN")),
                 ("open", Data::from(open)),
                 ("sizes", Data::Bool(true)),
             ])
         };
         live.provider
-            .receive(&live.handle, OWNER, search("tab", "src"));
+            .receive(&live.handle, "explorer#tab", search("src"));
         let expanded = live.next()?;
         let listing = to_json(&expanded);
         assert_eq!(listing["expanded"][""][0], 1);
-        let rows = &listing["filters"]["tab"]["rows"];
+        let rows = &listing["filters"]["explorer#tab"]["rows"];
         assert_eq!(rows[0]["parent"], "src");
         assert_eq!(rows[0]["size"], 6);
         assert_eq!(rows[1]["parent"], "");
-        live.provider
-            .receive(&live.handle, OWNER, search("sidebar", ""));
+        live.provider.receive(&live.handle, "explorer", search(""));
         let both = live.next()?;
         assert_eq!(
-            expanded.get("filters").unwrap().get("tab"),
-            both.get("filters").unwrap().get("tab")
+            expanded.get("filters").unwrap().get("explorer#tab"),
+            both.get("filters").unwrap().get("explorer#tab")
         );
         let listing = to_json(&both);
-        let rows = listing["filters"]["sidebar"]["rows"].as_array().unwrap();
+        let rows = listing["filters"]["explorer"]["rows"].as_array().unwrap();
         assert_eq!(rows.len(), 1);
         assert_eq!(rows[0]["size"], 3);
         fs::rename(root.join("src/Öland.txt"), root.join("src/changed.txt"))?;
         let changed = to_json(&live.next()?);
         assert_eq!(changed["dirs"]["src"][0]["name"], "changed.txt");
         assert_eq!(
-            changed["filters"]["tab"]["rows"],
-            listing["filters"]["sidebar"]["rows"]
+            changed["filters"]["explorer#tab"]["rows"],
+            listing["filters"]["explorer"]["rows"]
         );
         Ok(())
     }

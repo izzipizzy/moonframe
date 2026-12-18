@@ -117,7 +117,7 @@ fn run(root: &Path, files: &Value) -> Result<Value> {
     quiet(&mut ws)?;
     let expand = target("expand", "src");
     invoke(&mut ws, &expand)?;
-    let request = json!({"open":"src","owner":"","query":"","sizes":false});
+    let request = json!({"open":"src","query":"","sizes":false});
     let expected = ("files".to_owned(), OWNER.to_owned(), from_json(&request)?);
     if ws.take_outbox() != [expected] {
         return Err("unexpected listing request".into());

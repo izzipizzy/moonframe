@@ -43,8 +43,15 @@ pub(crate) fn dispatch_sequence() -> Option<std::num::NonZeroU64> {
 
 /// Which of the app's windows a message came from, kept by a native
 /// provider to answer it later ([`Handle::origin`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Origin(Option<u64>);
+
+impl Origin {
+    /// The window that sent the message, or `None` outside a multi-window dispatch.
+    pub fn window(self) -> Option<u64> {
+        self.0
+    }
+}
 
 /// A provider written in Rust and built into the app.
 ///
