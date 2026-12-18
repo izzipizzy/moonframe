@@ -91,11 +91,27 @@ fn placeholder(frame: Stateful<Div>, address: String, open: bool, cx: Cx) -> Any
 /// that composite native views beneath GPUI's content, else [`PageElement`].
 pub(super) fn page_element(page: Rc<Page>) -> AnyElement {
     if let Some(view) = page.native_view() {
-        return view
-            .into_element()
+        return div()
+            .relative()
+            .flex()
+            .flex_col()
             .flex_1()
             .min_w_0()
             .min_h_0()
+            .child(view.into_element().flex_1().min_w_0().min_h_0())
+            .child(
+                canvas(
+                    move |bounds, window, _| {
+                        let scale = window.scale_factor();
+                        let bounds = snap(bounds, scale);
+                        let visible = snap(bounds.intersect(&window.content_mask().bounds), scale);
+                        page.note_drawn(bounds, visible);
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .inset_0(),
+            )
             .into_any_element();
     }
     PageElement { page }.into_any_element()

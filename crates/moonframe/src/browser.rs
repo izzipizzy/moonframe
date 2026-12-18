@@ -26,10 +26,18 @@ mod kept_cookies;
 mod keys;
 mod native;
 mod popups;
+mod presenter;
 pub(crate) mod sealed;
 // keep-sorted end
 
-pub(crate) use popups::web_window;
+#[cfg(all(feature = "video", target_os = "macos"))]
+pub(crate) use presenter::covers;
+#[cfg(test)]
+use presenter::{press_hits_page, shows};
+pub(crate) use {
+    popups::web_window,
+    presenter::{cover, presenter, snap},
+};
 
 use {
     crate::app::MoonframeApp,
@@ -313,6 +321,11 @@ impl Page {
                 state.failed = Some(error);
             },
         }
+    }
+
+    /// Records where a `NativeView`-backed page laid out this frame.
+    pub(crate) fn note_drawn(&self, bounds: Bounds<Pixels>, visible: Bounds<Pixels>) {
+        self.drawn.set(Some((bounds, visible)));
     }
 
     /// The GPUI `NativeView` showing this page, on platforms that composite
@@ -854,118 +867,6 @@ pub(crate) fn wake_on_report(cx: &mut Context<MoonframeApp>) -> Arc<dyn Fn() + S
     Arc::new(move || {
         let _ = sender.unbounded_send(());
     })
-}
-
-thread_local! {
-    /// What floats over the layout this frame, by window: pages it reaches
-    /// hide. [`presenter`] takes it.
-    static COVERS: RefCell<Vec<(WindowId, Bounds<Pixels>)>> = const { RefCell::new(Vec::new()) };
-}
-
-/// Marks its parent as floating over the layout, so that a page under it
-/// hides while it shows: put it in a popover, a toast or a dialog, as an
-/// extra child. It takes no space and draws nothing.
-pub(crate) fn cover() -> impl IntoElement {
-    canvas(
-        |bounds, window, _| {
-            let id = window.window_handle().window_id();
-            COVERS.with(|covers| covers.borrow_mut().push((id, bounds)));
-        },
-        |_, _, _, _| {},
-    )
-    .absolute()
-    .inset_0()
-}
-
-/// What floats over the layout of the window `id` this frame, so far as
-/// its elements have laid out: all of it once painting starts.
-#[cfg(all(feature = "video", target_os = "macos"))]
-pub(crate) fn covers(id: WindowId) -> Vec<Bounds<Pixels>> {
-    COVERS.with(|covers| {
-        covers
-            .borrow()
-            .iter()
-            .filter(|(window, _)| *window == id)
-            .map(|(_, bounds)| *bounds)
-            .collect()
-    })
-}
-
-/// Shows each of `pages` drawn this frame where it drew, unless something
-/// covers it, and hides the rest. It draws nothing; put it anywhere in the
-/// window that has the pages, which it reads once every element has laid
-/// out. A press anywhere in the window takes the keyboard back from the
-/// pages, as the press reached the window, not a page.
-pub(crate) fn presenter(pages: Vec<Rc<Page>>) -> impl IntoElement {
-    canvas(
-        |_, _, _| (),
-        move |_, _, window, _| {
-            let id = window.window_handle().window_id();
-            let covers: Vec<Bounds<Pixels>> = COVERS.with(|covers| {
-                let mut all = covers.borrow_mut();
-                let mut mine = Vec::new();
-                all.retain(|(window, bounds)| {
-                    if *window == id {
-                        mine.push(*bounds);
-                        false
-                    } else {
-                        true
-                    }
-                });
-                mine
-            });
-            for page in &pages {
-                let native = page.native.borrow();
-                let drawn = page.drawn.take();
-                let Some(view) = &*native else {
-                    continue;
-                };
-                if view.native_view().is_some() {
-                    continue;
-                }
-                match drawn.filter(|(_, visible)| shows(*visible, &covers)) {
-                    Some((bounds, visible)) => {
-                        view.place(bounds, visible);
-                        view.show();
-                    },
-                    None => view.hide(),
-                }
-            }
-            window.on_mouse_event(move |_: &MouseDownEvent, phase, _, _| {
-                if phase == DispatchPhase::Capture {
-                    for page in &pages {
-                        if let Some(view) = &*page.native.borrow()
-                            && view.native_view().is_none()
-                        {
-                            view.blur();
-                        }
-                    }
-                }
-            });
-        },
-    )
-    .absolute()
-    .size_0()
-}
-
-/// Whether a page showing `visible` is on screen and nothing covers it.
-fn shows(visible: Bounds<Pixels>, covers: &[Bounds<Pixels>]) -> bool {
-    let empty =
-        |bounds: Bounds<Pixels>| bounds.size.width <= px(0.) || bounds.size.height <= px(0.);
-    !empty(visible) && covers.iter().all(|cover| empty(visible.intersect(cover)))
-}
-
-/// `bounds` with each edge on the nearest whole device pixel at `scale`, so
-/// the page's edges are sharp and meet the window's drawing exactly.
-pub(crate) fn snap(bounds: Bounds<Pixels>, scale: f32) -> Bounds<Pixels> {
-    if !scale.is_finite() || scale <= 0. {
-        return bounds;
-    }
-    let edge = |value: Pixels| px((f32::from(value) * scale).round() / scale);
-    Bounds::from_corners(
-        point(edge(bounds.left()), edge(bounds.top())),
-        point(edge(bounds.right()), edge(bounds.bottom())),
-    )
 }
 
 #[cfg(test)]

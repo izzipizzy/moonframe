@@ -22,7 +22,7 @@ mod slow;
 pub(crate) use {
     lists::{Leaves, ListRow, ListRows, Lists},
     reduce::{is_reduced, set_reduced},
-    slow::{is_slow, now, set_slow},
+    slow::{is_slow, now, scale, set_slow},
 };
 
 pub(crate) struct Motion {

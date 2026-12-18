@@ -639,12 +639,12 @@ impl<'w, 'm> Painter<'w, 'm> {
         shown
     }
 
-    /// How long one turn of a spinning icon takes after `animation_speed`;
-    /// `None` while animations are off. GPUI turns the SVG in the scene
-    /// without re-rendering the view.
+    /// How long one turn of a spinning icon takes after `animation_speed`
+    /// and View > Slow Animations; `None` while animations are off. GPUI
+    /// turns the SVG in the scene without re-rendering the view.
     fn spin_period(&self) -> Option<Duration> {
         let period = self.workspace.stylesheet().scaled(SPIN_PERIOD);
-        (!period.is_zero()).then_some(period)
+        (!period.is_zero()).then(|| crate::motion::scale(period))
     }
 
     /// How far through a repeating animation of `period` (before
