@@ -6,7 +6,7 @@
 //! Previews and platforms without a web view say what it would show.
 
 use {
-    super::{Cx, Draw, Painter, Place, browser::PageElement, problem, styling::*},
+    super::{Cx, Draw, Painter, Place, browser::page_element, problem, styling::*},
     crate::browser::SUPPORTED,
     gpui_kit::{component::ActiveTheme as _, *},
     moonframe_core::{Document, DocumentSource, MAX_HTML, Part},
@@ -67,7 +67,7 @@ impl<'w> Draw<'w> for Document {
         match browsers.open_document(place.owner, self, &html, dark) {
             Ok(page) => match page.failed() {
                 Some(error) => problem(format!("document `{}`: {error}", self.id), cx),
-                None => frame.child(PageElement { page }).into_any_element(),
+                None => frame.child(page_element(page)).into_any_element(),
             },
             Err(error) => problem(format!("document `{}`: {error}", self.id), cx),
         }

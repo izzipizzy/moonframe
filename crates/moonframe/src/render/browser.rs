@@ -47,7 +47,7 @@ impl<'w> Draw<'w> for Browser {
         match browsers.open(place.owner, self) {
             Ok(page) => match page.failed() {
                 Some(error) => problem(format!("browser `{}`: {error}", self.id), cx),
-                None => frame.child(PageElement { page }).into_any_element(),
+                None => frame.child(page_element(page)).into_any_element(),
             },
             Err(error) => problem(format!("browser `{}`: {error}", self.id), cx),
         }
@@ -87,9 +87,39 @@ fn placeholder(frame: Stateful<Div>, address: String, open: bool, cx: Cx) -> Any
         .into_any_element()
 }
 
+/// The element showing `page`: GPUI's `NativeView` once built on platforms
+/// that composite native views beneath GPUI's content, else [`PageElement`].
+pub(super) fn page_element(page: Rc<Page>) -> AnyElement {
+    if let Some(view) = page.native_view() {
+        return div()
+            .relative()
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_w_0()
+            .min_h_0()
+            .child(view.into_element().flex_1().min_w_0().min_h_0())
+            .child(
+                canvas(
+                    move |bounds, window, _| {
+                        let scale = window.scale_factor();
+                        let bounds = snap(bounds, scale);
+                        let visible = snap(bounds.intersect(&window.content_mask().bounds), scale);
+                        page.note_drawn(bounds, visible);
+                    },
+                    |_, _, _, _| {},
+                )
+                .absolute()
+                .inset_0(),
+            )
+            .into_any_element();
+    }
+    PageElement { page }.into_any_element()
+}
+
 /// Fills its space; the page's view follows wherever that is.
-pub(super) struct PageElement {
-    pub(super) page: Rc<Page>,
+struct PageElement {
+    page: Rc<Page>,
 }
 
 impl Element for PageElement {
