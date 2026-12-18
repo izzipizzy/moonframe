@@ -1,0 +1,267 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-rune v1.10.0 (<workspace>)
+    Finished `test` profile [unoptimized] target(s) in 11.35s
+     Running unittests examples/live_studio.rs (target/debug/build/moonframe-rune/e70fba4cdc6bd0e5/out/live_studio-e70fba4cdc6bd0e5)
+
+running 20 tests
+test edit::model::tests::an_adapter_can_exit_before_the_host_reads_its_reply ... ok
+test edit::tests::both_picked_requests_and_why_are_local ... ok
+test edit::tests::style_edits_compose_and_invalid_prompts_do_not_guess ... ok
+test edit::tests::form_is_exact_and_cannot_supply_code_paths_or_messages ... ok
+test edit::model::tests::protocol_sends_only_the_request_and_layout_and_accepts_only_a_closed_spec ... ok
+test edit::tests::a_replay_uses_the_new_threshold_even_with_the_original_shared_decision ... ok
+test edit::model::tests::local_process_io_is_bounded_and_failures_do_not_fall_back_to_an_edit ... ok
+ready in 1.877375ms
+ready in 1.723667ms
+ready in 2.288042ms
+ready in 2.712083ms
+ready in 1.55825ms
+ready in 1.908417ms
+ready in 1.51275ms
+ready in 2.103ms
+answer in 4.222667ms
+answer in 5.968ms
+answer in 3.067834ms
+preview in 17.659458ms
+preview in 13.113291ms
+test matrix::live_inspector_agrees_with_public_width_decision ... ok
+declined in 4.238375ms
+test matrix::filter_searches_closed_folders_and_keyboard_selection_preserves_expansion ... ok
+error in 13.133083ms
+preview in 15.272875ms
+preview in 15.377125ms
+preview in 14.024584ms
+test shell::shell_sends_only_the_selected_target_and_request_once ... ok
+preview in 15.015292ms
+test shell::shell_restores_per_thread_drafts_and_per_app_filters_and_prompts_on_reload ... ok
+declined in 2.643958ms
+preview in 11.815167ms
+preview in 10.469292ms
+error in 10.727916ms
+preview in 10.743584ms
+error in 2.532417ms
+applied in 13.670292ms
+error in 9.935167ms
+preview in 10.183916ms
+preview in 8.881292ms
+preview in 10.366833ms
+preview in 9.660459ms
+test edit::tests::real_components_emit_exact_children_on_both_sides_of_the_breakpoint ... ok
+preview in 10.333125ms
+error in 2.229791ms
+preview in 8.672708ms
+preview in 12.350333ms
+error in 2.537666ms
+preview in 9.659333ms
+test tests::interactive_studio_decline_stale_width_and_disk_conflict ... ok
+applied in 10.531542ms
+applied in 10.761375ms
+error in 9.553167ms
+preview in 9.085125ms
+preview in 9.483209ms
+preview in 9.657458ms
+test tests::approval_rejects_a_changed_checked_sample_even_with_the_same_target ... ok
+error in 1.518125ms
+error in 2.230833ms
+preview in 8.798709ms
+applied in 10.319417ms
+preview in 10.899709ms
+error in 11.073875ms
+preview in 9.169375ms
+preview in 10.8225ms
+test tests::missing_ambiguous_and_unsafe_samples_issue_no_review ... ok
+preview in 9.822417ms
+preview in 9.126417ms
+test tests::inspection_requires_an_active_same_shell_visible_row_and_expires_old_reviews ... ok
+undone in 12.36375ms
+preview in 10.311375ms
+applied in 13.567792ms
+preview in 11.70575ms
+test tests::interactive_studio_requires_a_drawn_row_and_one_fresh_decision ... ok
+preview in 11.853458ms
+preview in 10.1945ms
+preview in 10.812333ms
+undone in 12.308667ms
+preview in 11.502084ms
+preview in 10.242875ms
+preview in 10.669625ms
+reader preserved through inspect, why, reject, sample, apply, updated draft, undo and reopen
+test tests::inspecting_another_thread_keeps_the_open_reader_through_apply_and_undo ... ok
+undone in 11.421583ms
+preview in 10.142334ms
+applied in 10.70825ms
+preview in 10.845333ms
+undone in 12.345209ms
+test tests::interactive_studio_keeps_new_work_across_both_undos ... ok
+files hide checked and reloaded 10 combinations
+preview in 10.461667ms
+preview in 10.732792ms
+preview in 10.266958ms
+preview in 10.383083ms
+preview in 10.544375ms
+preview in 10.215958ms
+preview in 10.492584ms
+preview in 10.121625ms
+preview in 10.376125ms
+preview in 13.590625ms
+preview in 28.765833ms
+preview in 16.173875ms
+preview in 13.086459ms
+applied in 12.682333ms
+files adaptive checked and reloaded 10 combinations
+preview in 11.368625ms
+preview in 11.695084ms
+preview in 10.717959ms
+preview in 10.336333ms
+preview in 9.848084ms
+preview in 10.638292ms
+preview in 10.033ms
+preview in 10.507833ms
+preview in 10.168875ms
+preview in 10.562834ms
+preview in 10.730208ms
+preview in 10.5575ms
+preview in 10.023208ms
+applied in 11.271625ms
+files inline checked and reloaded 10 combinations
+preview in 9.526625ms
+preview in 9.375792ms
+preview in 9.19525ms
+preview in 9.485ms
+preview in 10.7215ms
+preview in 10.314916ms
+preview in 10.014042ms
+preview in 10.347ms
+preview in 10.021792ms
+preview in 9.751833ms
+preview in 9.502583ms
+preview in 9.898625ms
+preview in 9.950959ms
+applied in 10.5145ms
+files below checked and reloaded 10 combinations
+preview in 10.349291ms
+preview in 10.223209ms
+preview in 9.744ms
+preview in 9.441541ms
+preview in 9.798625ms
+preview in 9.839708ms
+preview in 9.746833ms
+preview in 10.275208ms
+preview in 9.752875ms
+preview in 9.648333ms
+preview in 9.791875ms
+preview in 9.665125ms
+preview in 9.437041ms
+applied in 10.542625ms
+files before checked and reloaded 10 combinations
+preview in 9.775125ms
+preview in 9.641ms
+preview in 9.975709ms
+preview in 9.634667ms
+preview in 8.839166ms
+preview in 8.753166ms
+preview in 8.927041ms
+preview in 8.882208ms
+preview in 9.111667ms
+preview in 9.0355ms
+preview in 8.743958ms
+preview in 8.815667ms
+preview in 8.860375ms
+applied in 11.667667ms
+files hidden checked and reloaded 10 combinations
+ready in 1.265708ms
+preview in 11.586583ms
+preview in 8.676625ms
+preview in 8.830792ms
+preview in 8.403292ms
+preview in 8.485375ms
+preview in 8.762083ms
+preview in 10.270916ms
+preview in 9.892708ms
+preview in 17.083542ms
+preview in 11.819125ms
+preview in 9.590542ms
+preview in 8.677ms
+preview in 9.442ms
+applied in 9.823667ms
+inbox hide checked and reloaded 10 combinations
+preview in 9.30325ms
+preview in 9.137167ms
+preview in 9.52275ms
+preview in 8.749458ms
+preview in 8.981333ms
+preview in 9.069416ms
+preview in 9.239916ms
+preview in 9.248542ms
+preview in 8.983084ms
+preview in 9.257708ms
+preview in 9.257375ms
+preview in 9.106916ms
+preview in 10.102041ms
+applied in 11.337084ms
+inbox adaptive checked and reloaded 10 combinations
+preview in 9.789833ms
+preview in 10.141792ms
+preview in 9.924292ms
+preview in 9.512458ms
+preview in 10.286833ms
+preview in 10.293125ms
+preview in 9.9075ms
+preview in 10.301583ms
+preview in 9.678458ms
+preview in 10.427375ms
+preview in 10.666084ms
+preview in 10.753208ms
+preview in 9.716875ms
+applied in 17.756542ms
+inbox inline checked and reloaded 10 combinations
+preview in 10.414167ms
+preview in 10.42975ms
+preview in 10.643292ms
+preview in 10.37ms
+preview in 10.437458ms
+preview in 9.973875ms
+preview in 10.018875ms
+preview in 9.819917ms
+preview in 9.771875ms
+preview in 9.6735ms
+preview in 9.440042ms
+preview in 9.839875ms
+preview in 9.529583ms
+applied in 10.399542ms
+inbox below checked and reloaded 10 combinations
+preview in 9.593ms
+preview in 9.449333ms
+preview in 9.128416ms
+preview in 9.132333ms
+preview in 10.347875ms
+preview in 10.699666ms
+preview in 10.434333ms
+preview in 10.47375ms
+preview in 11.268084ms
+preview in 10.176875ms
+preview in 10.4955ms
+preview in 10.435791ms
+preview in 10.663875ms
+applied in 12.2465ms
+inbox before checked and reloaded 10 combinations
+preview in 9.619125ms
+preview in 9.465792ms
+preview in 9.519458ms
+preview in 9.010208ms
+preview in 9.223375ms
+preview in 9.4565ms
+preview in 9.5345ms
+preview in 9.85725ms
+preview in 9.948375ms
+preview in 9.195209ms
+preview in 9.325917ms
+preview in 9.0045ms
+preview in 9.545834ms
+applied in 11.206958ms
+inbox hidden checked and reloaded 10 combinations
+test tests::playground_matches_generated_rows_across_widths_and_themes ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.14s
+

@@ -1,0 +1,7 @@
+2026-12-17T21:57:26.835955Z  INFO moonframe_providers: starting provider=acp dir=<repo>/app/providers/acp
+2026-12-17T21:57:26.836231Z  INFO moonframe_providers: starting provider=studio dir=<scratch>/providers/studio
+2026-12-17T21:57:26.837409Z  INFO moonframe_providers::native: running provider=studio
+2026-12-17T21:57:26.842134Z  INFO moonframe_providers::native: running provider=acp
+rune: `poll` blocked 60 ms (CPU 13 ms) on the main thread: move IO off it with `rune::Latest` or a thread. (debug builds only; RUNE_PERF_WARN=0 silences)
+rune: 217 frames at 60 fps, gpu init 25.3 ms, first frame 87.47 ms, frame cpu mean 0.853 ms p50 0.533 p95 3.136 max 87.471, 935 instances
+rune: animating frames 94 (cpu p50 0.651 p95 1.411 ms), at-rest frames 122 (the window draws none; forced cpu p50 0.521 p95 3.160 ms), layout nodes 231, glyphs 816

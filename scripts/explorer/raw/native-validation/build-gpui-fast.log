@@ -1,0 +1,19 @@
+   Compiling gpui v0.3.0 (<scratch>/native-build/gpui)
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling gpui-component v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe-provider v0.4.0 (<repo>/crates/moonframe-provider)
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+   Compiling moonframe-history v1.10.0 (<repo>/crates/moonframe-history)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling gpui_platform_apple v0.3.0
+   Compiling gpui-base v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui-kit-assets v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling gpui_platform_macos v0.3.0 (<scratch>/native-build/mac)
+   Compiling gpui_platform v0.3.0
+   Compiling gpui-kit v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe-app v1.10.0 (<repo>/crates/moonframe-app)
+    Finished `release` profile [optimized] target(s) in 3m 10s
+2150f23ab82729cbbf9d7866b600ea5cf61848922aebbcc0e9a27c47216f8cbf  <scratch>/native-build/gpui-parallel

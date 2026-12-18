@@ -1,0 +1,176 @@
+gpui patched 82 hit [True, True, False, False] scan ['ffffff', 'ebebeb', 'eeeeee', 'd3d3d3', 'eeeeee', 'ffffff', 'ffffff', 'ffffff'] [('connect', 0), ('ready-press', 1), ('ready-inside', 2), ('decoy', 102)]
+gpui.jsonl converted
+gpui quick hook
+   -2769790 insert (1, None)
+   -1015546 mark (1, Some(0..1))
+    -818310 mark (1, Some(0..1))
+    -579415 mark (2, Some(0..2))
+    -411042 mark (3, Some(0..3))
+    -197148 mark (2, Some(0..2))
+          0 space 
+      19655 mark (2, Some(0..2))
+      39798 return-1 
+      58588 return-before 1 1 0 2
+      58846 return-marked Some(0..2)
+      75281 return-context true
+      75358 return-2 
+      75379 return-after 1 1 0 2
+      80206 return-before 2 1 0 2
+      80536 return-marked Some(0..2)
+      88497 insert (2, None)
+      88531 receipt {'edit': '感じ'}
+      92110 return-context true
+      93335 return-after 2 1 -1 0
+    1705708 us-return 
+    1707679 return-before 3 1 -1 0
+    1708199 return-marked None
+    1709236 receipt {'submit': '感じ'}
+    1710182 return-after 3 1 -1 0
+gpui.jsonl converted
+gpui paced hook
+   -2781961 insert (1, None)
+   -1011336 mark (1, Some(0..1))
+    -812258 mark (1, Some(0..1))
+    -601393 mark (2, Some(0..2))
+    -400635 mark (3, Some(0..3))
+    -194681 mark (2, Some(0..2))
+          0 space 
+      18613 mark (2, Some(0..2))
+     455197 return-1 
+     471452 return-before 1 1 0 2
+     471770 return-marked Some(0..2)
+     477018 return-context true
+     477116 return-after 1 1 0 2
+     911119 return-2 
+     913205 return-before 2 1 0 2
+     913550 return-marked Some(0..2)
+     925570 insert (2, None)
+     925666 receipt {'edit': '感じ'}
+     929986 return-context true
+     931278 return-after 2 1 -1 0
+    2550507 us-return 
+    2555174 return-before 3 1 -1 0
+    2555920 return-marked None
+    2557084 receipt {'submit': '感じ'}
+    2558111 return-after 3 1 -1 0
+original-paced.jsonl no conversion
+rune paced hook
+          0 space 
+      15196 receipt {'edit': 'other'}
+     457671 return-1 
+     460722 return-before 1 1 -1 0
+     463039 return-after 1 1 -1 0
+     467372 receipt {'submit': 'other'}
+     916514 return-2 
+     920541 return-before 2 1 -1 0
+     920902 return-after 2 1 -1 0
+     938517 receipt {'submit': 'other'}
+    2557064 us-return 
+    2559191 return-before 3 1 -1 0
+    2559793 return-after 3 1 -1 0
+    2561198 receipt {'submit': 'other'}
+original-paced.jsonl gpui no matching single window, no screen data
+original-paced.jsonl no conversion
+gpui paced hook
+          0 space 
+       3092 receipt {'edit': 'other'}
+     458349 return-1 
+     459743 return-before 1 1 -1 0
+     461016 receipt {'submit': 'other'}
+     461737 return-after 1 1 -1 0
+     916456 return-2 
+     918288 return-before 2 1 -1 0
+     920290 receipt {'submit': 'other'}
+     921520 return-after 2 1 -1 0
+    2554579 us-return 
+    2556468 return-before 3 1 -1 0
+    2560343 receipt {'submit': 'other'}
+    2561234 return-after 3 1 -1 0
+original-quick.jsonl converted
+gpui quick hook
+          0 space 
+      40381 return-1 
+      61962 return-before 1 1 0 2
+      80678 return-2 
+     141388 return-after 1 1 0 2
+     170736 return-before 2 1 0 2
+     185410 receipt {'edit': '感じ'}
+     193279 return-after 2 1 -1 0
+    1716583 us-return 
+    1719564 return-before 3 1 -1 0
+    1721362 receipt {'submit': '感じ'}
+    1722101 return-after 3 1 -1 0
+original-quick.jsonl converted
+rune quick hook
+          0 space 
+      41170 return-1 
+      56373 return-before 1 1 0 2
+      78133 return-2 
+      89776 return-after 1 1 0 2
+      96029 return-before 2 1 0 2
+     113306 return-after 2 1 -1 0
+     120410 receipt {'edit': '感じ'}
+    1709392 us-return 
+    1711762 return-before 3 1 -1 0
+    1712574 return-after 3 1 -1 0
+    1713594 receipt {'submit': '感じ'}
+gpui original 160 hit [True, True, True, True] scan ['ffffff', 'ebebeb', 'eeeeee', 'd3d3d3', 'eeeeee', 'ffffff', 'ffffff', 'ffffff'] [('connect', 0), ('ready-press', 1), ('ready-inside', 2), ('decoy', 102)]
+rune original 160 hit [True, True, True, True] scan ['ffffff', 'ebebeb', 'e0e0e0', 'a8a8a8', 'e3e3e3', 'ffffff', 'ffffff', 'ffffff'] [('connect', 0), ('ready-press', 1), ('ready-inside', 2), ('decoy', 102)]
+rune patched 82 hit [True, True, False, False] scan ['ffffff', 'ebebeb', 'e0e0e0', 'a8a8a8', 'e3e3e3', 'ffffff', 'ffffff', 'ffffff'] [('connect', 0), ('ready-press', 1), ('ready-inside', 2), ('decoy', 102)]
+rune.jsonl converted
+rune quick hook
+   -1019694 enabled 0
+   -1019583 preedit (1, Some((1, 1)))
+    -820026 preedit (3, Some((3, 3)))
+    -605545 preedit (4, Some((4, 4)))
+    -403257 preedit (7, Some((7, 7)))
+    -197366 preedit (6, Some((6, 6)))
+          0 space 
+      15522 preedit (6, Some((0, 6)))
+      39934 return-1 
+      48963 return-before 1 1 0 2
+      53201 return-after 1 1 0 2
+      75910 return-2 
+      82286 return-before 2 1 0 2
+      88721 preedit (0, None)
+      88819 commit 6
+      90933 return-after 2 1 -1 0
+      91097 return-window Released
+      94712 receipt {'edit': '感じ'}
+    1702053 us-return 
+    1704132 return-before 3 1 -1 0
+    1704672 disabled 0
+    1704833 return-window Pressed
+    1704873 return-after 3 1 -1 0
+    1704962 return-window Released
+    1705334 return-composing false
+    1706717 receipt {'submit': '感じ'}
+rune.jsonl converted
+rune paced hook
+   -1018008 enabled 0
+   -1017914 preedit (1, Some((1, 1)))
+    -819489 preedit (3, Some((3, 3)))
+    -615224 preedit (4, Some((4, 4)))
+    -411787 preedit (7, Some((7, 7)))
+    -203329 preedit (6, Some((6, 6)))
+          0 space 
+      13976 preedit (6, Some((0, 6)))
+     458774 return-1 
+     459647 return-before 1 1 0 2
+     461074 return-after 1 1 0 2
+     915355 return-2 
+     916205 return-before 2 1 0 2
+     922736 preedit (0, None)
+     922814 commit 6
+     925373 return-after 2 1 -1 0
+     925567 return-window Released
+     929908 receipt {'edit': '感じ'}
+    2542476 us-return 
+    2543502 return-before 3 1 -1 0
+    2543848 disabled 0
+    2543952 return-window Pressed
+    2543977 return-after 3 1 -1 0
+    2544031 return-window Released
+    2544404 return-composing false
+    2544953 receipt {'submit': '感じ'}
+Counter({('gpui', 'guard', False): 1, ('gpui', 'quick', False): 1, ('gpui', 'paced', False): 1, ('rune', 'paced', True): 1, ('gpui', 'paced', True): 1, ('gpui', 'quick', True): 1, ('rune', 'quick', True): 1, ('gpui', 'guard', True): 1, ('rune', 'guard', True): 1, ('rune', 'guard', False): 1, ('rune', 'quick', False): 1, ('rune', 'paced', False): 1})

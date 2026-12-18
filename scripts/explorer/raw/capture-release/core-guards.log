@@ -1,0 +1,8 @@
+
+running 3 tests
+test workspace::capture::collect::tests::scale::count_matches_compact_debug_for_escaped_text_nested_actions_and_fallback ... ok
+test workspace::capture::collect::tests::scale::exact_debug_byte_limit_is_inclusive ... ok
+test workspace::capture::collect::tests::scale::split ... ignored, manual timing for scripts/explorer/capture-budget
+
+test result: ok. 2 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

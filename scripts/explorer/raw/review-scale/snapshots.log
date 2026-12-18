@@ -1,0 +1,42 @@
+Verified 144 previews ['baseline', 'optimized']
+renderer,app,metric,n,median_us,min_us,max_us,over_8330_us
+gpui,cairn,capture,16,416.8,322.0,461.3,0
+gpui,cairn,replay,16,3230.7,2687.3,3700.0,0
+gpui,cairn,reply,16,3903.0,3240.0,4393.0,0
+gpui,inbox,capture,16,494.3,469.5,650.3,0
+gpui,inbox,replay,16,3751.6,3339.7,5385.3,0
+gpui,inbox,reply,16,4486.5,3997.0,6109.0,0
+rune,cairn,capture,16,390.4,338.7,629.1,0
+rune,cairn,replay,16,2987.5,2724.3,3335.3,0
+rune,cairn,reply,16,3552.0,3219.0,4424.0,0
+rune,inbox,capture,16,468.2,400.9,627.0,0
+rune,inbox,replay,16,3544.6,3188.7,5017.0,0
+rune,inbox,reply,16,4194.5,3688.0,5774.0,0
+gpui ready n=12 median=3310.0 us range=2963..3958
+gpui written n=6 median=1060.5 us range=940..1173
+rune ready n=12 median=3284.5 us range=2851..3736
+rune written n=6 median=1020.5 us range=937..1213
+Microseconds, median (min..max)
+gpui mounted Apply 3 draw 408990 (342343..748526) preview 15147 (13317..126680)
+gpui mounted Refuse 3 draw 65964 (17890..143338) preview 19313 (16914..131731)
+gpui mounted Undo 3 draw 427681 (302786..694477) preview 8318 (8190..8819)
+gpui worker Apply 3 draw 374445 (329849..556959) snapshot 1569 (1507..7825) replay 12605 (12306..14213) approval 629 (610..838)
+gpui worker Refuse 3 draw 28433 (14313..48468) snapshot 620 (487..12338) replay 13043 (11957..18284)
+gpui worker Stale 3 draw 248549 (208037..337542) snapshot 558 (529..571) replay 16051 (15609..18567) input 241747 (198942..306702) overlap 12909 (10349..18407) approval 129 (126..141)
+gpui worker Undo 3 draw 316941 (295625..335699) snapshot 551 (498..1262) replay 17131 (11971..19008) approval 319 (272..1904)
+rune mounted Apply 3 draw 269376 (218225..393208) preview 21023 (7185..33585)
+rune mounted Refuse 3 draw 111759 (32156..115091) preview 16940 (14865..30993)
+rune mounted Undo 3 draw 334150 (261945..717242) preview 13998 (9954..16532)
+rune worker Apply 3 draw 227190 (194382..274044) snapshot 570 (465..2163) replay 14313 (14164..16874) approval 327 (193..7503)
+rune worker Refuse 3 draw 112793 (60084..127963) snapshot 5122 (4154..8747) replay 17223 (13984..21212)
+rune worker Stale 3 draw 124271 (123465..190797) snapshot 693 (591..1714) replay 16715 (16269..18542) input 76440 (24063..78529) overlap 16673 (0..17872) approval 133 (130..405)
+rune worker Undo 3 draw 335981 (113380..461786) snapshot 8598 (496..33739) replay 17465 (11592..24854) approval 2902 (271..4572)
+Non-stale phases pooled, microseconds
+gpui preview 9 15147 8190 131731 over 8.33 ms 7
+gpui snapshot 9 1262 487 12338 over 8.33 ms 1
+gpui replay 9 13043 11957 19008 over 8.33 ms 9
+gpui approval 6 619.5 272 1904 over 8.33 ms 0
+rune preview 9 16532 7185 33585 over 8.33 ms 8
+rune snapshot 9 4154 465 33739 over 8.33 ms 3
+rune replay 9 16874 11592 24854 over 8.33 ms 9
+rune approval 6 1614.5 193 7503 over 8.33 ms 0

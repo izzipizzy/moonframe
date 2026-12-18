@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "date": "2026-12-15",
+  "model": "GPT-6.3-Astra",
+  "reasoning": "high",
+  "isolation": "Fresh sessions, separate prepared directories, instruction only",
+  "deadline_seconds": 240,
+  "timing": "Host-reported whole seconds and upper bounds from launch to coordinator verification of DONE. No exact completion timestamps.",
+  "token_counts": null,
+  "human_review": null,
+  "feedback_rounds": 0,
+  "attempts": [
+    {
+      "record": "palette-ordinary-attempt-v1.json",
+      "host_seconds": 27,
+      "observed_done_by_seconds": 41.909,
+      "outcome": "passed"
+    },
+    {
+      "record": "palette-declarative-attempt-v1.json",
+      "host_seconds": 33,
+      "observed_done_by_seconds": 41.930,
+      "outcome": "passed"
+    }
+  ]
+}

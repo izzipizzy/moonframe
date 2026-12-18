@@ -1,0 +1,27 @@
+samples.csv 1120 rows
+controls.csv 560 rows
+processes.csv 32 rows
+control_processes.csv 16 rows
+launches.csv 48 rows
+summary.csv 20 rows
+test_clock_and_equality (__main__.Paired.test_clock_and_equality) ... ok
+test_source_and_order (__main__.Paired.test_source_and_order) ... ok
+test_standalone_zip (__main__.Paired.test_standalone_zip) ... samples.csv 1120 rows
+controls.csv 560 rows
+processes.csv 32 rows
+control_processes.csv 16 rows
+launches.csv 48 rows
+summary.csv 20 rows
+ok
+test_tables (__main__.Paired.test_tables) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 1.052s
+
+OK
+one-minute load 75.13134765625 87.49462890625
+warm pairs slower or tied 28 1024
+per-process median saved us 205.12524999999994 range 114.04199999999992 316.83349999999996
+adjacent six-launch block medians in % [7.359784816770376, 6.78805431878409, 7.262313322341804, 8.037753707849767, 8.056067878460961, 7.1977729439781735, 7.07800209017152, 7.896845263232158]
+BA minus AB median in percentage points 2.383912591595007
+longest individual warm draw us 3976.708

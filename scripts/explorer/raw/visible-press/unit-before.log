@@ -1,0 +1,27 @@
+
+running 3 tests
+test disabled_handler_neither_reveals_nor_fires ... 
+thread 'disabled_handler_neither_reveals_nor_fires' (535578320) panicked at $REPO/scripts/explorer/visible-press/press.rs:94:5:
+assertion failed: !rt.accessibility_action("item0", Action::Click, None)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test two_hidden_requests_in_one_turn_are_not_confirmation ... 
+thread 'two_hidden_requests_in_one_turn_are_not_confirmation' (535578332) panicked at $REPO/scripts/explorer/visible-press/press.rs:106:5:
+assertion failed: rt.state.received.is_empty()
+FAILED
+test visible_partial_hidden_and_return ... 
+thread 'visible_partial_hidden_and_return' (535578334) panicked at $REPO/scripts/explorer/visible-press/press.rs:80:9:
+assertion `left == right` failed: hidden 0
+  left: [0, 1, 0]
+ right: [0, 1]
+FAILED
+
+failures:
+
+failures:
+    disabled_handler_neither_reveals_nor_fires
+    two_hidden_requests_in_one_turn_are_not_confirmation
+    visible_partial_hidden_and_return
+
+test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

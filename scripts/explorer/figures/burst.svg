@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="848" role="img" aria-labelledby="title desc">
+<title id="title">The wait for a free worker grows during a burst</title><desc id="desc">Medians in milliseconds by click position for the original and early dispatch builds. Each chart has a separate vertical scale.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1100.00" height="848" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / RUNE / macOS GUEST</text>
+<text x="38" y="85" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Where the head start went</text>
+<text x="40" y="123" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Median time in milliseconds by click position. Two bursts in each of six windows per build.</text>
+<rect x="40.00" y="151" width="17.00" height="14" fill="#b35a33"/>
+<text x="66" y="164" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Baseline</text>
+<rect x="185.00" y="151" width="17.00" height="14" fill="#096c74"/>
+<text x="211" y="164" font-size="17" fill="#132d42" font-weight="500" text-anchor="start">Early press</text>
+<text x="1060" y="164" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Each panel has its own scale</text>
+<text x="41" y="224" font-size="21" fill="#132d42" font-weight="600" text-anchor="start">Mouse-up to dispatch</text>
+<rect x="89.00" y="410" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="76" y="415" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="89.00" y="333" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="76" y="338" font-size="15" fill="#486176" font-weight="400" text-anchor="end">10</text>
+<rect x="89.00" y="256" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="76" y="261" font-size="15" fill="#486176" font-weight="400" text-anchor="end">20</text>
+<text x="89" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1</text>
+<text x="143" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2</text>
+<text x="197" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">3</text>
+<text x="251" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">4</text>
+<text x="305" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">5</text>
+<text x="359" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">6</text>
+<text x="413" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">7</text>
+<text x="467" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">8</text>
+<polyline points="89,271.30 143,364.41 197,347.55 251,356.07 305,352.00 359,358.46 413,365.38 467,375.47" fill="none" stroke="#b35a33" stroke-width="2.8"/>
+<circle cx="89" cy="271.30" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="143" cy="364.41" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="197" cy="347.55" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="251" cy="356.07" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="305" cy="352.00" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="359" cy="358.46" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="413" cy="365.38" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="467" cy="375.47" r="4.8" fill="#b35a33" stroke="white"/>
+<text x="479" y="389.4732" font-size="16" fill="#b35a33" font-weight="600" text-anchor="start">4.5</text>
+<polyline points="89,392.66 143,369.31 197,365.63 251,351.85 305,365.90 359,377.16 413,387.08 467,359.75" fill="none" stroke="#096c74" stroke-width="2.8"/>
+<circle cx="89" cy="392.66" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="143" cy="369.31" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="197" cy="365.63" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="251" cy="351.85" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="305" cy="365.90" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="359" cy="377.16" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="413" cy="387.08" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="467" cy="359.75" r="4.8" fill="#096c74" stroke="white"/>
+<text x="479" y="355.747875" font-size="16" fill="#096c74" font-weight="600" text-anchor="start">6.5</text>
+<text x="571" y="224" font-size="21" fill="#132d42" font-weight="600" text-anchor="start">Dispatch to worker start</text>
+<rect x="619.00" y="410" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="415" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="619.00" y="333" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="338" font-size="15" fill="#486176" font-weight="400" text-anchor="end">60</text>
+<rect x="619.00" y="256" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="261" font-size="15" fill="#486176" font-weight="400" text-anchor="end">120</text>
+<text x="619" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1</text>
+<text x="673" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2</text>
+<text x="727" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">3</text>
+<text x="781" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">4</text>
+<text x="835" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">5</text>
+<text x="889" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">6</text>
+<text x="943" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">7</text>
+<text x="997" y="436" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">8</text>
+<polyline points="619,409.38 673,390.49 727,373.58 781,360.69 835,360.30 889,348.24 943,330.29 997,316.39" fill="none" stroke="#b35a33" stroke-width="2.8"/>
+<circle cx="619" cy="409.38" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="673" cy="390.49" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="727" cy="373.58" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="781" cy="360.69" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="835" cy="360.30" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="889" cy="348.24" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="943" cy="330.29" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="997" cy="316.39" r="4.8" fill="#b35a33" stroke="white"/>
+<text x="1009" y="321.389175" font-size="16" fill="#b35a33" font-weight="600" text-anchor="start">72.9</text>
+<polyline points="619,409.39 673,395.43 727,381.61 781,358.40 835,337.86 889,315.41 943,294.56 997,279.94" fill="none" stroke="#096c74" stroke-width="2.8"/>
+<circle cx="619" cy="409.39" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="673" cy="395.43" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="727" cy="381.61" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="781" cy="358.40" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="835" cy="337.86" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="889" cy="315.41" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="943" cy="294.56" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="997" cy="279.94" r="4.8" fill="#096c74" stroke="white"/>
+<text x="1009" y="284.9351291666667" font-size="16" fill="#096c74" font-weight="600" text-anchor="start">101.3</text>
+<text x="41" y="497" font-size="21" fill="#132d42" font-weight="600" text-anchor="start">Worker computation</text>
+<rect x="89.00" y="683" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="76" y="688" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="89.00" y="606" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="76" y="611" font-size="15" fill="#486176" font-weight="400" text-anchor="end">30</text>
+<rect x="89.00" y="529" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="76" y="534" font-size="15" fill="#486176" font-weight="400" text-anchor="end">60</text>
+<text x="89" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1</text>
+<text x="143" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2</text>
+<text x="197" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">3</text>
+<text x="251" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">4</text>
+<text x="305" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">5</text>
+<text x="359" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">6</text>
+<text x="413" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">7</text>
+<text x="467" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">8</text>
+<polyline points="89,573.29 143,566.94 197,571.45 251,565.71 305,566.95 359,571.95 413,573.75 467,574.04" fill="none" stroke="#b35a33" stroke-width="2.8"/>
+<circle cx="89" cy="573.29" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="143" cy="566.94" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="197" cy="571.45" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="251" cy="565.71" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="305" cy="566.95" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="359" cy="571.95" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="413" cy="573.75" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="467" cy="574.04" r="4.8" fill="#b35a33" stroke="white"/>
+<text x="479" y="588.0385833333333" font-size="16" fill="#b35a33" font-weight="600" text-anchor="start">42.5</text>
+<polyline points="89,557.13 143,555.12 197,546.40 251,549.91 305,550.90 359,557.68 413,563.09 467,560.46" fill="none" stroke="#096c74" stroke-width="2.8"/>
+<circle cx="89" cy="557.13" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="143" cy="555.12" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="197" cy="546.40" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="251" cy="549.91" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="305" cy="550.90" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="359" cy="557.68" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="413" cy="563.09" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="467" cy="560.46" r="4.8" fill="#096c74" stroke="white"/>
+<text x="479" y="556.4557833333333" font-size="16" fill="#096c74" font-weight="600" text-anchor="start">47.7</text>
+<text x="571" y="497" font-size="21" fill="#132d42" font-weight="600" text-anchor="start">Mouse-up to completion</text>
+<rect x="619.00" y="683" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="688" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="619.00" y="606" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="611" font-size="15" fill="#486176" font-weight="400" text-anchor="end">80</text>
+<rect x="619.00" y="529" width="378.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="534" font-size="15" fill="#486176" font-weight="400" text-anchor="end">160</text>
+<text x="619" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1</text>
+<text x="673" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2</text>
+<text x="727" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">3</text>
+<text x="781" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">4</text>
+<text x="835" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">5</text>
+<text x="889" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">6</text>
+<text x="943" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">7</text>
+<text x="997" y="709" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">8</text>
+<polyline points="619,622.84 673,614.92 727,608.59 781,601.37 835,593.48 889,584.14 943,574.67 997,567.65" fill="none" stroke="#b35a33" stroke-width="2.8"/>
+<circle cx="619" cy="622.84" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="673" cy="614.92" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="727" cy="608.59" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="781" cy="601.37" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="835" cy="593.48" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="889" cy="584.14" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="943" cy="574.67" r="4.8" fill="#b35a33" stroke="white"/>
+<circle cx="997" cy="567.65" r="4.8" fill="#b35a33" stroke="white"/>
+<text x="1009" y="572.6453375" font-size="16" fill="#b35a33" font-weight="600" text-anchor="start">119.8</text>
+<polyline points="619,630.19 673,617.52 727,602.04 781,590.15 835,574.76 889,560.10 943,548.59 997,538.29" fill="none" stroke="#096c74" stroke-width="2.8"/>
+<circle cx="619" cy="630.19" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="673" cy="617.52" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="727" cy="602.04" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="781" cy="590.15" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="835" cy="574.76" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="889" cy="560.10" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="943" cy="548.59" r="4.8" fill="#096c74" stroke="white"/>
+<circle cx="997" cy="538.29" r="4.8" fill="#096c74" stroke="white"/>
+<text x="1009" y="543.2876437499999" font-size="16" fill="#096c74" font-weight="600" text-anchor="start">150.4</text>
+<text x="550" y="754" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Click position in each burst</text>
+<rect x="40.00" y="775" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="813" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Completion is measured directly. Medians do not add. Worker time also varied between builds.</text>
+</g></svg>

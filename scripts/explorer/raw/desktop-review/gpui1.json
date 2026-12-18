@@ -1,0 +1,37 @@
+{
+  "host": "gpui",
+  "binary": "f55fef607974fff8d973fae7e0d7dd1d45782e72987571cbc893463f8940ff86",
+  "observer": "bcc6c5bc3b6f828039a9f61f46b6371f18ee7ba5d336d56015e2bd1368c3adc6",
+  "driver": "965d32ec392232f2a3f0ac19077ea1a13478cdcf2a276b1ad537b866833db712",
+  "start": 1797465690357234,
+  "events": [
+    {
+      "us": 183944,
+      "reply": "connected | disposable Cairn | open Commands, type zzq, then enter preview"
+    },
+    {
+      "us": 1914836,
+      "keys": "open"
+    },
+    {
+      "us": 2694583,
+      "keys": "rev"
+    },
+    {
+      "us": 3324311,
+      "capture": "initial",
+      "sha256": "75054e04df3dbc01efc40a72ac616359a076049dae94acc996c2d0c1fa2c46d9"
+    },
+    {
+      "us": 3324319,
+      "command": "preview"
+    },
+    {
+      "us": 3330900,
+      "reply": "error no eligible empty label"
+    }
+  ],
+  "complete": false,
+  "failure": "RuntimeError",
+  "ended": 1797465693722958
+}

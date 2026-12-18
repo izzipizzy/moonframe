@@ -1,0 +1,271 @@
+{
+  "binaries": {
+    "both": {
+      "action_macros": "d531939c49763b979191b4c026d41484183568f5c13648913878d596abeb90df",
+      "animation": "2859ff0c9ffe33e58dc673a0bf56d7e819f4e0058c6600ec173066daf155045f",
+      "eq_hash": "9b27cf2f85b660393bca104317221502cc5e1e8fb128e9b4ed8763dd2f22a2a3",
+      "gpui": "c80e9258d07687689963b6ca6731a365d820c3e47c0f0a476f19afae81cf94e5",
+      "image": "1994263f9dd359935e204e98eecd0178a258e3f619e818f3bf748c1e38d77ea4",
+      "image_gallery": "110f4c424bf8c7638ad90c8b100937e818b1f2b9780faecbf6294bee080a2463",
+      "input": "78b5d165635dae208fc0e76fca4d702f3bb312ce63f8269fd3bdb06b8cd38300",
+      "libgpui.rlib": "6135ac772cb6527ac712bb0643b064c6e60ca309a5ca0f4c808160c1431476b0",
+      "testing": "8c611e7326a2baafde810ddaffdc52fb866f8acb931e7b5d5e91c2e366020dab",
+      "view_example": "6dbd6d91d68b389ccf90787788e19c2602495d8f2be52ab15e38152dcc6e1c84"
+    },
+    "fixed": {
+      "action_macros": "a87a9c8ee97b9fcd81b518bc1147eade88dcaedd3a89d608ad6f4295a8b8c2c0",
+      "animation": "bdf0a59b5a43aa7b490a16d7729d0092fc76a47defe897fa120a72c6862591c8",
+      "eq_hash": "20c4583732d42fbdb80ad987beddc43a6dcbdc6fa073bd6c314d63f26fff678b",
+      "gpui": "f94821db072356b73dfbf8f8360ba4a3482c036d24704f0962d2fa9ecb5d1cd3",
+      "image": "e7319764d5b30ac330f20373f7875ce0fcdf2e7d4a036426dce0d05f3eba0b6f",
+      "image_gallery": "94373dad68db14d598dadec88644f2324e1e61a50dd46ab379224297352fdc7f",
+      "input": "cfa160d13484e907b085aae1ad519df0bc96220a4862cfccb676c1a5927a7618",
+      "libgpui.rlib": "7dab2bbcc571e1bc79a9c2d979344703494a70731942c1715d50e8bf8c477828",
+      "testing": "e6324ae44e1f8e2c8c5e3ea4bcb6ae697ba0d5ac7fa8aab6a82185f16fac524e",
+      "view_example": "b79db8e6ac86a655ffa7e083df3eb8a76c4934bcf08da3ab8841527a18eefff0"
+    },
+    "fixed_both": {
+      "action_macros": "051eab43646bcf19ce4a34326fb74e18343a9944d5488231d6843c0c230eb722",
+      "animation": "8739743e60bd164ce081f34cc6e477ba83fd2f2745698bcbb0cb9c4039cf7856",
+      "eq_hash": "a01d9797baee31c934ac42e43e2ed450d566db958243bbd7d3654df1a5433322",
+      "gpui": "6f3662c6f9450a7651b821d90e560ac0e4d0c5c756e2a936cf5729caaec291d2",
+      "image": "f923b7a815ff660075aea71076a8208d44c1489b9d15eed9d7c94fd34c36cc92",
+      "image_gallery": "5fc0672ce1a0a5989391c500c040b42ba8505549872d966f9368d8f177d4379e",
+      "input": "46b13d2e7eddd972f6f6446cc429511c4c69507a28e5b994d4a46ed41759cb63",
+      "libgpui.rlib": "7a9eafbbbb3aea3c082911b3a410ad6a81e7abe34e9d1abb6e9213a3240d20a5",
+      "testing": "944fe96a29d12264a2e9e931cbcc136c4c2b2be03f8f84dba5769c035979b592",
+      "view_example": "50836a5148d2d2235e8429cc3a36800959d8dfc132f160aa58b0fb993497d7cb"
+    },
+    "gesture": {
+      "action_macros": "2e480c9403f7ddf5ef0fc52c9b926b8384dd96701d0417cde73dda370cc4e0fc",
+      "animation": "0c307b84daaf87bf469cc9dc955424968ea3f266eb3f5a2d7c52906a42a884c0",
+      "eq_hash": "8213fbdab46959ce99824afedad8a78bba2c409cc856077b42a1d0f0f0dbbd4f",
+      "gpui": "732603cd86ed3728dd93b145084e81534d0d23dfe4780bc096379875296dfb53",
+      "image": "c045dca567d4ec290fea7b8b9b010cf54049dad0321fe2bec24a86cae64c431e",
+      "image_gallery": "d04864e7fc0b696f3082faf242976d83f68e377b71e089a6304c4d4977657d5e",
+      "input": "232569fdaad798c9f9efdfc3c84008055a26aee2bcbd2520e08f0d6e7dc848e0",
+      "libgpui.rlib": "c03bbd058b5df2ea2f48873fa079499609aeb996ad93ac2b1769c0df94f320b3",
+      "testing": "6a56c3943b91767ca3f428f5eb7be2c974b23c2372d1aaaaa2bca10bbedfdb03",
+      "view_example": "b32cb644469e659721d59c1c015edd9c6eaeb109d325f165fb198a1d77ccb056"
+    },
+    "overlap": {
+      "action_macros": "f9946b374371df5d1f23acc8a7e499c9cd5af84e6175d9117c104cf0cf818cad",
+      "animation": "560ed92fc7dbd025874b6d4ba2ffbcb87fda325ec6d7f24b27d824744c30c18f",
+      "eq_hash": "800afb2fdec9b59b8983dcfb27073a15eccb01f21847ab17a2d200c346d6bacb",
+      "gpui": "b22d4a048c85a6820cc437ce5e75d3219529d5e9e4ee2e23ce7c390b65a9e69f",
+      "image": "dff526b60527a5258c1e24243c9046a2e915ec882fc41a4da2edd02688d4d24d",
+      "image_gallery": "890d518a1ad11f7c128bd2539f3deb141449d8de50373109a0fbd5315aedbd0c",
+      "input": "6ce3f60b2bb04359a58ca67de5b65d9cdb4d922f91dc138cf3c8f372c86b3096",
+      "libgpui.rlib": "285fe2723351305214845d173a20321599a46c43b4dba284ba4022b68d25167c",
+      "testing": "0a4fa75bea0bb369e3a91ea9962245d386f91efc0d1cbd5f3ff0807a3fbaa067",
+      "view_example": "617955816f72a3de4d48bd62dcf51f58fe8b1cb5630878279dd51212532b8845"
+    },
+    "stock": {
+      "action_macros": "70fe144d15c55685516277b09b606071fbecda6dfbe86e45018ef315ab0d9386",
+      "animation": "d20f5b86c2d74b3efdeb6e85b34021107d33bff0185b9e7b73bc3453f39c0fe6",
+      "eq_hash": "9d2b855d030573aa012b0a623084bb778b40e46f6210046924992f8434bbac7e",
+      "gpui": "46b0d3f3747e9688d95912662e9d6ad12de2b0a7885d3d94abb101e39aab6557",
+      "image": "8f2c55014cb891e813030a66897310827b03cc677f430368187df2532ba92459",
+      "image_gallery": "8d347d5794fe120da254f939ec56ccdbc749704d3206c5ab322bdd6b41c8590d",
+      "input": "0713a44ad25914f75e20f1acfd29dab943754b2ce1a757460de0240e8dfb7487",
+      "libgpui.rlib": "64f6ec22aa271068abe6b3cbecff2141f0e7fa8dc6bd9f80d0501507766184dd",
+      "testing": "61f8cad43370bfd11d20153e0e353b9c620c3f24d3576ebdf2ad2991d39db87c",
+      "view_example": "b102bbcca8e0dc7cd9496a326f547baf8fbb5ffe36ab9065bdd5b6c07e464afa"
+    }
+  },
+  "cache": {
+    "args.json": "173ba3f5dec552089b1d021a01dd90500ae51eeb8028265070c3809eb96c7a52",
+    "artifacts.jsonl": "4c6ef4d3634f3f5a1b0acf5e2d24ee69ddcf24ebbd3d2f13b49809812ae75955"
+  },
+  "changed": {
+    "both": {
+      "src/element.rs": "db53d1ea923855e31d16c984bc981caa2ba2819da589e24e04552f98a9a92704",
+      "src/elements/div.rs": "72194c2a22d2a8dd4e80b09b585c69d51cdd31d33313cc07bd17182d7a314c42",
+      "src/elements/div/bindings.rs": "0e0574babed650235aea084778ef605ca2ea0f41b0c93928f3ee05d5d9d1075c",
+      "src/window.rs": "c5514527de0a6409352149fcd2f8b10d2e6f2881d887975da03bc66c17345d17",
+      "src/window/a11y.rs": "3d7bed6f60d3ffe6ace8b0b9a18605bbd0c83fbedb234dbdff15bdc7e9567108",
+      "src/window/a11y/debug.rs": "824f5422179c8b71052dab42bcd570e6008303dea51bdaf2f6d3bd3e7eebde63",
+      "src/window/a11y/debug/listener_press.rs": "c5f06776eee40d8caea423d9b875fdcff76aecd209c1b17570aa95b6069eeccd",
+      "src/window/a11y/debug/overlap.rs": "51777a8e0e2cd586b6302776958ece14ef5db57207b0b462fd207f81383ce736",
+      "src/window/a11y/debug/pointer.rs": "9e7c59d1f81571f79bd1fbb788bc40c842a818bce28bb8908343f012c783c325",
+      "src/window/a11y/press.rs": "096d8132900f1be6f688fea79c01fe723cde4aea59688056b55d5cf14eade0a5"
+    },
+    "fixed": {
+      "src/elements/div.rs": "c2eceb973b12ac19ac9c7cb4d8e26f20751ff2bd87d41906c4193fdae3c913ca",
+      "src/elements/div/bindings.rs": "aea19e2670f12dd6d460821fecc0f7ce23240eeefe0b8c5f1eaafec3a9fc846d"
+    },
+    "fixed_both": {
+      "src/element.rs": "db53d1ea923855e31d16c984bc981caa2ba2819da589e24e04552f98a9a92704",
+      "src/elements/div.rs": "e943638b66549993985c46964c40698bf6021f32691b47d144e15d49f5ae45e1",
+      "src/elements/div/bindings.rs": "aea19e2670f12dd6d460821fecc0f7ce23240eeefe0b8c5f1eaafec3a9fc846d",
+      "src/window.rs": "c5514527de0a6409352149fcd2f8b10d2e6f2881d887975da03bc66c17345d17",
+      "src/window/a11y.rs": "3d7bed6f60d3ffe6ace8b0b9a18605bbd0c83fbedb234dbdff15bdc7e9567108",
+      "src/window/a11y/debug.rs": "824f5422179c8b71052dab42bcd570e6008303dea51bdaf2f6d3bd3e7eebde63",
+      "src/window/a11y/debug/listener_press.rs": "c5f06776eee40d8caea423d9b875fdcff76aecd209c1b17570aa95b6069eeccd",
+      "src/window/a11y/debug/overlap.rs": "51777a8e0e2cd586b6302776958ece14ef5db57207b0b462fd207f81383ce736",
+      "src/window/a11y/debug/pointer.rs": "9e7c59d1f81571f79bd1fbb788bc40c842a818bce28bb8908343f012c783c325",
+      "src/window/a11y/press.rs": "096d8132900f1be6f688fea79c01fe723cde4aea59688056b55d5cf14eade0a5"
+    },
+    "fixed_reverse": {
+      "src/element.rs": "db53d1ea923855e31d16c984bc981caa2ba2819da589e24e04552f98a9a92704",
+      "src/elements/div.rs": "e943638b66549993985c46964c40698bf6021f32691b47d144e15d49f5ae45e1",
+      "src/elements/div/bindings.rs": "aea19e2670f12dd6d460821fecc0f7ce23240eeefe0b8c5f1eaafec3a9fc846d",
+      "src/window.rs": "c5514527de0a6409352149fcd2f8b10d2e6f2881d887975da03bc66c17345d17",
+      "src/window/a11y.rs": "3d7bed6f60d3ffe6ace8b0b9a18605bbd0c83fbedb234dbdff15bdc7e9567108",
+      "src/window/a11y/debug.rs": "824f5422179c8b71052dab42bcd570e6008303dea51bdaf2f6d3bd3e7eebde63",
+      "src/window/a11y/debug/listener_press.rs": "c5f06776eee40d8caea423d9b875fdcff76aecd209c1b17570aa95b6069eeccd",
+      "src/window/a11y/debug/overlap.rs": "51777a8e0e2cd586b6302776958ece14ef5db57207b0b462fd207f81383ce736",
+      "src/window/a11y/debug/pointer.rs": "9e7c59d1f81571f79bd1fbb788bc40c842a818bce28bb8908343f012c783c325",
+      "src/window/a11y/press.rs": "096d8132900f1be6f688fea79c01fe723cde4aea59688056b55d5cf14eade0a5"
+    },
+    "gesture": {
+      "src/elements/div.rs": "92509fb1e62bda43d243ce960905ce56b325bb2466f74efafb9474ac992dcdcd",
+      "src/elements/div/bindings.rs": "0e0574babed650235aea084778ef605ca2ea0f41b0c93928f3ee05d5d9d1075c"
+    },
+    "overlap": {
+      "src/element.rs": "db53d1ea923855e31d16c984bc981caa2ba2819da589e24e04552f98a9a92704",
+      "src/elements/div.rs": "0e0adab53727c9f4600529d30fded750ba4f28586739ebf24f433b734a6cfafa",
+      "src/window.rs": "c5514527de0a6409352149fcd2f8b10d2e6f2881d887975da03bc66c17345d17",
+      "src/window/a11y.rs": "3d7bed6f60d3ffe6ace8b0b9a18605bbd0c83fbedb234dbdff15bdc7e9567108",
+      "src/window/a11y/debug.rs": "824f5422179c8b71052dab42bcd570e6008303dea51bdaf2f6d3bd3e7eebde63",
+      "src/window/a11y/debug/listener_press.rs": "c5f06776eee40d8caea423d9b875fdcff76aecd209c1b17570aa95b6069eeccd",
+      "src/window/a11y/debug/overlap.rs": "51777a8e0e2cd586b6302776958ece14ef5db57207b0b462fd207f81383ce736",
+      "src/window/a11y/debug/pointer.rs": "9e7c59d1f81571f79bd1fbb788bc40c842a818bce28bb8908343f012c783c325",
+      "src/window/a11y/press.rs": "096d8132900f1be6f688fea79c01fe723cde4aea59688056b55d5cf14eade0a5"
+    },
+    "reverse": {
+      "src/element.rs": "db53d1ea923855e31d16c984bc981caa2ba2819da589e24e04552f98a9a92704",
+      "src/elements/div.rs": "72194c2a22d2a8dd4e80b09b585c69d51cdd31d33313cc07bd17182d7a314c42",
+      "src/elements/div/bindings.rs": "0e0574babed650235aea084778ef605ca2ea0f41b0c93928f3ee05d5d9d1075c",
+      "src/window.rs": "c5514527de0a6409352149fcd2f8b10d2e6f2881d887975da03bc66c17345d17",
+      "src/window/a11y.rs": "3d7bed6f60d3ffe6ace8b0b9a18605bbd0c83fbedb234dbdff15bdc7e9567108",
+      "src/window/a11y/debug.rs": "824f5422179c8b71052dab42bcd570e6008303dea51bdaf2f6d3bd3e7eebde63",
+      "src/window/a11y/debug/listener_press.rs": "c5f06776eee40d8caea423d9b875fdcff76aecd209c1b17570aa95b6069eeccd",
+      "src/window/a11y/debug/overlap.rs": "51777a8e0e2cd586b6302776958ece14ef5db57207b0b462fd207f81383ce736",
+      "src/window/a11y/debug/pointer.rs": "9e7c59d1f81571f79bd1fbb788bc40c842a818bce28bb8908343f012c783c325",
+      "src/window/a11y/press.rs": "096d8132900f1be6f688fea79c01fe723cde4aea59688056b55d5cf14eade0a5"
+    },
+    "stock": {}
+  },
+  "compiler": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+  "div_backups": {
+    "both": "92509fb1e62bda43d243ce960905ce56b325bb2466f74efafb9474ac992dcdcd",
+    "fixed_both": "c2eceb973b12ac19ac9c7cb4d8e26f20751ff2bd87d41906c4193fdae3c913ca",
+    "fixed_reverse": "0e0adab53727c9f4600529d30fded750ba4f28586739ebf24f433b734a6cfafa",
+    "reverse": "0e0adab53727c9f4600529d30fded750ba4f28586739ebf24f433b734a6cfafa"
+  },
+  "extern": {
+    "libaccesskit-0297484d1a365069.rlib": "7e5e06df73bce1e8bb14bb64d5a3aa604e91f45ed5ef3e5a6feb50b034f1b565",
+    "libanyhow-e89eeee9f06b1589.rlib": "804d939d500485beab0a1e854e78faddf4a33ee56d1f5131603d4838a89d434f",
+    "libasync_channel-f07cb9f2c039fbb8.rlib": "928fc718c985911f3587c4e4681272378381a95a6924bff3c6e9845c8b8dee41",
+    "libasync_task-6533a23443cb4d53.rlib": "9c3ed292450495bfad6d2dab34cd104b390a8e0b967b35c1ba09ec009fd5df1b",
+    "libbacktrace-2fc5e67dbd09838e.rlib": "7f53d73c2496f3c391de6c8a0d8a0a1b227b06e7b57c2f168277e5bab3400d29",
+    "libbitflags-ecb0509914c17ee4.rlib": "dec1d919421cd9cbe3b1a664196bc94ea090a9808b7943e86efb3659585a6146",
+    "libderive_more-454da8420c448f7f.rlib": "af09ddef887fe4a1cab5c54d8c97c6b0b9c2095c8457f56a5cc20626ded4910a",
+    "libetagere-889a120e6dfa7446.rlib": "4cf215d1925bbe4e49d28b6591c7ab94c1211cecc6c2bca9c3a510fa235bda3e",
+    "libfutures-12dd65e9814bf6d6.rlib": "98fbad8a21daccc3222e0af138c4131ec4ebc994b080c594879df4751baaf44e",
+    "libfutures_concurrency-b413b9dd9d5ccec5.rlib": "59a1c9962726971c0109cda0c6d3c2e3bef82881ec1b0f6edd7d05e41a946260",
+    "libgpui_macros-38f97a3af46a51cf.dylib": "fd0650260b2fc7e08ef1c8fed528873b7718b7649c0d66fde58cd27f25dc350b",
+    "libgpui_scheduler-55f06910547d75f6.rlib": "0ae236fd7db3581cf16cfbd7cd4e147ff89c9b39b825c97e81a9d85cade63d32",
+    "libgpui_shared_string-1dd2aa367e1c8cfb.rlib": "68588adf6efdaf6ffcf7c32cf4c97ced47e9d092d0628f94cb5d46143c153d55",
+    "libgpui_util-5e4d608fed8fa427.rlib": "e4cc9f9584350a9ba8d23d2c8cd6107f3277cd529461dd512b33b93455ffa342",
+    "libheapless-8d7f1aedb73c5d14.rlib": "b7bbc0636200985e7828e2092fe86b79c32e2e2787b3317c1ff78397c79f58e6",
+    "libhttp_client-2eccd37bf7901630.rlib": "0b7ecb8a52894061651bc7fc829654562aaf3e1d3a08eb697ac28ac64909189c",
+    "libicu_segmenter-e270e9aad0fec489.rlib": "f413c20aab562b57ccbbdbc408b66e56f736aed2d155f3e52c002487822f49be",
+    "libimage-4645f5e62112f0e2.rlib": "9864e84658e6ed3a980f3df396c0c32a9d76f00f60e8aa9bde0478b464f7fa05",
+    "libinventory-5d729dc769e2514e.rlib": "bf169ae22dc0eae8a120fa62fcb437ebb2646bd05d60807fbf50c810ce954413",
+    "libitertools-abe4aa873d085f53.rlib": "6f886cea6b453e8d2e5706d2dca18204cd77b19ed2fa7bba36243995cb472df3",
+    "libjiff-345adb0ef66cddeb.rlib": "b913a79b59682ea0fd77c2888e2e8f944c8013491914ba03942b502b46da2922",
+    "liblog-144cf629c8db9f39.rlib": "e0a9e10d52c9d9201ca21de30e33641f41f004a8f3630546b1a3b967a9644f9c",
+    "liblyon_path-fda9c3ff4fc2c095.rlib": "96a144846b177f0eb26b92717064fd5fba5744b7afac7a91846ff49b048aca5b",
+    "libnum_cpus-cedead836dcb312a.rlib": "c9bdae3a0324a13a8e8e7495ffa85c8f4e08a9f8246e66876962d4f03adbb15f",
+    "libobjc2_core_foundation-8b68101232c3d9b3.rlib": "dd96f61f68e3bc81030a4e88c2b93b985ede20e920cf1654ac81c34077b878fa",
+    "libobjc2_core_video-6483e4aa84056201.rlib": "ae4bdbc0491803360c1e7823109ef7a91d102cf7f8cdace7517c3694409d10b6",
+    "libparking-f3e6fe26f3a96353.rlib": "2d970d10fb7c01fda8d5a2ba9e1820288dd94745c4caa26e5acd60d20a7c1cda",
+    "libparking_lot-cfb738eaaaa1a53d.rlib": "9d681685220dd123418f2e4b2b37734a231b1bbd7fc9f90b3b2d6014a20e5e2f",
+    "libpin_project-5fb088d8d0f99ccb.rlib": "6fe263d330a50c278a8f37533e6737b8f920ccf39c4091d31bc80d48676152cf",
+    "libpollster-a711ac6d2bcf96a6.rlib": "a16213228c0f01762b3524693de531d107d835acdc58eb958962f048dd033ce1",
+    "libpostage-f525e932b52ab7ff.rlib": "c159523a47079d40152c9045cff3653c0c9bc38c2f9a34055814d899e80df489",
+    "libprofiling-3265b4dfffe79fab.rlib": "96128e58850142e1301baf8251592b33963ac99fd8bb82bc3d6da0f36a3191c8",
+    "libproptest-aa674e46c81e2ae1.rlib": "595dba3663be98bccb428c5c6cab621da2658909919e93d3556ccb8ac0b87dec",
+    "librand-332c2754a80f8e5c.rlib": "6997d143bf91ece0a0fc4dd60da8f46dfc17d105744051b48a563a6f2a51b07a",
+    "libraw_window_handle-e7026bb39a0349cd.rlib": "d7d87f6922ac4cefe8363baefd54349f375f5bfabe297e199b2d42c7a8ba4fd0",
+    "librefineable-14937321e81331e2.rlib": "8ed12b7faaa6f1c94a5127cdc353bc2a33b7d64d18c96ce1c7fabdbfaa969521",
+    "libregex-a818dd608d61fb49.rlib": "9fdbd361ae14c739b3d4f90c892869de682a74b8a5d02962a66ee6b96971a429",
+    "libresvg-cada94f17986f647.rlib": "1a0cbfd86a60c1ec84fdd5a0a275aab140c4e4a3d04c21948bd17883de2cb043",
+    "libschemars-f7dde1fb488ea794.rlib": "9053ec1ef4bc17044e03b25ea08f76d1959d3cc2032e42cdd2467c810c593e4a",
+    "libseahash-e1210f7cef300d71.rlib": "f405561a0db5046e3fe4de9313eb7eef7c9811fe9427a2198841b360c191a867",
+    "libserde-2d33519ea4225661.rlib": "255fc01f6314a967765319994cc29113268496d771232cf46fca527f75f16573",
+    "libserde_json-672f8d408bd128cc.rlib": "d0088a42647712c358fe099857df16b2b3ade379e1d05f74829372858d1db0cc",
+    "libslotmap-9e60dc7860f7f4b5.rlib": "7092e18a933776940301151429a7022a42e91a19446345cf4b243f2160399122",
+    "libsmallvec-184824e9598e7e8c.rlib": "bfd525f6f88e264ab5f453d30b2f024fe5ea3fcc870edc287d8d8d652d76d9f1",
+    "libspin-2f395e5ec7332e80.rlib": "1138a1f20f142417b68fd58de026c7e735609db939c4ab72dbc38c6102a5c529",
+    "libstrum-fc72c3b257751d56.rlib": "419f67f25824022cd636e0b8200e6b23b1a77a00dc7385594d1c4f9bf17ea9c4",
+    "libsum_tree-85ee283b87490b7f.rlib": "b2b557de7fe0aa3777330dc8309bfd1fb9ffd3e6d0ce9b6da31721a3a47c54c0",
+    "libtaffy-63f8b6ef73391a17.rlib": "cb441b88d877b6a3e9173bc69f37f917b398a9d5eb6c4e36d60f8c5188988d24",
+    "libthiserror-72f420ebdd0ad037.rlib": "3119f6532819b0cd8fb4bed5a995979088eca2bac3ced1f238bb1c99331d82bb",
+    "libtiny_skia_path-e964bdf9ace092cc.rlib": "c3cce315e293983ea8bd4aad267a309e109bd01d759737ccf27091d9185160f2",
+    "libttf_parser-5180888b19cdf740.rlib": "229f64b2471cedd74687816ad7881c1a4b0824282922fdfcd160ea92d6cc061f",
+    "libunicode_segmentation-883c2766c20adc32.rlib": "dde6d10a320a5c55509c2e7f5472038721de6e8eac0793baed2a84449a2c7d76",
+    "liburl-3319597ee317081e.rlib": "83ac697e179182020be16b7ab6a337918283dce132ff2544a5882fc935a54430",
+    "libusvg-89c53947975c4f0b.rlib": "b400a2ff1e035ec10f0a6c4686be133d7d7c4d2570edb6b2d7d5378e3f1bb94b",
+    "libuuid-f3f92c4f6afb6500.rlib": "8d141ad359101cf93ea9e9b3ffc2591aa1c87ce552af573ece36d7648935efad",
+    "libwaker_fn-5cb492d040b15eaf.rlib": "6f8a7cb99d4824a45e6f9d30f8f59fd4a5e1bebb06c368497d70fc03b66e78cb",
+    "libweb_time-37675350cce58ff2.rlib": "33a2f98fc725bbcf19428e0a4aa4fdc8cbb81c3ffc61e2056c4ccd4b7addab9b"
+  },
+  "features": [
+    "feature=\"default\"",
+    "feature=\"font-kit\"",
+    "feature=\"proptest\"",
+    "feature=\"test-support\"",
+    "feature=\"wayland\"",
+    "feature=\"windows-manifest\"",
+    "feature=\"x11\""
+  ],
+  "fonts": {
+    "fonts/ibm-plex-sans/IBMPlexSans-Regular.ttf": "975dcda37d80f038dcd143c22e33ca2d97a0cc5a929aace1c749153b0fe1afa5",
+    "fonts/lilex/Lilex-Regular.ttf": "8a467ad5a1941dc7c9cebaee34e3ed9364a73b48393034e363e4b528bd711d04"
+  },
+  "headless": {
+    "both": "def9090a8e98b90beba48acaac890a0267769065a7de1a96b18519a97f7528f9",
+    "fixed": "def9090a8e98b90beba48acaac890a0267769065a7de1a96b18519a97f7528f9",
+    "fixed_both": "def9090a8e98b90beba48acaac890a0267769065a7de1a96b18519a97f7528f9",
+    "gesture": "def9090a8e98b90beba48acaac890a0267769065a7de1a96b18519a97f7528f9",
+    "overlap": "def9090a8e98b90beba48acaac890a0267769065a7de1a96b18519a97f7528f9",
+    "stock": "def9090a8e98b90beba48acaac890a0267769065a7de1a96b18519a97f7528f9"
+  },
+  "kit": {
+    "binding-suite/build.py": "c0fb1bd549ab978c79e605c3b3ec823a0f5b7744522557affd50316bb419041a",
+    "binding-suite/collect.py": "1149500ee37f698af1317303f856a88aaf9cade4977e75b763f7912daccdb1fa",
+    "binding-suite/extract.py": "a8e5a5f645106d102183bf3957d034097a255c2667c621f4c2c7c9adc3b67421",
+    "binding-suite/gpui.patch": "2707497e476033801ce81320bffd5a6e6ea26198efed4d30b459e5a3464fe9e9",
+    "binding-suite/replay.py": "915f8bf6f9426378827eb99b902c0b38eaf967bde3b9fc8e91475b7848c0ed36",
+    "binding-suite/run.py": "c2ca64d858252b2de1d7dee63421825f0fbc5b87ee121263dc852b0354a8dc2a",
+    "binding-suite/stage.py": "8347175179724ac3a4f30db04cc213f916df4390f2b73e4d46772314ef11ada8",
+    "gesture-bindings/gpui.patch": "a75c7a89fedaed997c0539a0100be4ca5b69fa4d464db35a30409e65393609a7",
+    "overlap-press/gpui.patch": "f580fe7ddd2f4093dbfbe624ca2a6fa65572cb2f31e292dea68eaf49d5a877e4",
+    "presentation/clang": "1238a68a62c3d0fd6ad4b744bb965f49d277a8db3c7b964ebe956e3170ea5110"
+  },
+  "package": {
+    "Cargo.lock": "5d367a16416a913cede9a341193126bdc421f21739e5b00ac80001e6358289d4",
+    "gpui-0.3.0.crate": "92c8921628e3982138048a3f759d156040a440ca299c99977a8472e4c311035c"
+  },
+  "trees": {
+    "archive": "8dad6bdc89ec2810b91eb70a50e221346ae807b9920505b957d74c551a802eb6",
+    "both": "33dbb513a2623910cee478a67b4bf6cae01cad22b5954c600e047a41dcbfee7c",
+    "fixed": "df86b3779261c6384562bb1c2d86297da428b3f9d5d34494172ef1bb99f77a9b",
+    "fixed_both": "8af9834ad025a4dd3e19abd7d9c0d0cbfc661242f87a11d953bd9d9f53a93e7e",
+    "fixed_reverse": "8af9834ad025a4dd3e19abd7d9c0d0cbfc661242f87a11d953bd9d9f53a93e7e",
+    "gesture": "983e6b911a3aaee89a36b5ba8615b3d0914b6e9f5ca5a189c63e997f99e37228",
+    "overlap": "cae50c782e741982ae9fbc063afa0d13118ec2442a9fd1c518afa991cea6d85f",
+    "registry": "8dad6bdc89ec2810b91eb70a50e221346ae807b9920505b957d74c551a802eb6",
+    "reverse": "33dbb513a2623910cee478a67b4bf6cae01cad22b5954c600e047a41dcbfee7c",
+    "stock": "8dad6bdc89ec2810b91eb70a50e221346ae807b9920505b957d74c551a802eb6"
+  },
+  "vcs": {
+    "git": {
+      "sha1": "531fd5df2f7fb9c6f8406f885c5254dfa5755ba9"
+    },
+    "path_in_vcs": "crates/gpui"
+  }
+}

@@ -1,6 +1,10 @@
-# The project's files, shared as `app.files`: the entries of the root folder
-# and of each folder the explorer has open, folders first, with git-ignored
-# ones marked. A process provider: it reads your files with your access.
-# Needs bash (3.2 or later); git, if present, marks ignored entries.
-command = ["bash", "files.sh"]
-kind    = "process"
+# Read-only project directory snapshots. The native provider watches the
+# expanded folders and shares immutable virtual lists with both renderers.
+interval = 3.0
+kind     = "native"
+publish  = "latest"
+
+[settings]
+# Only these mods (and their tab instances) may request open folders, sizes,
+# or filter queries; any other mod's messages are ignored.
+readers = ["explorer"]

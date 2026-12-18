@@ -1,0 +1,26 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+   Compiling moonframe-activity v1.10.0 (<repo>/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<repo>/crates/moonframe-store)
+   Compiling moonframe-packages v1.10.0 (<repo>/crates/moonframe-packages)
+   Compiling moonframe-git v1.10.0 (<repo>/crates/moonframe-git)
+   Compiling moonframe-usage v1.10.0 (<repo>/crates/moonframe-usage)
+   Compiling moonframe-docs v1.10.0 (<repo>/crates/moonframe-docs)
+   Compiling moonframe-pi v1.10.0 (<repo>/crates/moonframe-pi)
+   Compiling moonframe-audio v1.10.0 (<repo>/crates/moonframe-audio)
+   Compiling moonframe-projects v1.10.0 (<repo>/crates/moonframe-projects)
+   Compiling moonframe-chat v1.10.0 (<repo>/crates/moonframe-chat)
+   Compiling moonframe-speech v1.10.0 (<repo>/crates/moonframe-speech)
+   Compiling moonframe-transcripts v1.10.0 (<repo>/crates/moonframe-transcripts)
+   Compiling moonframe-planner v1.10.0 (<repo>/crates/moonframe-planner)
+   Compiling moonframe-documents v1.10.0 (<repo>/crates/moonframe-documents)
+   Compiling moonframe-acp v1.10.0 (<repo>/crates/moonframe-acp)
+   Compiling moonframe-shell v1.10.0 (<repo>/crates/moonframe-shell)
+   Compiling moonframe-procs v1.10.0 (<repo>/crates/moonframe-procs)
+   Compiling moonframe-terminals v1.10.0 (<repo>/crates/moonframe-terminals)
+   Compiling moonframe-forge v1.10.0 (<repo>/crates/moonframe-forge)
+   Compiling moonframe-rune v1.10.0 (<repo>/crates/moonframe-rune)
+    Finished `dev` profile [unoptimized] target(s) in 38.26s
+3b3eb755f0220212814519103c4953d2021347a240b24dea8cfc488ef78f5ab5  <handoff>/cairn-rune

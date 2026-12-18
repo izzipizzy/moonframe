@@ -142,6 +142,12 @@ impl Workspace {
         None
     }
 
+    /// A capture only needs the sources. Avoid copying all scoped rules.
+    pub(super) fn library_for(&self, key: &str) -> &Library {
+        self.scope_of(key)
+            .map_or(&self.library, |scope| &scope.library)
+    }
+
     /// The components `key` may `use`, and the rules scoped to it.
     pub(super) fn scoped(&self, key: &str) -> (Library, Rules) {
         self.scope_of(key).map_or_else(

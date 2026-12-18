@@ -1,0 +1,35 @@
+    Blocking waiting for file lock on build directory
+   Compiling gpui v0.3.0 (<scratch>/native-study/gpui)
+   Compiling moonframe-core v1.10.0 (<scratch>/native-study/moon/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<scratch>/native-study/moon/crates/moonframe-providers)
+   Compiling moonframe-store v1.10.0 (<scratch>/native-study/moon/crates/moonframe-store)
+   Compiling moonframe-activity v1.10.0 (<scratch>/native-study/moon/crates/moonframe-activity)
+   Compiling moonframe-packages v1.10.0 (<scratch>/native-study/moon/crates/moonframe-packages)
+   Compiling moonframe-docs v1.10.0 (<scratch>/native-study/moon/crates/moonframe-docs)
+   Compiling gpui_platform_apple v0.3.0
+   Compiling gpui-kit-assets v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui-base v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui_platform_macos v0.3.0
+   Compiling gpui_platform v0.3.0
+   Compiling gpui-component v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui-kit v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe v1.10.0 (<scratch>/native-study/moon/crates/moonframe)
+error: couldn't read `crates/moonframe/src/../../../.claude/skills/moonframe/SKILL.md`: No such file or directory (os error 2)
+  --> crates/moonframe/src/agent_files.rs:14:5
+   |
+14 |     include_str!("../../../.claude/skills/moonframe/SKILL.md"),
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: couldn't read `crates/moonframe/src/../../../.claude/skills/moonframe-components/SKILL.md`: No such file or directory (os error 2)
+  --> crates/moonframe/src/agent_files.rs:18:5
+   |
+18 |     include_str!("../../../.claude/skills/moonframe-components/SKILL.md"),
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: couldn't read `crates/moonframe/src/../../../.claude/skills/moonframe-apps/SKILL.md`: No such file or directory (os error 2)
+  --> crates/moonframe/src/agent_files.rs:22:5
+   |
+22 |     include_str!("../../../.claude/skills/moonframe-apps/SKILL.md"),
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+error: could not compile `moonframe` (lib test) due to 3 previous errors

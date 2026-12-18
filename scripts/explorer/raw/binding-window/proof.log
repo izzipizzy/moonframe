@@ -1,0 +1,16 @@
+{"file": "src/render/elements.rs", "sha256": "27779b858a2b86d408717e1c37d3e9c93ee3829f728b43f9e2f26d5e77f16da0"}
+{"file": "src/app.rs", "sha256": "44c761870b8fc0d72d97539f55d645b6e8d8bb551bb8c42850e64a29355e3b6c"}
+{"file": "examples/gesture.rs", "sha256": "3eceb2d4a6ddd6063c975a439cce1644bf4b84bff8eecdc6f9ecb297744944af"}
+{"file": "src/gesture_pipe.rs", "sha256": "2a99c85694e805afbeace716b5b52862c8034a5dd314d6de5f3d842642ca8394"}
+{"file": "button-interrupt/stage.py", "sha256": "60154961fdb7987d369eeea3010b29c84dd145f1e35af06224ac8e1e2a2fd773"}
+{"file": "button-interrupt/pipe.rs", "sha256": "2a99c85694e805afbeace716b5b52862c8034a5dd314d6de5f3d842642ca8394"}
+{"file": "button-interrupt/example.rs", "sha256": "3eceb2d4a6ddd6063c975a439cce1644bf4b84bff8eecdc6f9ecb297744944af"}
+{"file": "os-guard/main.swift", "sha256": "a055a48b9607ca093840601755571234fbd21c41241e54e32c78ba7827e5b34c"}
+{"file": "press-focus/driver.swift", "sha256": "f02905f162891504d8ab46ed9804b4eca6514fde1d38d61c0adcc4c495be2d78"}
+{"file": "native-voice/transfer.py", "sha256": "3da599caec81aadd9d27ddcbc22854117429e27e681e9f8cf014f9fc44695d19"}
+{"file": "presentation/clang", "sha256": "1238a68a62c3d0fd6ad4b744bb965f49d277a8db3c7b964ebe956e3170ea5110"}
+{"file": "Cargo.lock", "sha256": "bd1fdcffc7d4c3a10ef859a1493429258b5d12dbf6e9f6a04b05236eff2c84f6"}
+{"file": "crates/moonframe/src/render/elements.rs", "sha256": "41828fb067c487c85a3885823240002fcb43e32cbf21bd70dd33868651ac3beb"}
+{"arm": "stock", "sha256": "6084c91238fcbb28be326baeadbb2888668dcdcfb1d4df58c62aead7c33e636f", "markers": ["stock"], "patch": null, "div": "1774c5aef529b8bd64c129c6918c7e215779c90d4b1988c5e646bce055e49b86", "changed": []}
+{"arm": "prior", "sha256": "986326239b206729693e6f2fdc0cf2f25ed930fe962c07bb116a16b91e67a82c", "markers": ["prior"], "patch": "841b2e27acc671ceb3b5fdd9673fbed22795c207391072b86153844588f9c2b7", "div": "6fb2a30f2d217c44002fa86bc1b48e0463127ec2a27d9b80cb4ef50e968cb562", "changed": ["src/elements/div.rs", "src/elements/div/lifecycle.rs"]}
+{"arm": "revised", "sha256": "ef569b21384050069e57ba9ece7af3eaea591e58d76b7483cdd7de674861061c", "markers": ["revised"], "patch": "a75c7a89fedaed997c0539a0100be4ca5b69fa4d464db35a30409e65393609a7", "div": "92509fb1e62bda43d243ce960905ce56b325bb2466f74efafb9474ac992dcdcd", "changed": ["src/elements/div.rs", "src/elements/div/bindings.rs"]}

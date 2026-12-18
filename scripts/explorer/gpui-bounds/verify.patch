@@ -1,0 +1,130 @@
+--- a/crates/moonframe/src/e2e/inbox.rs
++++ b/crates/moonframe/src/e2e/inbox.rs
+@@ -69,6 +69,7 @@
+ #[derive(Default)]
+ struct Scenes {
+     phases: probe::Phases,
++    short: bool,
+     frame: usize,
+     painted: Vec<Avatar>,
+     first: Vec<(u64, usize, usize, u64)>,
+@@ -142,7 +143,7 @@
+ impl Render for Observed {
+     fn render(&mut self, _: &mut gpui_kit::Window, _: &mut Context<Self>) -> impl IntoElement {
+         let scenes = self.1.clone();
+-        div().size_full().child(
++        div().w_full().max_h(if scenes.borrow().short { px(384.) } else { px(640.) }).h_full().child(
+             probe::Probe(self.0.clone().into_any_element(), scenes.clone()).into_any(),
+         ).child(
+             canvas(
+@@ -482,33 +483,54 @@
+         0
+     );
+
+-    // The first larger frame must expose rows from the existing buffer.
+-    // An explicit second refresh distinguishes lost content from stale bounds.
+-    for step in ["grow", "retry"] {
+-        crate::panes_probe::begin("refresh");
++    for (step, height) in [("grow", 640), ("shrink", 384), ("expand", 640), ("retry", 640)] {
+         let frame = scenes.borrow().frame;
++        crate::render::list::current::take();
+         if step == "grow" {
+             window.cx.simulate_resize(gpui_kit::size(px(860.), px(640.)));
+         } else {
++            scenes.borrow_mut().short = step == "shrink";
+             window.cx.update(|window, _| window.refresh());
+         }
+         window.cx.run_until_parked();
+         assert_eq!(scenes.borrow().frame, frame + 1);
+         assert_eq!([left.reads(), right.reads()], [idle.2, idle.3]);
+         assert!(window.cx.update(|window, _| handles[0].is_focused(window)));
+-        crate::panes_probe::finish(1);
++        let counts = probe::counts(step, height / 64 + 1);
+         for (side, owner) in OWNER.into_iter().enumerate() {
+-            assert_eq!(window.bounds(owner).size.height, px(640.));
++            let pane = window.bounds(owner);
++            assert_eq!(pane.size.height, px(height as f32));
+             let mut ids = scenes.borrow().painted.iter()
+                 .filter(|a| a.side == side)
+-                .map(|a| a.thread)
++                .map(|a| {
++                    assert_eq!(a.request, [3, 2][side]);
++                    assert_eq!(a.bounds.center().y - pane.top(),
++                        px((a.thread - FIRST[side]) as f32 * 64. + 32. - INSET[side]));
++                    a.thread
++                })
+                 .collect::<Vec<_>>();
+             ids.sort_unstable();
+             ids.dedup();
+-            let expected = 10 + usize::from(INSET[side] > 16.);
++            let expected = height / 64 + usize::from(INSET[side] > 16.);
+             let first = FIRST[side];
+-            assert_eq!(ids, (first..first + ids.len()).collect::<Vec<_>>());
+-            eprintln!("growth {step},{owner},{first},{expected},{}", ids.len());
++            assert_eq!(ids, (first..first + expected).collect::<Vec<_>>());
++            eprintln!("geometry {step},{owner},{height},{first},{expected},{}", counts[side]);
+         }
+     }
++    let pane = window.bounds("right");
++    window.cx.simulate_click(
++        point(pane.center().x, pane.top() + px(9. * 64. + 32. - INSET[1])),
++        Modifiers::none(),
++    );
++    window.cx.run_until_parked();
++    assert!(window.cx.update(|window, _| handles[1].is_focused(window)));
++    window.cx.read_entity(&window.app, |app, _| {
++        for (side, owner) in OWNER.into_iter().enumerate() {
++            let Some(Some(Ok(state))) = app.workspace.slot(owner).map(|s| s.state()) else {
++                panic!("missing state")
++            };
++            let id = FIRST[side] + [4, 9][side];
++            assert_eq!(state.get("selected"), Some(&Data::String(format!("thread/{id}"))));
++        }
++    });
+ }
+--- a/crates/moonframe/src/e2e/inbox/probe.rs
++++ b/crates/moonframe/src/e2e/inbox/probe.rs
+@@ -92,6 +92,10 @@
+ ) {
+     let views = |w: &TestWindow<'_>| w.cx.read_entity(&w.app, |app, _| app.workspace.views_run());
+     let before = views(window);
++    crate::render::list::current::take();
++    let positions = || scenes.borrow().painted.iter()
++        .map(|a| (a.side, a.thread, a.bounds)).collect::<Vec<_>>();
++    let previous = positions();
+     let frame = scenes.borrow().frame;
+     scenes.borrow_mut().phases = Phases::default();
+     let start = Instant::now();
+@@ -111,8 +115,31 @@
+     if matches!(case, "refresh" | "stale") {
+         assert_eq!(views, 0);
+     }
++    if case != "initial" {
++        assert_eq!(positions(), previous);
++    }
++    let [left, right] = counts(case, if case == "initial" { 6 } else { 7 });
+     let avatars = scenes.painted.len();
+     eprintln!(
+-        "frame_work {case},{total},{request},{gap},{prepaint},{paint},{paints},{views},{avatars}"
++        "frame_work {case},{total},{request},{gap},{prepaint},{paint},{paints},{views},{avatars},{left},{right}"
+     );
+ }
++
++pub(super) fn counts(case: &str, visible: usize) -> [usize; 2] {
++    let entries = crate::render::list::current::take();
++    if case == "stale" {
++        assert!(entries.is_empty());
++        return [0; 2];
++    }
++    assert_eq!(entries.len(), crate::e2e::inbox::OWNER.len());
++    let current = std::env::var_os("GPUI_CURRENT").is_some();
++    crate::e2e::inbox::OWNER.map(|owner| {
++        let Some((_, built, native, late)) = entries.iter().find(|e| e.0 == owner) else {
++            panic!("missing {owner} in {case}")
++        };
++        assert_eq!(*built, if case == "initial" { 64 } else { 39 });
++        assert_eq!(*late, current, "{case} {entries:?}");
++        assert_eq!(*native, if current { visible } else { *built }, "{case} {entries:?}");
++        *native
++    })
++}

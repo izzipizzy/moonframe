@@ -1,0 +1,15 @@
+test_extracted (__main__.Reader.test_extracted) ... samples.csv 24 rows verified
+controls.csv 24 rows verified
+clean.csv 48 rows verified
+summary.csv 44 rows verified
+draws.csv 156 rows verified
+processes.csv 32 rows verified
+ok
+test_fail_closed (__main__.Reader.test_fail_closed) ... ok
+test_outcomes (__main__.Reader.test_outcomes) ... ok
+test_tables (__main__.Reader.test_tables) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.476s
+
+OK

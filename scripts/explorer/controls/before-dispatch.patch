@@ -1,0 +1,65 @@
+--- a/crates/moonframe-rune/src/lib.rs
++++ b/crates/moonframe-rune/src/lib.rs
+@@ -400,7 +400,6 @@
+         }
+         // Bound first: an arm may change the workspace again.
+         let command = self.workspace_mut().dispatch(from, action);
+-        self.forward_ready();
+         match command {
+             // The rest go to the main window, which keeps the menus and the
+             // appearance; a mod's window closes, hides and zooms itself.
+@@ -435,32 +434,8 @@
+     /// Delivers a control's message to the mod `to`.
+     pub(crate) fn send(&mut self, from: &str, to: &str, msg: Data) {
+         self.workspace_mut().send(from, to, msg);
+-        self.forward_ready();
+     }
+ 
+-    // Rune polls before running input handlers. Start work on already
+-    // running providers during the handler so it can overlap this frame.
+-    // Defer the entire batch if starting a provider is necessary. A mod
+-    // window has no providers and still leaves its batch to the main one.
+-    fn forward_ready(&mut self) {
+-        if self.polling.get() {
+-            return;
+-        }
+-        let Some(providers) = &self.providers else {
+-            return;
+-        };
+-        let ready = {
+-            let workspace = self.workspace();
+-            workspace.has_outgoing()
+-                && workspace
+-                    .outbox_targets()
+-                    .all(|name| providers.running(name))
+-        };
+-        if ready {
+-            self.send_outbox();
+-        }
+-    }
+-
+     /// Opens the mod `name` in its window, as `from` asked, or says why not.
+     fn show_mod_window(&mut self, from: &str, name: &str, place: Option<WindowPlace>) {
+         if self.workspace().slot(name).is_none() {
+@@ -533,18 +508,12 @@
+     /// Starts what views now want, and passes on what mods sent providers.
+     fn flush_outbox(&mut self) {
+         let wanted = self.workspace().wanted_providers();
+-        if let Some(providers) = &mut self.providers {
+-            providers.want(wanted);
+-        }
+-        self.send_outbox();
+-    }
+-
+-    fn send_outbox(&mut self) {
++        // A drain, which other windows need not draw.
++        let outbox = self.shared.workspace_mut().take_outbox();
+         let Some(providers) = &mut self.providers else {
+             return;
+         };
+-        // A drain, which other windows need not draw.
+-        let outbox = self.shared.workspace_mut().take_outbox();
++        providers.want(wanted);
+         let refused: Vec<_> = outbox
+             .into_iter()
+             .filter_map(|(provider, sender, message)| {

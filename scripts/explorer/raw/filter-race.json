@@ -1,0 +1,1429 @@
+{
+  "events": {
+    "after": {
+      "applied": 4,
+      "draw_revisions": [
+        1,
+        4
+      ],
+      "list": {
+        "built": {
+          "len": 1,
+          "start": 0
+        },
+        "count": 1,
+        "requested": {
+          "len": 64,
+          "start": 0
+        }
+      },
+      "selected": [
+        "/fixture/sample-127.txt"
+      ],
+      "why": "app[\"files\"] changed (revision 12)"
+    },
+    "before": {
+      "applied": 1,
+      "draw_revisions": [
+        1
+      ],
+      "list": {
+        "built": {
+          "len": 1,
+          "start": 127
+        },
+        "count": 128,
+        "requested": {
+          "len": 64,
+          "start": 127
+        }
+      },
+      "selected": [
+        "/fixture/sample-127.txt"
+      ],
+      "why": "message delivered to update"
+    },
+    "edits": [
+      {
+        "during": {
+          "applied": 1,
+          "draw_revisions": [
+            1
+          ],
+          "list": null,
+          "selected": [],
+          "why": "message delivered to update"
+        },
+        "request": {
+          "open": "",
+          "owner": "",
+          "query": "sample",
+          "sizes": false
+        }
+      },
+      {
+        "during": {
+          "applied": 1,
+          "draw_revisions": [
+            1
+          ],
+          "list": null,
+          "selected": [],
+          "why": "message delivered to update"
+        },
+        "request": {
+          "open": "",
+          "owner": "",
+          "query": "sample-1",
+          "sizes": false
+        }
+      },
+      {
+        "during": {
+          "applied": 1,
+          "draw_revisions": [
+            1
+          ],
+          "list": null,
+          "selected": [],
+          "why": "message delivered to update"
+        },
+        "request": {
+          "open": "",
+          "owner": "",
+          "query": "sample-127",
+          "sizes": false
+        }
+      }
+    ],
+    "superseded": [
+      2,
+      3
+    ]
+  },
+  "generations": {
+    "initial": 11,
+    "winner": 14
+  },
+  "initial": {
+    "available": true,
+    "cwd": "/fixture",
+    "dirs": {
+      "": [
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-000.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-001.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-002.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-003.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-004.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-005.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-006.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-007.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-008.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-009.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-010.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-011.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-012.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-013.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-014.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-015.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-016.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-017.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-018.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-019.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-020.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-021.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-022.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-023.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-024.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-025.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-026.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-027.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-028.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-029.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-030.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-031.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-032.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-033.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-034.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-035.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-036.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-037.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-038.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-039.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-040.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-041.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-042.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-043.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-044.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-045.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-046.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-047.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-048.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-049.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-050.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-051.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-052.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-053.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-054.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-055.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-056.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-057.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-058.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-059.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-060.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-061.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-062.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-063.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-064.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-065.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-066.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-067.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-068.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-069.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-070.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-071.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-072.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-073.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-074.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-075.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-076.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-077.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-078.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-079.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-080.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-081.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-082.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-083.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-084.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-085.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-086.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-087.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-088.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-089.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-090.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-091.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-092.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-093.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-094.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-095.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-096.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-097.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-098.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-099.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-100.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-101.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-102.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-103.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-104.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-105.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-106.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-107.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-108.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-109.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-110.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-111.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-112.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-113.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-114.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-115.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-116.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-117.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-118.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-119.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-120.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-121.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-122.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-123.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-124.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-125.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-126.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-127.txt"
+        }
+      ]
+    },
+    "expanded": {},
+    "filters": {},
+    "partial": false,
+    "path": "/fixture",
+    "root": "fixture"
+  },
+  "kind": "filter-race",
+  "source": "fnv1a64-e628340dd9b1a906",
+  "version": 2,
+  "winner": {
+    "available": true,
+    "cwd": "/fixture",
+    "dirs": {
+      "": [
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-000.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-001.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-002.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-003.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-004.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-005.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-006.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-007.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-008.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-009.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-010.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-011.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-012.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-013.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-014.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-015.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-016.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-017.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-018.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-019.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-020.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-021.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-022.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-023.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-024.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-025.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-026.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-027.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-028.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-029.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-030.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-031.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-032.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-033.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-034.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-035.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-036.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-037.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-038.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-039.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-040.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-041.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-042.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-043.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-044.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-045.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-046.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-047.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-048.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-049.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-050.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-051.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-052.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-053.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-054.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-055.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-056.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-057.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-058.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-059.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-060.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-061.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-062.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-063.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-064.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-065.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-066.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-067.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-068.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-069.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-070.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-071.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-072.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-073.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-074.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-075.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-076.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-077.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-078.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-079.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-080.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-081.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-082.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-083.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-084.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-085.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-086.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-087.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-088.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-089.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-090.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-091.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-092.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-093.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-094.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-095.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-096.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-097.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-098.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-099.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-100.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-101.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-102.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-103.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-104.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-105.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-106.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-107.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-108.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-109.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-110.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-111.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-112.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-113.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-114.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-115.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-116.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-117.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-118.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-119.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-120.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-121.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-122.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-123.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-124.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-125.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-126.txt"
+        },
+        {
+          "dir": false,
+          "ignored": false,
+          "name": "sample-127.txt"
+        }
+      ]
+    },
+    "expanded": {},
+    "filters": {
+      "": {
+        "query": "sample-127",
+        "rows": [
+          {
+            "dir": false,
+            "ignored": false,
+            "name": "sample-127.txt",
+            "parent": ""
+          }
+        ]
+      }
+    },
+    "partial": false,
+    "path": "/fixture",
+    "root": "fixture"
+  }
+}

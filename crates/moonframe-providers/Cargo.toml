@@ -21,7 +21,7 @@ required-features = ["moondata"]
 exec = ["dep:base64", "wasm"]
 # The `files` capability: wasm providers read files the user picked or dropped
 # (`[files] grants`), and read/write any declared `[files] read` / `write` roots.
-files = ["dep:base64", "dep:rustix", "wasm"]
+files = ["dep:base64", "wasm"]
 # Filtered subscriptions and the standalone Luau transform runner.
 moondata = ["moonframe-core/moondata"]
 # The `secrets` capability: a wasm provider's own sign-in secrets, in the
@@ -77,8 +77,8 @@ webpki-roots                 = { optional = true, workspace = true }
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
-# `files`: what was checked, opened a name at a time without following links.
-rustix = { optional = true, workspace = true }
+# Both developer source files and the files capability use descriptor-relative I/O.
+rustix.workspace = true
 
 [dev-dependencies]
 futures.workspace  = true

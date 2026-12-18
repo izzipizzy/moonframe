@@ -98,10 +98,53 @@ impl Action {
     }
 }
 
+impl Read for SemanticAction {
+    fn read(value: &Value, cx: &Cx) -> Result<Self, Error> {
+        let fields = Fields::read(value, cx, &[&["id", "action"]])?;
+        let id: String = fields.need("id")?;
+        let action: String = fields.need("action")?;
+        if id.is_empty() || id.len() > 4096 || id.contains('\0') {
+            return Err(cx.key("id").fail("expected 1–4096 bytes without NUL"));
+        }
+        if action.is_empty()
+            || action.len() > 128
+            || !action
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        {
+            return Err(cx
+                .key("action")
+                .fail("expected 1–128 letters, digits, dots, underscores or hyphens"));
+        }
+        Ok(Self { id, action })
+    }
+}
+
 impl Extras {
+    /// One source for both the rendered bit and its optional explanation.
+    pub(super) fn selected(&mut self, fields: &Fields) -> Result<bool, Error> {
+        let Some(value) = fields.raw("selection") else {
+            return Ok(fields.get("selected")?.unwrap_or(false));
+        };
+        let cx = fields.cx().key("selection");
+        if fields.raw("selected").is_some() {
+            return Err(cx.fail("use selection or selected, not both"));
+        }
+        let declaration = Fields::read(value, &cx, &[&["predicate", "selected"]])?;
+        self.selection = Some(declaration.need("predicate")?);
+        declaration.need("selected")
+    }
+
     /// A control's `tooltip`, `context` (a message sent to `to` like `msg`),
     /// `copy` and `accessibility_label`.
     pub(super) fn from_fields(fields: &Fields) -> Result<Self, Error> {
+        Self::with_declaration(fields, None)
+    }
+
+    pub(super) fn with_declaration(
+        fields: &Fields,
+        declaration: Option<Box<ActionDeclaration>>,
+    ) -> Result<Self, Error> {
         let context = fields
             .get::<Data>("context")?
             .map(|msg| -> Result<Action, Error> {
@@ -111,7 +154,23 @@ impl Extras {
                 })
             })
             .transpose()?;
+        let semantic = fields.get::<SemanticAction>("semantic")?.map(Box::new);
+        if semantic.is_some()
+            && declaration.is_none()
+            && !["msg", "command", "window", "copy"]
+                .iter()
+                .any(|key| fields.raw(key).is_some())
+        {
+            return Err(fields
+                .cx()
+                .key("semantic")
+                .fail("a named action needs a click"));
+        }
         Ok(Self {
+            layout: fields.get("layout")?,
+            semantic,
+            declaration,
+            selection: None,
             tooltip: fields.get("tooltip")?,
             context,
             copy: fields.get("copy")?,

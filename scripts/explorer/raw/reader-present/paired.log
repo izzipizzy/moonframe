@@ -1,0 +1,22 @@
+samples.csv 120
+buffers.csv 897
+pairs.csv 32
+summary.csv 4
+gpui all 60 Counter({'zero': 60})
+gpui warm 32 copies 32
+gpui 53 acquired Counter({'zero': 53})
+gpui identified 53
+read_commit_us 32 20922.0205 8329.0 43918.625
+view_commit_us 32 29056.9585 12148.292 57267.292
+rune all 60 Counter({'zero': 60})
+rune warm 32 copies 429
+rune 679 acquired Counter({'zero': 679})
+rune identified 679
+read_commit_us 32 5394.416499999999 4847.708 17842.041
+view_commit_us 32 8867.8125 8003.833 22015.625
+launch,pairs,read_commit_delta_us,positive_pairs,present_delta_us
+1,8,-14782.874999999998,0,
+2,8,-15640.978500000001,0,
+3,8,-18750.249499999998,0,
+4,8,-11992.6665,0,
+

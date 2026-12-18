@@ -1,0 +1,45 @@
+--- a/crates/moonframe/src/e2e/inbox.rs
++++ b/crates/moonframe/src/e2e/inbox.rs
+@@ -351,13 +351,19 @@
+     assert_eq!(scenes.borrow().frame, frame);
+     check(&mut window, &scenes.borrow(), [1, 1], [0, 0]);
+     let right_before = right.reads();
++    let started = std::time::Instant::now();
+     drain(&mut window, winner);
++    let right_us = started.elapsed().as_micros();
+     assert_eq!(scenes.borrow().frame, frame + 1);
+     check(&mut window, &scenes.borrow(), [1, 2], [0, 2]);
+     assert_eq!(left.reads(), reads_left);
+     assert!(window.cx.update(|window, _| handles[1].is_focused(window)));
+     let reads = right.reads();
+-    drain(&mut window, left.finish());
++    let winner = left.finish();
++    let started = std::time::Instant::now();
++    drain(&mut window, winner);
++    let left_us = started.elapsed().as_micros();
++    eprintln!("inbox_timings {right_us} {left_us}");
+     assert_eq!(scenes.borrow().frame, frame + 2);
+     let winner_reads = [left.reads() - reads_left, right.reads() - right_before];
+     let built = window.cx.read_entity(&window.app, |app, _| {
+--- a/crates/moonframe-rune/src/tests/inbox.rs
++++ b/crates/moonframe-rune/src/tests/inbox.rs
+@@ -339,14 +339,19 @@
+     right.request(2);
+     right.wait();
+     left.request(1);
++    let started = std::time::Instant::now();
+     frames.step(&mut window);
++    let right_us = started.elapsed().as_micros();
+     focused(&window, "right");
+     check(&window, "left", 1, 0);
+     check(&window, "right", 2, 2);
+     assert_eq!(visible_names(&window), names);
+     assert!(!window.update_if(|ui, tx| poll(ui, 0., tx)));
+     left.release();
++    let started = std::time::Instant::now();
+     frames.step(&mut window);
++    let left_us = started.elapsed().as_micros();
++    eprintln!("inbox_timings {right_us} {left_us}");
+     focused(&window, "right");
+     check(&window, "left", 3, 1);
+     check(&window, "right", 2, 2);

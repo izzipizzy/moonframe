@@ -1,0 +1,3 @@
+command = ["/usr/bin/python3", "-IB", "pulse.py"]
+kind    = "process"
+start   = "always"

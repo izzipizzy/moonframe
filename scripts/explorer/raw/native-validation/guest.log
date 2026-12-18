@@ -1,0 +1,11 @@
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+26B123
+VirtualMac2,1
+134ad3bd1e6e7e7c820fbf34832beb4ce7f53678cc2d5d45ff8d692573fe00bf  probe
+7ba4ea1ef8e1fc197f0554221992407e45d97f32d2ef17c516396c7ee40d39f8  observe
+bb31b5975974d9f5f7036f631bd442ba6ab3d0fc8eb4ff2801d839f4f343f0d6  Return.dylib
+616cfd485c65fc986c19f0a7cd3fa65082cd062a4b05b086a8adedcd9ea34bc8  gpui-original
+d698d6973e73faef43a314fe482420e68ced090a1f03224d8bdb98141b811df4  rune-original
+0a749163d42b5aa53e4fd9e4abf51928b731561c589f8450ff2130c0a79eb2e6  run.py

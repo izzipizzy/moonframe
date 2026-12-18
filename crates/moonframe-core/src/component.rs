@@ -5,50 +5,115 @@
 //! lists every component, with a preview drawn from its `example`, so the
 //! user can pick one for an agent to add.
 
+mod catalogue;
+#[cfg(test)]
+mod tests;
+
 use {
     crate::{
         Data, Error, IconName, Node, Rules, Stylesheet, TabKind, node,
         read::{Cx, Fields, NO_NAMES, Read as _},
         style,
         vm::{self, Meter},
-        words::Words,
+        words::{WordSnapshot, Words},
     },
     mlua::{Function, Lua, Table, Value},
     std::{
         collections::BTreeMap,
         fmt::Write as _,
         path::{Path, PathBuf},
-        rc::Rc,
+        sync::Arc,
     },
 };
-
-#[cfg(test)]
-mod tests;
 
 /// Every component's source, by name, as the reload found them, and the
 /// app's words, which every state they are loaded into is given too.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Library {
-    // Each entry can shadow a component, but need not copy the paths and
-    // source text of the entire application when it adds a local component.
-    sources: Rc<BTreeMap<String, Rc<Source>>>,
+    // Overlays can shadow a component without copying every inherited path.
+    sources: Arc<BTreeMap<String, Arc<Source>>>,
     words: Words,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug, PartialEq)]
 struct Source {
     path: PathBuf,
-    text: Result<String, Error>,
+    text: Result<Arc<str>, Error>,
 }
 
 /// Components loaded into one Luau state, by name; `false` while one loads,
 /// to catch a component that uses itself.
 const LOADED: &str = "moonframe.components";
 
+/// Single-name membership for review. Do not list unrelated dependencies.
+pub(crate) fn has_loaded(lua: &Lua, name: &str) -> Result<bool, Error> {
+    let Some(loaded) = lua.named_registry_value::<Option<Table>>(LOADED)? else {
+        return Ok(false);
+    };
+    Ok(!matches!(loaded.raw_get::<Value>(name)?, Value::Nil))
+}
+
+/// Read the existing per-state cache on demand, including transitive uses.
+pub(crate) fn loaded_names(lua: &Lua) -> Result<Vec<String>, Error> {
+    let mut names = Vec::new();
+    if let Some(loaded) = lua.named_registry_value::<Option<Table>>(LOADED)? {
+        for entry in loaded.pairs::<String, Table>() {
+            names.push(entry?.0);
+        }
+        names.sort_unstable();
+    }
+    Ok(names)
+}
+
+pub(crate) struct LibrarySnapshot {
+    sources: Arc<BTreeMap<String, Arc<Source>>>,
+    words: WordSnapshot,
+}
+
 impl Library {
+    pub(crate) fn loaded_source(&self, name: &str) -> Option<(&Path, &str)> {
+        let source = self.sources.get(name)?;
+        Some((&source.path, source.text.as_deref().ok()?))
+    }
+
+    /// Replace just the approved file in an isolated, in-memory review.
+    pub(crate) fn replacing(&self, name: &str, text: &str) -> Option<Self> {
+        self.loaded_source(name)?;
+        let mut library = self.clone();
+        let source = Arc::make_mut(&mut library.sources).get_mut(name)?;
+        Arc::make_mut(source).text = Ok(text.into());
+        Some(library)
+    }
+
+    pub(crate) fn preview_cache(&self) -> vm::PreviewCache {
+        vm::PreviewCache::capture(
+            self.sources
+                .values()
+                .filter_map(|source| source.text.as_ref().ok()),
+        )
+    }
+
+    pub(crate) fn matches_snapshot(&self, snapshot: &LibrarySnapshot) -> bool {
+        self.sources == snapshot.sources && self.words.matches_snapshot(&snapshot.words)
+    }
+
+    pub(crate) fn snapshot(&self) -> LibrarySnapshot {
+        LibrarySnapshot {
+            sources: self.sources.clone(),
+            words: self.words.snapshot(),
+        }
+    }
+
+    pub(crate) fn from_snapshot(snapshot: LibrarySnapshot) -> Self {
+        Self {
+            sources: snapshot.sources,
+            words: Words::from_snapshot(snapshot.words),
+        }
+    }
+
     pub(crate) fn read(files: BTreeMap<String, PathBuf>) -> Self {
         Self {
-            sources: Rc::new(sources(files).collect()),
+            sources: Arc::new(sources(files).collect()),
             words: Words::default(),
         }
     }
@@ -73,7 +138,7 @@ impl Library {
                 .filter(|(_, source)| !left_out(source))
                 .map(|(name, source)| (name.clone(), source.clone()))
                 .collect();
-            self.sources = Rc::new(kept);
+            self.sources = Arc::new(kept);
         }
         self
     }
@@ -93,7 +158,7 @@ impl Library {
         let mut all = (*self.sources).clone();
         all.extend(sources(files));
         Self {
-            sources: Rc::new(all),
+            sources: Arc::new(all),
             words: self.words.clone(),
         }
     }
@@ -111,12 +176,13 @@ fn feature_of(text: &str) -> Option<&str> {
     (!name.is_empty()).then_some(name)
 }
 
-fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, Rc<Source>)> {
+fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, Arc<Source>)> {
     files.into_iter().map(|(name, path)| {
         // The name goes into the demo's and usage's Luau as
         // `use "name"`, so it keeps to a mod name's letters.
         let text = if style::valid_name(&name) {
             std::fs::read_to_string(&path)
+                .map(Arc::from)
                 .map_err(|error| Error::new(format!("cannot read {}: {error}", path.display())))
         } else {
             Err(Error::new(format!(
@@ -124,7 +190,7 @@ fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, Rc
                 path.display()
             )))
         };
-        (name, Rc::new(Source { path, text }))
+        (name, Arc::new(Source { path, text }))
     })
 }
 
@@ -216,50 +282,45 @@ impl Library {
         table
     }
 
-    /// Every component, read for the window's list.
-    pub(crate) fn catalogue(&self, sheet: &Stylesheet) -> Vec<Component> {
-        self.sources
-            .iter()
-            .map(|(name, source)| {
-                let read = describe(self, name, sheet);
-                let (about, preview) = match read {
-                    Ok((about, preview)) => (about, preview),
-                    Err(error) => (About::default(), Err(error)),
-                };
-                // A component whose styles do not read shows why instead of
-                // a preview drawn without them.
-                let (rules, preview) = match about.rules {
-                    Ok(rules) => (rules, preview),
-                    Err(error) => (Rules::default(), Err(error)),
-                };
-                Component {
-                    name: name.clone(),
-                    path: source.path.clone(),
-                    title: about.title.unwrap_or_else(|| name.clone()),
-                    description: about.description.unwrap_or_default(),
-                    category: about.category.unwrap_or_else(|| "Other".to_owned()),
-                    when: about.when.unwrap_or_default(),
-                    props: about.props,
-                    icon: about.icon,
-                    tab: about.tab,
-                    demo: about
-                        .usage
-                        .is_none()
-                        .then(|| about.example.as_ref().map(|example| demo(name, example)))
-                        .flatten(),
-                    usage: about
-                        .usage
-                        .unwrap_or_else(|| usage(name, about.example.as_ref())),
-                    rules,
-                    preview,
-                }
-            })
-            .collect()
+    fn entry(&self, name: &str, source: &Source, sheet: &Stylesheet) -> Component {
+        let read = describe(self, name, sheet);
+        let (about, preview) = match read {
+            Ok((about, preview)) => (about, preview),
+            Err(error) => (About::default(), Err(error)),
+        };
+        // A component whose styles do not read shows why instead of
+        // a preview drawn without them.
+        let (rules, preview) = match about.rules {
+            Ok(rules) => (rules, preview),
+            Err(error) => (Rules::default(), Err(error)),
+        };
+        Component {
+            name: name.to_owned(),
+            path: source.path.clone(),
+            title: about.title.unwrap_or_else(|| name.to_owned()),
+            description: about.description.unwrap_or_default(),
+            category: about.category.unwrap_or_else(|| "Other".to_owned()),
+            when: about.when.unwrap_or_default(),
+            props: about.props,
+            icon: about.icon,
+            tab: about.tab,
+            demo: about
+                .usage
+                .is_none()
+                .then(|| about.example.as_ref().map(|example| demo(name, example)))
+                .flatten(),
+            usage: about
+                .usage
+                .unwrap_or_else(|| usage(name, about.example.as_ref())),
+            rules,
+            preview,
+        }
     }
 }
 
 /// A component as the window lists it.
 #[derive(Clone, Debug)]
+#[cfg_attr(test, derive(PartialEq))]
 pub struct Component {
     pub name: String,
     pub path: PathBuf,

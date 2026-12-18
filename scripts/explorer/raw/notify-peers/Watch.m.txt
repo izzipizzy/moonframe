@@ -1,0 +1,135 @@
+// Opt-in benchmark for a single synthetic Metal window. No shader or app changes.
+#import <QuartzCore/QuartzCore.h>
+#import <Metal/Metal.h>
+#import <objc/runtime.h>
+#include <stdatomic.h>
+#include <unistd.h>
+#include <mach/mach_time.h>
+
+typedef id<MTLCommandBuffer> Buffer;
+typedef id<MTLTexture> Texture;
+typedef id<CAMetalDrawable> Drawable;
+static Drawable (*acquire)(CAMetalLayer *, SEL);
+static void (*commit)(Buffer, SEL);
+static void (*request)(Buffer, SEL, Drawable);
+static void (*direct)(Drawable, SEL);
+static id<MTLRenderCommandEncoder> (*encode)(Buffer, SEL, MTLRenderPassDescriptor *);
+static char sequenceKey, outputKey;
+static atomic_int counter;
+static long long clockTicks(void) { return (long long)mach_absolute_time(); }
+
+static void logTime(const char *kind, int seq, long long at, long long a, long long b) {
+    char line[160];
+    int length = snprintf(line, sizeof line, "submit %s %d %lld %lld %lld\n", kind, seq, at, a, b);
+    if (length > 0 && length < (int)sizeof line) write(STDERR_FILENO, line, (size_t)length);
+}
+
+static int number(id object) {
+    return [objc_getAssociatedObject(object, &sequenceKey) intValue];
+}
+
+static void markOutput(Buffer cb, Texture tex) {
+    if (number(tex)) objc_setAssociatedObject(cb, &outputKey, tex, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+static id<MTLRenderCommandEncoder> render(Buffer cb, SEL sel, MTLRenderPassDescriptor *pass) {
+    markOutput(cb, pass.colorAttachments[0].texture);
+    markOutput(cb, pass.colorAttachments[0].resolveTexture);
+    return encode(cb, sel, pass);
+}
+
+static void willPresent(Buffer cb, SEL sel, Drawable d) {
+    int n = number(d);
+    if (n) {
+        markOutput(cb, d.texture);
+        logTime("request", n, clockTicks(), 0, 0);
+    }
+    request(cb, sel, d);
+}
+
+static void present(Drawable d, SEL sel) {
+    int n = number(d);
+    if (n) logTime("direct", n, clockTicks(), 0, 0);
+    direct(d, sel);
+}
+
+#import <AppKit/AppKit.h>
+
+static void (*original)(NSWindow *, SEL, NSEvent *);
+static void receipt(NSWindow *window, SEL sel, NSEvent *event) {
+    if (event.type == NSEventTypeLeftMouseDown || event.type == NSEventTypeLeftMouseUp) {
+        long long tag = CGEventGetIntegerValueField(event.CGEvent, kCGEventSourceUserData);
+        if (tag >= 101 && tag <= 140) {
+            logTime(event.type == NSEventTypeLeftMouseDown ? "down" : "up", (int)tag, clockTicks(),
+                    window.windowNumber, window.isKeyWindow);
+        }
+    }
+    original(window, sel, event);
+}
+
+static id<MTLBuffer> readPixel(Buffer cb, Texture tex, int n) {
+    logTime("size", n, clockTicks(), tex.width, tex.height);
+    if (tex.pixelFormat != MTLPixelFormatBGRA8Unorm || tex.framebufferOnly) return nil;
+    id<MTLBuffer> bytes = [tex.device newBufferWithLength:256 options:MTLResourceStorageModeShared];
+    id<MTLBlitCommandEncoder> blit = [cb blitCommandEncoder];
+    [blit copyFromTexture:tex sourceSlice:0 sourceLevel:0
+             sourceOrigin:MTLOriginMake(tex.width*3/8, tex.height/2, 0)
+               sourceSize:MTLSizeMake(1,1,1) toBuffer:bytes destinationOffset:0
+    destinationBytesPerRow:256 destinationBytesPerImage:256];
+    [blit endEncoding];
+    return bytes;
+}
+
+static void submit(Buffer cb, SEL sel) {
+    Texture tex = objc_getAssociatedObject(cb, &outputKey);
+    int n = number(tex);
+    if (!n) { commit(cb, sel); return; }
+    long long entry = clockTicks();
+    id<MTLBuffer> bytes = readPixel(cb, tex, n);
+    [cb addCompletedHandler:^(Buffer done) {
+        long long at = clockTicks();
+        const uint32_t rgb = bytes ? *(uint32_t *)bytes.contents & 0xffffff : 0;
+        logTime("complete", n, at, done.status, rgb);
+    }];
+    objc_setAssociatedObject(cb, &outputKey, nil, OBJC_ASSOCIATION_ASSIGN);
+    long long before = clockTicks();
+    commit(cb, sel);
+    logTime("commit", n, before, entry, clockTicks());
+}
+
+static IMP hook(Class cls, SEL selector, IMP replacement) {
+    Method method = class_getInstanceMethod(cls, selector);
+    if (!method) _exit(92);
+    return method_setImplementation(method, replacement);
+}
+
+static Drawable obtain(CAMetalLayer *layer, SEL sel) {
+    if (layer.framebufferOnly) layer.framebufferOnly = NO;
+    Drawable d = acquire(layer, sel);
+    if (!d) return nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        id<MTLCommandQueue> queue = [layer.device newCommandQueue];
+        Class cls = object_getClass([queue commandBuffer]);
+        encode = (void *)hook(cls, @selector(renderCommandEncoderWithDescriptor:), (IMP)render);
+        request = (void *)hook(cls, @selector(presentDrawable:), (IMP)willPresent);
+        commit = (void *)hook(cls, @selector(commit), (IMP)submit);
+        direct = (void *)hook(object_getClass(d), @selector(present), (IMP)present);
+    });
+    int n = atomic_fetch_add(&counter, 1) + 1;
+    objc_setAssociatedObject(d, &sequenceKey, @(n), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(d.texture, &sequenceKey, @(n), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    logTime("acquire", n, clockTicks(), d.drawableID, d.texture.pixelFormat);
+    [d addPresentedHandler:^(id<MTLDrawable> shown) {
+        long long at = clockTicks();
+        logTime("shown", n, at, shown.drawableID, (long long)(shown.presentedTime * 1e6));
+    }];
+    return d;
+}
+
+__attribute__((constructor)) static void enable(void) {
+    if (!getenv("MF_FIXTURE_STRIPE")) return;
+    unsetenv("MF_FIXTURE_STRIPE");
+    original = (void *)hook([NSWindow class], @selector(sendEvent:), (IMP)receipt);
+    acquire = (void *)hook([CAMetalLayer class], @selector(nextDrawable), (IMP)obtain);
+}

@@ -1,0 +1,137 @@
+samples.csv 448 rows
+deltas.csv 192 rows
+calibration.csv 1824 rows
+pairs.csv 1152 rows
+launches.csv 96 rows
+summary.csv 72 rows
+gpui,post_view,reduction_pct,8,-3.9590687953639896,-14.71489097245089,2.6304821116998305,-53.62991773203126,4.735351190772496,4
+gpui,view,reduction_pct,8,0.9934805258955265,-7.960211846770445,3.263860325080209,-24.508109760761663,4.28224820889046,5
+gpui,read,reduction_pct,8,7.650401881278496,5.376379378655469,10.039926926865213,-1.1089619666172001,12.07813497652388,7
+gpui,combined,reduction_pct,8,4.364754330100077,0.7841102255751077,8.092855483795528,-19.56469887614698,10.4984959030477,7
+gpui,read_marker,reduction_pct,8,-0.5815579737143278,-1.2149860950963653,3.6887992095978817,-2.3962195087984473,6.088988221421565,3
+gpui,total,reduction_pct,8,-1.2632349936103016,-2.831098342718624,0.1660860162847777,-3.3024120818898606,0.7796434259641716,2
+rune,post_view,reduction_pct,8,-0.5304533686007169,-4.264538659647474,2.4383123977728074,-18.46202574076685,6.224879416583884,4
+rune,view,reduction_pct,8,-0.6526939187499331,-1.7500988629636143,6.336348970822128,-4.0637557427031235,8.98790506556485,3
+rune,read,reduction_pct,8,7.5440751542993425,6.523596681615867,8.725998533747182,-3.486503603537327,9.77183489516878,7
+rune,combined,reduction_pct,8,4.965099888188973,4.372125662284606,6.756614877128866,-0.6676755056243711,9.178095686496306,7
+rune,read_marker,reduction_pct,8,-0.27793486171860393,-0.6340272662308077,0.2977114995569269,-0.8345971968250265,1.4763723581780297,3
+rune,total,reduction_pct,8,-0.283178296280967,-1.0955168684223442,0.5900831232666021,-2.9866607513702292,2.3803213427133594,3
+test_clock_and_state_rejections (__main__.Display.test_clock_and_state_rejections) ... ok
+test_deltas_from_raw_ticks (__main__.Display.test_deltas_from_raw_ticks) ... ok
+test_future_display_label (__main__.Display.test_future_display_label) ... ok
+test_missing_or_duplicate (__main__.Display.test_missing_or_duplicate) ... ok
+test_standalone_zip (__main__.Display.test_standalone_zip) ... samples.csv 448 rows
+deltas.csv 192 rows
+calibration.csv 1824 rows
+pairs.csv 1152 rows
+launches.csv 96 rows
+summary.csv 72 rows
+ok
+test_tables_and_signed_durations (__main__.Display.test_tables_and_signed_durations) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.707s
+
+OK
+gpui
+load_1m n min median max positive 8 24.9248 41.4951 69.6992 8
+timebases [('125', '3')]
+width_ns n min median max positive 912 41.6667 583.3333 68750.0 912
+outside_ns n min median max positive 912 0.0 0.0 0.3333 13
+all_callback_display_us n min median max positive 224 -14629.9167 -13468.1667 12005.125 3
+warm_callback_display_us n min median max positive 192 -14629.9167 -13530.9583 -4973.4583 0
+switch_us n min median max positive 192 0.0 0.2708 11.7083 187
+click_post_span_us n min median max positive 216 15.9583 23.0 11540.8333 216
+post_view_us delta n min median max positive 96 -11476.2083 -941.4583 12054.8333 41
+mean saved post_view_us -446.5473
+max warm post_view_us 17142.625 B 1 17
+view_us delta n min median max positive 96 -4727.5833 14.7917 4239.9167 52
+mean saved view_us -245.3129
+max warm view_us 7573.25 B 6 20
+read_us delta n min median max positive 96 -6028.375 217.875 5274.5 67
+mean saved read_us 145.8529
+max warm read_us 9615.166666666666 B 6 25
+combined_us delta n min median max positive 96 -8859.5833 213.25 9493.2917 59
+mean saved combined_us -99.4601
+max warm combined_us 15804.5 B 3 13
+read_marker_us delta n min median max positive 96 -24464.3333 -317.0208 21474.75 43
+mean saved read_marker_us -90.0148
+max warm read_marker_us 59265.708333333336 B 4 7
+total_us delta n min median max positive 96 -31404.8333 -966.3542 20413.625 41
+mean saved total_us -635.9158
+max warm total_us 78691.5 B 4 7
+post_end_us delta n min median max positive 96 -15532.2083 -290.8125 13817.5 44
+mean saved post_end_us -545.901
+switch_us delta n min median max positive 96 -0.9583 0.0 11.6667 38
+mean saved switch_us 0.1063
+max warm switch_us 11.708333333333334 A 1 24
+when faster read marker earlier/tied/later 26 0 41
+when faster combined marker earlier/tied/later 23 0 36
+when faster post_end marker earlier/tied/later 29 0 15
+read reduction_pct omit one launch range 7.263555596937471 8.03724816561952
+A first median reduction_pct 5.8515
+B first median reduction_pct 8.6285
+read saved_us omit one launch range 206.4375 218.45833333333326
+A first median saved_us 187.8125
+B first median saved_us 245.8646
+total reduction_pct omit one launch range -1.9763419673830884 -0.5501280198375147
+A first median reduction_pct -1.2344
+B first median reduction_pct -1.2632
+total saved_us omit one launch range -1128.7291666666679 -322.7708333333321
+A first median saved_us -695.0313
+B first median saved_us -725.75
+selection 1 paired savings read_us 402.9792
+selection 1 paired savings total_us -1129.8854
+selection 2 paired savings read_us 105.3125
+selection 2 paired savings total_us -87.7396
+rune
+load_1m n min median max positive 8 26.6597 43.3867 64.3579 8
+timebases [('125', '3')]
+width_ns n min median max positive 912 41.6667 458.3333 7750.0 912
+outside_ns n min median max positive 912 0.0 0.0 0.3333 20
+all_callback_display_us n min median max positive 224 -14856.9167 -13531.6042 -4834.0 0
+warm_callback_display_us n min median max positive 192 -14856.9167 -13565.9792 -4834.0 0
+switch_us n min median max positive 192 0.0417 0.125 0.875 192
+click_post_span_us n min median max positive 216 15.9583 22.2292 3483.2917 216
+post_view_us delta n min median max positive 96 -27060.875 -249.1458 16533.4583 45
+mean saved post_view_us -53.7496
+max warm post_view_us 29787.5 B 8 25
+view_us delta n min median max positive 96 -2092.3333 15.4792 1542.25 50
+mean saved view_us -18.398
+max warm view_us 3219.875 B 7 27
+read_us delta n min median max positive 96 -3312.3333 216.4167 3999.0 76
+mean saved read_us 193.3832
+max warm read_us 7891.5 A 4 12
+combined_us delta n min median max positive 96 -5404.6667 232.7917 5413.8333 71
+mean saved combined_us 174.9852
+max warm combined_us 10466.625 A 4 12
+read_marker_us delta n min median max positive 96 -18201.375 -174.5833 5784.0 43
+mean saved read_marker_us -166.6667
+max warm read_marker_us 54061.958333333336 B 8 25
+total_us delta n min median max positive 96 -44557.8333 -70.2708 15947.6667 48
+mean saved total_us -45.4106
+max warm total_us 88050.95833333333 B 8 25
+post_end_us delta n min median max positive 96 -26356.4583 -191.1458 19701.0833 47
+mean saved post_end_us 121.2561
+switch_us delta n min median max positive 96 -0.5833 0.0 0.7917 44
+mean saved switch_us 0.0204
+max warm switch_us 0.875 A 4 26
+when faster read marker earlier/tied/later 34 0 42
+when faster combined marker earlier/tied/later 32 0 39
+when faster post_end marker earlier/tied/later 42 0 5
+read reduction_pct omit one launch range 7.182052611583173 7.906097697015513
+A first median reduction_pct 8.726
+B first median reduction_pct 6.5236
+read saved_us omit one launch range 204.22916666666652 213.125
+A first median saved_us 245.7604
+B first median saved_us 174.5208
+total reduction_pct omit one launch range -0.4213986043394513 -0.14495798822248274
+A first median reduction_pct -0.2832
+B first median reduction_pct -0.1451
+total saved_us omit one launch range -181.58333333333576 -62.29166666666788
+A first median saved_us -121.9375
+B first median saved_us -65.4375
+selection 1 paired savings read_us 275.125
+selection 1 paired savings total_us -630.3542
+selection 2 paired savings read_us 185.9792
+selection 2 paired savings total_us -799.2812

@@ -1,0 +1,46 @@
+samples.csv dense-96-4
+capture_us 2636.4584999999997 2518.6665000000003 reduction % 4.47
+replay_us 52695.771 49161.1875 reduction % 6.71
+reply_us 56146.8125 52336.917 reduction % 6.79
+read_us 30850.938000000002 28048.124499999998 reduction % 9.09
+fields_us 12250.389 9765.585500000001 reduction % 20.28
+tables 14232.0 14232.0 reduction % 0.0
+paired process medians baseline-candidate us [4296.376, 6304.916, 766.625, 4064.292]
+stale [55235.1665, 52362.6045]
+apply [51671.458, 47309.6875]
+undo [48904.7085, 46382.062]
+clean.csv dense-96-4
+capture_us 2527.0 2579.7915000000003 reduction % -2.09
+replay_us 48978.208 49175.1665 reduction % -0.4
+reply_us 52127.146 52558.0005 reduction % -0.83
+paired process medians baseline-candidate us [8518.667, 5041.249, -6771.084, 1658.25, 785.166, 7377.083, -901.459, -394.584]
+stale [53468.7915, 52223.729]
+apply [50368.083, 49411.8545]
+undo [45444.979, 46859.7705]
+controls.csv dense-8-4
+capture_us 191.39600000000002 196.02100000000002 reduction % -2.42
+replay_us 5000.771000000001 5162.6245 reduction % -3.24
+reply_us 5291.3125 5471.958 reduction % -3.41
+read_us 1947.4165 1808.6245 reduction % 7.13
+fields_us 809.0074999999999 642.534 reduction % 20.58
+tables 1208.0 1208.0 reduction % 0.0
+paired process medians baseline-candidate us [-137.833, -284.666]
+stale [7398.666499999999, 6849.771]
+apply [4951.375, 5162.6245]
+undo [4768.9165, 4687.2294999999995]
+controls.csv dense-96-1
+capture_us 439.22950000000003 447.875 reduction % -1.97
+replay_us 9169.188 8639.9165 reduction % 5.77
+reply_us 9787.332999999999 9235.458 reduction % 5.64
+read_us 5470.1044999999995 5011.1875 reduction % 8.39
+fields_us 2201.1400000000003 1758.3135000000002 reduction % 20.12
+tables 3558.0 3558.0 reduction % 0.0
+paired process medians baseline-candidate us [297.834, 722.0]
+stale [11442.458, 10997.125]
+apply [8957.3755, 8579.6255]
+undo [9149.8335, 8597.812]
+load 256.6728515625 278.66796875
+baseline footprint_bytes 47.10206604003906 MiB
+baseline max_rss_bytes 60.875 MiB
+candidate footprint_bytes 47.02395248413086 MiB
+candidate max_rss_bytes 60.703125 MiB

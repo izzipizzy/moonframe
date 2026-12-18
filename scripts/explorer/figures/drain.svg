@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="612" role="img" aria-labelledby="title desc">
+<title id="title">Can a button respond while the display waits?</title><desc id="desc">The candidate handles one eligible press during a display link restart. Drawing still waits for the next opportunity. This diagram shows order only.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1080.00" height="612" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   RUNE   /   DISPLAY LINK RESTART</text>
+<text x="38" y="86" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">Can a button respond while the display waits?</text>
+<text x="40" y="123" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">A short click wakes a stopped display link. The first opportunity says to wait.</text>
+<text x="40" y="180" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">Handler order</text>
+<text x="1040" y="180" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Schematic   ·   no time scale</text>
+<text x="422" y="220" font-size="17" fill="#486176" font-weight="600" text-anchor="middle">Restart returns Wait</text>
+<text x="835" y="220" font-size="17" fill="#486176" font-weight="600" text-anchor="middle">Next admitted tick</text>
+<text x="40" y="262" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Original</text>
+<rect x="225.00" y="234" width="394.00" height="43" fill="#e9efef"/>
+<text x="422" y="262" font-size="17" fill="#132d42" font-weight="400" text-anchor="middle">Press stays queued</text>
+<rect x="638.00" y="234" width="394.00" height="43" fill="#e9efef"/>
+<text x="835" y="262" font-size="17" fill="#132d42" font-weight="400" text-anchor="middle">Poll, handle press, commit</text>
+<text x="40" y="316" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Eligible release</text>
+<rect x="225.00" y="288" width="394.00" height="43" fill="#daeeea"/>
+<text x="422" y="316" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Poll and handle press once</text>
+<rect x="638.00" y="288" width="394.00" height="43" fill="#daeeea"/>
+<text x="835" y="316" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Commit the result</text>
+<text x="40" y="370" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Mixed input</text>
+<rect x="225.00" y="342" width="394.00" height="43" fill="#e9efef"/>
+<text x="422" y="370" font-size="17" fill="#132d42" font-weight="400" text-anchor="middle">Queue stays intact</text>
+<rect x="638.00" y="342" width="394.00" height="43" fill="#e9efef"/>
+<text x="835" y="370" font-size="17" fill="#132d42" font-weight="400" text-anchor="middle">Poll, process queue in order, commit</text>
+<text x="40" y="432" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">Two different experiments</text>
+<text x="40" y="470" font-size="17" fill="#486176" font-weight="600" text-anchor="start">Prior guest run</text>
+<text x="225" y="470" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">A forced start failure advanced dispatch by 23.21 ms across 5 matched pairs (median).</text>
+<text x="225" y="496" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">That shortcut also changed frame spacing. It is absent from the candidate.</text>
+<text x="40" y="536" font-size="17" fill="#486176" font-weight="600" text-anchor="start">Runtime tests</text>
+<text x="225" y="536" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">65 existing checks and 9 new checks passed on the patched runtime.</text>
+<text x="225" y="562" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">The timing of a visible response in a real window remains unmeasured.</text>
+</g></svg>

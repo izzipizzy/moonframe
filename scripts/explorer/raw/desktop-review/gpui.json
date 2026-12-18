@@ -1,0 +1,140 @@
+{
+  "host": "gpui",
+  "binary": "a01ad073f654d5b03c419992f9be2f25818ed75ac3aecfa09ecc5c05b13e2998",
+  "observer": "7792b82d7cafb08d171441b76427cfc8a7e93f70915c30f09a29cabe971ec97f",
+  "driver": "7696caa876280e7a363c037c2de3bc21da96b2d05522a8ae67c72b3d32e5cb6d",
+  "start": 1797465888901958,
+  "events": [
+    {
+      "us": 988927,
+      "reply": "connected | disposable Cairn | open Commands, type zzq, then enter preview"
+    },
+    {
+      "us": 2605004,
+      "capture": "instructions",
+      "sha256": "bb7930b3dc0a6ec6f085e20e9a179f0c570f26000e76c6b8996ee2c3b33ae462"
+    },
+    {
+      "us": 2726809,
+      "keys": "open"
+    },
+    {
+      "us": 3483382,
+      "keys": "exp"
+    },
+    {
+      "us": 4078970,
+      "capture": "initial",
+      "sha256": "d7df0faba7f88716110cecca45fd56ff1c3758abf7bda39c2370aa1623f9c871"
+    },
+    {
+      "us": 4078981,
+      "command": "preview"
+    },
+    {
+      "us": 4086837,
+      "reply": "ready 1 apply \"No matching commands\" -> \"No commands found\" | approve 1 or decline 1"
+    },
+    {
+      "us": 4086842,
+      "command": "decline 1"
+    },
+    {
+      "us": 4087049,
+      "reply": "declined 1"
+    },
+    {
+      "us": 4087057,
+      "command": "preview"
+    },
+    {
+      "us": 4092124,
+      "reply": "ready 2 apply \"No matching commands\" -> \"No commands found\" | approve 2 or decline 2"
+    },
+    {
+      "us": 4200682,
+      "keys": "o"
+    },
+    {
+      "us": 4801307,
+      "capture": "stale",
+      "sha256": "ae17c71fbbf18f2f77a49f2152f72f686a3d66d43027f58f3f1067f6eeed6ef7"
+    },
+    {
+      "us": 4801316,
+      "command": "approve 2"
+    },
+    {
+      "us": 4801871,
+      "reply": "stale 2"
+    },
+    {
+      "us": 4801873,
+      "command": "preview"
+    },
+    {
+      "us": 4806394,
+      "reply": "ready 3 apply \"No matching commands\" -> \"No commands found\" | approve 3 or decline 3"
+    },
+    {
+      "us": 4806400,
+      "command": "approve 3"
+    },
+    {
+      "us": 4807932,
+      "reply": "written 3 | status checks the watcher reload"
+    },
+    {
+      "us": 5813221,
+      "command": "status"
+    },
+    {
+      "us": 5817307,
+      "reply": "loaded applied"
+    },
+    {
+      "us": 6013976,
+      "keys": "rt"
+    },
+    {
+      "us": 6620329,
+      "capture": "applied",
+      "sha256": "26a46c9e65f937175a396c7e166b636ae5940374a8000d427484f67182aa3299"
+    },
+    {
+      "us": 6620339,
+      "command": "undo"
+    },
+    {
+      "us": 6625471,
+      "reply": "ready 4 undo \"No commands found\" -> \"No matching commands\" | approve 4 or decline 4"
+    },
+    {
+      "us": 6625481,
+      "command": "approve 4"
+    },
+    {
+      "us": 6627058,
+      "reply": "written 4 | status checks the watcher reload"
+    },
+    {
+      "us": 7633333,
+      "command": "status"
+    },
+    {
+      "us": 7634913,
+      "reply": "loaded original"
+    },
+    {
+      "us": 7762786,
+      "keys": "s"
+    },
+    {
+      "us": 8371910,
+      "capture": "restored",
+      "sha256": "e8dbebf83ea58d317fbd9b4603630d92a519b629a249f72018b2483ce7289171"
+    }
+  ],
+  "complete": true,
+  "ended": 1797465897291093
+}

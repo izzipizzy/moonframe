@@ -1,0 +1,39 @@
+16 December 2026 PST. Dedicated background moonframe-cast, VirtualMac2,1, macOS 27.2 26B123, four vCPUs, 8589934592 bytes, 2560x1440 pixels at 2x. Pre-existing Accessibility and Screen Recording permissions. No host display or input, no VM configuration changes. Guest Python 3.9.6, Apple clang 21.0.0 (clang-2100.4.1.1), Apple Swift 6.4.2 (swiftlang-6.4.2.1.9 clang-2100.4.1.1), arm64-apple-macosx27.2.0.
+
+Both applications are fresh release builds of the same 3315d225 archive plus the sealed launch-memory combined.patch and startup stamps. Source.sha256 checks included in stage.log. The pinned Rune a8ca769b944598e179f33cc6843629b90e6ca831 checkout was copied to scratch and selected through a local Cargo paths override. Cargo's procwatch graph warning appears on both arms, see logs. No manifest or lockfile change. Both use the synthetic launch-memory toolbox and startup-phases/click.luau as app/main.luau, fresh temporary state with --no-user, RUST_LOG=error,moonframe::interaction=trace and RUNE_PERF=0. The latter disables Rune's interaction collector. No Rune scene trace requested. The candidate additionally applies input-drain/rune.patch to scratch, with diagnostics at the admission guard and successful end of the drain. The base and candidate share pacing-decision and press-entry stamps.
+
+Attempts before recording
+1. APFS-cloned release cache, locked offline full ThinLTO at -j5 exceeded the wrapper's 270 s limit, exit 124. Retained base.log. No remaining window_agent rustc process observed before retry. Used -j12 and a cargo rustc override of opt-level=1 for the final example target in both arms. No timings from the interrupted build.
+2. Initial trace-only observer syntax check stopped at Observe.m:239:11, unused variable 'age' [-Werror,-Wunused-variable]. Removed that unused declaration and restaged. Compiled source has no forced display-link errors or withheld callback branch.
+3. machine agent immediately after background start returned "moonframe-cast is not running". Next check confirmed the running reservation and both permissions. No tests during startup. Native worker released the guest first. Candidate build waited for live.release, and the official window came after perf.go and compile completion.
+
+Clock and record format
+Each JSONL row represents a fresh process. See earlier raw/frame-submit, raw/frame-delivery, raw/input-route, raw/input-restart and raw/event-delivery notes for the reused capture format. Rust drain rows [unix_us,kind,value] have kind pace, press, guard or early. Pace value is 10 if stopped at entry plus 0 Wait, 1 Now or 2 Tick. Press marks entry to the primary action branch. Guard equals 65536 * queue length plus a bit mask ordered low to high in instrument.py. Early follows handler return and precedes storing the pending transaction. Receipt 1 field 8 is application up return. The wall offset uses the midpoint of the monotonic bracket around the request wall stamp, with comparison to the independent up receipt bracket. ScreenCaptureKit displayTime, PTS and observer callback are separate from Metal's software commit. The binary stripe binds the changed sample to its submitted drawable. No physical display timing or refresh-rate inference. Host CPU records are independent of guest time.
+
+Reproduction, each command in its own 270 s bounded rail invocation. From checkout root use a fresh target/window16 and the existing launch-memory toolbox. PIN is the clean pinned Rune source. S is the Sheprd CLI. For the focused builds skip the timed-out build.sh attempt and apply common instrumentation once.
+D=scripts/explorer/drain-window
+W=target/window16
+OUT=scripts/explorer/raw/drain-window
+bash "$D/stage.sh" "$PIN"
+python3 -IB "$D/instrument.py" "$W/upstream" base
+bash "$D/focused.sh" base
+bash "$D/focused.sh" candidate
+bash "$D/observer.sh"
+cp "$W/base" "$W/guest/rune-base-parallel"
+COPYFILE_DISABLE=1 tar -cf "$W/probes.tar" -C "$W/guest" .
+cp "$W/candidate" "$W/rune-candidate-parallel"
+
+After guest claim and background start, confirm existing permissions and make a new private guest directory using mktemp -d /tmp/mfdrain.XXXXXXXX in the VM. GUEST is that path. Use an EMPTY OUT to avoid overwriting any evidence.
+python3 -IB "$D/transfer.py" "$GUEST" "$W/probes.tar"
+Inside guest working directory run tar -xf probes.tar then bash guest.sh.
+python3 -IB "$D/transfer.py" "$GUEST" "$W/rune-candidate-parallel"
+Inside guest run chmod +x rune-candidate-parallel.
+bash "$D/batch.sh" "$GUEST" "$OUT" pilot
+bash "$D/batch.sh" "$GUEST" "$OUT" main
+Inside guest run the contents of collect.sh, then on host:
+python3 -IB "$D/transfer.py" "$GUEST" "$W/results.tgz" receive
+tar -xzf "$W/results.tgz" -C "$OUT"
+python3 -IB "$D/records.py" "$W" "$OUT"
+Verify copies, clean this guest stage only, suspend and release. Archive host and guest SHA-256 manifests before running report.py and test_report.py. The two script directories and raw study have no dependency on the remaining local build tree for offline replay.
+
+Host toolchain aarch64-apple-darwin, rustc 1.100.1 (20ddd0171 2026-11-25), LLVM 23.1.5, cargo 1.100.1 (3acc79c0c 2026-11-05). source.sha256 covers paths relative to target/window16 after the scratch candidate application. Cargo.lock files in the Moonframe source archive and Rune override matched their originals byte-for-byte. Grant used only after the native guest reservation was released. One-shot transfers restricted to the private VM network, per-file SHA-256 checked at both ends. Trial timeline in microseconds, one row per official launch in trials.csv, separate pilot file. report.py groups() counts waits from the first pacing decision after app up return. The per-block values are available from trials(). The first eligible code is 10, independent of the estimated period or submission age. gap_us compares consecutive software commits. All comparisons are descriptive within the matched campaign.

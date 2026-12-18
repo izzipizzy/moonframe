@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="766" role="img" aria-labelledby="title desc">
+<title id="title">Does the Luau reader benefit from going second?</title><desc id="desc">Each dot is a process median for warm draws. The upper rows compare traversal code. The lower rows repeat one traversal twice.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1100.00" height="766" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / LUAU / SAME PROCESS</text>
+<text x="38" y="86" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Does going second help the reader?</text>
+<text x="40" y="122" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Two traversals of the same Luau value per draw. Each dot is one process median across warm draws.</text>
+<text x="40" y="179" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">Time saved by the new reader</text>
+<text x="1060" y="179" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Positive values favor the new reader</text>
+<rect x="314.00" y="234" width="1.00" height="196" fill="#d5e0e1"/>
+<text x="314" y="223" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">-10%</text>
+<rect x="606.00" y="234" width="1.00" height="196" fill="#486176"/>
+<text x="606" y="223" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0%</text>
+<rect x="898.00" y="234" width="1.00" height="196" fill="#d5e0e1"/>
+<text x="898" y="223" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">+10%</text>
+<text x="1060" y="223" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<rect x="314.00" y="534" width="1.00" height="134" fill="#d5e0e1"/>
+<text x="314" y="523" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">-10%</text>
+<rect x="606.00" y="534" width="1.00" height="134" fill="#486176"/>
+<text x="606" y="523" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0%</text>
+<rect x="898.00" y="534" width="1.00" height="134" fill="#d5e0e1"/>
+<text x="898" y="523" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">+10%</text>
+<text x="1060" y="523" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<text x="40" y="482" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">Time saved by going second</text>
+<text x="1060" y="482" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Same reader twice, second read compared with first</text>
+<text x="40" y="271" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Both orders</text>
+<text x="256" y="271" font-size="15" fill="#486176" font-weight="400" text-anchor="end">n = 32</text>
+<rect x="314.00" y="265" width="584.00" height="1" fill="#d5e0e1"/>
+<circle cx="813.07" cy="242.23" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="828.74" cy="243.70" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="829.46" cy="245.17" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="743.34" cy="246.64" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="782.82" cy="248.11" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="803.63" cy="249.58" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="831.74" cy="251.05" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="804.79" cy="252.52" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="835.73" cy="253.98" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="807.41" cy="255.45" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="798.28" cy="256.92" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="828.71" cy="258.39" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="840.29" cy="259.86" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="841.32" cy="261.33" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="805.02" cy="262.80" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="841.11" cy="264.27" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="858.73" cy="265.73" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="819.16" cy="267.20" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="828.13" cy="268.67" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="854.34" cy="270.14" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="851.23" cy="271.61" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="793.36" cy="273.08" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="797.76" cy="274.55" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="834.59" cy="276.02" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="815.06" cy="277.48" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="785.07" cy="278.95" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="810.29" cy="280.42" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="827.68" cy="281.89" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="822.36" cy="283.36" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="834.29" cy="284.83" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="838.88" cy="286.30" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="839.42" cy="287.77" r="4.3" fill="#096c74" stroke="white"/>
+<text x="1060" y="271" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+7.60%</text>
+<text x="40" y="338" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Previous first</text>
+<text x="256" y="338" font-size="15" fill="#486176" font-weight="400" text-anchor="end">n = 32</text>
+<rect x="314.00" y="332" width="584.00" height="1" fill="#d5e0e1"/>
+<circle cx="768.22" cy="309.23" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="804.52" cy="310.70" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="802.41" cy="312.17" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="714.57" cy="313.64" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="710.65" cy="315.11" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="758.37" cy="316.58" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="799.78" cy="318.05" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="787.38" cy="319.52" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="803.36" cy="320.98" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="776.44" cy="322.45" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="721.86" cy="323.92" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="793.85" cy="325.39" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="795.18" cy="326.86" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="770.86" cy="328.33" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="772.15" cy="329.80" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="772.06" cy="331.27" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="761.76" cy="332.73" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="793.85" cy="334.20" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="780.66" cy="335.67" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="791.14" cy="337.14" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="821.58" cy="338.61" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="757.50" cy="340.08" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="757.62" cy="341.55" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="785.00" cy="343.02" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="762.17" cy="344.48" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="746.22" cy="345.95" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="777.91" cy="347.42" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="798.97" cy="348.89" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="793.09" cy="350.36" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="763.57" cy="351.83" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="839.31" cy="353.30" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="825.30" cy="354.77" r="4.3" fill="#096c74" stroke="white"/>
+<text x="1060" y="338" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+5.93%</text>
+<text x="40" y="405" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">New first</text>
+<text x="256" y="405" font-size="15" fill="#486176" font-weight="400" text-anchor="end">n = 32</text>
+<rect x="314.00" y="399" width="584.00" height="1" fill="#d5e0e1"/>
+<circle cx="873.66" cy="376.23" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="846.10" cy="377.70" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="834.34" cy="379.17" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="793.23" cy="380.64" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="827.85" cy="382.11" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="833.32" cy="383.58" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="844.62" cy="385.05" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="829.78" cy="386.52" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="855.12" cy="387.98" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="822.51" cy="389.45" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="892.32" cy="390.92" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="862.17" cy="392.39" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="863.77" cy="393.86" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="863.97" cy="395.33" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="860.75" cy="396.80" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="871.57" cy="398.27" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="866.86" cy="399.73" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="859.85" cy="401.20" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="832.73" cy="402.67" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="892.00" cy="404.14" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="864.64" cy="405.61" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="800.96" cy="407.08" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="855.47" cy="408.55" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="843.42" cy="410.02" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="832.81" cy="411.48" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="836.47" cy="412.95" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="865.68" cy="414.42" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="855.75" cy="415.89" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="870.72" cy="417.36" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="868.36" cy="418.83" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="832.29" cy="420.30" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="881.68" cy="421.77" r="4.3" fill="#096c74" stroke="white"/>
+<text x="1060" y="405" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+8.55%</text>
+<text x="40" y="572" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Previous twice</text>
+<text x="256" y="572" font-size="15" fill="#486176" font-weight="400" text-anchor="end">n = 8</text>
+<rect x="314.00" y="566" width="584.00" height="1" fill="#d5e0e1"/>
+<circle cx="612.82" cy="545.44" r="4.3" fill="#096c74" stroke="white"/>
+<circle cx="556.45" cy="551.31" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="577.55" cy="557.19" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="534.96" cy="563.06" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="582.42" cy="568.94" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="593.45" cy="574.81" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="569.42" cy="580.69" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="579.54" cy="586.56" r="4.3" fill="#b35a33" stroke="white"/>
+<text x="1060" y="572" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.94%</text>
+<text x="40" y="640" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">New twice</text>
+<text x="256" y="640" font-size="15" fill="#486176" font-weight="400" text-anchor="end">n = 8</text>
+<rect x="314.00" y="634" width="584.00" height="1" fill="#d5e0e1"/>
+<circle cx="586.99" cy="613.44" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="557.27" cy="619.31" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="584.31" cy="625.19" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="583.84" cy="631.06" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="533.47" cy="636.94" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="566.31" cy="642.81" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="565.58" cy="648.69" r="4.3" fill="#b35a33" stroke="white"/>
+<circle cx="587.18" cy="654.56" r="4.3" fill="#b35a33" stroke="white"/>
+<text x="1060" y="640" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-1.06%</text>
+<rect x="40.00" y="691" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="731" font-size="16" fill="#486176" font-weight="400" text-anchor="start">The first three rows reuse the same launches. The controls ran separately. Timings exclude view creation and display.</text>
+</g></svg>

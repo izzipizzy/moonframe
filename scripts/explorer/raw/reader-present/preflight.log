@@ -1,0 +1,8 @@
+ok: <work>/package/app (shell + 1 mods: inbox; 1 providers: pulse; 3 components: avatar, conversation-list, count-bubble)
+checked_view 1 0 0 1 0 0 19393844812873 808076867203292 19393844813064 19393844813222 19393844813222 19393844813402 808076867225167 19393844813405
+
+thread 'check' (578894409) panicked at crates/moonframe-core/src/module.rs:730:13:
+assertion `left == right` failed
+  left: None
+ right: Some("0")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

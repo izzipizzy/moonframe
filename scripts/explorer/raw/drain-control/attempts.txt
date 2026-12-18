@@ -1,0 +1,22 @@
+16 December 2026 PST. Sanitized terminal outcomes. Timestamps below are host observations. Exact recording boundaries from the first and last load samples.
+
+23:24:02 moonframe-cast suspended, claim succeeded for 15 idle minutes, background start.
+First machine agent during resume: Sheprd Agent does not answer in moonframe-cast (The operation couldn’t be completed. Connection reset by peer).
+Next list attempt: Sheprd did not answer in time.
+23:24:57 retry began, confirmed VM running and agent pre-authorized, 2560x1440 pixels at 2x. Private transfer succeeded at 23:26:16.
+23:26:34.068034–23:26:54.582610 pilot. One complete 65 ms baseline. Candidate observer exited 5 in PixelTrace.arm() before input, capture had selected y=20. Sanitized failure
+stream.py:26 trial -> run_window.py:97 capture -> run_window.py:53 receive(observer, "trace ") -> measure.py:35
+ValueError: ('trace ', '', 5)
+[sheprd: the command exited 1]
+No app receipts in the failed row. Exit 5 tests 85 reference pixels and nonempty baseline. Root cause of invalid launch reference unconfirmed.
+23:27:20 guest observer scan start moved from 12 to 140. Preserved initial.swift and initial-gesture hashes. No other instrumentation or binary change.
+23:27:26.721841–23:27:49.666633 pilot2. All four fresh sessions succeeded, launch y=148. Application and window received 30–34 of 60 tagged moves per window. All four sets of 16 actions correct. Pilot observations remain separate.
+23:28:03 ready. Official payload launched on perf.go. Rail timeout 270 included about 30 seconds polling for the timing grant. The nested batch requests a 205 second machine exec.
+23:28:40.752429–23:32:38.902715 main host sampler, 238 samples. One-minute load 17.26–133.51, CPU busy 36.19% overall, 81.10% peak sampled interval. The command exited 124 with empty terminal output. No rerun. These host boundaries cover the host wait, not a measured duration of guest execution.
+23:31:14 approximate first guest count request, no prompt response.
+23:32:08 machine list: Resource temporarily unavailable (os error 35).
+23:32:31 machine agent and count request started.
+23:32:31 request returned Resource temporarily unavailable (os error 35).
+23:35:05 approximately, pending line count returned 24 main.jsonl, 2 pilot.jsonl, 4 pilot2.jsonl. A separate collection command then recovered all recordings. main.jsonl guest wall stamps 23:28:41.390891 to 23:30:57.745468, spanning 136.355 s. No runner exit status available beyond the host timeout. No timing rerun or fallback.
+23:35:30 approximately, verified all guest hashes, final colors and pointer restoration, retrieved results and compared both ends. Cleanup sequence checked deletion before calling suspend. Controller returned Resource temporarily unavailable (os error 35). A subsequent list also returned error 35. The guarded cleanup retry reported the VM was not running. 23:37:12 list confirmed suspended and reserved, then 23:37:17 release and list confirmed suspended and unreserved.
+Offline strict replay initially rejected a non-press guard lacking a matching pacing stamp in block 3 candidate 8 ms. See report.py for the scoped handling of that specific marker. Raw data unchanged.

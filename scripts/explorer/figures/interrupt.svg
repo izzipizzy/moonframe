@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="758" role="img" aria-labelledby="title desc">
+<title id="title">A button disabled during a held press</title><desc id="desc">Each cell shows changes to a Luau counter on release and two subsequent presses. Orange flags an unexpected activation or a missed press.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1100.00" height="758" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / GPUI / LUAU BUTTON</text>
+<text x="38" y="88" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Should the original press still count?</text>
+<text x="40" y="128" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Hold the mouse or Space through two redraws. Release while enabled. Then press twice more.</text>
+<text x="40" y="164" font-size="16" fill="#486176" font-weight="400" text-anchor="start">The same button stays mounted. Each number counts Luau actions for that step.</text>
+<text x="595" y="214" font-size="21" fill="#132d42" font-weight="600" text-anchor="middle">GPUI 0.3.0</text>
+<text x="495" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Release</text>
+<text x="595" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Fresh</text>
+<text x="695" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Repeat</text>
+<text x="913" y="214" font-size="21" fill="#132d42" font-weight="600" text-anchor="middle">With cancellation</text>
+<text x="813" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Release</text>
+<text x="913" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Fresh</text>
+<text x="1013" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="middle">Repeat</text>
+<text x="40" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="start">Environment</text>
+<text x="179" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="start">Input</text>
+<text x="285" y="250" font-size="15" fill="#486176" font-weight="600" text-anchor="start">While held</text>
+<rect x="40.00" y="267" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="298" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">Headless</text>
+<text x="179" y="298" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Mouse</text>
+<text x="285" y="298" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Kept enabled</text>
+<rect x="448.00" y="274" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="495" y="298" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="548.00" y="274" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="595" y="298" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="648.00" y="274" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="695" y="298" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.00" y="274" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="813" y="298" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="866.00" y="274" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="913" y="298" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="966.00" y="274" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="1013" y="298" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<text x="285" y="343" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Disabled briefly</text>
+<rect x="448.00" y="319" width="94.00" height="36" fill="#fbe5d7"/>
+<text x="495" y="343" font-size="18" fill="#a14620" font-weight="700" text-anchor="middle">1</text>
+<rect x="548.00" y="319" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="595" y="343" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="648.00" y="319" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="695" y="343" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.00" y="319" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="813" y="343" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="866.00" y="319" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="913" y="343" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="966.00" y="319" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="1013" y="343" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="40.00" y="363" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="179" y="394" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Space</text>
+<text x="285" y="394" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Kept enabled</text>
+<rect x="448.00" y="370" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="495" y="394" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="548.00" y="370" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="595" y="394" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="648.00" y="370" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="695" y="394" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.00" y="370" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="813" y="394" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="866.00" y="370" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="913" y="394" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="966.00" y="370" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="1013" y="394" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<text x="285" y="439" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Disabled briefly</text>
+<rect x="448.00" y="415" width="94.00" height="36" fill="#fbe5d7"/>
+<text x="495" y="439" font-size="18" fill="#a14620" font-weight="700" text-anchor="middle">1</text>
+<rect x="548.00" y="415" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="595" y="439" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="648.00" y="415" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="695" y="439" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.00" y="415" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="813" y="439" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="866.00" y="415" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="913" y="439" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="966.00" y="415" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="1013" y="439" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="40.00" y="469" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="500" font-size="17" fill="#132d42" font-weight="600" text-anchor="start">macOS VM</text>
+<text x="179" y="500" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Mouse</text>
+<text x="285" y="500" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Kept enabled</text>
+<rect x="448.00" y="476" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="495" y="500" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="548.00" y="476" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="595" y="500" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="648.00" y="476" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="695" y="500" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.00" y="476" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="813" y="500" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="866.00" y="476" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="913" y="500" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="966.00" y="476" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="1013" y="500" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<text x="285" y="545" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Disabled briefly</text>
+<rect x="448.00" y="521" width="94.00" height="36" fill="#fbe5d7"/>
+<text x="495" y="545" font-size="18" fill="#a14620" font-weight="700" text-anchor="middle">1</text>
+<rect x="548.00" y="521" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="595" y="545" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="648.00" y="521" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="695" y="545" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.00" y="521" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="813" y="545" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="866.00" y="521" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="913" y="545" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="966.00" y="521" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="1013" y="545" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="40.00" y="565" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="179" y="596" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Space</text>
+<text x="285" y="596" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Kept enabled</text>
+<rect x="448.00" y="572" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="495" y="596" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="548.00" y="572" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="595" y="596" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="648.00" y="572" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="695" y="596" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.00" y="572" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="813" y="596" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="866.00" y="572" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="913" y="596" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="966.00" y="572" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="1013" y="596" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<text x="285" y="641" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Disabled briefly</text>
+<rect x="448.00" y="617" width="94.00" height="36" fill="#fbe5d7"/>
+<text x="495" y="641" font-size="18" fill="#a14620" font-weight="700" text-anchor="middle">1</text>
+<rect x="548.00" y="617" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="595" y="641" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="648.00" y="617" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="695" y="641" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="766.00" y="617" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="813" y="641" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">0</text>
+<rect x="866.00" y="617" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="913" y="641" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<rect x="966.00" y="617" width="94.00" height="36" fill="#e2f1ed"/>
+<text x="1013" y="641" font-size="18" fill="#096c74" font-weight="700" text-anchor="middle">1</text>
+<text x="40" y="715" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Expected in teal. A disabled frame should cancel the held press. Both fresh presses should still work.</text>
+</g></svg>

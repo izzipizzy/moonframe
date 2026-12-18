@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="938" viewBox="0 0 1160 938" role="img" aria-labelledby="title desc">
+<title id="title">When does the color finish changing?</title><desc id="desc">Each line spans the first changed buffer and the first sustained exact green buffer after one click. Each dot and ring uses callback time.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1160.00" height="938" fill="#f9faf8"/>
+<text x="36" y="39" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   LUAU   /   MACOS GUEST</text>
+<text x="1124" y="39" font-size="14" fill="#486176" font-weight="700" text-anchor="end">16 DEC 2026</text>
+<text x="34" y="87" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">When does the color finish changing?</text>
+<text x="36" y="123" font-size="19" fill="#132d42" font-weight="400" text-anchor="start">Each row follows one posted click. Each renderer uses one executable for both styles.</text>
+<circle cx="42.00" cy="157" r="3.5" fill="#096c74"/>
+<text x="58" y="162" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">First change</text>
+<circle cx="214.00" cy="157" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<text x="230" y="162" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Exact green holds</text>
+<text x="1124" y="162" font-size="16" fill="#486176" font-weight="500" text-anchor="end">A ring around a dot means the same sample met both tests.</text>
+<text x="214.0" y="209" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="214.00" y="220" width="1.00" height="630" fill="#d4dfdf"/>
+<text x="321.5" y="209" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">100 ms</text>
+<rect x="321.50" y="220" width="1.00" height="630" fill="#d4dfdf"/>
+<text x="429.0" y="209" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">200 ms</text>
+<rect x="429.00" y="220" width="1.00" height="630" fill="#d4dfdf"/>
+<text x="536.5" y="209" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">300 ms</text>
+<rect x="536.50" y="220" width="1.00" height="630" fill="#d4dfdf"/>
+<text x="644.0" y="209" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">400 ms</text>
+<rect x="644.00" y="220" width="1.00" height="630" fill="#d4dfdf"/>
+<text x="751.5" y="209" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">500 ms</text>
+<rect x="751.50" y="220" width="1.00" height="630" fill="#d4dfdf"/>
+<text x="859.0" y="209" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">600 ms</text>
+<rect x="859.00" y="220" width="1.00" height="630" fill="#d4dfdf"/>
+<text x="36" y="209" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Style</text>
+<text x="189" y="209" font-size="14" fill="#486176" font-weight="400" text-anchor="end">Block</text>
+<text x="1124" y="193" font-size="13" fill="#486176" font-weight="600" text-anchor="end">MEDIAN AFTER CLICK</text>
+<text x="1002" y="212" font-size="15" fill="#096c74" font-weight="600" text-anchor="end">First (ms)</text>
+<text x="1124" y="212" font-size="15" fill="#c75819" font-weight="600" text-anchor="end">Exact (ms)</text>
+<text x="36" y="252" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="36" y="277" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Default</text>
+<text x="1002" y="264" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">42.07</text>
+<text x="1124" y="264" font-size="21" fill="#c75819" font-weight="600" text-anchor="end">42.07</text>
+<text x="187" y="243" font-size="13" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<circle cx="264.95" cy="238" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="264.95" cy="238" r="3.5" fill="#096c74"/>
+<text x="187" y="261" font-size="13" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<circle cx="244.33" cy="256" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="244.33" cy="256" r="3.5" fill="#096c74"/>
+<text x="187" y="279" font-size="13" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<circle cx="255.91" cy="274" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="255.91" cy="274" r="3.5" fill="#096c74"/>
+<text x="187" y="297" font-size="13" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<circle cx="269.58" cy="292" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="269.58" cy="292" r="3.5" fill="#096c74"/>
+<text x="187" y="315" font-size="13" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<circle cx="244.63" cy="310" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="244.63" cy="310" r="3.5" fill="#096c74"/>
+<text x="187" y="333" font-size="13" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<circle cx="246.61" cy="328" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="246.61" cy="328" r="3.5" fill="#096c74"/>
+<text x="187" y="351" font-size="13" fill="#486176" font-weight="400" text-anchor="end">6</text>
+<circle cx="297.25" cy="346" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="297.25" cy="346" r="3.5" fill="#096c74"/>
+<text x="187" y="369" font-size="13" fill="#486176" font-weight="400" text-anchor="end">7</text>
+<circle cx="262.54" cy="364" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="262.54" cy="364" r="3.5" fill="#096c74"/>
+<rect x="36.00" y="384" width="1088.00" height="1" fill="#c6d1d2"/>
+<text x="36" y="408" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="36" y="433" font-size="16" fill="#486176" font-weight="400" text-anchor="start">No transition</text>
+<text x="1002" y="420" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">35.95</text>
+<text x="1124" y="420" font-size="21" fill="#c75819" font-weight="600" text-anchor="end">35.95</text>
+<text x="187" y="399" font-size="13" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<circle cx="261.70" cy="394" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="261.70" cy="394" r="3.5" fill="#096c74"/>
+<text x="187" y="417" font-size="13" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<circle cx="244.23" cy="412" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="244.23" cy="412" r="3.5" fill="#096c74"/>
+<text x="187" y="435" font-size="13" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<circle cx="278.34" cy="430" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="278.34" cy="430" r="3.5" fill="#096c74"/>
+<text x="187" y="453" font-size="13" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<circle cx="262.78" cy="448" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="262.78" cy="448" r="3.5" fill="#096c74"/>
+<text x="187" y="471" font-size="13" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<circle cx="243.47" cy="466" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="243.47" cy="466" r="3.5" fill="#096c74"/>
+<text x="187" y="489" font-size="13" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<circle cx="246.44" cy="484" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="246.44" cy="484" r="3.5" fill="#096c74"/>
+<text x="187" y="507" font-size="13" fill="#486176" font-weight="400" text-anchor="end">6</text>
+<circle cx="258.84" cy="502" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="258.84" cy="502" r="3.5" fill="#096c74"/>
+<text x="187" y="525" font-size="13" fill="#486176" font-weight="400" text-anchor="end">7</text>
+<circle cx="244.08" cy="520" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="244.08" cy="520" r="3.5" fill="#096c74"/>
+<rect x="36.00" y="540" width="1088.00" height="1" fill="#c6d1d2"/>
+<text x="36" y="564" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="36" y="589" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Default</text>
+<text x="1002" y="576" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">65.13</text>
+<text x="1124" y="576" font-size="21" fill="#c75819" font-weight="600" text-anchor="end">498.45</text>
+<text x="187" y="555" font-size="13" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<rect x="288.87" y="549" width="447.94" height="2" fill="#9caeaf"/>
+<circle cx="736.80" cy="550" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="288.87" cy="550" r="3.5" fill="#096c74"/>
+<text x="187" y="573" font-size="13" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<rect x="399.05" y="567" width="396.07" height="2" fill="#9caeaf"/>
+<circle cx="795.12" cy="568" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="399.05" cy="568" r="3.5" fill="#096c74"/>
+<text x="187" y="591" font-size="13" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<rect x="294.56" y="585" width="461.66" height="2" fill="#9caeaf"/>
+<circle cx="756.21" cy="586" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="294.56" cy="586" r="3.5" fill="#096c74"/>
+<text x="187" y="609" font-size="13" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<rect x="261.26" y="603" width="483.90" height="2" fill="#9caeaf"/>
+<circle cx="745.16" cy="604" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="261.26" cy="604" r="3.5" fill="#096c74"/>
+<text x="187" y="627" font-size="13" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<rect x="256.55" y="621" width="482.51" height="2" fill="#9caeaf"/>
+<circle cx="739.06" cy="622" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="256.55" cy="622" r="3.5" fill="#096c74"/>
+<text x="187" y="645" font-size="13" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<rect x="279.16" y="639" width="480.77" height="2" fill="#9caeaf"/>
+<circle cx="759.93" cy="640" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="279.16" cy="640" r="3.5" fill="#096c74"/>
+<text x="187" y="663" font-size="13" fill="#486176" font-weight="400" text-anchor="end">6</text>
+<rect x="259.04" y="657" width="463.97" height="2" fill="#9caeaf"/>
+<circle cx="723.01" cy="658" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="259.04" cy="658" r="3.5" fill="#096c74"/>
+<text x="187" y="681" font-size="13" fill="#486176" font-weight="400" text-anchor="end">7</text>
+<rect x="289.99" y="675" width="464.53" height="2" fill="#9caeaf"/>
+<circle cx="754.52" cy="676" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="289.99" cy="676" r="3.5" fill="#096c74"/>
+<rect x="36.00" y="696" width="1088.00" height="1" fill="#c6d1d2"/>
+<text x="36" y="720" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="36" y="745" font-size="16" fill="#486176" font-weight="400" text-anchor="start">No transition</text>
+<text x="1002" y="732" font-size="21" fill="#096c74" font-weight="600" text-anchor="end">59.86</text>
+<text x="1124" y="732" font-size="21" fill="#c75819" font-weight="600" text-anchor="end">59.86</text>
+<text x="187" y="711" font-size="13" fill="#486176" font-weight="400" text-anchor="end">0</text>
+<circle cx="349.18" cy="706" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="349.18" cy="706" r="3.5" fill="#096c74"/>
+<text x="187" y="729" font-size="13" fill="#486176" font-weight="400" text-anchor="end">1</text>
+<circle cx="295.74" cy="724" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="295.74" cy="724" r="3.5" fill="#096c74"/>
+<text x="187" y="747" font-size="13" fill="#486176" font-weight="400" text-anchor="end">2</text>
+<circle cx="277.47" cy="742" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="277.47" cy="742" r="3.5" fill="#096c74"/>
+<text x="187" y="765" font-size="13" fill="#486176" font-weight="400" text-anchor="end">3</text>
+<circle cx="281.76" cy="760" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="281.76" cy="760" r="3.5" fill="#096c74"/>
+<text x="187" y="783" font-size="13" fill="#486176" font-weight="400" text-anchor="end">4</text>
+<circle cx="279.23" cy="778" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="279.23" cy="778" r="3.5" fill="#096c74"/>
+<text x="187" y="801" font-size="13" fill="#486176" font-weight="400" text-anchor="end">5</text>
+<circle cx="263.27" cy="796" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="263.27" cy="796" r="3.5" fill="#096c74"/>
+<text x="187" y="819" font-size="13" fill="#486176" font-weight="400" text-anchor="end">6</text>
+<circle cx="258.03" cy="814" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="258.03" cy="814" r="3.5" fill="#096c74"/>
+<text x="187" y="837" font-size="13" fill="#486176" font-weight="400" text-anchor="end">7</text>
+<circle cx="244.92" cy="832" r="6.5" fill="#f9faf8" stroke="#c75819" stroke-width="2"/>
+<circle cx="244.92" cy="832" r="3.5" fill="#096c74"/>
+<rect x="36.00" y="852" width="1088.00" height="1" fill="#c6d1d2"/>
+<text x="36" y="889" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Only the changed class varies. No transition uses the Luau declaration transition = &quot;none&quot;.</text>
+<text x="36" y="914" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Source  /  motion-route  ·  Times are ScreenCaptureKit callback entries in the guest. Physical scanout is unknown.</text>
+</g></svg>

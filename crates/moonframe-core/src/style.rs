@@ -752,6 +752,11 @@ impl Stylesheet {
         &self.names
     }
 
+    /// Whether a renderer should animate changes with its own default motion.
+    pub fn animations_enabled(&self) -> bool {
+        self.names.animation_speed > 0.0
+    }
+
     /// A duration as the app runs it, after `animation_speed`: zero when
     /// animations are off.
     pub fn scaled(&self, duration: Duration) -> Duration {

@@ -1,0 +1,9 @@
+patching file 'src/elements/div.rs'
+patching file 'src/elements/div/lifecycle.rs'
+patching file 'src/elements/div.rs'
+patching file 'src/elements/div/lifecycle.rs'
+gpui src/elements/div.rs 6fb2a30f2d217c44002fa86bc1b48e0463127ec2a27d9b80cb4ef50e968cb562
+gpui src/elements/div/lifecycle.rs 725b909f20be962b853b78dcc22d7c88d72c03876a83c960a64a6a127c5c9a19
+revised src/elements/div.rs 0c16c96b114fdfa08c69ccdefafdfddaf5980b67a54bf546e48165851a8d5adf
+revised src/elements/div/lifecycle.rs 725b909f20be962b853b78dcc22d7c88d72c03876a83c960a64a6a127c5c9a19
+gpui.patch 841b2e27acc671ceb3b5fdd9673fbed22795c207391072b86153844588f9c2b7

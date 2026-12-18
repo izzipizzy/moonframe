@@ -1,0 +1,8 @@
+gpui wins 4 reduction % median, quartiles, range [0.9696840725842648, -28.06868903282379, 11.188532917682231, -81.60973518182004, 28.72244533159103]
+rune wins 5 reduction % median, quartiles, range [4.749164328906202, -9.351982644304357, 7.481625105618949, -53.37349368659079, 11.741049329747522]
+gpui baseline median view us 1737.4582500000001 range 1353.6665 2491.2709999999997 reader samples >8.33ms 0 of 80
+gpui candidate median view us 2256.2705 range 1421.292 2596.1875 reader samples >8.33ms 0 of 80
+gpui n 16 view vs read correlation 0.9437914231356987
+rune baseline median view us 1903.396 range 1145.3955 2244.4165000000003 reader samples >8.33ms 1 of 80
+rune candidate median view us 2046.74975 range 1274.875 2320.6665000000003 reader samples >8.33ms 1 of 80
+rune n 16 view vs read correlation 0.9672520641925242

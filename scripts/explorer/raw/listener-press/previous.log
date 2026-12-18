@@ -1,0 +1,56 @@
+
+running 10 tests
+test button_fallback ... ok
+test button_listener ... ok
+test disabled_button ... ok
+test disabled_link ... 
+thread 'disabled_link' (536995304) panicked at <scratch>/listener_press.rs:261:9:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test hidden_link_retains_focus_action ... FAILED
+test link_fallback ... 
+thread 'hidden_link_retains_focus_action' (536995305) panicked at <scratch>/listener_press.rs:309:5:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+
+thread 'link_fallback' (536995306) panicked at <scratch>/listener_press.rs:221:5:
+assertion `left == right` failed
+  left: [(96.0, ["pointer"]), (96.0, ["neighbor"]), (96.0, ["neighbor"]), (96.0, ["pointer"])]
+ right: [(96.0, ["pointer"]), (16.0, ["pointer"]), (0.0, []), (96.0, ["pointer"])]
+FAILED
+test link_listener ... 
+thread 'link_listener' (536995307) panicked at <scratch>/listener_press.rs:221:5:
+assertion `left == right` failed
+  left: [(96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"])]
+ right: [(96.0, ["explicit"]), (16.0, ["explicit"]), (0.0, []), (96.0, ["explicit"])]
+FAILED
+test missing_bounds ... 
+thread 'missing_bounds' (536995308) panicked at <scratch>/listener_press.rs:297:5:
+assertion `left == right` failed
+  left: ["orphan"]
+ right: []
+FAILED
+test moved_to_neighbor ... ok
+test withdrawn_click_does_not_fall_through ... 
+thread 'withdrawn_click_does_not_fall_through' (536995310) panicked at <scratch>/listener_press.rs:332:5:
+assertion `left == right` failed
+  left: ["neighbor"]
+ right: []
+FAILED
+
+failures:
+
+failures:
+    disabled_link
+    hidden_link_retains_focus_action
+    link_fallback
+    link_listener
+    missing_bounds
+    withdrawn_click_does_not_fall_through
+
+test result: FAILED. 4 passed; 6 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

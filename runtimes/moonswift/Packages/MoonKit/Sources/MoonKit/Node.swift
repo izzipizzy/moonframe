@@ -248,6 +248,15 @@ nonisolated public struct Node: Equatable, Sendable {
     public func number(_ key: String) -> Double? { props[key]?.number }
     public func flag(_ key: String) -> Bool { props[key]?.bool ?? false }
 
+    /// Rows and items can name the comparison behind their selected state.
+    /// Lists and tabs use `selection` for the current value instead.
+    var isSelected: Bool {
+        switch kind {
+        case .row, .column, .item: props["selection"]?["selected"]?.bool ?? flag("selected")
+        default: flag("selected")
+        }
+    }
+
     /// The text this element shows, if any.
     public var text: String? {
         switch kind {

@@ -1,0 +1,101 @@
+--- a/crates/moonframe/src/render.rs
++++ b/crates/moonframe/src/render.rs
+@@ -23,7 +23,7 @@
+ mod input;
+ mod keyed;
+ mod layered;
+-mod list;
++pub(crate) mod list;
+ #[cfg_attr(not(feature = "map"), path = "render/map_left_out.rs")]
+ mod map;
+ #[cfg_attr(not(feature = "markdown"), path = "render/markdown_left_out.rs")]
+@@ -758,6 +758,7 @@
+         match painter.drawn.cmp(&MAX_DRAWN) {
+             std::cmp::Ordering::Less => {},
+             std::cmp::Ordering::Equal => {
++                eprintln!("diagnostic {}", place.path);
+                 return problem(
+                     format!(
+                         "more than {MAX_DRAWN} elements in one frame; is a mod mounted in a loop?"
+--- a/crates/moonframe/src/render/list.rs
++++ b/crates/moonframe/src/render/list.rs
+@@ -10,6 +10,7 @@
+ };
+
+ // keep-sorted start
++pub(crate) mod current;
+ mod leaving;
+ mod range;
+ mod scroll;
+@@ -118,6 +119,12 @@
+         // Keyed rows that went since the last frame, shrinking away.
+         let leaving = leaving::Leaving::plan(painter, place, self, showed);
+         let rows: Vec<AnyElement> = painter.faded(look.base.opacity, |painter| {
++            if !leaving.animated
++                && let Some(reserved) = current::reserve(self, painter, place)
++            {
++                return vec![current::deferred(self, place, reserved, cx)];
++            }
++            current::record(place.owner, self.rows.len(), self.rows.len(), false);
+             let mut rows: Vec<AnyElement> = self
+                 .rows
+                 .iter()
+--- a/crates/moonframe/src/render/list/leaving.rs
++++ b/crates/moonframe/src/render/list/leaving.rs
+@@ -64,6 +64,7 @@
+ /// This frame's leaving rows, in the order they sit.
+ pub(super) struct Leaving<'w> {
+     gone: Vec<Gone<'w>>,
++    pub(super) animated: bool,
+ }
+
+ impl<'w> Leaving<'w> {
+@@ -160,6 +161,7 @@
+         // A leaving row sits under those leaving above it.
+         gone.sort_by_key(|(order, _, _, _, at, ..)| (*at, *order));
+         let leaving = Self {
++            animated: rows.iter().any(|row| row.leaves.is_some()) || !gone.is_empty(),
+             gone: gone
+                 .into_iter()
+                 .map(|(_, key, leaves, height, at, place, shown)| Gone {
+@@ -188,7 +190,7 @@
+             });
+             above += gone.height();
+         }
+-        let animated = rows.iter().any(|row| row.leaves.is_some());
++        let animated = leaving.animated;
+         tracing::trace!(
+             target: "moonframe::list",
+             path = %place.path,
+--- a/crates/moonframe/src/render/cached.rs
++++ b/crates/moonframe/src/render/cached.rs
+@@ -66,7 +66,7 @@
+     /// The frame being drawn is a live one.
+     live_frame: bool,
+     /// Plain nodes draw in views this frame.
+-    keeping: bool,
++    pub(super) keeping: bool,
+     /// The last frame drew a live view, and this one has so far.
+     had_live: bool,
+     has_live: bool,
+--- a/crates/moonframe/src/render/layered.rs
++++ b/crates/moonframe/src/render/layered.rs
+@@ -152,7 +152,7 @@
+
+     /// Whether what is drawn next in the window's tree could be covered by
+     /// a host view in a layer, unless it is lifted.
+-    fn under_layers(&self) -> bool {
++    pub(super) fn under_layers(&self) -> bool {
+         self.layer == 0
+             && self
+                 .layering
+--- a/crates/moonframe/src/e2e.rs
++++ b/crates/moonframe/src/e2e.rs
+@@ -31,6 +31,7 @@
+ mod list_leaving;
+ mod list_range;
+ mod list_rows;
++mod list_safe;
+ mod list_scroll;
+ mod list_scrollbar;
+ mod markdown_frame_bench;

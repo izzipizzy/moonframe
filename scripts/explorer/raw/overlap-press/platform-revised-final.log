@@ -1,0 +1,7 @@
+libgpui-625b8de02edcc69c.rlib a51a45988b38d16117f320f201c6f34b9ea05b414d4fedfd6cd0d962e062ca26
+platform gpui_platform_apple ['default', 'font-kit', 'runtime_shaders', 'test-support']
+libgpui_platform_apple.rlib 2856a830527a5c330fb2d85bd56eec5291be948914f50e3d81d93c544d99cc7d
+platform gpui_platform_macos ['font-kit', 'runtime_shaders', 'test-support']
+libgpui_platform_macos.rlib 9668ca50e6fb34db26e8bfb3ade187fd8c44e9fb2ddf80910f4e42b3dd32945e
+platform gpui_platform ['font-kit', 'multithreaded', 'runtime_shaders', 'test-support', 'wayland', 'x11']
+libgpui_platform.rlib 8d948b8e8a0aacedcb7f46effd69090bd6b3fd5261df3c3999e2797ea4566641

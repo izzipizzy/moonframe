@@ -1,0 +1,10 @@
+vision_discovery,undo=false,us=732,layout={"comparison":"<","feature":"file_size","input":"prop","line":378,"minimum":240,"minimum_line":16,"shown":false,"width":239}
+vision_review,undo=false,prepare_us=1584,approval_us=8029,written_us=9168
+vision_state,folders=0,selected=main.rs,size=true
+vision_draw,Rune,undo=false,settled_us=264024
+vision_receipt,{"proposal":"908a048a1c047ad9","revision":"2fe668f137cc58cb","state":"loaded","written":true,"loaded_revision":"ae300e72930f6a85","draw":"observed","presentation":"unsupported","confirmation":{"site":"file_size","change":"compact","intent":"Show file sizes from 220 points"}}
+vision_discovery,undo=true,us=747,layout={"comparison":">=","feature":"file_size","input":"prop","line":378,"minimum":220,"minimum_line":16,"shown":true,"width":239}
+vision_review,undo=true,prepare_us=1497,approval_us=8830,written_us=15645
+vision_state,folders=2,selected=docs/notes.txt,size=false
+vision_draw,Rune,undo=true,settled_us=345732
+vision_receipt,{"proposal":"65d7e617994c7e99","revision":"3bb1fbb2c9b52c25","state":"loaded","written":true,"loaded_revision":"d48a42a922d29917","draw":"observed","presentation":"unsupported"}

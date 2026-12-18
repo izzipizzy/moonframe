@@ -1,0 +1,5 @@
+   Compiling moonframe-core v1.10.0 (<scratch>/project/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<scratch>/project/crates/moonframe-providers)
+    Finished `release` profile [optimized] target(s) in 38.15s
+  Executable tests/replay_stages.rs (<scratch>/project/target/release/build/moonframe-providers/cc7994677cab21c3/out/replay_stages-cc7994677cab21c3)
+97999fae95581ae8c5ca4e6a96c44c5f2060f251a7196515cdc4ae7f516443a2  <scratch>/baseline

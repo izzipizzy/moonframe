@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="714" role="img" aria-labelledby="title desc">
+<title id="title">When did a Rune click reach the app and screen capture?</title><desc id="desc">Each dot compares one candidate launch with its baseline in the same block. Negative values mean the candidate reached that stage sooner.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1090.00" height="714" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / RUNE / MACOS GUEST</text>
+<text x="38" y="86" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">When did the click reach each stage?</text>
+<text x="40" y="122" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Time from AppKit mouse-up return, candidate minus baseline. Each dot is one matched pair of launches.</text>
+<text x="40" y="170" font-size="16" fill="#486176" font-weight="600" text-anchor="start">Requested hold</text>
+<text x="258" y="170" font-size="16" fill="#096c74" font-weight="600" text-anchor="start">← 50 ms earlier</text>
+<text x="570" y="170" font-size="16" fill="#486176" font-weight="500" text-anchor="middle">No change</text>
+<text x="882" y="170" font-size="16" fill="#486176" font-weight="600" text-anchor="end">50 ms later →</text>
+<text x="1050" y="170" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<text x="40" y="207" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">12 ms</text>
+<text x="258" y="207" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Candidate waited on restart in 6 of 6 launches. It delivered 6 presses early.</text>
+<rect x="570.00" y="220" width="1.00" height="161" fill="#132d42"/>
+<text x="40" y="253" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">App dispatch</text>
+<rect x="258.00" y="247" width="624.00" height="1" fill="#d5e0e1"/>
+<circle cx="486.35" cy="231.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="568.76" cy="237.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="422.80" cy="243.83" r="5" fill="#096c74" stroke="white"/>
+<circle cx="417.07" cy="250.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="456.26" cy="256.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="415.36" cy="262.83" r="5" fill="#096c74" stroke="white"/>
+<text x="1050" y="253" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-20.91 ms</text>
+<text x="40" y="307" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Tagged commit</text>
+<rect x="258.00" y="301" width="624.00" height="1" fill="#d5e0e1"/>
+<circle cx="625.88" cy="285.17" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="717.36" cy="291.50" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="570.79" cy="297.83" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="523.47" cy="304.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="607.75" cy="310.50" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="566.06" cy="316.83" r="5" fill="#096c74" stroke="white"/>
+<text x="1050" y="307" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+3.09 ms</text>
+<text x="40" y="361" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Changed capture</text>
+<rect x="258.00" y="355" width="624.00" height="1" fill="#d5e0e1"/>
+<circle cx="650.53" cy="339.17" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="723.69" cy="345.50" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="568.44" cy="351.83" r="5" fill="#096c74" stroke="white"/>
+<circle cx="523.27" cy="358.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="403.04" cy="364.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="559.36" cy="370.83" r="5" fill="#096c74" stroke="white"/>
+<text x="1050" y="361" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.98 ms</text>
+<text x="40" y="424" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">55 ms</text>
+<text x="258" y="424" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Candidate waited on restart in 0 of 6 launches. It delivered 0 presses early.</text>
+<rect x="570.00" y="437" width="1.00" height="161" fill="#132d42"/>
+<text x="40" y="470" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">App dispatch</text>
+<rect x="258.00" y="464" width="624.00" height="1" fill="#d5e0e1"/>
+<circle cx="571.25" cy="448.17" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="576.98" cy="454.50" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="570.70" cy="460.83" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="575.02" cy="467.17" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="570.55" cy="473.50" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="571.15" cy="479.83" r="5" fill="#b35a33" stroke="white"/>
+<text x="1050" y="470" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+0.19 ms</text>
+<text x="40" y="524" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Tagged commit</text>
+<rect x="258.00" y="518" width="624.00" height="1" fill="#d5e0e1"/>
+<circle cx="571.39" cy="502.17" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="577.21" cy="508.50" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="570.80" cy="514.83" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="578.61" cy="521.17" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="570.79" cy="527.50" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="570.87" cy="533.83" r="5" fill="#b35a33" stroke="white"/>
+<text x="1050" y="524" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+0.18 ms</text>
+<text x="40" y="578" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Changed capture</text>
+<rect x="258.00" y="572" width="624.00" height="1" fill="#d5e0e1"/>
+<circle cx="273.48" cy="556.17" r="5" fill="#096c74" stroke="white"/>
+<circle cx="591.83" cy="562.50" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="561.77" cy="568.83" r="5" fill="#096c74" stroke="white"/>
+<circle cx="601.74" cy="575.17" r="5" fill="#b35a33" stroke="white"/>
+<circle cx="501.87" cy="581.50" r="5" fill="#096c74" stroke="white"/>
+<circle cx="574.64" cy="587.83" r="5" fill="#b35a33" stroke="white"/>
+<text x="1050" y="578" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.29 ms</text>
+<rect x="40.00" y="621" width="1010.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="655" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">All measured blocks count, including launches where the early path stayed closed. Pilots are separate.</text>
+<text x="40" y="685" font-size="16" fill="#486176" font-weight="400" text-anchor="start">The last row ends at the first changed capture callback. Physical display latency remains unmeasured.</text>
+</g></svg>

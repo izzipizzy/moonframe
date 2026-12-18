@@ -1,0 +1,117 @@
+--- a/crates/moonframe-core/src/component.rs
++++ b/crates/moonframe-core/src/component.rs
+@@ -35,7 +35,7 @@
+ #[derive(Clone, Debug, PartialEq)]
+ pub(crate) struct Source {
+     path: PathBuf,
+-    text: Result<Arc<str>, Error>,
++    text: Result<String, Error>,
+ }
+ 
+ /// Components loaded into one Luau state, by name; `false` while one loads,
+@@ -77,16 +77,8 @@
+     pub(crate) fn replacing(&self, name: &str, text: &str) -> Option<Self> {
+         self.loaded_source(name)?;
+         let mut library = self.clone();
+-        Arc::make_mut(&mut library.sources).get_mut(name)?.text = Ok(text.into());
++        Arc::make_mut(&mut library.sources).get_mut(name)?.text = Ok(text.to_owned());
+         Some(library)
+-    }
+-
+-    pub(crate) fn preview_cache(&self) -> vm::PreviewCache {
+-        vm::PreviewCache::capture(
+-            self.sources
+-                .values()
+-                .filter_map(|source| source.text.as_ref().ok()),
+-        )
+     }
+ 
+     pub(crate) fn matches_snapshot(&self, snapshot: &LibrarySnapshot) -> bool {
+@@ -178,7 +170,6 @@
+         // `use "name"`, so it keeps to a mod name's letters.
+         let text = if style::valid_name(&name) {
+             std::fs::read_to_string(&path)
+-                .map(Arc::from)
+                 .map_err(|error| Error::new(format!("cannot read {}: {error}", path.display())))
+         } else {
+             Err(Error::new(format!(
+--- a/crates/moonframe-core/src/vm.rs
++++ b/crates/moonframe-core/src/vm.rs
+@@ -332,33 +332,6 @@
+         remember(cache, source.clone(), bytecode.clone());
+         Some(Compiled { source, bytecode })
+     })
+-}
+-
+-/// A watcher can seed a fresh worker from code compiled at registration.
+-/// Keep the exact source and compiler output together, sharing allocations.
+-/// Changed text cannot hit these keys. Never carry a Lua value across threads.
+-#[derive(Clone, Default)]
+-pub(crate) struct PreviewCache(Arc<HashMap<Arc<str>, Arc<[u8]>>>);
+-
+-impl PreviewCache {
+-    pub(crate) fn capture<'a>(sources: impl Iterator<Item = &'a Arc<str>>) -> Self {
+-        COMPILED.with_borrow(|cache| {
+-            let entries = sources
+-                .filter_map(|source| Some((source.clone(), cache.get(source.as_ref())?.clone())))
+-                .collect();
+-            Self(Arc::new(entries))
+-        })
+-    }
+-
+-    pub(crate) fn install(&self) {
+-        for (source, bytecode) in self.0.iter() {
+-            CachedChunk {
+-                source,
+-                bytecode: bytecode.clone(),
+-            }
+-            .install();
+-        }
+-    }
+ }
+ 
+ /// A table of globals for one chunk: it reads the shared ones, and what it
+--- a/crates/moonframe-core/src/workspace/incremental.rs
++++ b/crates/moonframe-core/src/workspace/incremental.rs
+@@ -24,7 +24,7 @@
+     roots: Roots,
+     languages: Vec<unic_langid::LanguageIdentifier>,
+     capabilities: std::collections::BTreeMap<String, bool>,
+-    previews: Option<crate::vm::PreviewCache>,
++    large_catalogue: bool,
+     pending: Arc<Mutex<Weak<Revision>>>,
+     generation: Arc<AtomicUsize>,
+ }
+@@ -86,19 +86,20 @@
+ impl ShellLoader {
+     /// Whether a full watcher reload warrants a background preview pass.
+     pub fn has_large_catalogue(&self) -> bool {
+-        self.previews.is_some()
++        self.large_catalogue
+     }
+ 
+     /// Prepare expensive previews off-thread after a full reload is requested.
+     /// Small apps and broken styles stay on the ordinary reload path.
+     pub fn prepare_catalogue(&self) -> Option<PreparedCatalogue> {
+-        let previews = self.previews.as_ref()?;
++        if !self.large_catalogue {
++            return None;
++        }
+         let stylesheet = Workspace::read_stylesheet(&self.roots).ok()?;
+         let (words, _) = Words::read(&self.roots, &self.languages);
+         let library = Library::read(self.roots.entries("components", "luau"))
+             .with_features(&self.capabilities)
+             .with_words(words);
+-        previews.install();
+         Some(PreparedCatalogue(Box::new(Catalogue {
+             owner: self.generation.clone(),
+             library: library.snapshot(),
+@@ -222,7 +223,7 @@
+             roots: self.roots.clone(),
+             languages: self.languages.clone(),
+             capabilities: self.capabilities.clone(),
+-            previews: (self.components.len() >= 48).then(|| self.library.preview_cache()),
++            large_catalogue: self.components.len() >= 48,
+             pending: Arc::default(),
+             generation: self.shell_generation.clone(),
+         }

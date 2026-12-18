@@ -1,0 +1,17 @@
+inbox_native,Rune,declarative,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(112.0, 17, 17), (107.0, 11, 11), (75.0, 10, 10), (121.0, 18, 18)]
+inbox_native,Rune,declarative,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(110.59375, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (119.15625, 11, 11)]
+inbox_native,Rune,declarative,Applied,settled,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(83.0, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (83.0, 11, 11)]
+inbox_native_us,Rune,declarative,Apply,16355,151470,151483,157499,163120
+inbox_native,Rune,declarative,Newer,settled,7,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(83.0, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (83.0, 11, 11)]
+inbox_native,Rune,declarative,Undone,first,8,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(84.265625, 11, 15), (107.0, 11, 11), (75.0, 10, 10), (84.84375, 13, 18)]
+inbox_native,Rune,declarative,Undone,settled,8,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(109.0, 15, 15), (107.0, 11, 11), (75.0, 10, 10), (121.0, 18, 18)]
+inbox_native_us,Rune,declarative,Undo,14590,136524,136558,141955,148276
+inbox_native,Rune,ordinary,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(112.0, 17, 17), (107.0, 11, 11), (75.0, 10, 10), (121.0, 18, 18)]
+inbox_native,Rune,ordinary,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(110.59375, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (119.15625, 11, 11)]
+inbox_native,Rune,ordinary,Applied,settled,7,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(83.0, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (83.0, 11, 11)]
+inbox_native_us,Rune,ordinary,Apply,17448,133413,133614,139537,149636
+inbox_native,Rune,ordinary,Newer,settled,8,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(83.0, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (83.0, 11, 11)]
+inbox_native,Rune,ordinary,Undone,first,9,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(84.265625, 11, 15), (107.0, 11, 11), (75.0, 10, 10), (84.84375, 13, 18)]
+inbox_native,Rune,ordinary,Undone,settled,9,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(109.0, 15, 15), (107.0, 11, 11), (75.0, 10, 10), (121.0, 18, 18)]
+inbox_native_us,Rune,ordinary,Undo,16288,165640,165659,172079,177222
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 0.75s

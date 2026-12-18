@@ -1,0 +1,22 @@
+   Compiling moonframe-rune v1.10.0 (<workspace>)
+    Finished `test` profile [unoptimized] target(s) in 3.69s
+     Running unittests examples/live_studio.rs (target/debug/build/moonframe-rune/e70fba4cdc6bd0e5/out/live_studio-e70fba4cdc6bd0e5)
+
+running 1 test
+ready in 1.323292ms
+answer in 2.2875ms
+preview in 11.603708ms
+preview in 8.434083ms
+preview in 8.489041ms
+applied in 10.598166ms
+preview in 8.485625ms
+applied in 8.919417ms
+preview in 8.334292ms
+preview in 8.759125ms
+undone in 9.781791ms
+preview in 9.6095ms
+undone in 10.56ms
+test tests::interactive_studio_keeps_new_work_across_both_undos ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 17 filtered out; finished in 0.23s
+

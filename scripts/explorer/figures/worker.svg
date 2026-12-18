@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="688" role="img" aria-labelledby="title desc">
+<title id="title">What changes when two workers share a review?</title><desc id="desc">Each dot measures a whole preview. The table separates elapsed time from the sum of individual draw durations.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1100.00" height="688" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   LUAU   /   RELEASE WORKER EXPERIMENT</text>
+<text x="38" y="86" font-size="36" fill="#132d42" font-weight="700" text-anchor="start">What changes when two workers share a review?</text>
+<text x="40" y="121" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Four consumers of the same component, each with 96 rows. Every review checks the original and proposed views.</text>
+<text x="40" y="173" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Time to a preview reply</text>
+<text x="1060" y="173" font-size="16" fill="#486176" font-weight="400" text-anchor="end">One dot per preview   ·   12 per mode</text>
+<rect x="222.00" y="222" width="1.00" height="112" fill="#d3dede"/>
+<text x="222" y="210" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="360.00" y="222" width="1.00" height="112" fill="#d3dede"/>
+<text x="360" y="210" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">10 ms</text>
+<rect x="498.00" y="222" width="1.00" height="112" fill="#d3dede"/>
+<text x="498" y="210" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">20 ms</text>
+<rect x="636.00" y="222" width="1.00" height="112" fill="#d3dede"/>
+<text x="636" y="210" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">30 ms</text>
+<rect x="774.00" y="222" width="1.00" height="112" fill="#d3dede"/>
+<text x="774" y="210" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">40 ms</text>
+<rect x="912.00" y="222" width="1.00" height="112" fill="#d3dede"/>
+<text x="912" y="210" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">50 ms</text>
+<text x="1060" y="210" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<text x="40" y="255" font-size="19" fill="#486176" font-weight="600" text-anchor="start">Serial</text>
+<rect x="222.00" y="249" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="750.75" cy="233.42" r="5" fill="#486176" stroke="white"/>
+<circle cx="708.78" cy="236.25" r="5" fill="#486176" stroke="white"/>
+<circle cx="695.77" cy="239.08" r="5" fill="#486176" stroke="white"/>
+<circle cx="736.89" cy="241.92" r="5" fill="#486176" stroke="white"/>
+<circle cx="683.96" cy="244.75" r="5" fill="#486176" stroke="white"/>
+<circle cx="668.32" cy="247.58" r="5" fill="#486176" stroke="white"/>
+<circle cx="714.75" cy="250.42" r="5" fill="#486176" stroke="white"/>
+<circle cx="686.42" cy="253.25" r="5" fill="#486176" stroke="white"/>
+<circle cx="650.87" cy="256.08" r="5" fill="#486176" stroke="white"/>
+<circle cx="712.43" cy="258.92" r="5" fill="#486176" stroke="white"/>
+<circle cx="691.10" cy="261.75" r="5" fill="#486176" stroke="white"/>
+<circle cx="678.32" cy="264.58" r="5" fill="#486176" stroke="white"/>
+<text x="1060" y="255" font-size="20" fill="#486176" font-weight="600" text-anchor="end">34.16 ms</text>
+<text x="40" y="313" font-size="19" fill="#096c74" font-weight="600" text-anchor="start">One helper</text>
+<rect x="222.00" y="307" width="690.00" height="1" fill="#d3dede"/>
+<circle cx="542.56" cy="291.42" r="5" fill="#096c74" stroke="white"/>
+<circle cx="513.73" cy="294.25" r="5" fill="#096c74" stroke="white"/>
+<circle cx="508.34" cy="297.08" r="5" fill="#096c74" stroke="white"/>
+<circle cx="590.47" cy="299.92" r="5" fill="#096c74" stroke="white"/>
+<circle cx="520.00" cy="302.75" r="5" fill="#096c74" stroke="white"/>
+<circle cx="508.82" cy="305.58" r="5" fill="#096c74" stroke="white"/>
+<circle cx="533.33" cy="308.42" r="5" fill="#096c74" stroke="white"/>
+<circle cx="503.31" cy="311.25" r="5" fill="#096c74" stroke="white"/>
+<circle cx="491.44" cy="314.08" r="5" fill="#096c74" stroke="white"/>
+<circle cx="567.36" cy="316.92" r="5" fill="#096c74" stroke="white"/>
+<circle cx="526.34" cy="319.75" r="5" fill="#096c74" stroke="white"/>
+<circle cx="520.68" cy="322.58" r="5" fill="#096c74" stroke="white"/>
+<text x="1060" y="313" font-size="20" fill="#096c74" font-weight="600" text-anchor="end">21.62 ms</text>
+<text x="40" y="383" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Inside the worker</text>
+<text x="1060" y="383" font-size="16" fill="#486176" font-weight="400" text-anchor="end">Median per preview</text>
+<text x="830" y="419" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Serial</text>
+<text x="1060" y="419" font-size="16" fill="#486176" font-weight="600" text-anchor="end">One helper</text>
+<rect x="40.00" y="428" width="1020.00" height="1" fill="#d3dede"/>
+<text x="40" y="453" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Original draw</text>
+<text x="323" y="453" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Sum across consumers</text>
+<text x="830" y="453" font-size="18" fill="#486176" font-weight="600" text-anchor="end">15.202 ms</text>
+<text x="1060" y="453" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">17.502 ms</text>
+<rect x="40.00" y="469" width="1020.00" height="1" fill="#d3dede"/>
+<text x="40" y="494" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Proposed draw</text>
+<text x="323" y="494" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Sum across consumers</text>
+<text x="830" y="494" font-size="18" fill="#486176" font-weight="600" text-anchor="end">15.284 ms</text>
+<text x="1060" y="494" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">16.563 ms</text>
+<rect x="40.00" y="510" width="1020.00" height="1" fill="#d3dede"/>
+<text x="40" y="535" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Review predicate</text>
+<text x="323" y="535" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Sum across consumers</text>
+<text x="830" y="535" font-size="18" fill="#486176" font-weight="600" text-anchor="end">1.080 ms</text>
+<text x="1060" y="535" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">1.152 ms</text>
+<rect x="40.00" y="551" width="1020.00" height="1" fill="#d3dede"/>
+<text x="40" y="576" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Worker elapsed time</text>
+<text x="323" y="576" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Elapsed</text>
+<text x="830" y="576" font-size="18" fill="#486176" font-weight="600" text-anchor="end">31.919 ms</text>
+<text x="1060" y="576" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">19.438 ms</text>
+<text x="40" y="626" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Draws can overlap. Adding their times overstates the wait when both threads are running.</text>
+<text x="40" y="655" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Shared Rust worker in a test process. The reply precedes approval, writing the file and displaying the result.</text>
+</g></svg>

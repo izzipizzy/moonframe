@@ -1,0 +1,8 @@
+
+running 3 tests
+test tests::long_single_line_selection_uses_one_geometry_fragment ... ok
+test tests::marked_selection_is_relative_to_inserted_text ... ok
+test tests::native_selection_and_length_use_utf16 ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

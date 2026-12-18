@@ -1,0 +1,60 @@
+dense-96-4 serial
+max_rss_bytes 60.1796875 MiB
+footprint_bytes 46.95362854003906 MiB
+hits [134, 134, 134, 134]
+misses [10, 10, 10, 10]
+replay_us 31919.1875
+reply_us 34161.7085
+read 19332.293
+luau 7605.125
+setup 1970.27
+dense-96-4 paired
+max_rss_bytes 60.7109375 MiB
+footprint_bytes 49.30520248413086 MiB
+hits [112, 112, 112, 112]
+misses [32, 32, 32, 32]
+replay_us 19437.8125
+reply_us 21618.8335
+read 21062.7095
+luau 7769.709000000001
+setup 3490.3554999999997
+dense-8-4 serial
+max_rss_bytes 27.15625 MiB
+footprint_bytes 18.09423065185547 MiB
+hits [134, 134]
+misses [10, 10]
+replay_us 4642.9580000000005
+reply_us 4916.3125
+read 1757.166
+luau 769.0840000000001
+setup 1558.7305000000001
+dense-8-4 paired
+max_rss_bytes 27.6875 MiB
+footprint_bytes 18.64110565185547 MiB
+hits [112, 112]
+misses [32, 32]
+replay_us 4063.083
+reply_us 4356.3745
+read 1881.9799999999998
+luau 786.1655000000001
+setup 3111.8315000000002
+dense-96-1 serial
+max_rss_bytes 27.5546875 MiB
+footprint_bytes 18.50048065185547 MiB
+hits [29, 29]
+misses [7, 7]
+replay_us 9949.125
+reply_us 10625.75
+read 5664.729
+luau 2268.7290000000003
+setup 737.4785
+dense-96-1 paired
+max_rss_bytes 27.7578125 MiB
+footprint_bytes 18.69579315185547 MiB
+hits [29, 29]
+misses [7, 7]
+replay_us 9272.3125
+reply_us 9942.25
+read 5411.4794999999995
+luau 2277.5209999999997
+setup 674.271

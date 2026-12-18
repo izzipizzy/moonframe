@@ -1,0 +1,313 @@
+{
+  "renderer": "GPUI",
+  "scale": 1,
+  "viewport": [
+    480,
+    240
+  ],
+  "blocked": {
+    "frame": 5,
+    "key": "shell/1/0",
+    "owner": "shell",
+    "action": "sync",
+    "id": "project",
+    "revision": "582526001b24e4f8",
+    "argument": {
+      "name": "online",
+      "revision": "582526001b24e4f8",
+      "source": "guard_argument",
+      "value": false
+    },
+    "declaration": {
+      "availability_line": 1,
+      "effects": [],
+      "enabled": false,
+      "reason": "unavailable",
+      "source_line": 4
+    },
+    "ungranted_unknown": [
+      "selection_predicate",
+      "winning_style",
+      "allocated_bounds",
+      "presentation",
+      "availability_inputs",
+      "effect_outcome",
+      "reason_display"
+    ],
+    "permitted_unknown": [
+      "selection_predicate",
+      "winning_style",
+      "allocated_bounds",
+      "presentation",
+      "other_availability_inputs",
+      "effect_outcome",
+      "reason_display"
+    ],
+    "rect": [
+      0.0,
+      36.0,
+      101.0,
+      28.0
+    ],
+    "parent_rect": [
+      0.0,
+      36.0,
+      82.0,
+      32.0
+    ],
+    "ancestor_clipped_rect": [
+      0.0,
+      36.0,
+      82.0,
+      28.0
+    ],
+    "inside": [
+      20.5,
+      50.0
+    ],
+    "clipped_out": [
+      91.5,
+      50.0
+    ],
+    "paint": {
+      "scaled_quad_masks": [
+        [
+          6.862786293029785,
+          37.29076385498047,
+          75.13721466064453,
+          25.418472290039062
+        ],
+        [
+          0.0,
+          36.0,
+          82.0,
+          1.2907638549804688
+        ],
+        [
+          0.0,
+          62.70923614501953,
+          82.0,
+          1.2907638549804688
+        ],
+        [
+          0.0,
+          37.29076385498047,
+          6.862786293029785,
+          25.418472290039062
+        ],
+        [
+          0.0,
+          36.0,
+          82.0,
+          2.2544174194335938
+        ],
+        [
+          0.0,
+          61.745582580566406,
+          82.0,
+          2.2544174194335938
+        ],
+        [
+          0.0,
+          38.254417419433594,
+          7.129937648773193,
+          23.491165161132812
+        ]
+      ],
+      "clipped_extent": [
+        0.0,
+        36.0,
+        82.0,
+        28.0
+      ]
+    },
+    "accesskit": {
+      "guarded": {
+        "element_id": "Name(\"shell/1/0\")",
+        "accesskit_id": "15346574084760089508",
+        "role": "Button",
+        "label": "Synchronize",
+        "click": false
+      },
+      "other": {
+        "element_id": "Name(\"shell/0\")",
+        "accesskit_id": "12788269035478674942",
+        "role": "Button",
+        "label": "Synchronize",
+        "click": true
+      }
+    },
+    "picked": {
+      "owner": "shell",
+      "revision": "582526001b24e4f8",
+      "action": "sync",
+      "id": "project"
+    }
+  },
+  "before_renderer_commit": {
+    "frame": 11,
+    "recorded": "582526001b24e4f8",
+    "current": "c795f3345e9a2f36",
+    "accesskit": {
+      "guarded": {
+        "element_id": "Name(\"shell/1/0\")",
+        "accesskit_id": "15346574084760089508",
+        "role": "Button",
+        "label": "Synchronize",
+        "click": false
+      },
+      "other": {
+        "element_id": "Name(\"shell/0\")",
+        "accesskit_id": "12788269035478674942",
+        "role": "Button",
+        "label": "Synchronize",
+        "click": true
+      }
+    },
+    "current_disabled": false,
+    "result": "stale"
+  },
+  "ready": {
+    "frame": 16,
+    "key": "shell/1/0",
+    "owner": "shell",
+    "action": "sync",
+    "id": "project",
+    "revision": "c795f3345e9a2f36",
+    "argument": {
+      "name": "online",
+      "revision": "c795f3345e9a2f36",
+      "source": "guard_argument",
+      "value": true
+    },
+    "declaration": {
+      "availability_line": 1,
+      "effects": [],
+      "enabled": true,
+      "reason": "available",
+      "source_line": 4
+    },
+    "ungranted_unknown": [
+      "selection_predicate",
+      "winning_style",
+      "allocated_bounds",
+      "presentation",
+      "availability_inputs",
+      "effect_outcome"
+    ],
+    "permitted_unknown": [
+      "selection_predicate",
+      "winning_style",
+      "allocated_bounds",
+      "presentation",
+      "other_availability_inputs",
+      "effect_outcome"
+    ],
+    "rect": [
+      0.0,
+      36.0,
+      101.0,
+      28.0
+    ],
+    "parent_rect": [
+      0.0,
+      36.0,
+      82.0,
+      32.0
+    ],
+    "ancestor_clipped_rect": [
+      0.0,
+      36.0,
+      82.0,
+      28.0
+    ],
+    "inside": [
+      20.5,
+      50.0
+    ],
+    "clipped_out": [
+      91.5,
+      50.0
+    ],
+    "paint": {
+      "scaled_quad_masks": [
+        [
+          6.862786293029785,
+          37.29076385498047,
+          75.13721466064453,
+          25.418472290039062
+        ],
+        [
+          0.0,
+          36.0,
+          82.0,
+          1.2907638549804688
+        ],
+        [
+          0.0,
+          62.70923614501953,
+          82.0,
+          1.2907638549804688
+        ],
+        [
+          0.0,
+          37.29076385498047,
+          6.862786293029785,
+          25.418472290039062
+        ],
+        [
+          0.0,
+          36.0,
+          82.0,
+          2.2544174194335938
+        ],
+        [
+          0.0,
+          61.745582580566406,
+          82.0,
+          2.2544174194335938
+        ],
+        [
+          0.0,
+          38.254417419433594,
+          7.129937648773193,
+          23.491165161132812
+        ]
+      ],
+      "clipped_extent": [
+        0.0,
+        36.0,
+        82.0,
+        28.0
+      ]
+    },
+    "accesskit": {
+      "guarded": {
+        "element_id": "Name(\"shell/1/0\")",
+        "accesskit_id": "15346574084760089508",
+        "role": "Button",
+        "label": "Synchronize",
+        "click": true
+      },
+      "other": {
+        "element_id": "Name(\"shell/0\")",
+        "accesskit_id": "12788269035478674942",
+        "role": "Button",
+        "label": "Synchronize",
+        "click": true
+      }
+    },
+    "picked": {
+      "owner": "shell",
+      "revision": "c795f3345e9a2f36",
+      "action": "sync",
+      "id": "project"
+    }
+  },
+  "after_inspection": {
+    "blocked_outside": 0,
+    "blocked_inside": 0,
+    "ready_outside": 0,
+    "ready_inside": 1
+  }
+}
