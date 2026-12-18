@@ -3,6 +3,15 @@
 use super::*;
 
 impl Workspace {
+    /// Load a deferred mod before the host reads its title and window
+    /// settings, even when the open request carries no message.
+    pub fn prepare_mod_window(&mut self, name: &str) -> Option<&Slot> {
+        if self.activate(name) {
+            self.settle();
+        }
+        self.slot(name)
+    }
+
     /// Shares a mod's own window state with its view and the instances it
     /// draws, and tells those that subscribe to `app/window`. `None` closes
     /// that context, returning them to the main window's state, which they
@@ -14,7 +23,7 @@ impl Workspace {
         }
         let value = match window {
             Some(window) => {
-                self.activate(name);
+                self.prepare_mod_window(name);
                 self.mod_windows.insert(name.to_owned(), window);
                 window.data()
             },

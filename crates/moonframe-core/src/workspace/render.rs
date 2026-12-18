@@ -33,48 +33,54 @@ impl Workspace {
         }
     }
 
+    /// Replay retained topics and current providers exactly once, whether
+    /// a mount or an incoming message first loaded this listener.
+    pub(super) fn take_catch_up(&mut self, key: &str) -> Vec<(String, String, Data)> {
+        let Some(slot) = self.slot_mut(key) else {
+            return Vec::new();
+        };
+        if !std::mem::take(&mut slot.fresh) {
+            return Vec::new();
+        }
+        let Some(module) = self.slot(key).and_then(|slot| slot.module.as_ref()) else {
+            return Vec::new();
+        };
+        let topics = self
+            .topics
+            .iter()
+            .map(|(name, value)| (name.clone(), value));
+        let providers = self
+            .host
+            .iter()
+            .map(|(name, value)| (format!("{PROVIDER_TOPIC}{name}"), value.as_ref()));
+        topics
+            .chain(providers)
+            .filter(|(name, value)| module.accepts_topic(name, value))
+            .map(|(name, value)| {
+                (
+                    format!("{TOPIC}{name}"),
+                    key.to_owned(),
+                    topic_message(&name, value),
+                )
+            })
+            .collect()
+    }
+
     pub(super) fn settle(&mut self) {
         // Each round can mount instances, which then hear their topics.
         for _ in 0..4 {
             self.render();
             // What each module loaded since the last round hears now.
-            let catch_up: VecDeque<(String, String, Data)> =
-                self.listeners()
-                    .filter(|(_, slot)| slot.fresh)
-                    .filter_map(|(key, slot)| Some((key, slot.module.as_ref()?)))
-                    .flat_map(|(key, module)| {
-                        let topics = self
-                            .topics
-                            .iter()
-                            .map(|(name, value)| (name.clone(), value));
-                        let providers = self.host.iter().map(|(name, value)| {
-                            (format!("{PROVIDER_TOPIC}{name}"), value.as_ref())
-                        });
-                        topics
-                            .chain(providers)
-                            .filter(|(name, value)| module.accepts_topic(name, value))
-                            .map(|(name, value)| {
-                                (
-                                    format!("{TOPIC}{name}"),
-                                    key.to_owned(),
-                                    topic_message(&name, value),
-                                )
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                    .collect();
             let fresh: Vec<String> = self
                 .listeners()
                 .filter(|(_, slot)| slot.fresh)
                 .map(|(key, _)| key.to_owned())
                 .collect();
-            for key in fresh {
-                if let Some(slot) = self.slot_mut(&key) {
-                    slot.fresh = false;
-                }
-            }
+            let mut catch_up: VecDeque<_> = fresh
+                .iter()
+                .flat_map(|key| self.take_catch_up(key))
+                .collect();
             // What modules sent from `init`, after the catch-up.
-            let mut catch_up = catch_up;
             catch_up.extend(self.rehomed());
             catch_up.extend(self.take_pending());
             if catch_up.is_empty() {

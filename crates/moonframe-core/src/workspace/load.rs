@@ -96,10 +96,10 @@ impl Workspace {
             compile = ?(vm::compile_time() - before), deferred = self.deferred.len(), "workspace loaded");
     }
 
-    /// Direct messages (including deep links) and mounts both count as demand.
-    pub(super) fn activate(&mut self, name: &str) {
+    /// Returns true when this demand consumed a deferred source.
+    pub(super) fn activate(&mut self, name: &str) -> bool {
         let Some(source) = self.deferred.remove(name) else {
-            return;
+            return false;
         };
         let started = Instant::now();
         let before = vm::compile_time();
@@ -111,6 +111,7 @@ impl Workspace {
             tracing::debug!(target: "moonframe::perf", name, elapsed = ?started.elapsed(),
                 compile = ?(vm::compile_time() - before), "entry loaded");
         }
+        true
     }
 
     /// Starts the mod `name` again from `state`, as `init(previous)` gets

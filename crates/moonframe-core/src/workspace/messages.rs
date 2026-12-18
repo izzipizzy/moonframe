@@ -189,7 +189,20 @@ impl Workspace {
                 }
                 break;
             }
-            self.activate(&to);
+            if self.activate(&to) {
+                let catch_up = self.take_catch_up(&to);
+                if !catch_up.is_empty() {
+                    // Keep replay in this cascade, under the same limits.
+                    // Count the triggering message only when it runs.
+                    sent -= 1;
+                    delivered -= 1;
+                    queue.push_front((from, to, msg));
+                    for delivery in catch_up.into_iter().rev() {
+                        queue.push_front(delivery);
+                    }
+                    continue;
+                }
+            }
             let Some(Slot {
                 module: Some(module),
                 update_error,

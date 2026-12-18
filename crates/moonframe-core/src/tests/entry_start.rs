@@ -83,6 +83,69 @@ fn direct_message_loads_a_dormant_entry_before_delivery() {
 }
 
 #[test]
+fn first_message_sees_retained_topics_and_current_providers_once() {
+    let (dir, entries) = setup();
+    write(
+        dir.path(),
+        "inner/main.luau",
+        r#"return mod {
+            subscribe = { "selection", "provider/rows" },
+            init = function() return { seen = "" } end,
+            update = function(state, msg)
+                if msg == "open" then
+                    return state, { { to = "provider:opened", msg = state.seen } }
+                end
+                state.seen ..= msg.value
+            end,
+            view = function(state) return ui.text(state.seen) end,
+        }"#,
+    );
+    let mut w = Workspace::open_for_window(
+        entries.apply(dir.path().into()),
+        false,
+        None,
+        Default::default(),
+    );
+    w.send(SHELL, "topic:selection", Data::from("picked"));
+    w.set_host("rows", Data::from("old"));
+    w.set_host("rows", Data::from("latest"));
+    assert!(w.slot("pages:inner").unwrap().view().is_none());
+    w.send(SHELL, "pages:inner", Data::from("open"));
+    assert_eq!(w.take_outbox(), vec![(
+        "opened".into(),
+        "pages:inner".into(),
+        Data::from("pickedlatest")
+    )]);
+    assert!(
+        matches!(w.slot("pages:inner").unwrap().view(), Some(Node::Text(t)) if t.text == "pickedlatest")
+    );
+}
+
+#[test]
+fn first_window_reads_deferred_metadata_without_a_message() {
+    let (dir, entries) = setup();
+    write(
+        dir.path(),
+        "inner/main.luau",
+        r#"return mod {
+            title = "Details",
+            window = { size = { width = 720, height = 480 }, titlebar = "hidden" },
+            view = function() return ui.text "ready" end,
+        }"#,
+    );
+    let mut w = Workspace::open_for_window(
+        entries.apply(dir.path().into()),
+        false,
+        None,
+        Default::default(),
+    );
+    assert!(w.slot("pages:inner").unwrap().meta().is_none());
+    let meta = w.prepare_mod_window("pages:inner").unwrap().meta().unwrap();
+    assert_eq!(meta.title.as_deref(), Some("Details"));
+    assert_eq!(meta.window.unwrap().size, Some((720., 480.)));
+}
+
+#[test]
 fn opening_a_window_after_a_dormant_session_keeps_saved_state() {
     let (dir, entries) = setup();
     let saved = Memory::default();
