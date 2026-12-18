@@ -393,6 +393,25 @@ mod tests {
     }
 
     #[test]
+    fn layout_review_needs_a_fresh_draw_and_an_explicit_layout_site() {
+        let mut inspector = Inspector::default();
+        assert!(inspector.sink().is_none());
+        inspector.track_layout(true);
+        let old = inspector.sink().unwrap();
+        *old.borrow_mut() = mail();
+        let point = at(10., 50.);
+        assert!(inspector.placed("mail/1/10").is_some());
+        assert!(inspector.layout_at(point, |_| ()).is_none());
+
+        inspector.track_layout(false);
+        assert!(inspector.sink().is_none());
+        inspector.track_layout(true);
+        *old.borrow_mut() = mail();
+        assert!(inspector.placed("mail/1/10").is_none());
+        assert!(inspector.layout_at(point, |_| ()).is_none());
+    }
+
+    #[test]
     fn the_pointer_finds_the_deepest_node_it_can_see() {
         let recorded = mail();
         let mut aim = Aim::default();

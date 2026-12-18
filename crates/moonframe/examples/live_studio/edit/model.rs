@@ -6,6 +6,7 @@ use {
     std::{path::Path, time::Duration},
 };
 
+#[cfg(unix)]
 const LIMIT: usize = 4096;
 const TIMEOUT: Duration = Duration::from_secs(30);
 const INVALID: &str = "The adapter did not return a single valid layout proposal.";
