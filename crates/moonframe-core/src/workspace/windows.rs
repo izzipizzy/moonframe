@@ -14,6 +14,7 @@ impl Workspace {
         }
         let value = match window {
             Some(window) => {
+                self.activate(name);
                 self.mod_windows.insert(name.to_owned(), window);
                 window.data()
             },

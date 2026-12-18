@@ -189,6 +189,7 @@ impl Workspace {
                 }
                 break;
             }
+            self.activate(&to);
             let Some(Slot {
                 module: Some(module),
                 update_error,

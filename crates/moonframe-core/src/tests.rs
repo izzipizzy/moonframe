@@ -40,6 +40,7 @@ mod drawn_text;
 mod elements;
 mod entries;
 mod entry_scopes;
+mod entry_start;
 mod feedback_variants;
 mod flow_diagram;
 mod focus_keys;

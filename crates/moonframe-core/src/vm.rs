@@ -13,6 +13,7 @@ use {
         cell::{Cell, RefCell},
         collections::HashMap,
         rc::Rc,
+        time::{Duration, Instant},
     },
 };
 
@@ -198,6 +199,12 @@ thread_local! {
     /// every state compiles the prelude, and every instance of a mod its
     /// file, so a tab switch would compile both again.
     static COMPILED: RefCell<HashMap<String, Rc<[u8]>>> = RefCell::new(HashMap::new());
+    static COMPILE_TIME: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+}
+
+/// Time spent compiling cache misses on this thread, not running chunks.
+pub(crate) fn compile_time() -> Duration {
+    COMPILE_TIME.get()
 }
 
 /// `source`'s bytecode, compiled once; `None` when it does not compile, so
@@ -207,7 +214,10 @@ fn compiled(source: &str) -> Option<Rc<[u8]>> {
         if let Some(bytecode) = cache.get(source) {
             return Some(bytecode.clone());
         }
-        let bytecode: Rc<[u8]> = compiler().compile(source).ok()?.into();
+        let started = Instant::now();
+        let result = compiler().compile(source);
+        COMPILE_TIME.set(compile_time() + started.elapsed());
+        let bytecode: Rc<[u8]> = result.ok()?.into();
         if cache.len() >= MAX_COMPILED {
             cache.clear();
         }

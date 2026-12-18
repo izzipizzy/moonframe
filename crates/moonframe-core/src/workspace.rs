@@ -91,6 +91,11 @@ pub struct Workspace {
     components: Vec<Component>,
     shell: Slot,
     mods: BTreeMap<String, Slot>,
+    /// Only live windows may postpone an opted-in external entry. Keep the
+    /// source from this reload so first use never has to reopen its file.
+    defer_entries: bool,
+    deferred: BTreeMap<String, String>,
+    activated: BTreeSet<String>,
     /// Each component's live preview, by its module name: `demo:<name>`.
     demos: BTreeMap<String, Slot>,
     /// Mod and component instances drawn in the last render, by key
@@ -389,6 +394,9 @@ impl Workspace {
             components: Vec::new(),
             shell: Slot::default(),
             mods: BTreeMap::new(),
+            defer_entries: !demos_shown,
+            deferred: BTreeMap::new(),
+            activated: BTreeSet::new(),
             demos: BTreeMap::new(),
             instances: BTreeMap::new(),
             stylesheet: Stylesheet::default(),

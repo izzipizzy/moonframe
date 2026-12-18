@@ -27,7 +27,7 @@ impl Workspace {
     pub(super) fn redraw(&mut self) {
         self.render();
         let moved: VecDeque<_> = self.rehomed().into();
-        if !moved.is_empty() {
+        if !moved.is_empty() || self.listeners().any(|(_, slot)| slot.fresh) {
             self.process(moved);
             self.settle();
         }
@@ -252,6 +252,24 @@ impl Workspace {
     /// Runs every view whose state, props, lists or `app` keys it read
     /// changed since it was last drawn; the others keep their view.
     pub(super) fn render(&mut self) {
+        // A newly mounted entry can itself mount another. Each extra pass
+        // consumes at least one deferred source, even if compilation fails.
+        loop {
+            let mut needed = BTreeSet::new();
+            self.render_pass(&mut needed);
+            needed.retain(|name| self.deferred.contains_key(name));
+            if needed.is_empty() {
+                break;
+            }
+            for name in needed {
+                self.activate(&name);
+            }
+        }
+        self.report_views();
+        self.publish_views();
+    }
+
+    fn render_pass(&mut self, needed: &mut BTreeSet<String>) {
         let app = self.app();
         self.versions.compare(&self.app, &app);
         self.app = Rc::new(app);
@@ -275,9 +293,7 @@ impl Workspace {
             ));
         }
         self.views_run += ran;
-        self.render_instances(&app);
-        self.report_views();
-        self.publish_views();
+        self.render_instances(&app, needed);
     }
 
     /// Has the list `id` drawn by `owner` build the rows in `window`, as the
@@ -323,7 +339,7 @@ impl Workspace {
                 ..
             })) => {
                 self.invalidate_entry_snapshot(owner);
-                if instances_changed {
+                if instances_changed || !self.deferred.is_empty() {
                     self.settle();
                 } else {
                     if problems_changed {
@@ -411,7 +427,7 @@ impl Workspace {
     /// state they saved), handing each its props, and following instances
     /// drawn inside instances. Those no longer drawn are dropped; their
     /// state stays saved, so they resume where they were if drawn again.
-    fn render_instances(&mut self, app: &Rc<AppData>) {
+    fn render_instances(&mut self, app: &Rc<AppData>, needed: &mut BTreeSet<String>) {
         let mut windows = self.mod_windows.clone();
         // Which mod's own window each draws in, as `windows` holds its state.
         let mut homes: BTreeMap<String, String> = self
@@ -420,9 +436,18 @@ impl Workspace {
             .map(|name| (name.clone(), name.clone()))
             .collect();
         let mut queue: Vec<(String, Instance)> = Vec::new();
-        let collect = |owner: &str, view: Option<&Node>, queue: &mut Vec<(String, Instance)>| {
+        let deferred = !self.deferred.is_empty();
+        let mut collect = |owner: &str,
+                           view: Option<&Node>,
+                           queue: &mut Vec<(String, Instance)>| {
             if let Some(view) = view {
-                view.instances(&mut |instance| queue.push((owner.to_owned(), instance.clone())));
+                view.mounts(&mut |node| match node {
+                    Node::Instance(instance) => queue.push((owner.to_owned(), instance.clone())),
+                    Node::Mount(name) if deferred && name.contains(':') => {
+                        needed.insert(name.clone());
+                    },
+                    _ => {},
+                });
             }
         };
         collect(SHELL, self.shell.view(), &mut queue);
@@ -527,8 +552,10 @@ impl Workspace {
             }
             if let Some(mounted) = self.instances.get(&key) {
                 // What it mounts, awake or asleep in its own view, sleeps too.
-                collect(&key, mounted.slot.view(), &mut asleep);
-                doze(&key, mounted.slot.view(), &mut asleep);
+                if let Some(view) = mounted.slot.view() {
+                    view.instances(&mut |instance| asleep.push((key.clone(), instance.clone())));
+                    doze(&key, Some(view), &mut asleep);
+                }
             }
         }
         self.instances

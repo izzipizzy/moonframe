@@ -20,6 +20,14 @@ impl Render for MoonframeApp {
         #[cfg(feature = "profiler")]
         crate::frame_log::schedule(window, cx);
         let started = std::time::Instant::now();
+        if let Some(created) = self.first_frame.take() {
+            // An event-loop milestone, not proof the compositor displayed
+            // pixels or that the app's first provider has answered.
+            window.on_next_frame(move |_, _| {
+                tracing::debug!(target: "moonframe::perf", wait = ?started.duration_since(created),
+                    render_to_callback = ?started.elapsed(), "first frame callback");
+            });
+        }
         let gallery_open = self.gallery.is_some_and(|gallery| {
             cx.windows()
                 .iter()
