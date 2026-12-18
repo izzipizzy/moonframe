@@ -1,6 +1,34 @@
 use super::*;
 
 #[test]
+fn repeated_snapshots_reuse_backing_data_but_still_reach_subscribers() {
+    let dir = app(&[(
+        "counter",
+        r#"return mod {
+        subscribe = { 'provider/notice' },
+        init = function() return { n = 0 } end,
+        update = function(state) state.n += 1 end,
+        view = function(state) return ui.text(tostring(state.n)) end,
+    }"#,
+    )]);
+    let mut w = Workspace::open(dir.path(), false);
+    w.set_host("snapshot", Data::from("ready"));
+    let held = w.app_data()["snapshot"].clone();
+    assert_eq!(w.set_host("snapshot", Data::from("ready")), 0);
+    assert!(w.app_data()["snapshot"].ptr_eq(&held));
+    w.set_host("notice", Data::from("same"));
+    w.set_host("notice", Data::from("same"));
+    assert_eq!(
+        w.slot("counter").unwrap().state_field("n"),
+        Some(Data::Integer(2))
+    );
+    w.clear_host("snapshot", Some(crate::Error::new("failed")));
+    w.set_host("snapshot", Data::from("ready"));
+    assert_eq!(w.host_problems().count(), 0);
+    assert!(!w.app_data()["snapshot"].ptr_eq(&held));
+}
+
+#[test]
 fn persistence_observes_in_place_changes_during_view() {
     let dir = app(&[(
         "counter",
@@ -45,5 +73,10 @@ fn idle_publication_cost() {
         assert_eq!(w.set_host("unused", Data::Integer(n)), 0);
     }
     eprintln!("300 unrelated publications: {:?}", started.elapsed());
+    let started = std::time::Instant::now();
+    for _ in 0..300 {
+        assert_eq!(w.set_host("unused", Data::Integer(299)), 0);
+    }
+    eprintln!("300 repeated publications: {:?}", started.elapsed());
     assert_eq!(memory.0.borrow().1, saves);
 }

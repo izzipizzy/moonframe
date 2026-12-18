@@ -573,13 +573,14 @@ impl Workspace {
         } else {
             self.versions.sources.remove(key);
         }
-        // Pushed to whoever subscribes to `provider/<key>`, then drawn.
-        let topic = format!("{PROVIDER_TOPIC}{key}");
-        let deliveries = self.deliveries(&topic, &value);
-        self.host.insert(key.to_owned(), SharedData::new(value));
-        self.host_problems.remove(key);
-        self.process(deliveries.into());
-        self.settle();
+        // Equal snapshots are still events for subscribers, not for views.
+        let deliveries = self.deliveries(&format!("{PROVIDER_TOPIC}{key}"), &value);
+        if !deliveries.is_empty() || self.host_value(key) != Some(&value) {
+            self.host.insert(key.to_owned(), SharedData::new(value));
+            self.host_problems.remove(key);
+            self.process(deliveries.into());
+            self.settle();
+        }
         crate::perf::mark("applied", key);
         let drawn = self.views_run - before;
         if let Some(source) = input {
