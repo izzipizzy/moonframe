@@ -22,16 +22,21 @@ use {
     },
 };
 
+#[cfg(test)]
+mod tests;
+
 /// Every component's source, by name, as the reload found them, and the
 /// app's words, which every state they are loaded into is given too.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Library {
-    sources: Rc<BTreeMap<String, Source>>,
+    // Each entry can shadow a component, but need not copy the paths and
+    // source text of the entire application when it adds a local component.
+    sources: Rc<BTreeMap<String, Rc<Source>>>,
     words: Words,
 }
 
-#[derive(Clone, Debug)]
-pub(crate) struct Source {
+#[derive(Debug)]
+struct Source {
     path: PathBuf,
     text: Result<String, Error>,
 }
@@ -61,7 +66,7 @@ impl Library {
                 .and_then(|text| feature_of(text))
                 .is_some_and(|feature| capabilities.get(feature) != Some(&true))
         };
-        if self.sources.values().any(left_out) {
+        if self.sources.values().any(|source| left_out(source)) {
             let kept = self
                 .sources
                 .iter()
@@ -106,7 +111,7 @@ fn feature_of(text: &str) -> Option<&str> {
     (!name.is_empty()).then_some(name)
 }
 
-fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, Source)> {
+fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, Rc<Source>)> {
     files.into_iter().map(|(name, path)| {
         // The name goes into the demo's and usage's Luau as
         // `use "name"`, so it keeps to a mod name's letters.
@@ -119,7 +124,7 @@ fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, So
                 path.display()
             )))
         };
-        (name, Source { path, text })
+        (name, Rc::new(Source { path, text }))
     })
 }
 
