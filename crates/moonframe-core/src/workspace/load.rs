@@ -36,6 +36,8 @@ impl Workspace {
         if self.inert {
             return false;
         }
+        let started = Instant::now();
+        let before = vm::compile_time();
         self.shell_generation
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.reloading = true;
@@ -74,6 +76,7 @@ impl Workspace {
             },
         }
         mark("shell");
+        self.deferred.clear();
         let found = self.roots.folders("mods", "main.luau");
         for name in found.keys() {
             if !self.mods.contains_key(name) {
@@ -88,7 +91,22 @@ impl Workspace {
             if valid_name(name) {
                 // Highest layer first, so the folder found above leads.
                 let candidates = self.roots.mod_candidates(name);
-                slot.load_layered(name, &candidates, &library);
+                if self.defer_entries
+                    && !self.strict
+                    && slot.module.is_none()
+                    && self.roots.on_mount.contains(name)
+                    && self.roots.external_entries().contains_key(name)
+                    && !scratch(name)
+                    && !self.mod_windows.contains_key(name)
+                    && let [path] = candidates.as_slice()
+                    && let Ok(source) = fs::read_to_string(path)
+                {
+                    slot.source = Some(path.clone());
+                    slot.load_error = None;
+                    self.deferred.insert(name.clone(), source);
+                } else {
+                    slot.load_layered(name, &candidates, &library);
+                }
             } else {
                 slot.load_error = Some(Error::new(format!(
                     "`{name}` is not a mod name: use a-z, 0-9, - and _, and not `{SHELL}`"
@@ -106,13 +124,34 @@ impl Workspace {
         self.reloading = false;
         self.report_entries();
         mark("settle_report");
+        tracing::debug!(target: "moonframe::perf", elapsed = ?started.elapsed(),
+            compile = ?(vm::compile_time() - before), deferred = self.deferred.len(), "workspace loaded");
         reused
+    }
+
+    /// Returns true when this demand consumed a deferred source.
+    pub(super) fn activate(&mut self, name: &str) -> bool {
+        let Some(source) = self.deferred.remove(name) else {
+            return false;
+        };
+        let started = Instant::now();
+        let before = vm::compile_time();
+        let (library, _) = self.scoped(name);
+        if let Some(slot) = self.mods.get_mut(name) {
+            let path = slot.source.clone();
+            slot.load_source(name, &source, path.as_deref(), &library);
+            self.activated.insert(name.to_owned());
+            tracing::debug!(target: "moonframe::perf", name, elapsed = ?started.elapsed(),
+                compile = ?(vm::compile_time() - before), "entry loaded");
+        }
+        true
     }
 
     /// Starts the mod `name` again from `state`, as `init(previous)` gets
     /// it, or from its own `init`, and draws: what a check or a headless
     /// render starts a mod from.
     pub fn restart(&mut self, name: &str, state: Option<Data>) {
+        self.deferred.remove(name);
         let (library, scoped) = self.scoped(name);
         let candidates = self.roots.mod_candidates(name);
         let strict = self.strict;
