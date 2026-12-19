@@ -17,6 +17,11 @@ moonframe --profile cabinet
   listing, natural filename ordering, filtering across the full directory,
   hidden-files toggle, live OS directory watching, bounded file previews, and
   opening files with the OS default app (`⌘O` or `⌘↓`). Return renames.
+- **Optional Player preview:** When a host connects Player, select one regular
+  WAV file and choose **Play with Player** in the browser or Actions & Tools.
+  The shortcut is ⌥⌘P on macOS or Ctrl+Alt+P elsewhere. The playback bar
+  shows the original file and offers Stop while you browse. Opening a file
+  still uses your ordinary file handler.
 - **Tabs and windows:** ⌘T opens the same folder in a new tab. Control-Tab
   and Control-Shift-Tab cycle tabs. ⌘W closes the active tab or the window
   when it is the last tab. ⌘N opens an independent window. Each tab keeps

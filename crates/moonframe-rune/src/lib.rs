@@ -19,6 +19,8 @@ mod agent_files;
 mod browser;
 #[cfg(all(test, unix))]
 mod coverage;
+#[cfg(feature = "desktop")]
+mod desktop;
 mod devtools;
 #[path = "../../moonframe/src/dock.rs"]
 #[allow(dead_code, reason = "shared with `moonframe`, which uses more of it")]
@@ -63,16 +65,8 @@ mod watch;
 mod windows;
 // keep-sorted end
 
-pub use {
-    launch::{Moonframe, View},
-    moonframe_core::{self, Data, ListSource, SharedList},
-    moonframe_providers::{
-        AsyncNative, Handle, Native,
-        window_agent::{AgentClient, EditPermission, WindowAgent},
-    },
-    rune, rust_embed,
-};
 use {
+    launch::setup,
     moonframe_core::{
         APP, Action, Appearance, Command, DEMO, Error, ListWindow, PROVIDER, Persist, Pick,
         PickKind, Platform, Request, Roots, Titlebar, WindowPlace, WindowRequest, WindowState,
@@ -93,6 +87,15 @@ use {
         time::{Duration, Instant},
     },
 };
+pub use {
+    launch::{Moonframe, View},
+    moonframe_core::{self, Data, ListSource, SharedList},
+    moonframe_providers::{
+        AsyncNative, Handle, Native,
+        window_agent::{AgentClient, EditPermission, WindowAgent},
+    },
+    rune, rust_embed,
+};
 
 /// Capabilities a mod reads as `app.capabilities`, by the names of the GPUI
 /// build's features, and this backend's own name.
@@ -111,6 +114,7 @@ const COMPILED: &[(&str, bool)] = &[
     ("chat-ui-nav", cfg!(feature = "chat-ui-nav")),
     ("chat-ui-people", cfg!(feature = "chat-ui-people")),
     ("chat-ui-voice", cfg!(feature = "chat-ui-voice")),
+    ("desktop", cfg!(feature = "desktop")),
     ("docs", true),
     ("forge", true),
     ("git", true),
@@ -200,6 +204,9 @@ pub struct Ui {
     /// one shows or hides lands at once.
     pub(crate) splits_shown: RefCell<HashMap<String, Vec<usize>>>,
     /// The same providers the GPUI app runs, started once Rune has a waker.
+    provider_options: Option<moonframe_providers::ProviderOptions>,
+    #[cfg(feature = "desktop")]
+    desktop: Option<moonframe_providers::desktop::DesktopSession>,
     providers: Option<Providers>,
     events: Option<Receiver<Event>>,
     links: BTreeMap<String, Data>,
@@ -301,6 +308,9 @@ impl Ui {
     /// Does what a mod asked of the app; true when the view has to run.
     fn request(&mut self, from: &str, request: Request, tx: &mut Tx) -> bool {
         match request {
+            #[cfg(feature = "desktop")]
+            Request::Desktop(request) => self.desktop_request(from, request),
+            #[cfg(not(feature = "desktop"))]
             Request::Desktop(_) => false,
             Request::Devtools(request) => self.source_request(from, request),
             Request::Command(command) => {
@@ -718,6 +728,9 @@ impl Ui {
             lists: RefCell::default(),
             panes: HashMap::new(),
             splits_shown: RefCell::default(),
+            provider_options: None,
+            #[cfg(feature = "desktop")]
+            desktop: None,
             providers: None,
             events: None,
             links: BTreeMap::new(),
@@ -791,38 +804,6 @@ fn provider_events(provider_wake: Waker) -> (Events, Receiver<Event>) {
         }
     };
     (Arc::new(notify), events)
-}
-
-/// Starts the providers: their events wake the window from their threads.
-fn setup(ui: &mut Ui, waker: Waker) {
-    ui.images = Some(ImageCache::new(Arc::clone(&waker)));
-    ui.waker = Some(Arc::clone(&waker));
-    ui.shared.add_waker(Arc::clone(&waker));
-    // A mod's window draws what the main window's providers said.
-    if let Some(name) = &ui.shows {
-        ui.shared.opening_step(name, "set up");
-        return;
-    }
-    if let Some(handle) = ui.app.clone() {
-        ui.install_agent(move |drain| handle.update_if(drain));
-    }
-    let (notify, events) = provider_events(Arc::clone(&waker));
-    let roots = ui.workspace().roots().clone();
-    let wanted = ui.workspace().wanted_providers();
-    let providers = Providers::start_wanting(
-        roots,
-        paths::builds(),
-        notify,
-        std::mem::take(&mut ui.natives),
-        wanted,
-    );
-    ui.providers = Some(providers);
-    ui.watching = watch::watching(ui, Arc::clone(&waker));
-    ui.events = Some(events);
-    ui.settle = capture_delay();
-    if let Some(delay) = ui.settle {
-        std::thread::sleep(delay);
-    }
 }
 
 /// As for the GPUI `capture` feature: a headless `--snap` runs on a virtual

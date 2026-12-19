@@ -79,3 +79,13 @@ Up to 1,024 distinct requests are retained per mounted owner. Further
 requests fail with `busy` until remount so retries cannot play twice.
 Keep the host alive across windows to share its single playback slot.
 Closing a source window cancels pending reads. Running playback continues.
+
+## Running the paired example
+
+Both host builders accept `.desktop(host)` with their optional `desktop`
+feature. The starter also needs `MOONFRAME_DESKTOP_PLAYER` pointing at a
+trusted Player app folder. See [Player](../examples/player/README.md)
+for the two commands and verification steps. The GPUI adapter sends
+replies through the originating window's weak entity. Rune posts through
+the main workspace handle. Neither route activates a window. A standalone
+host can omit the feature entirely.

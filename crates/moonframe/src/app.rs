@@ -129,6 +129,8 @@ const NOTICE: Duration = Duration::from_secs(5);
 const DEFAULT_FONT_SIZE: Pixels = px(14.);
 
 pub(crate) struct MoonframeApp {
+    #[cfg(feature = "desktop")]
+    desktop: Option<moonframe_providers::desktop::DesktopSession>,
     pub(crate) workspace: Workspace,
     /// What the window was opened with; it can't change while it is open.
     chrome: Chrome,
@@ -273,6 +275,11 @@ impl MoonframeApp {
     ) -> Self {
         #[allow(clippy::expect_used)]
         let hub = hub::hub_of(cx).expect("the hub is installed before a main window opens");
+        #[cfg(feature = "desktop")]
+        let desktop = hub
+            .read(cx)
+            .desktop()
+            .map(|host| host.session(&mut workspace));
         let joined = Hub::join(
             &hub,
             window.window_handle().window_id(),
@@ -386,6 +393,8 @@ impl MoonframeApp {
                 ),
             inputs: Inputs::default(),
             views,
+            #[cfg(feature = "desktop")]
+            desktop,
             workspace,
             chrome,
             asked: chrome,

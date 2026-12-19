@@ -8,52 +8,20 @@ type Visit = { path: string, selected: string?, id: string?, index: number?, off
 type State = {
 	tab: number, scroll: any, offset: number, jump: number?, expanded: { string },
 	drag: { src: string, paths: { string }, origin: string, position: number, alt: boolean? }?, spring: number?, hover: string?,
-	mode: string,
-	tile_size: number,
-	quicklook: boolean,
-	modal: string?,
-	modal_value: string,
-	modal_target: string?,
-	modal_target_name: string?,
-	clipboard: { string },
-	system_clipboard: boolean,
-	desktop: boolean,
-	sheet: boolean?,
-	reveal_id: number?,
-	details: number?,
-	current: string,
-	home: string,
-	history: { Visit },
-	restore: Visit?,
-	history_idx: number,
-	selected: string?,
-	selected_entry: any,
+	mode: string, tile_size: number, quicklook: boolean,
+	modal: string?, modal_value: string, modal_target: string?, modal_target_name: string?,
+	clipboard: { string }, system_clipboard: boolean, desktop: boolean, sheet: boolean?,
+	reveal_id: number?, details: number?,
+	current: string, home: string, history: { Visit }, restore: Visit?, history_idx: number,
+	selected: string?, selected_entry: any,
 	selection: { [string]: boolean }, -- path -> is directory, nil means unselected
-	anchor: number?,
-	shelf: { string },
-	shelf_open: boolean,
-	moving: string?,
-	move_source: string?,
-	receipt_job: number?,
-	ticket: number,
-	filter: string,
-	sort: string,
-	descending: boolean,
-	show_hidden: boolean,
-	listing: {},
-	revision: number?,
-	index: number?,
-	reveal: number?,
-	inspector: boolean,
-	strip: number,
-	viewport: any,
-	preferred_col: number?,
-	scrub: any,
-	tool: string?,
-	requested: string?,
-	pending: boolean,
-	pending_select: string?,
-	pending_select_first: boolean?,
+	anchor: number?, shelf: { string }, shelf_open: boolean,
+	moving: string?, move_source: string?, receipt_job: number?, ticket: number,
+	filter: string, sort: string, descending: boolean, show_hidden: boolean,
+	listing: {}, revision: number?, index: number?, reveal: number?,
+	inspector: boolean, strip: number, viewport: any, preferred_col: number?, scrub: any,
+	tool: string?, requested: string?, pending: boolean, pending_select: string?, pending_select_first: boolean?,
+	playback: boolean, next_play: number, playing: any,
 	context_path: string?,
 }
 
@@ -358,8 +326,49 @@ local function clear_tab(state: State, msg: any): { any }
 	return sends
 end
 
+local function playable(state: State): boolean
+	local file = state.selected_entry
+	return state.playback and not state.pending and not state.sheet and not state.modal
+		and state.revision ~= nil and state.index ~= nil and file ~= nil and file.id ~= nil
+		and not file.dir and not file.symlink and not file.provisional and (next(state.selection) == nil or next(state.selection, (next(state.selection))) == nil)
+		and string.match(string.lower(file.name), "%.wav$") ~= nil
+end
+
+local function playback_update(state: State, msg: any): { any }?
+	if type(msg) == "table" and msg.topic == "provider/desktop" then
+		local flags = msg.value
+		state.playback = flags ~= nil and flags.available and flags.features.playback == true
+		if not state.playback then state.playing = nil end
+		return {}
+	elseif type(msg) == "table" and type(msg.desktop) == "table" and msg.desktop.request then
+		-- The existing file-open chooser uses desktop.id, never desktop.request.
+		local reply, current = msg.desktop, state.playing
+		if not current or not current.busy or reply.request ~= current.request or type(reply.seq) ~= "string" then return {} end
+		if current.op and current.op ~= reply.op then return {} end
+		if current.seq and (#reply.seq < #current.seq or (#reply.seq == #current.seq and reply.seq <= current.seq)) then return {} end
+		current.op, current.seq, current.state, current.code = reply.op, reply.seq, reply.state, reply.code
+		current.busy = reply.state == "accepted" or reply.state == "running"
+		return {}
+	elseif type(msg) == "table" and msg.action == "desktop.play" and msg.id == "selection" then
+		if not playable(state) or (state.playing and state.playing.busy) then return {} end
+		state.next_play += 1
+		local request = "play-" .. tostring(state.next_play)
+		state.playing = { request = request, state = "starting", name = state.selected_entry.name, busy = true }
+		return { { to = "app:desktop", msg = {
+			method = "choose", request = request, command = "audio.play-object",
+			ticket = string.format("%.0f.%.0f.%s", state.revision :: number, state.index :: number, state.selected_entry.id),
+		} } }
+	elseif type(msg) == "table" and msg.action == "desktop.cancel" and msg.id == "selection" then
+		local current = state.playing
+		if not current or not current.busy or not current.op or current.stopping then return {} end
+		current.stopping = true
+		return { { to = "app:desktop", msg = { method = "cancel", request = current.request, op = current.op } } }
+	end
+	return nil
+end
+
 return mod {
-	subscribe = { "provider/fs" },
+	subscribe = { "provider/fs", "provider/desktop" },
 
 	keys = {
 		["up"] = "move-up",
@@ -370,6 +379,7 @@ return mod {
 		["escape"] = "quicklook-close",
 		["enter"] = "rename-open",
 		["secondary-down"] = "open-selected",
+		["secondary-alt-p"] = { action = "desktop.play", id = "selection" },
 		["shift-up"] = "extend-up",
 		["shift-down"] = "extend-down",
 		["secondary-shift-e"] = "shelf-add",
@@ -381,30 +391,15 @@ return mod {
 			tab = 0, offset = 0, expanded = {},
 			mode = if previous and previous.mode then previous.mode else "list",
 			tile_size = if previous and previous.tile_size then previous.tile_size else 128,
-			quicklook = false,
-			modal = nil,
-			modal_value = "",
-			modal_target = nil,
-			modal_target_name = nil,
-			clipboard = {},
-			system_clipboard = false,
-			desktop = false,
+			quicklook = false, modal_value = "",
+			clipboard = {}, system_clipboard = false, desktop = false,
+			playback = false, next_play = 0,
 			ticket = if previous then previous.ticket or 0 else 0,
-			current = "",
-			home = "",
-			history = {},
-			history_idx = 0,
-			selected = nil,
-			selected_entry = nil,
+			current = "", home = "", history = {}, history_idx = 0,
 			selection = {},
-			anchor = nil,
 			shelf = if previous and previous.shelf then previous.shelf else {},
 			shelf_open = false,
-			filter = "",
-			sort = "name",
-			descending = false,
-			show_hidden = false,
-			listing = {},
+			filter = "", sort = "name", descending = false, show_hidden = false, listing = {},
 			inspector = previous ~= nil and previous.inspector == true,
 			strip = 0,
 			pending = false,
@@ -412,6 +407,8 @@ return mod {
 	end,
 
 	update = function(state: State, msg: any)
+		local playback = playback_update(state, msg)
+		if playback then return state, playback end
 		if type(msg) == "table" and msg.topic == "provider/fs" then
 			local fs = msg.value
 			if not fs or (fs.tab or 0) ~= state.tab then
@@ -986,6 +983,7 @@ return mod {
 	view = function(state: State, app)
 		return cabinet_browser {
 			state = state, fs = app.fs, window = app.window, entries = entries, count = #selected_paths(state),
+			playable = state.playback and playable(state),
 			ancestors = if state.mode == "columns" then ancestor_paths(state.current, state.home) else nil,
 		}
 	end,

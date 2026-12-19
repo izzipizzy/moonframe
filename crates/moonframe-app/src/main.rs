@@ -9,12 +9,22 @@
 #[cfg(not(any(feature = "moonframe", feature = "rune")))]
 compile_error!("choose what draws the window: the `gpui` or `rune` feature");
 
-#[cfg(feature = "rune")]
-fn main() -> std::process::ExitCode {
-    moonframe_rune::Moonframe::starter().run()
-}
+#[cfg(all(feature = "desktop", unix))]
+mod desktop;
 
 #[cfg(all(feature = "moonframe", not(feature = "rune")))]
+use moonframe::Moonframe;
+#[cfg(feature = "rune")]
+use moonframe_rune::Moonframe;
+
 fn main() -> std::process::ExitCode {
-    moonframe::Moonframe::starter().run()
+    #[cfg(all(feature = "desktop", unix))]
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--desktop-player-peer"))
+    {
+        return desktop::serve();
+    }
+    let app = Moonframe::starter();
+    #[cfg(all(feature = "desktop", unix))]
+    let app = desktop::install(app);
+    app.run()
 }

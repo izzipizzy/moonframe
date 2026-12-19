@@ -117,6 +117,11 @@ pub(super) enum Delivery {
 
 impl Hub {
     /// The miniapps outside the app's layers, a scratch window's among them.
+    #[cfg(feature = "desktop")]
+    pub(super) fn desktop(&self) -> Option<&moonframe_providers::desktop::DesktopHost> {
+        self.launch.providers.desktop.as_ref()
+    }
+
     pub(super) fn entries(&self) -> &moonframe_core::entries::Entries {
         &self.launch.entries
     }
