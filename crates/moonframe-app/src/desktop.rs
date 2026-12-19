@@ -12,7 +12,7 @@ use {
     moonframe_providers::desktop::{DesktopHost, Selection},
     std::{
         env,
-        path::PathBuf,
+        path::{Path, PathBuf},
         process::{Command, ExitCode},
         sync::atomic::{AtomicBool, Ordering},
     },
@@ -22,12 +22,18 @@ pub(super) fn install(app: Moonframe) -> Moonframe {
     let Some(path) = env::var_os("MOONFRAME_DESKTOP_PLAYER").map(PathBuf::from) else {
         return app;
     };
-    if !path.join("main.luau").is_file() {
+    // Linked profiles store a canonical directory. Resolve once at startup,
+    // never while drawing, dispatching a drop or checking a module reload.
+    let Ok(path) = path.canonicalize() else {
+        return app;
+    };
+    let main = path.join("main.luau");
+    if !main.is_file() {
         return app;
     }
     let player = Workspace::open(path, false);
     match DesktopHost::player(&player, "browser", capture, play) {
-        Ok(host) => app.desktop(host),
+        Ok(host) => app.desktop(host.with_player_drop(main, capture_drop)),
         Err(_) => app,
     }
 }
@@ -48,6 +54,24 @@ fn capture(ws: &Workspace, from: &str, ticket: &str) -> Result<Selection, Error>
         read: Box::new(move |stop| {
             offer
                 .snapshot(MAX_BYTES, || stop.load(Ordering::Acquire))
+                .map_err(map_error)
+        }),
+    })
+}
+
+/// This entry point is only reachable from a native drop callback. Do
+/// not interpret any request, ticket or module state as a file name.
+fn capture_drop(path: &Path) -> Result<Selection, Error> {
+    let path = path.to_owned();
+    Ok(Selection {
+        // A native drop has a fresh request and one immutable representation.
+        revision: 1,
+        read: Box::new(move |stop| {
+            if stop.load(Ordering::Acquire) {
+                return Err(Error::Denied);
+            }
+            WavOffer::dropped(path)
+                .and_then(|offer| offer.snapshot(MAX_BYTES, || stop.load(Ordering::Acquire)))
                 .map_err(map_error)
         }),
     })

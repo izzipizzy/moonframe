@@ -32,6 +32,7 @@ mod data;
 mod diagnostic;
 pub mod entries;
 mod error;
+mod file_drag;
 mod keys;
 mod menus;
 mod module;
@@ -61,6 +62,7 @@ pub use {
     data::{Data, ListSource, SharedList},
     diagnostic::{ViewDiagnostic, ViewLevel},
     error::Error,
+    file_drag::file_drag_paths,
     keys::{Chord, KeyAnswer, Keys, Once, Pressed},
     menus::{About, AppMenu, MenuCommand, MenuEntry},
     module::Meta,

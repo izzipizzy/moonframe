@@ -447,6 +447,9 @@ export type StackProps = {
 	force: Data,
 	-- Sent when files are dropped on it from another app, with `paths`
 	-- (and `x`, `y`). Dropped pictures may then show in this mod's `ui.image`.
+	-- The reserved { desktop_command = "audio.play-object" } target instead
+	-- keeps paths native. Only the configured Player root can use it, without
+	-- `to`, when app.desktop.features.drop_playback is true.
 	drop: Data,
 	-- Dragging it carries this data to a row or column with `accept`: a
 	-- card to another column, a row to another place in its list. A box of

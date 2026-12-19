@@ -1,5 +1,7 @@
 //! A trusted host binds one preview command and its source. The receiver
 //! never gets a path. A session and its private callbacks belong to one window.
+mod drop_files;
+
 use {
     moonframe_core::{Data, DesktopRequest, DesktopScope, Workspace},
     moonframe_desktop::{
@@ -33,6 +35,21 @@ pub struct DesktopHost {
     capture: Capture,
     play: Play,
     busy: Arc<AtomicBool>,
+    player_drop: Option<drop_files::PlayerDrop>,
+}
+
+const PLAY: &str = "audio.play-object";
+
+fn player_contract(ws: &Workspace) -> bool {
+    let [spec] = ws.desktop_commands() else {
+        return false;
+    };
+    spec.id == PLAY
+        && spec.title_key == "player.play"
+        && spec.scope == DesktopScope::App
+        && spec.kind == "audio"
+        && spec.representation == "audio/wav"
+        && spec.effect == "preview"
 }
 
 impl DesktopHost {
@@ -43,17 +60,7 @@ impl DesktopHost {
         capture: Capture,
         play: Play,
     ) -> Result<Self, Error> {
-        let [spec] = player.desktop_commands() else {
-            return Err(Error::Unsupported);
-        };
-        if owner.is_empty()
-            || spec.id != "audio.play-object"
-            || spec.title_key != "player.play"
-            || spec.scope != DesktopScope::App
-            || spec.kind != "audio"
-            || spec.representation != "audio/wav"
-            || spec.effect != "preview"
-        {
+        if owner.is_empty() || !player_contract(player) {
             return Err(Error::Unsupported);
         }
         Ok(Self {
@@ -61,13 +68,25 @@ impl DesktopHost {
             capture,
             play,
             busy: Arc::default(),
+            player_drop: None,
         })
     }
 
     pub fn session(&self, ws: &mut Workspace) -> DesktopSession {
-        ws.set_desktop(true, &["playback"]);
+        let player_window = self.player_source(ws);
+        if player_window {
+            if player_contract(ws) && ws.desktop_generation(moonframe_core::SHELL).is_some() {
+                ws.set_desktop(true, &["drop_playback"]);
+            } else {
+                ws.set_desktop(false, &[]);
+            }
+        } else {
+            ws.set_desktop(true, &["playback"]);
+        }
         DesktopSession {
             host: self.clone(),
+            player_window,
+            active_drop: None,
             generation: None,
             requests: BTreeMap::new(),
         }
@@ -76,6 +95,8 @@ impl DesktopHost {
 
 pub struct DesktopSession {
     host: DesktopHost,
+    player_window: bool,
+    active_drop: Option<Arc<Job>>,
     generation: Option<u64>,
     requests: BTreeMap<String, Arc<Job>>,
 }
@@ -99,7 +120,7 @@ struct Job {
     owner: String,
     generation: u64,
     request: String,
-    ticket: String,
+    ticket: Option<String>,
     // A local operation alias allows cancel while still reading the file.
     op: String,
     stop: Arc<AtomicBool>,
@@ -108,6 +129,19 @@ struct Job {
 }
 
 impl Job {
+    fn new(owner: &str, generation: u64, request: String, ticket: Option<String>) -> Arc<Self> {
+        Arc::new(Self {
+            owner: owner.into(),
+            generation,
+            request,
+            ticket,
+            op: RequestId::random().as_str().into(),
+            stop: Arc::default(),
+            running: AtomicBool::new(false),
+            latest: Mutex::default(),
+        })
+    }
+
     fn emit(&self, send: &SendReply, seq: u64, state: &str, code: Option<Error>) {
         let data = Data::map([
             ("request", self.request.clone().into()),
@@ -130,6 +164,11 @@ impl Job {
 
 impl Drop for DesktopSession {
     fn drop(&mut self) {
+        // This window owns dropped-file playback. Cabinet's admitted
+        // selections may outlive their source window as before.
+        if let Some(job) = &self.active_drop {
+            job.stop.store(true, Ordering::Release);
+        }
         self.discard_pending();
     }
 }
@@ -158,11 +197,17 @@ impl DesktopSession {
                 request,
                 op,
             } => {
-                if from == self.host.owner
-                    && ws.desktop_generation(from) == Some(generation)
-                    && let Some(job) = self.requests.get(&request)
-                    && job.generation == generation
+                let job = if self.player_window {
+                    self.active_drop.as_ref()
+                } else {
+                    self.requests.get(&request)
+                };
+                if let Some(job) = job
+                    && job.owner == from
+                    && job.request == request
                     && job.op == op
+                    && job.generation == generation
+                    && ws.desktop_generation(from) == Some(generation)
                 {
                     job.stop.store(true, Ordering::Release);
                 }
@@ -179,18 +224,13 @@ impl DesktopSession {
             return;
         }
         let send: SendReply = Arc::new(send);
-        let job = Arc::new(Job {
-            owner: from.into(),
-            generation,
-            request: request.clone(),
-            ticket,
-            op: RequestId::random().as_str().into(),
-            stop: Arc::default(),
-            running: AtomicBool::new(false),
-            latest: Mutex::default(),
-        });
+        let job = Job::new(from, generation, request.clone(), Some(ticket));
         let reject = |e| job.emit(&send, 1, "failed", Some(e));
-        if from != self.host.owner || command != "audio.play-object" {
+        if self.player_window
+            || self.host.player_source(ws)
+            || from != self.host.owner
+            || command != PLAY
+        {
             return reject(Error::Denied);
         }
         if self.generation != Some(generation) {
@@ -214,18 +254,36 @@ impl DesktopSession {
             return reject(Error::Busy);
         }
         self.requests.insert(request, job.clone());
+        self.start(ws, &job, &send, || {
+            (self.host.capture)(ws, from, job.ticket.as_deref().ok_or(Error::Denied)?)
+        });
+    }
+
+    /// Reserve before capturing so a rejected concurrent attempt neither
+    /// touches the source nor replaces the running job's stop flag.
+    fn start(
+        &self,
+        ws: &Workspace,
+        job: &Arc<Job>,
+        send: &SendReply,
+        capture: impl FnOnce() -> Result<Selection, Error>,
+    ) -> bool {
+        let reject = |error| {
+            job.emit(send, 1, "failed", Some(error));
+            false
+        };
         if self.host.busy.swap(true, Ordering::AcqRel) {
             return reject(Error::Busy);
         }
         let lease = Lease(self.host.busy.clone());
-        let selection = match (self.host.capture)(ws, from, &job.ticket) {
+        let selection = match capture() {
             Ok(s) => s,
             Err(e) => return reject(e),
         };
-        if !ws.bind_desktop_preview(from, generation, &job.stop) {
+        if !ws.bind_desktop_preview(&job.owner, job.generation, &job.stop) {
             return reject(Error::Stale);
         }
-        job.emit(&send, 1, "accepted", None);
+        job.emit(send, 1, "accepted", None);
         let play = self.host.play;
         let worker = job.clone();
         let post = send.clone();
@@ -244,8 +302,10 @@ impl DesktopSession {
             })
             .is_err()
         {
-            job.emit(&send, 3, "failed", Some(Error::Unavailable));
+            job.emit(send, 3, "failed", Some(Error::Unavailable));
+            return false;
         }
+        true
     }
 }
 
@@ -312,7 +372,12 @@ fn run(job: &Arc<Job>, send: &SendReply, selection: Selection, play: Play) -> Re
             play,
         }),
     )?;
-    let object = ObjectRef::wav("cabinet", "fs", &selection.revision.to_string())?;
+    let (app, source_name) = if job.ticket.is_some() {
+        ("cabinet", "fs")
+    } else {
+        ("player", "drop")
+    };
+    let object = ObjectRef::wav(app, source_name, &selection.revision.to_string())?;
     let _grant = registry.offer(&client, &registration, object.clone(), Arc::new(source))?;
     let op = client.invoke(Invocation {
         request: RequestId::new(job.request.clone())?,

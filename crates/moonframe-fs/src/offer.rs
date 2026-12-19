@@ -1,5 +1,5 @@
-//! Capture an authorized, immutable listing row on dispatch. Disk access
-//! occurs only when the worker consumes the offer. No caller-supplied paths.
+//! Snapshot a Cabinet listing row or an OS file drop. Only the worker
+//! touches disk. The drop path comes from the native event, never Luau.
 //!
 //! 1. On dispatch, [`WavOffer::selected`] checks the registered `file_exchange`
 //!    owner, its single selection and the ticket against the provider's current
@@ -149,11 +149,30 @@ impl WavOffer {
         self.revision
     }
 
-    fn verified(&self) -> Result<(File, u64), Error> {
+    /// Called only on a worker for a single path supplied by a native drop.
+    /// Unlike a Cabinet row there is no earlier file identity to compare.
+    /// Pin the first open and use the same bounded snapshot checks thereafter.
+    pub fn dropped(path: PathBuf) -> Result<Self, Error> {
+        if !path.is_absolute()
+            || !path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("wav"))
+        {
+            return Err(Error::Unsupported);
+        }
+        let (_, meta) = Self::open_regular(&path)?;
+        Ok(Self {
+            path,
+            version: Stamp::new(&meta).version(),
+            revision: 1,
+        })
+    }
+
+    fn open_regular(path: &Path) -> Result<(File, Metadata), Error> {
         let flags = OFlags::CLOEXEC | OFlags::NOFOLLOW | OFlags::RDONLY | OFlags::NONBLOCK;
         let directory = flags | OFlags::DIRECTORY;
         let mut fd = open("/", directory, Mode::empty()).map_err(|_| Error::Stale)?;
-        let mut parts = self.path.components();
+        let mut parts = path.components();
         if parts.next() != Some(Component::RootDir) {
             return Err(Error::Denied);
         }
@@ -171,7 +190,15 @@ impl WavOffer {
         }
         let file = File::from(fd);
         let meta = file.metadata().map_err(|_| Error::Stale)?;
-        if !meta.is_file() || Stamp::new(&meta).version() != self.version {
+        if !meta.is_file() {
+            return Err(Error::Denied);
+        }
+        Ok((file, meta))
+    }
+
+    fn verified(&self) -> Result<(File, u64), Error> {
+        let (file, meta) = Self::open_regular(&self.path)?;
+        if Stamp::new(&meta).version() != self.version {
             return Err(Error::Stale);
         }
         Ok((file, meta.len()))
@@ -221,6 +248,35 @@ mod tests {
         },
         std::{fs, os::unix::fs::symlink},
     };
+
+    #[test]
+    fn native_drop_uses_the_original_file_and_checks_every_component() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let file = root.join("Café in spring.WAV");
+        let read = |path| WavOffer::dropped(path)?.snapshot(5, || false);
+        fs::write(&file, b"12345").unwrap();
+        assert_eq!(read(file.clone()).unwrap(), b"12345");
+        assert_eq!(read("relative.wav".into()), Err(Error::Unsupported));
+        assert_eq!(read(root.join("other.pdf")), Err(Error::Unsupported));
+        let sub = root.join("sub");
+        fs::create_dir(&sub).unwrap();
+        assert_eq!(read(sub.join("../Café in spring.WAV")), Err(Error::Denied));
+        let link = root.join("link.wav");
+        symlink(&file, &link).unwrap();
+        assert!(read(link).is_err());
+        symlink(&root, root.join("alias")).unwrap();
+        assert!(read(root.join("alias/Café in spring.WAV")).is_err());
+        let folder = root.join("directory.wav");
+        fs::create_dir(&folder).unwrap();
+        assert_eq!(read(folder), Err(Error::Denied));
+        let offer = WavOffer::dropped(file.clone()).unwrap();
+        fs::rename(&file, root.join("old.wav")).unwrap();
+        fs::write(&file, b"54321").unwrap();
+        assert_eq!(offer.snapshot(5, || false), Err(Error::Stale));
+        fs::write(&file, b"123456").unwrap();
+        assert_eq!(read(file), Err(Error::TooLarge));
+    }
 
     #[test]
     fn one_revision_one_regular_file() {

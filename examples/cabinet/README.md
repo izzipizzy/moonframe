@@ -71,6 +71,11 @@ moonframe --profile cabinet
   app offers a copy. Hover over a folder for 650 ms to open it during
   a drag. The status bar shows the operation and destination. Escape
   cancels the drag and returns to the starting folder.
+- To preview a WAV in a separate window, drag it onto the
+  [configured Player](../player/README.md). Use a normal drag in GPUI on
+  macOS or Wayland. In Rune on macOS, hold **Option–Command** before
+  starting an external drag. A plain drag or Option alone stays local.
+  Rune on Wayland still requires **Play with Player**.
 - On macOS with GPUI, drag a promised attachment (for example, from a
   mail client) onto **Drop attachments** in the status bar. Each promise
   gets a new private Received Files folder inside the displayed directory.

@@ -1566,6 +1566,17 @@ A row or column hears more than clicks:
   way to do the same.
 - `drop = <msg>` gets files dropped from other apps (`paths`); the mod's
   `ui.image` may show them from then on.
+- In the trusted Player root, gate a WAV target on
+  `app.desktop.features.drop_playback == true`. Use
+  `drop = { desktop_command = "audio.play-object" }` without `to` or other
+  fields. The native drop starts the operation. Track `msg.desktop` by
+  request, operation and sequence. Never send a path to `app:desktop`.
+  See `examples/player` for cancellation and handling a second drop.
+- Only a trusted file manager configured as the `fs.file_exchange` writer
+  may offer native file copies with
+  `carry = { file_drag = true, move_path = path, directory = isDir }`.
+  Use regular `carry` and `accept` for local data. See `docs/desktop-commands.md`
+  for platform support.
 - `cursor = "crosshair"` (`grab`, `grabbing`, `ew-resize`, `move`, ...).
 - `area = { left, top, width, height }` places any row, column or panel at
   fractions of its parent: handles, markers, a crop frame. In a

@@ -217,6 +217,10 @@ macOS, ctrl elsewhere) then a key, joined by `-`.
   apps (`paths`), which that mod's `ui.image` may then show; `cursor` sets the pointer's
   shape (`crosshair`, `grab`, `grabbing`, `ew-resize`, `ns-resize`,
   `nwse-resize`, `nesw-resize`, `move`, `pointer`, `text`, `not-allowed`).
+  A host-bound Player root can instead use
+  `drop = { desktop_command = "audio.play-object" }` without `to` when
+  `app.desktop.features.drop_playback` is true. It receives playback
+  status in `msg.desktop`. The path stays in native code.
 - **Drag and drop** (`row`, `column`): `carry = <data>` lets the user drag
   it (a card, a row, a pane); a box of its size, the `carry`
   rule, follows the pointer while it dims, and a click still clicks.
