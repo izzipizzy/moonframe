@@ -122,6 +122,7 @@ pub(crate) struct Interface {
     subscribe_where: BTreeMap<String, BTreeMap<String, String>>,
     window: Option<Chrome>,
     menus: Option<Menus>,
+    desktop: Option<crate::request::Desktop>,
     about: Option<About>,
     keys: Keys,
     paste: Option<Data>,
@@ -185,6 +186,7 @@ struct Definition {
     window: Option<Chrome>,
     /// The shell's menus and About panel; `main.luau` only, too.
     menus: Option<Menus>,
+    desktop: Option<crate::request::Desktop>,
     about: Option<About>,
     /// Keys it takes anywhere in the window, while nothing nearer the
     /// keystroke (an overlay, a text field, a terminal) does.
@@ -217,6 +219,7 @@ impl Definition {
             styles: table.get::<Option<Value>>("styles")?,
             window: None,
             menus: None,
+            desktop: None,
             about: None,
             keys: Keys::default(),
             paste: None,
@@ -243,6 +246,7 @@ impl Definition {
             "subscribe_where",
             "tab",
             "menus",
+            "desktop",
             "about",
             "keys",
             "once",
@@ -268,6 +272,7 @@ impl Definition {
                 None
             },
             menus: fields.get("menus")?,
+            desktop: fields.get("desktop")?,
             about: fields.get("about")?,
             keys: Keys::from_fields(&fields, false)?,
             paste: fields.get("paste")?,
@@ -430,6 +435,7 @@ impl Module {
             subscribe_where: d.subscribe_where.clone(),
             window: d.window,
             menus: d.menus.clone(),
+            desktop: d.desktop.clone(),
             about: d.about.clone(),
             keys: d.keys.clone(),
             paste: d.paste.clone(),
@@ -473,6 +479,9 @@ impl Module {
                 let (chunk, source) = vm::text_with_source(&lua, source, name);
                 let value = chunk.eval::<Value>()?;
                 let definition = Definition::read(&value, &Cx::root(&NO_NAMES), name == SHELL)?;
+                if definition.desktop.is_some() && name != SHELL {
+                    return Err(Error::new("desktop: only the shell (main.luau) sets it"));
+                }
                 if (definition.menus.is_some() || definition.about.is_some()) && name != SHELL {
                     return Err(Error::new(
                         "menus and about: only the shell (main.luau) sets them",
@@ -639,6 +648,13 @@ impl Module {
     /// The window the shell asks for, if it says.
     pub(crate) fn window(&self) -> Option<Chrome> {
         self.definition.window
+    }
+
+    pub(crate) fn desktop_commands(&self) -> &[crate::DesktopCommand] {
+        self.definition
+            .desktop
+            .as_ref()
+            .map_or(&[], |desktop| &desktop.0)
     }
 
     /// The menus the shell asks for.

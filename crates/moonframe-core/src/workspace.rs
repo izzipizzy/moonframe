@@ -12,6 +12,7 @@
 // keep-sorted start
 mod capture;
 mod cause;
+mod commands;
 mod context;
 mod diagnose;
 mod explain;
@@ -331,6 +332,7 @@ pub struct Slot {
     draws: u64,
     /// Distinguishes a remounted owner even when its counters start over.
     action_key: std::hash::RandomState,
+    desktop_preview: commands::PreviewOwner,
     /// The keys of `app` its last view read.
     reads: Reads,
     /// The state saved from an earlier run, for its first load.

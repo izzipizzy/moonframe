@@ -3663,3 +3663,7 @@ instead.
 | `just bundle` | builds `target/bundle/Moonframe.app` (binary, staged app, icon) |
 | `just install` | builds the app and installs it in `/Applications`; use it to try mods in `~/.config/moonframe` against the app as users get it |
 | `just ci` | format check, lint, tests, types, providers, check |
+
+For optional Player integration see `docs/desktop-commands.md`. Gate UI
+on `app.desktop.available` and the playback flag. Use a local selection
+ticket, never a path. Route each new user action through a checked control.

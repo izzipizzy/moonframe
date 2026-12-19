@@ -8384,6 +8384,7 @@ dependencies = [
  "futures",
  "libc",
  "moonframe-core",
+ "moonframe-desktop",
  "moonframe-provider",
  "rusqlite",
  "rustix 1.1.6",

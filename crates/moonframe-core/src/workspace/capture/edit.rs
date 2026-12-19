@@ -252,7 +252,9 @@ impl Exchange {
         mem::swap(view, &mut self.view);
         let notes = mem::take(&mut slot.notes);
         slot.apply_problems(mem::replace(&mut self.problems, notes));
+        slot.stop_desktop_preview();
         slot.loads = slot.loads.wrapping_add(1);
+        slot.desktop_preview.load = slot.loads;
         self.loads = slot.loads;
         slot.draws = slot.draws.wrapping_add(1);
         slot.cause = Some(ViewCause::Load);

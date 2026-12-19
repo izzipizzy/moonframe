@@ -1,0 +1,81 @@
+# Optional desktop commands
+
+Only the root `main.luau` can declare commands. For example, add this field
+to its existing `mod` table.
+
+```lua
+desktop = {
+    commands = {
+        {
+            id = "audio.play-object", title_key = "player.play", scope = "app",
+            accepts = { kind = "audio", representation = "audio/wav" },
+            effect = "preview",
+        },
+    },
+},
+```
+
+Moonframe reads up to 64 unique commands at load. Scope is `app` or
+`document`. The first supported effect is `preview`. Unknown keys, invalid
+media types and duplicate IDs reject the new declaration. The workspace keeps
+the last valid module when parsing fails. The host must match the complete
+declaration against a known handler and its policy before registering it.
+A command declaration conveys no file access or permission to launch a program.
+
+## Calling from Luau
+
+Keep ordinary local controls available. Show the optional playback route when
+`app.desktop.available and app.desktop.features.playback` is true. The default
+is unavailable. A menu, key and button can use the same local message.
+A `ui.declare_action` for that button uses the existing `send` effect.
+The authorized view action still needs a current revision. A desktop request
+requires control dispatch from its owner. Reserve semantic names starting
+with `desktop.` for desktop actions. These messages can reach the owner via
+its own control or an explicit shell menu forwarding. Provider messages,
+ordinary sends and topic updates cannot invoke these actions. Only private
+host replies may carry `desktop.request`.
+
+```lua
+return state, {
+    { to = "app:desktop", msg = {
+        method = "choose", request = "play-7",
+        ticket = state.ticket, command = "audio.play-object",
+    } },
+}
+```
+
+Use a new request ID per action. A retry uses the original ID. Identifiers and
+tickets use 1–128 ASCII letters, digits or `-_.:`. A ticket refers to a selection
+in the host projection. The host rechecks it against the original owner and
+entry. Only public flags belong in `app.desktop`.
+
+An enabled host sends `{ desktop = { request, op, seq, state, code? } }` to
+the requesting instance. The sequence is a decimal string. Compare request,
+operation and sequence before updating UI. To cancel, send
+`{ method = "cancel", request = original_request, op = operation_id }` to
+`app:desktop`. The operation may complete before cancellation takes effect.
+
+## Host integration
+
+Read `Workspace::desktop_commands()` after loading, then use
+`set_desktop(true, &["playback"])` only once the trusted adapter is available.
+Check the generation captured in each `Request::Desktop` from
+`take_requests()` against `desktop_generation(owner)` in the originating
+window before accepting it. Verify authorization separately. Dispatch work
+off the UI thread. Deliver the complete progress message with
+`reply_desktop(owner, generation, message)` on that workspace. It drops late
+answers after a successful reload or remount. Never broadcast a dropped answer.
+Preview instances cannot issue desktop requests. No WIT change is needed.
+
+Enable the providers crate's `desktop` feature to use `DesktopHost::player`.
+The trusted host supplies a validated Player workspace, one allowed owner,
+a synchronous in-memory selection lookup and a worker-only playback callback.
+The selection returns a one-shot read closure. A window keeps its own
+`DesktopSession` and posts each `Reply` to that exact window's event loop.
+
+A local operation ID covers both snapshot preparation and the subsequent
+registry operation. Only the original owner and request can cancel it.
+Up to 1,024 distinct requests are retained per mounted owner. Further
+requests fail with `busy` until remount so retries cannot play twice.
+Keep the host alive across windows to share its single playback slot.
+Closing a source window cancels pending reads. Running playback continues.
