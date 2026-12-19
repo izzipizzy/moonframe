@@ -177,9 +177,7 @@ pub(crate) struct MoonframeApp {
     /// The layers to lay the app over in place of `folders`', for a window
     /// drawn over layers its caller chose (`render_entry`).
     layers: Option<Roots>,
-    /// Where the theme is saved: `settings.toml` in the user's folder, or
-    /// the profile's, when
-    /// there is one.
+    /// Theme settings in the profile's `settings.toml` or the user's.
     settings: Option<PathBuf>,
     /// A short note at the bottom, such as "Copied", and which one it is,
     /// so an older note's timer does not hide a newer one.
@@ -187,8 +185,7 @@ pub(crate) struct MoonframeApp {
     /// The notification a toast shows in place of the system's (by the
     /// toast's id): who posted it and its `id`, told when it is clicked.
     toast_notice: Option<(u64, String, Option<String>)>,
-    /// How many toasts have shown: each takes the next number as its id,
-    /// never one an earlier toast (or its timer, or its notice) had.
+    /// Monotonic toast ids prevent reuse while older timers are pending.
     toasts: u64,
     /// A bundle is being built (Build App Bundle).
     building: bool,
@@ -197,6 +194,7 @@ pub(crate) struct MoonframeApp {
     updating: bool,
     /// When a mod last asked for a reload (`app:command`).
     requested_reload: Option<std::time::Instant>,
+    first_frame: Option<std::time::Instant>,
     /// The sounds and notifications mods ask for.
     alerts: Alerts,
     focus: FocusHandle,
@@ -412,6 +410,8 @@ impl MoonframeApp {
             #[cfg(feature = "updates")]
             updating: false,
             requested_reload: None,
+            first_frame: tracing::enabled!(target: "moonframe::perf", tracing::Level::DEBUG)
+                .then(std::time::Instant::now),
             alerts: Alerts::default(),
             focus,
             motion: Motion::default(),

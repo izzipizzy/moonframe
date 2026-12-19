@@ -6,6 +6,9 @@
 //! user can pick one for an agent to add.
 
 mod catalogue;
+mod metadata;
+#[cfg(test)]
+mod tests;
 
 use {
     crate::{
@@ -28,12 +31,13 @@ use {
 /// app's words, which every state they are loaded into is given too.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Library {
-    sources: Arc<BTreeMap<String, Source>>,
+    // Overlays can shadow a component without copying every inherited path.
+    sources: Arc<BTreeMap<String, Arc<Source>>>,
     words: Words,
 }
 
 #[derive(Clone, Debug, PartialEq)]
-pub(crate) struct Source {
+struct Source {
     path: PathBuf,
     text: Result<Arc<str>, Error>,
 }
@@ -63,7 +67,7 @@ pub(crate) fn loaded_names(lua: &Lua) -> Result<Vec<String>, Error> {
 }
 
 pub(crate) struct LibrarySnapshot {
-    sources: Arc<BTreeMap<String, Source>>,
+    sources: Arc<BTreeMap<String, Arc<Source>>>,
     words: WordSnapshot,
 }
 
@@ -77,7 +81,8 @@ impl Library {
     pub(crate) fn replacing(&self, name: &str, text: &str) -> Option<Self> {
         self.loaded_source(name)?;
         let mut library = self.clone();
-        Arc::make_mut(&mut library.sources).get_mut(name)?.text = Ok(text.into());
+        let source = Arc::make_mut(&mut library.sources).get_mut(name)?;
+        Arc::make_mut(source).text = Ok(text.into());
         Some(library)
     }
 
@@ -127,7 +132,7 @@ impl Library {
                 .and_then(|text| feature_of(text))
                 .is_some_and(|feature| capabilities.get(feature) != Some(&true))
         };
-        if self.sources.values().any(left_out) {
+        if self.sources.values().any(|source| left_out(source)) {
             let kept = self
                 .sources
                 .iter()
@@ -172,7 +177,7 @@ fn feature_of(text: &str) -> Option<&str> {
     (!name.is_empty()).then_some(name)
 }
 
-fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, Source)> {
+fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, Arc<Source>)> {
     files.into_iter().map(|(name, path)| {
         // The name goes into the demo's and usage's Luau as
         // `use "name"`, so it keeps to a mod name's letters.
@@ -186,7 +191,7 @@ fn sources(files: BTreeMap<String, PathBuf>) -> impl Iterator<Item = (String, So
                 path.display()
             )))
         };
-        (name, Source { path, text })
+        (name, Arc::new(Source { path, text }))
     })
 }
 
@@ -314,39 +319,6 @@ impl Library {
             preview,
         }
     }
-
-    /// Lightweight component metadata for startup before the Components window
-    /// opens: reads `title`, `styles`, and `tab` in one shared sandboxed state
-    /// without running `init`, `build(example)`, or demo generation.
-    pub(crate) fn catalogue_without_previews(&self, sheet: &Stylesheet) -> Vec<Component> {
-        let mut shared: Option<(Lua, Meter)> = None;
-        self.sources
-            .iter()
-            .map(|(name, source)| {
-                let read = describe_meta(self, name, sheet, &mut shared);
-                let (title, tab, rules, preview) = match read {
-                    Ok((title, tab, Ok(rules))) => (title, tab, rules, Ok(Node::Spacer)),
-                    Ok((title, tab, Err(error))) => (title, tab, Rules::default(), Err(error)),
-                    Err(error) => (None, None, Rules::default(), Err(error)),
-                };
-                Component {
-                    name: name.clone(),
-                    path: source.path.clone(),
-                    title: title.unwrap_or_else(|| name.clone()),
-                    description: String::new(),
-                    category: "Other".to_owned(),
-                    when: String::new(),
-                    props: BTreeMap::new(),
-                    icon: None,
-                    tab,
-                    demo: None,
-                    usage: String::new(),
-                    rules,
-                    preview,
-                }
-            })
-            .collect()
-    }
 }
 
 /// A component as the window lists it.
@@ -460,69 +432,6 @@ const COMPONENT_FIELDS: &[&str] = &[
     "tab",
     "subscribe",
 ];
-
-/// Reads only the metadata needed while the Components window is closed:
-/// `title`, `tab`, and `styles`, reusing one sandboxed Luau state across
-/// components. Falls back to a fresh state if a component triggers OOM so an
-/// earlier component cannot starve a later one.
-fn describe_meta(
-    library: &Library,
-    name: &str,
-    sheet: &Stylesheet,
-    shared: &mut Option<(Lua, Meter)>,
-) -> Result<(Option<String>, Option<TabKind>, Result<Rules, Error>), Error> {
-    let table = load_in_shared(library, name, shared)?;
-    let fields = Fields::read(&Value::Table(table), &Cx::root(&NO_NAMES), &[
-        COMPONENT_FIELDS,
-    ])?;
-    let styles = fields.raw("styles").cloned().unwrap_or(Value::Nil);
-    let title = fields.get("title")?;
-    let tab = fields.get("tab")?;
-    let rules = Option::<Rules>::read(&styles, &Cx::root(sheet.names()).key("styles"))
-        .map(Option::unwrap_or_default);
-    Ok((title, tab, rules))
-}
-
-fn load_in_shared(
-    library: &Library,
-    name: &str,
-    shared: &mut Option<(Lua, Meter)>,
-) -> Result<Table, Error> {
-    let fresh = shared.is_none();
-    if fresh {
-        let meter = Meter::default();
-        let lua = vm::open("components", &meter, library, vm::MEMORY)?;
-        *shared = Some((lua, meter));
-    }
-    let result = {
-        let Some((lua, meter)) = shared.as_ref() else {
-            return Err(Error::new("component metadata state missing"));
-        };
-        meter.reset();
-        library.load(lua, name)
-    };
-    match result {
-        Ok(table) => Ok(table),
-        Err(mlua::Error::MemoryError(_)) if !fresh => {
-            *shared = None;
-            let meter = Meter::default();
-            let lua = vm::open("components", &meter, library, vm::MEMORY)?;
-            let retry = library.load(&lua, name);
-            match retry {
-                Ok(table) => {
-                    *shared = Some((lua, meter));
-                    Ok(table)
-                },
-                Err(error) => Err(error.into()),
-            }
-        },
-        Err(error @ mlua::Error::MemoryError(_)) => {
-            *shared = None;
-            Err(error.into())
-        },
-        Err(error) => Err(error.into()),
-    }
-}
 
 /// Loads the component `name` on its own and draws its example.
 fn describe(

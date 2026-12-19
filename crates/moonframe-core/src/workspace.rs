@@ -112,6 +112,11 @@ pub struct Workspace {
     components: Vec<Component>,
     shell: Slot,
     mods: BTreeMap<String, Slot>,
+    /// Only live windows may postpone an opted-in external entry. Keep the
+    /// source from this reload so first use never has to reopen its file.
+    defer_entries: bool,
+    deferred: BTreeMap<String, String>,
+    activated: BTreeSet<String>,
     /// Each component's live preview, by its module name: `demo:<name>`.
     demos: BTreeMap<String, Slot>,
     /// Mod and component instances drawn in the last render, by key
@@ -425,6 +430,9 @@ impl Workspace {
             components: Vec::new(),
             shell: Slot::default(),
             mods: BTreeMap::new(),
+            defer_entries: !demos_shown,
+            deferred: BTreeMap::new(),
+            activated: BTreeSet::new(),
             demos: BTreeMap::new(),
             instances: BTreeMap::new(),
             capture_picker: None,
@@ -803,24 +811,6 @@ impl Workspace {
             .as_ref()
             .and_then(Module::window)
             .unwrap_or_default()
-    }
-
-    /// Shares the main window's state with the views as `app.window`, and
-    /// lets what they mount for it (a narrow layout's drawer) start in step.
-    /// Each change is told to the modules that subscribe to `app/window`
-    /// (but those drawn in a mod's own window, which hear that window's),
-    /// so one can act as the window comes to the front, not only draw it.
-    pub fn set_window(&mut self, window: WindowState) {
-        if self.window != window {
-            self.window = window;
-            let deliveries: VecDeque<_> = self
-                .deliveries(&format!("{APP_TOPIC}window"), &window.data())
-                .into_iter()
-                .filter(|(_, key, _)| self.window_owner(key).is_none())
-                .collect();
-            self.process(deliveries);
-            self.settle();
-        }
     }
 
     pub fn shell(&self) -> &Slot {

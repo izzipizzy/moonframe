@@ -14,6 +14,7 @@ use {
         collections::{HashMap, VecDeque},
         rc::Rc,
         sync::Arc,
+        time::{Duration, Instant},
     },
 };
 
@@ -394,6 +395,12 @@ thread_local! {
     /// file, so a tab switch would compile both again.
     static COMPILED: RefCell<CompiledCache> =
         RefCell::new(CompiledCache::new(MAX_COMPILED, MAX_COMPILED_BYTES));
+    static COMPILE_TIME: Cell<Duration> = const { Cell::new(Duration::ZERO) };
+}
+
+/// Time spent compiling cache misses on this thread, not running chunks.
+pub(crate) fn compile_time() -> Duration {
+    COMPILE_TIME.get()
 }
 
 /// Only this module can pair compiler output with its exact source.
@@ -435,7 +442,10 @@ fn compiled(source: &str) -> Option<Compiled> {
     if let Some((source, bytecode)) = COMPILED.with_borrow_mut(|cache| cache.get(source)) {
         return Some(Compiled { source, bytecode });
     }
-    let bytecode: Arc<[u8]> = compiler().compile(source).ok()?.into();
+    let started = Instant::now();
+    let result = compiler().compile(source);
+    COMPILE_TIME.set(compile_time() + started.elapsed());
+    let bytecode: Arc<[u8]> = result.ok()?.into();
     let source: Rc<str> = source.into();
     COMPILED.with_borrow_mut(|cache| cache.insert(source.clone(), bytecode.clone()));
     Some(Compiled { source, bytecode })

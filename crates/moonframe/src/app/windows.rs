@@ -115,7 +115,7 @@ impl MoonframeApp {
         title: Option<String>,
         cx: &mut Context<Self>,
     ) {
-        let Some(slot) = self.workspace.slot(name) else {
+        let Some(slot) = self.workspace.prepare_mod_window(name) else {
             tracing::warn!("no mod `{name}` to open in a window");
             return;
         };
