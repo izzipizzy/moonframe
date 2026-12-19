@@ -757,3 +757,34 @@ fn stop_recording_reports_error_when_final_tail_hits_sample_limit() {
         Some("Recording reached maximum length")
     );
 }
+
+#[test]
+fn preview_is_independent_of_selected_edits_and_live_capture() {
+    let backend = Arc::new(MockBackend::stereo(48_000, 32, 0.5));
+    let mut editor = AudioProvider::new(backend.clone());
+    editor.buffer = AudioBuffer::from_channels(vec![vec![0.2; 80]], 48_000, BitDepth::Pcm16);
+    assert!(editor.buffer.delete_range(0, 10));
+    editor.selection = Some((4, 8));
+    let revision = editor.buffer.revision();
+    let wave = encode_wav(&[vec![0.6; 20]], 44_100, BitDepth::Pcm16).unwrap();
+    let mut preview = PreviewPlayer::start(&*backend, &wave).unwrap();
+    assert_eq!(preview.playhead_frame(), 10);
+    assert_eq!(preview.finished(), Ok(false));
+    preview.pause();
+    preview.seek(&*backend, 4).unwrap();
+    assert_eq!(preview.playhead_frame(), 4);
+    assert_eq!(preview.finished(), Ok(false));
+    preview.resume(&*backend).unwrap();
+    assert_eq!(editor.selection, Some((4, 8)));
+    assert_eq!(editor.buffer.revision(), revision);
+    assert!(editor.buffer.is_edited() && editor.buffer.can_undo());
+    editor.start_recording().unwrap();
+    assert!(matches!(
+        PreviewPlayer::start(&*backend, b"bad"),
+        Err(PreviewError::Invalid)
+    ));
+    backend.play_done.store(true, Ordering::Relaxed);
+    assert_eq!(preview.finished(), Ok(true));
+    drop(preview);
+    assert!(matches!(editor.phase, Phase::Recording { .. }));
+}
