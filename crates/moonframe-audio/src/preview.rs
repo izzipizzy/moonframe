@@ -2,6 +2,9 @@
 //! This type accepts no path, exposes no recorder and owns only its stream.
 use crate::{AudioBackend, PlaybackStream, decode_wav, files::MAX_WAV_OPEN_BYTES};
 
+#[cfg(test)]
+mod tests;
+
 /// Safe to map to public failure codes without disclosing device details.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PreviewError {

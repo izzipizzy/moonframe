@@ -84,6 +84,21 @@ impl ListSource for Tree {
         self.revision
     }
 
+    #[cfg(all(feature = "desktop", unix))]
+    fn field(&self, i: usize, key: &str) -> Option<Data> {
+        // Resolve private offer fields through the exact source and filtered
+        // index used by get(). Neither field belongs in the visible row.
+        if matches!(key, "wav_revision" | "wav_source") {
+            let &(slot, index, ..) = self.order.get(i)?;
+            let (dir, rows) = self.sources.get(slot)?;
+            if key == "wav_source" {
+                return Some(dir.to_str().map_or(Data::Nil, Data::from));
+            }
+            return rows.as_ref()?.field(index, key);
+        }
+        self.get(i)?.get(key).cloned()
+    }
+
     fn get(&self, i: usize) -> Option<Data> {
         let mut row = self.entry(i)?.row();
         let &(_, _, depth, expanded) = self.order.get(i)?;
