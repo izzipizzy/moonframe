@@ -1,7 +1,7 @@
 //! A reference identifies an object. The authority to read one snapshot
 //! is issued separately and never serialized.
 use {
-    crate::{Error, OperationId, Reporter, identifiers},
+    crate::{Error, OperationId, identifiers, operation::ReadGuard},
     serde::{Deserialize, Serialize},
     std::{
         io::{self, Cursor, Read},
@@ -91,7 +91,7 @@ pub const MAX_BYTES: usize = 256 * 1024 * 1024;
 /// An immutable snapshot. Cloning a reader would allow a second consumption.
 pub struct BoundedReader {
     data: Cursor<Arc<Vec<u8>>>,
-    guard: Option<(Arc<AtomicBool>, Reporter)>,
+    guard: Option<(Arc<AtomicBool>, ReadGuard)>,
 }
 
 impl BoundedReader {
@@ -105,15 +105,15 @@ impl BoundedReader {
         })
     }
 
-    pub(crate) fn bind(&mut self, revoked: Arc<AtomicBool>, reporter: Reporter) {
-        self.guard = Some((revoked, reporter));
+    pub(crate) fn bind(&mut self, revoked: Arc<AtomicBool>, operation: ReadGuard) {
+        self.guard = Some((revoked, operation));
     }
 }
 
 impl Read for BoundedReader {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        if self.guard.as_ref().is_some_and(|(revoked, reporter)| {
-            revoked.load(Ordering::Acquire) || reporter.stopped()
+        if self.guard.as_ref().is_some_and(|(revoked, operation)| {
+            revoked.load(Ordering::Acquire) || operation.stopped()
         }) {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,

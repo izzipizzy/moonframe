@@ -42,6 +42,9 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
 # }
 ```
 
+- Use `discover(&object)` for the selected revision. With no selection, use
+  `discover_empty()` for the caller's approved `InputSpec::None` commands.
+  Each requires a separate `offer_empty` grant and runs with `object: None`.
 - A reference carries identity only. The trusted host checks intent, recipient
   and selection before offering a source. Keep the grant through transfer.
   Admission consumes that approval. A single read must begin within 30 seconds.
@@ -52,7 +55,11 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
 - Keep a reporter while working asynchronously. Signal running only after the
   backend accepts the work. Cancellation stays pending until acknowledged.
   A subscription reads the latest snapshot and may skip intermediate progress.
-  Dropping a subscription leaves playback alone.
+  After `Unknown`, existing and resumed subscriptions can still receive a
+  confirmed outcome while a reporter exists. Dropping the last reporter leaves
+  unfinished work `Unknown`, even if a reader or unopened input is retained.
+  After the last snapshot, `recv` and `try_recv` return `Unavailable` once no
+  further updates are possible. Dropping a subscription leaves playback alone.
 - An epoch retains up to 1,024 normalized requests. An identical retry returns
   the same operation, and changing its input returns conflict. When full, drain
   work and create a new connection. Losing the epoch ends deduplication.
