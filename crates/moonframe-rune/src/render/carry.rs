@@ -10,6 +10,9 @@ use {
     rune::{Drag, El, Phase, Tx, el, text},
 };
 
+#[cfg(target_os = "macos")]
+mod files;
+
 /// How faint a row is while it is carried.
 const CARRIED: f32 = 0.4;
 /// Moves over a target shorter than this, in points, are not sent.
@@ -265,6 +268,18 @@ impl<'w> Painter<'w> {
         let armed = pointer.carry_on.is_none_or(|modifier| modifier.held(held));
         if !armed && !is_lifted {
             return element;
+        }
+        // Rune skips local drag-down whenever drag_out is installed, even
+        // when the callback declines. Keep plain and Option drags local,
+        // and never switch an in-progress carry to a native drag.
+        #[cfg(target_os = "macos")]
+        if held.cmd
+            && held.alt
+            && !active_drag
+            && pointer.carry_on.is_none()
+            && files::eligible(&self.ui.workspace(), place.owner, &data)
+        {
+            return files::source(element, place.owner.to_owned(), data);
         }
         let (from, path, source) = (place.owner.to_owned(), place.path.clone(), pointer.clone());
         let drag_handler = move |ui: &mut Ui, drag: &mut Drag, _: &mut Tx| {

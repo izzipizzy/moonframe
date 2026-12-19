@@ -3,8 +3,7 @@
 //! need not capture every other selected path or query the filesystem.
 use {
     gpui_kit::{ExternalDragPayload, FileDragPaths},
-    moonframe_core::{Data, Workspace},
-    std::path::PathBuf,
+    moonframe_core::{Data, Workspace, file_drag_paths},
 };
 
 pub(super) fn payload(
@@ -12,35 +11,8 @@ pub(super) fn payload(
     owner: &str,
     carry: &Data,
 ) -> Option<ExternalDragPayload> {
-    let fs = workspace.host_value("fs")?;
-    if fs.get("file_exchange")?.as_str()? != owner || !carry.get("file_drag")?.as_bool()? {
-        return None;
-    }
-    let source = carry.get("move_path")?.as_str()?;
-    let directory = carry.get("directory")?.as_bool()?;
-    let selection = workspace.slot(owner)?.state_field("selection")?;
-    let first = entry(source.to_owned(), directory)?;
-    let mut paths = vec![first];
-    if let Data::Map(mut group) = selection
-        && group.remove(source).is_some()
-    {
-        for (name, dir) in group {
-            let item = entry(name, dir.as_bool()?)?;
-            if item.0.parent() != paths.first()?.0.parent() {
-                return None;
-            }
-            paths.push(item);
-        }
-    }
+    let paths = file_drag_paths(workspace, owner, carry)?;
     Some(ExternalDragPayload::Files(FileDragPaths::new(paths)))
-}
-
-fn entry(name: String, directory: bool) -> Option<(PathBuf, bool)> {
-    if name.contains('\0') {
-        return None;
-    }
-    let path = PathBuf::from(name);
-    (path.is_absolute() && path.file_name().is_some()).then_some((path, directory))
 }
 
 #[cfg(test)]
@@ -78,7 +50,23 @@ mod tests {
             ("file_drag", true.into()),
         ]);
         assert!(payload(&app, SHELL, &carry).is_none());
-        app.set_host("fs", Data::map([("file_exchange", SHELL.into())]));
+        let entries = Data::List(vec![
+            Data::map([("path", format!("{root}/a").into()), ("dir", false.into())]),
+            Data::map([
+                ("path", format!("{root}/folder").into()),
+                ("dir", true.into()),
+            ]),
+        ]);
+        app.set_host(
+            "fs",
+            Data::map([
+                ("file_exchange", SHELL.into()),
+                (
+                    "directories",
+                    Data::map([(root, Data::map([("entries", entries)]))]),
+                ),
+            ]),
+        );
         assert!(payload(&app, "other", &carry).is_none());
         let files = |app: &Workspace| {
             let Some(ExternalDragPayload::Files(files)) = payload(app, SHELL, &carry) else {
