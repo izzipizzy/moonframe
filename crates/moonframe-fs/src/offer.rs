@@ -1,5 +1,19 @@
 //! Capture an authorized, immutable listing row on dispatch. Disk access
 //! occurs only when the worker consumes the offer. No caller-supplied paths.
+//!
+//! 1. On dispatch, [`WavOffer::selected`] checks the registered `file_exchange`
+//!    owner, its single selection and the ticket against the provider's current
+//!    listing. The ticket is `{revision}.{index}.{id}`: the list's revision, the
+//!    row's 1-based index and its `id`. It grants nothing on its own.
+//! 2. On a worker, [`WavOffer::snapshot`] consumes the offer, opens every path
+//!    component without following symlinks, and compares the file with the
+//!    listed row before and after reading at most `limit` bytes. It polls
+//!    `cancelled` before each 32 KiB chunk.
+//!
+//! An observed change is [`Error::Stale`] and needs a fresh selection. The
+//! checks compare metadata, so they cannot prove a coherent copy while another
+//! process writes in place. Folders reached through a symlink are refused.
+//! Requires the `desktop` feature on Unix; decoding the WAV is the receiver's job.
 use {
     moonframe_core::{Data, Workspace},
     rustix::fs::{Mode, OFlags, open, openat},
@@ -104,10 +118,20 @@ impl WavOffer {
         let row = rows.get(pos).ok_or(Error::Stale)?;
         let id = row.get("id").and_then(Data::as_str).ok_or(Error::Stale)?;
         let path = PathBuf::from(selected);
+        // Only an expanded provider tree can vouch for a different source.
+        // A selected path alone never authorizes browsing below this folder.
+        let source = rows.field(pos, "wav_source");
+        let parent = match source.as_ref() {
+            Some(Data::String(folder)) => Path::new(folder),
+            None => Path::new(dir),
+            _ => return Err(Error::Stale),
+        };
         if ticket != format!("{revision}.{index}.{id}")
             || row.get("path").and_then(Data::as_str) != Some(selected)
             || !path.is_absolute()
-            || path.parent() != Some(Path::new(dir))
+            || !parent.starts_with(dir)
+            || path.components().any(|part| part == Component::ParentDir)
+            || path.parent() != Some(parent)
         {
             return Err(Error::Stale);
         }
@@ -237,5 +261,198 @@ mod tests {
         symlink(moved, &file).unwrap();
         assert_eq!(capture().snapshot(66000, || false), Err(Error::Stale));
         assert_eq!(bytes, vec![3; 66000]);
+    }
+
+    /// List `dir` and capture its first row, as a dispatch would.
+    fn first(dir: &Path) -> Result<WavOffer, Error> {
+        let mut cache = Cache::default();
+        cache.store(dir.to_owned(), Ok(scan(dir, || false).unwrap()));
+        let listing = cache.view(dir, &Options::default()).unwrap();
+        let Some(Data::VirtualList(rows)) = listing.get("entries") else {
+            panic!()
+        };
+        let (rev, row) = (rows.revision(), rows.get(0).unwrap());
+        let text = |key| row.get(key).unwrap().as_str().unwrap().to_owned();
+        let ticket = format!("{rev}.1.{}", text("id"));
+        let dir = dir.to_str().unwrap();
+        WavOffer::capture(&listing, dir, &text("path"), rev, 1, &ticket)
+    }
+
+    #[test]
+    fn edits_in_place_before_or_during_a_read_are_stale() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let file = root.join("a.wav");
+        fs::write(&file, vec![3; 66000]).unwrap();
+        let pending = first(&root).unwrap();
+        fs::write(&file, vec![4; 66001]).unwrap();
+        assert_eq!(pending.snapshot(70000, || false), Err(Error::Stale));
+
+        for len in [10, 70000] {
+            fs::write(&file, vec![3; 66000]).unwrap();
+            let mut calls = 0;
+            let result = first(&root).unwrap().snapshot(70000, || {
+                calls += 1;
+                if calls == 3 {
+                    fs::write(&file, vec![4; len]).unwrap();
+                }
+                false
+            });
+            assert_eq!(result, Err(Error::Stale), "rewritten to {len} bytes");
+        }
+    }
+
+    #[test]
+    fn only_regular_wavs_below_real_folders_are_offered() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let subdir = |name: &str| {
+            let dir = root.join(name);
+            fs::create_dir(&dir).unwrap();
+            dir
+        };
+        let text = subdir("text");
+        fs::write(text.join("a.txt"), b"x").unwrap();
+        assert_eq!(first(&text).err(), Some(Error::Unsupported));
+        let folder = subdir("folder");
+        fs::create_dir(folder.join("a.wav")).unwrap();
+        assert_eq!(first(&folder).err(), Some(Error::Unsupported));
+
+        let real = subdir("real");
+        fs::write(real.join("a.wav"), b"x").unwrap();
+        assert_eq!(first(&real).unwrap().snapshot(1, || false), Ok(vec![b'x']));
+        let links = subdir("links");
+        symlink(real.join("a.wav"), links.join("a.wav")).unwrap();
+        assert_eq!(first(&links).err(), Some(Error::Unsupported));
+        let alias = root.join("alias");
+        symlink(&real, &alias).unwrap();
+        assert_eq!(
+            first(&alias).unwrap().snapshot(1, || false),
+            Err(Error::Stale)
+        );
+    }
+
+    fn pick(app: &mut Workspace, path: &Path) -> String {
+        let fs = app.host_value("fs").unwrap();
+        let dir = fs.get("path").unwrap().as_str().unwrap();
+        let listing = fs.get("directories").unwrap().get(dir).unwrap();
+        let Some(Data::VirtualList(rows)) = listing.get("entries") else {
+            panic!()
+        };
+        let selected = path.to_str().unwrap();
+        let (pos, row) = (0..rows.len())
+            .map(|i| (i, rows.get(i).unwrap()))
+            .find(|(_, row)| row.get("path").and_then(Data::as_str) == Some(selected))
+            .unwrap();
+        assert!(row.get("wav_revision").is_none());
+        assert!(row.get("wav_source").is_none());
+        let id = row.get("id").unwrap().as_str().unwrap();
+        let ticket = format!("{}.{}.{id}", rows.revision(), pos + 1);
+        app.send(
+            "browser",
+            "browser",
+            Data::map([
+                ("pick", selected.into()),
+                ("index", ((pos + 1) as i64).into()),
+            ]),
+        );
+        assert!(app.problems().is_empty(), "{:?}", app.problems());
+        ticket
+    }
+
+    #[test]
+    fn expanded_view_binds_each_ticket_to_its_source_row() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let child = root.join("folder");
+        let deep = child.join("album");
+        fs::create_dir_all(&deep).unwrap();
+        let mut provider = crate::Provider {
+            active: root.clone(),
+            home: root.clone(),
+            ..Default::default()
+        };
+        provider.exchange.owner = Some("browser".into());
+        provider
+            .expand_rows(&serde_json::json!([child, deep]))
+            .unwrap();
+        for (dir, payload) in [(&root, "outer"), (&child, "child"), (&deep, "nested")] {
+            fs::write(dir.join("track.wav"), payload).unwrap();
+            provider
+                .cache
+                .store(dir.clone(), Ok(scan(dir, || false).unwrap()));
+        }
+        let mut app = crate::ui_tests::cabinet();
+        app.set_host("fs", provider.snapshot());
+        let capture = |ws: &Workspace, ticket: &str| WavOffer::selected(ws, "browser", ticket);
+        let top = pick(&mut app, &root.join("track.wav"));
+        assert_eq!(
+            capture(&app, &top).unwrap().snapshot(20, || false).unwrap(),
+            b"outer"
+        );
+        let nested = pick(&mut app, &deep.join("track.wav"));
+        assert_eq!(capture(&app, &top).err(), Some(Error::Stale));
+        assert_eq!(
+            capture(&app, &nested)
+                .unwrap()
+                .snapshot(20, || false)
+                .unwrap(),
+            b"nested"
+        );
+        let pending = capture(&app, &nested).unwrap();
+        provider.navigation.expanded.clear();
+        app.set_host("fs", provider.snapshot());
+        assert!(capture(&app, &nested).is_err());
+
+        // The replacement link resolves to the very same inode. Following it
+        // would pass a metadata-only check.
+        let moved = root.join("moved");
+        fs::rename(&child, &moved).unwrap();
+        symlink(&moved, &child).unwrap();
+        assert_eq!(pending.snapshot(20, || false), Err(Error::Stale));
+    }
+
+    #[test]
+    fn expanded_sources_reject_partial_and_misplaced_rows() {
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path().canonicalize().unwrap();
+        let child = root.join("visible");
+        let other = root.join("unexpanded");
+        fs::create_dir(&child).unwrap();
+        fs::create_dir(&other).unwrap();
+        let file = other.join("track.wav");
+        fs::write(&file, "wrong").unwrap();
+        let mut provider = crate::Provider {
+            active: root.clone(),
+            home: root.clone(),
+            ..Default::default()
+        };
+        provider.exchange.owner = Some("browser".into());
+        provider.navigation.expanded.push(child.clone());
+        provider
+            .cache
+            .store(root.clone(), Ok(scan(&root, || false).unwrap()));
+        // A partial batch may already contain some completed, stamped rows.
+        let partial = child.join("early.wav");
+        fs::write(&partial, "early").unwrap();
+        provider
+            .cache
+            .store_partial(child.clone(), scan(&child, || false).unwrap());
+        let mut app = crate::ui_tests::cabinet();
+        app.set_host("fs", provider.snapshot());
+        let ticket = pick(&mut app, &partial);
+        assert!(WavOffer::selected(&app, "browser", &ticket).is_err());
+
+        // A real row from an unexpanded sibling cannot be exported through
+        // the visible directory even though both are under the active root.
+        provider
+            .cache
+            .store(child, Ok(scan(&other, || false).unwrap()));
+        app.set_host("fs", provider.snapshot());
+        let ticket = pick(&mut app, &file);
+        assert_eq!(
+            WavOffer::selected(&app, "browser", &ticket).err(),
+            Some(Error::Stale)
+        );
     }
 }
