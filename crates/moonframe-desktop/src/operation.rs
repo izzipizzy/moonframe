@@ -72,12 +72,35 @@ pub struct Snapshot {
     pub progress: Option<u16>,
 }
 
+impl Snapshot {
+    fn transition(&mut self, next: State, code: Option<Error>) -> bool {
+        if self.state.is_terminal()
+            || self.state == next
+            || (next == State::Running && self.state != State::Accepted)
+            || (next == State::Completed && self.state == State::Accepted)
+        {
+            return false;
+        }
+        self.seq += 1;
+        self.state = next;
+        self.code = code;
+        true
+    }
+}
+
+// The snapshot and both wakeup predicates share the condvar's mutex.
+// Unknown is reconcilable until the last reporter goes away.
+struct Latest {
+    snapshot: Snapshot,
+    reporting: bool,
+    detached: bool,
+}
+
 pub(crate) struct Operation {
     id: OperationId,
-    latest: Mutex<Snapshot>,
+    latest: Mutex<Latest>,
     changed: Condvar,
     cancel: AtomicBool,
-    detached: AtomicBool,
 }
 
 impl Operation {
@@ -85,31 +108,33 @@ impl Operation {
         let id = OperationId(Uuid::new_v4());
         Arc::new(Self {
             id,
-            latest: Mutex::new(Snapshot {
-                op: id,
-                seq: 1,
-                state: State::Accepted,
-                code: None,
-                progress: None,
+            latest: Mutex::new(Latest {
+                reporting: true,
+                detached: false,
+                snapshot: Snapshot {
+                    op: id,
+                    seq: 1,
+                    state: State::Accepted,
+                    code: None,
+                    progress: None,
+                },
             }),
             changed: Condvar::new(),
             cancel: AtomicBool::new(false),
-            detached: AtomicBool::new(false),
         })
     }
 
     pub(crate) fn detach(&self) {
-        let _snapshot = lock(&self.latest);
-        self.detached.store(true, Ordering::Release);
+        lock(&self.latest).detached = true;
         self.changed.notify_all();
     }
 
     pub(crate) fn snapshot(&self) -> Snapshot {
-        lock(&self.latest).clone()
+        lock(&self.latest).snapshot.clone()
     }
 
     pub(crate) fn cancel(&self) -> Snapshot {
-        let snapshot = lock(&self.latest);
+        let snapshot = &lock(&self.latest).snapshot;
         if !snapshot.state.is_terminal() {
             self.cancel.store(true, Ordering::Release);
         }
@@ -121,19 +146,33 @@ impl Operation {
     }
 
     fn transition(&self, next: State, code: Option<Error>) -> bool {
-        let mut current = lock(&self.latest);
-        if current.state.is_terminal()
-            || current.state == next
-            || (next == State::Running && current.state != State::Accepted)
-            || (next == State::Completed && current.state == State::Accepted)
-        {
-            return false;
+        if lock(&self.latest).snapshot.transition(next, code) {
+            self.changed.notify_all();
+            return true;
         }
-        current.seq += 1;
-        current.state = next;
-        current.code = code;
-        self.changed.notify_all();
-        true
+        false
+    }
+
+    pub(crate) fn read_guard(self: &Arc<Self>) -> ReadGuard {
+        ReadGuard(self.clone())
+    }
+}
+
+/// A reader can check delivery and identify its operation. It has no
+/// ownership of the reporting channel and cannot keep it open.
+pub(crate) struct ReadGuard(Arc<Operation>);
+
+impl ReadGuard {
+    pub(crate) fn id(&self) -> OperationId {
+        self.0.id
+    }
+
+    pub(crate) fn stopped(&self) -> bool {
+        self.0.cancel.load(Ordering::Acquire)
+            || !matches!(
+                lock(&self.0.latest).snapshot.state,
+                State::Accepted | State::Running
+            )
     }
 }
 
@@ -146,7 +185,11 @@ struct Owner(Arc<Operation>);
 
 impl Drop for Owner {
     fn drop(&mut self) {
-        self.0.lost();
+        let mut latest = lock(&self.0.latest);
+        latest.reporting = false;
+        latest.snapshot.transition(State::Unknown, None);
+        // Even an already-unknown operation must wake blocked subscribers.
+        self.0.changed.notify_all();
     }
 }
 
@@ -171,16 +214,8 @@ impl Reporter {
         self.cancel_flag().load(Ordering::Acquire)
     }
 
-    pub(crate) fn stopped(&self) -> bool {
-        self.cancel_requested()
-            || !matches!(
-                lock(&self.operation().latest).state,
-                State::Accepted | State::Running
-            )
-    }
-
     pub fn progress(&self, permille: u16) -> bool {
-        let mut current = lock(&self.operation().latest);
+        let current = &mut lock(&self.operation().latest).snapshot;
         if current.state != State::Running || permille > 1000 || current.progress == Some(permille)
         {
             return false;
@@ -234,18 +269,18 @@ impl Subscription {
     fn next_snapshot(&mut self, wait: bool) -> Result<Option<Snapshot>, Error> {
         let mut latest = lock(&self.operation.latest);
         loop {
-            if self.operation.detached.load(Ordering::Acquire) {
+            if latest.detached {
                 return Err(Error::Unavailable);
             }
-            if latest.seq > self.after {
-                self.after = latest.seq;
-                return Ok(Some(latest.clone()));
+            if latest.snapshot.seq > self.after {
+                self.after = latest.snapshot.seq;
+                return Ok(Some(latest.snapshot.clone()));
+            }
+            if !latest.reporting || latest.snapshot.state.is_terminal() {
+                return Err(Error::Unavailable);
             }
             if !wait {
                 return Ok(None);
-            }
-            if latest.state.is_terminal() || latest.state == State::Unknown {
-                return Err(Error::Unavailable);
             }
             latest = self
                 .operation
