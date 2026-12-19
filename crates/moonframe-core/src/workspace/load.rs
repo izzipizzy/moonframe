@@ -95,7 +95,13 @@ impl Workspace {
                 )));
             }
         }
-        self.mods.retain(|name, _| found.contains_key(name));
+        self.mods.retain(|name, slot| {
+            let keep = found.contains_key(name);
+            if !keep {
+                slot.stop_desktop_preview();
+            }
+            keep
+        });
         // Instances run the new source too, keeping their state.
         let keys: Vec<String> = self.instances.keys().cloned().collect();
         for key in keys {
@@ -119,6 +125,7 @@ impl Workspace {
         let Some(slot) = self.mods.get_mut(name) else {
             return;
         };
+        slot.stop_desktop_preview();
         *slot = Slot {
             restored: state,
             scoped,

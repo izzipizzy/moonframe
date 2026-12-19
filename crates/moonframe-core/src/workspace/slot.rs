@@ -188,6 +188,7 @@ impl Slot {
     ) {
         match loaded {
             Ok(module) => {
+                self.stop_desktop_preview();
                 let previous_source = self.source.take();
                 self.source = source;
                 self.rollback = self

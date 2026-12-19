@@ -290,6 +290,25 @@ fn cabinet_plays_one_revision_in_a_child_and_can_stop_it() {
     }
     assert_eq!(LAUNCHES.load(Ordering::Relaxed), 2);
 
+    // A reload replaces the browser, even without a new user action. The
+    // child releases its stream before confirming Stop, and the replacement
+    // browser must never receive that old operation's final message.
+    let mut reloaded = cabinet(&root, &dir);
+    let host = DesktopHost::player(&player, "browser", capture, play::<true>).unwrap();
+    let mut session = host.session(&mut reloaded);
+    let request = action(&mut reloaded, "desktop.play");
+    let replies = send(&mut session, &reloaded, request);
+    delivered(&mut reloaded, &replies, "accepted");
+    delivered(&mut reloaded, &replies, "running");
+    reloaded.reload();
+    assert!(
+        !replies
+            .recv_timeout(TIMEOUT)
+            .unwrap()
+            .deliver(&mut reloaded)
+    );
+    let launches = LAUNCHES.load(Ordering::Relaxed);
+
     // The browser still has its original projection. A same-name replacement
     // before the worker snapshots the selection must fail before spawn.
     fs::rename(&file, dir.join("old.wav")).unwrap();
@@ -305,6 +324,6 @@ fn cabinet_plays_one_revision_in_a_child_and_can_stop_it() {
     delivered(&mut ws, &replies, "accepted");
     let failed = delivered(&mut ws, &replies, "failed");
     assert_eq!(failed.get("code").and_then(Data::as_str), Some("stale"));
-    assert_eq!(LAUNCHES.load(Ordering::Relaxed), 2);
+    assert_eq!(LAUNCHES.load(Ordering::Relaxed), launches);
     assert!(ws.problems().is_empty(), "{:?}", ws.problems());
 }

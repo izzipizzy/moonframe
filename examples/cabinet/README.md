@@ -20,8 +20,10 @@ moonframe --profile cabinet
 - **Optional Player preview:** When a host connects Player, select one regular
   WAV file and choose **Play with Player** in the browser or Actions & Tools.
   The shortcut is ⌥⌘P on macOS or Ctrl+Alt+P elsewhere. The playback bar
-  shows the original file and offers Stop while you browse. Opening a file
-  still uses your ordinary file handler.
+  shows the original file and offers Stop even if a folder fails to open.
+  Reloading the browser stops its preview. Closing the source window lets
+  Player finish a preview that already started. Opening a file still uses
+  your ordinary file handler.
 - **Tabs and windows:** ⌘T opens the same folder in a new tab. Control-Tab
   and Control-Shift-Tab cycle tabs. ⌘W closes the active tab or the window
   when it is the last tab. ⌘N opens an independent window. Each tab keeps

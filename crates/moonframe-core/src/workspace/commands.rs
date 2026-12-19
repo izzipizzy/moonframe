@@ -1,6 +1,30 @@
 //! Bind deferred work to a loaded owner, independent of its view revision.
 
-use {super::*, crate::DesktopCommand, std::hash::BuildHasher};
+use {
+    super::*,
+    crate::DesktopCommand,
+    std::{
+        cell::Cell,
+        hash::BuildHasher,
+        sync::{
+            Arc, Weak,
+            atomic::{AtomicBool, Ordering},
+        },
+    },
+};
+
+/// Only a replacement or unmount loses its controls. Dropping a whole
+/// workspace detaches the source window and leaves admitted playback alone.
+#[derive(Default)]
+pub(super) struct PreviewStop(Cell<Weak<AtomicBool>>);
+
+impl Slot {
+    pub(super) fn stop_desktop_preview(&self) {
+        if let Some(stop) = self.desktop_preview.0.take().upgrade() {
+            stop.store(true, Ordering::Release);
+        }
+    }
+}
 
 pub(super) fn initial_host() -> AppData {
     BTreeMap::from([("desktop".to_owned(), SharedData::new(flags(false, &[])))])
@@ -44,6 +68,26 @@ impl Workspace {
                 .hash_one((owner, slot.loads, "desktop"))
                 .max(1),
         )
+    }
+
+    /// After reserving the player, bind its stop flag to this exact owner.
+    /// Reloading cannot hand a previous operation to a new module. The weak
+    /// reference never keeps a job alive and is private to the host.
+    pub fn bind_desktop_preview(
+        &self,
+        owner: &str,
+        generation: u64,
+        stop: &Arc<AtomicBool>,
+    ) -> bool {
+        if self.desktop_generation(owner) != Some(generation) {
+            return false;
+        }
+        let Some(slot) = self.slot(owner) else {
+            return false;
+        };
+        slot.stop_desktop_preview();
+        slot.desktop_preview.0.set(Arc::downgrade(stop));
+        true
     }
 
     /// Deliver only to the original mounted slot. Use a reserved sender so

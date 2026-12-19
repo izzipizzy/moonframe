@@ -56,18 +56,24 @@ return component {
 		local operations = if fs and (fs.operation or fs.chooser) then cabinet_operations {
 			job = fs.operation, choice = fs.chooser, details = state.details,
 		} else nil
+		local playback = if state.playback then playback_bar(state.playing, props.playable == true and not (dir and dir.error)) else nil
 		if dir and dir.error then
 			return ui.column {
 				grow = true,
-				justify = "center",
-				align = "center",
-				padding = "large",
-				gap = "small",
+				gap = "none",
+				playback,
 				operations,
-				ui.icon { "folder-x", size = "large", tone = "muted" },
-				ui.text { "Cannot open folder", weight = "semibold" },
-				ui.text { tostring(dir.error), size = "small", tone = "muted" },
-				ui.button { "Go Up", icon = "arrow-up", small = true, variant = "outline", msg = "up" },
+				ui.column {
+					grow = true,
+					justify = "center",
+					align = "center",
+					padding = "large",
+					gap = "small",
+					ui.icon { "folder-x", size = "large", tone = "muted" },
+					ui.text { "Cannot open folder", weight = "semibold" },
+					ui.text { tostring(dir.error), size = "small", tone = "muted" },
+					ui.button { "Go Up", icon = "arrow-up", small = true, variant = "outline", msg = "up" },
+				},
 			}
 		end
 
@@ -125,7 +131,7 @@ return component {
 			gap = "none",
 			drop = { external_drop = true }, accept = { drop_background = true },
 			banner_el,
-			if state.playback then playback_bar(state.playing, props.playable == true) else nil,
+			playback,
 			operations,
 			content,
 			shelf_el,

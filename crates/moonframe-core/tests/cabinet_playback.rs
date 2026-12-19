@@ -160,3 +160,48 @@ fn cabinet_shares_one_selection_command_and_rejects_late_progress() {
     assert!(desktop(&mut ws).is_empty());
     assert!(ws.problems().is_empty(), "{:?}", ws.problems());
 }
+
+#[test]
+fn folder_error_keeps_the_running_previews_stop_action() {
+    use moonframe_core::{Node, TextOf};
+
+    fn stop_button(node: &Node) -> Option<&Action> {
+        match node {
+            Node::Stack(stack) => stack.children.iter().find_map(stop_button),
+            Node::Button(button) if button.label == "Stop" && !button.disabled => {
+                button.action.as_ref()
+            },
+            _ => None,
+        }
+    }
+
+    let (_dir, mut ws) = cabinet();
+    ws.set_desktop(true, &["playback"]);
+    click(&mut ws, "browser", "desktop.play");
+    let [DesktopRequest::Choose { request, .. }] = &desktop(&mut ws)[..] else {
+        unreachable!()
+    };
+    progress(&mut ws, request, "2", "running");
+    let blocked = Data::map([("error", Data::from("Permission denied"))]);
+    ws.set_host(
+        "fs",
+        Data::map([
+            ("path", Data::from("/blocked")),
+            ("home", Data::from("/samples")),
+            ("directories", Data::map([("/blocked", blocked)])),
+        ]),
+    );
+    let text = ws.drawn_text(&TextOf::Mod("browser".into())).unwrap();
+    assert!(text.contains("Cannot open folder"), "{text}");
+    assert!(
+        text.contains("Playing") && text.contains("Demo.WAV"),
+        "{text}"
+    );
+    let stop = stop_button(ws.slot("browser").unwrap().view().unwrap())
+        .unwrap()
+        .clone();
+    ws.dispatch("browser", &stop);
+    assert!(matches!(&desktop(&mut ws)[..],
+        [DesktopRequest::Cancel { op, request: original, .. }] if op == "op1" && original == request));
+    assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+}
