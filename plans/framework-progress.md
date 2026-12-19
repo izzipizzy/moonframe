@@ -2,6 +2,41 @@
 
 [Rune and GPUI benchmark archive](renderer-benchmarks.md) · [Chart data](../scripts/explorer/tables/comparisons.csv)
 
+## Status update after PR #455 and PRs #459–#464
+
+18 December 2026 (`c8c7d74b`). Six desktop interoperability PRs ([#459](https://github.com/moonframehq/moonframe/pull/459)–[#464](https://github.com/moonframehq/moonframe/pull/464)) and the four converged v2 tracks ([#455](https://github.com/moonframehq/moonframe/pull/455)) merged to `main`.
+
+### What shipped
+
+- **Desktop interoperability (`desktop/01-contracts` through `desktop/06-player`, PRs #459–#464):** Scoped object/command contracts, isolated WAV preview, verified Cabinet selection offers, supervised Unix playback peer transport, Luau desktop command validation with private reply routing, and end-to-end Cabinet → Player playback on both GPUI and Rune.
+- **Track 1 · Reusable review controller ([v2-track1-reusable-review.md](v2-track1-reusable-review.md), PR #455):** Converged `live_studio`, `live_explorer`, and `relay` onto one monotonic `ReviewController<A>` + `ReviewAdapter` contract (`Ready → Checking → Previewing → Approved → Written → Loaded / Closed`) and shared declarative `confirm.luau` summary shell with zero app-specific Rust dispatch. Track 8 extends this with `PatchReviewAdapter` ([v2-track8-general-edits-actions.md](v2-track8-general-edits-actions.md)) for general bounded Luau span/anchor/property edits on any module or shared component.
+- **Track 2 · Unfamiliar-agent & intent trial ([v2-track2-agent-trial.md](v2-track2-agent-trial.md), PR #455):** Two-phase inspect-then-decide client (`LayoutDiagnosis`, `EditOffer`, `Inspection::propose_choice`, `Proposal::check_outcome`) over the full public NDJSON `WindowAgent` protocol in `live_explorer` on both GPUI and Rune, including negative controls (0 proposals on explain-only, already-visible, and missing-value cases) and post-reload verification on the new revision.
+- **Track 3 · Deep causal introspection ([v2-track3-causal-introspection.md](v2-track3-causal-introspection.md), PR #455):** Revision-bound `explain` v2 (`Workspace::explain_causal` / `explain_causal_hit`) replacing `winning_style` and `allocated_bounds` unknowns with on-demand `StyleProvenance` (full `Stylesheet::resolve_in` precedence + inheritance), renderer `LayoutObservation` (bounds, visible rect, clip edges, occlusion, label clipping, focus on GPUI and Rune), and structured `CauseProvenance`, while keeping `presentation` honestly `unknown`.
+- **Track 4 · Native focus/AX parity & physical-Mac 120 Hz evidence ([v2-track4-native-perf.md](v2-track4-native-perf.md), PR #455):** Fixed Rune post-review button focus loss (`.preserve_focus_on_press(true)`), fixed GPUI `AXFocusedUIElement` forwarding (`GPUIView` → `AccessKitSubclassOfNSView`) and multiline `AXTextArea` exposure, verified real macOS dead-key IME and uninterrupted typing across Reject → Approve → Reload → Undo on both hosts, and collected physical 120 Hz ProMotion/Studio Display measurements.
+
+### Updated scorecard: four conditions for calling the vision demonstrated
+
+| Condition | Status after PR #455 & PRs #459–#464 | Honest remaining gap |
+| --- | --- | --- |
+| 1. **Observe one uninterrupted session** | Automated two-phase unfamiliar client passes positive + negative controls (explain-only, visible, missing value) over public NDJSON on GPUI & Rune with 0 needless proposals. | Still needs an unscripted live human + general LLM agent trial without pre-bound choice lists. |
+| 2. **Follow the evidence** | `explain` v2 binds picked instance + revision to real allocated bounds, clip/occlusion flags, winning style rule, and cause/provider ancestry on both hosts; `presentation` remains honestly `unknown`. | Physical pixel presentation timestamps remain uninstrumented; multi-turn state-diff provenance is still in progress. |
+| 3. **Let the person decide** | Monotonic `ReviewController<A>` + `confirm.luau` + `PatchReviewAdapter` handle reject, disk conflict, stale peer, apply, and byte-exact selective undo preserving live state, focus, and AX on GPUI & Rune. | Windows `commit_reviewed` path is implemented in `source_files/commit/windows.rs` (awaiting `source_files.rs` + `REVIEWED_WRITES` gate enablement); human UX study remains open. |
+| 4. **Test the framework** | Explorer, Relay, Studio, and general `PatchReviewAdapter` share one controller; Desktop Cabinet → Player proved cross-app command/object contracts; Track 8 wires shared `ui.declare_action` across toolbar/button, menu, shortcut, and semantic dispatch. | Broader adoption of `ui.declare_action` across remaining mods and cold-start optimization remain ongoing. |
+
+### Updated scorecard: seven recommendations
+
+| Recommendation | Status after PR #455 & PRs #459–#464 | Remaining gap |
+| --- | --- | --- |
+| 1. Shared semantics | Versioned projection + point hits + live bounds/clip/occlusion/focus observations on GPUI & Rune. | Physical frame presentation attribution. |
+| 2. Identity and typed actions | `ui.declare_action` drives button, shortcut, shell `View` menu (with GPUI & Rune availability guard checks), AX, and `WindowAgent` in shell/Explorer/DevTools; Desktop scoped commands shipped. | Migrate remaining ad-hoc controls/menus in secondary mods. |
+| 3. Explain why | `StyleProvenance`, `LayoutObservation`, `CauseProvenance`, guard inputs, and width decisions shipped in `explain` v2 with explicit `unknown` preservation. | State-diff causality across multi-message updates. |
+| 4. Isolate and reproduce | Fresh-VM multi-consumer replay (`ComponentReplay`, `PatchReviewAdapter`) + portable Relay/palette replay with intercepted effects. | Longer multi-step input/event sequence replay. |
+| 5. Discover and operate | Two-phase unfamiliar client inspects, diagnoses, declines negative controls, proposes opaque keys, and verifies loaded revisions on GPUI & Rune. | End-to-end free-form LLM trial on a live app. |
+| 6. Push Luau | `ReviewController<A>`, `PatchReviewAdapter`, `ui.width_decision`, `ui.declare_action`, and `desktop = { commands }` transfer across Explorer, Relay, Studio, DevTools, and Player with no app-specific Rust dispatch. | Keep complex editing policies declarative as surface grows. |
+| 7. Language decision | Luau stays validated across both engines and all desktop/review tracks. | Revisit only if independent authoring surfaces a recurring barrier. |
+
+---
+
 17 December 2026. Reviewed [PR 440](https://github.com/moonframehq/moonframe/pull/440)
 through [`12d713d0`](https://github.com/moonframehq/moonframe/commit/12d713d08fe9406997de21295559bd53bd9c2d3b)
 and rechecked the local work after the main merge at `451d5043`.

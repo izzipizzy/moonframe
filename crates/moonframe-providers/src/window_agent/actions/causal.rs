@@ -1,7 +1,8 @@
 //! Causal introspection wiring for [`WindowAgent`]'s `explain` RPC.
 //!
-//! Returns Track 3's v2 causal explanation payload (`version: 2`,
+//! Returns Track 3/6's v2 causal explanation payload (`version: 2`,
 //! `observed.winning_style`, `observed.cause`, optional `observed.allocated_bounds`,
+//! optional `observed.layout_constraints`, optional `observed.redraw_summary`,
 //! all v1 `observed`/`declared` fields, and strictly reconciled `unknown`) while
 //! always enforcing `include_private = false` for public clients.
 
@@ -37,8 +38,10 @@ impl WindowAgent {
     ///
     /// Responses preserve all v1 `observed`, `declared`, and `unknown` fields
     /// under `version: 2` while adding `observed.winning_style`,
-    /// `observed.cause`, and (when attached via [`Self::attach_layout`])
-    /// `observed.allocated_bounds`.
+    /// `observed.cause`, optional `observed.redraw_summary` (when `trace_view`
+    /// is active, with private state/input keys redacted), and (when attached
+    /// via [`Self::attach_layout`]) `observed.allocated_bounds` plus
+    /// `observed.layout_constraints`.
     #[must_use]
     pub fn with_causal_inspection(mut self) -> Self {
         if matches!(*self.state.borrow(), State::New) {
@@ -349,5 +352,156 @@ mod tests {
         );
         assert!(after["observed"].get("allocated_bounds").is_none());
         assert_eq!(after["observed"]["cause"]["draw_cause_kind"], "update");
+    }
+
+    #[test]
+    fn causal_explain_rpc_surfaces_layout_constraints_and_redacted_redraw_summary() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join("main.luau"),
+            r#"return mod {
+                init = function() return { secret_counter = 0, private_flag = true } end,
+                update = function(state, msg)
+                    if msg == "inc" then state.secret_counter += 1 end
+                end,
+                view = function(state, app)
+                    local _ = app.files
+                    local _ = app.secret_input
+                    return ui.row {
+                        width = 600,
+                        padding = "large",
+                        gap = "normal",
+                        ui.row { width = 100, ui.text "Sidebar" },
+                        ui.row {
+                            grow = true,
+                            max_width = 342,
+                            msg = "inc",
+                            semantic = { action = "row.pick", id = "clamped" },
+                            ui.text { "Count " .. tostring(state.secret_counter) },
+                        },
+                    }
+                end,
+            }"#,
+        )
+        .unwrap();
+        let mut ws = Workspace::open(dir.path(), false);
+        assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+        assert!(ws.trace_view(SHELL, true));
+
+        // Trigger state-changing update, unchanged update, public app input, and private app input.
+        ws.send(SHELL, SHELL, Data::from("inc"));
+        ws.send(SHELL, SHELL, Data::from("noop"));
+        ws.set_host("files", Data::Integer(1));
+        ws.set_host("secret_input", Data::from("secret-value"));
+
+        let grant = CaptureGrant {
+            owner: SHELL,
+            inputs: &["files", "secret_input"],
+        };
+        let (agent, client) = WindowAgent::new(grant);
+        let mut agent = agent
+            .with_actions(ActionPermission::Read)
+            .with_causal_inspection();
+        agent.install(&mut ws, Arc::new(|| {}));
+        let rev = ws.capture_pick_revision(SHELL).unwrap();
+        ws.finish_capture_pick_with_action(|_| {
+            Some((SHELL.into(), Some((rev.clone(), target("clamped")))))
+        });
+
+        let mut obs =
+            LayoutObservation::from_rects("rune", [124., 16., 342., 40.], [124., 16., 342., 40.]);
+        obs.focused = Some(false);
+        obs.constraints = Some(moonframe_core::LayoutConstraints {
+            parent_bounds: Some([0., 0., 600., 80.]),
+            parent_direction: Some("row"),
+            sibling_count: Some(1),
+            sibling_main_sum: Some(100.),
+            ..moonframe_core::LayoutConstraints::default()
+        });
+        agent.attach_layout(rev.clone(), Some(target("clamped")), obs);
+
+        let reply = ask(
+            &mut ws,
+            &mut agent,
+            &client,
+            json!({
+                "method": "explain",
+                "owner": SHELL,
+                "action": "row.pick",
+                "id": "clamped",
+                "revision": rev,
+            }),
+        );
+        assert_eq!(reply["version"], 2, "{reply}");
+
+        // Layout constraints math surfaced & removed from unknown.
+        let lc = &reply["observed"]["layout_constraints"];
+        assert_eq!(lc["parent_direction"], "row");
+        assert_eq!(lc["parent_available"]["width"], 568);
+        assert_eq!(lc["parent_padding"]["left"], 16);
+        assert_eq!(lc["parent_gap"], 8);
+        assert_eq!(lc["sibling_count"], 1);
+        assert_eq!(lc["sibling_main_sum"], 100);
+        assert_eq!(lc["max_width"], 342);
+        assert_eq!(lc["flex"], 1);
+        assert_eq!(lc["clamped_by"], "max_width");
+        let unknown = reply["unknown"].as_array().unwrap();
+        assert!(!unknown.contains(&json!("layout_constraints")));
+
+        // Redraw summary surfaced & strictly redacted on public wire!
+        let rs = &reply["observed"]["redraw_summary"];
+        assert_eq!(rs["updates"], 2);
+        assert_eq!(rs["unchanged_updates"], 1);
+        assert_eq!(rs["draws"], 4);
+        assert_eq!(rs["by_cause"]["update"], 2);
+        assert_eq!(rs["by_cause"]["app"], 2);
+        assert_eq!(rs["changed_key_count"], 1);
+        assert_eq!(rs["state_keys_redacted"], true);
+        assert!(rs.get("changed_state_keys").is_none());
+        assert!(rs.get("last_changed_state_keys").is_none());
+        assert_eq!(reply["observed"]["cause"]["redraw_summary"], *rs);
+
+        let inputs = rs["top_invalidating_inputs"].as_array().unwrap();
+        assert!(
+            inputs
+                .iter()
+                .any(|e| e["key"] == "files" && e["count"] == 1)
+        );
+        assert!(
+            inputs
+                .iter()
+                .any(|e| e["key"] == "<private>" && e["count"] == 1)
+        );
+
+        let wire = reply.to_string();
+        for leak in [
+            "secret_counter",
+            "private_flag",
+            "secret_input",
+            "secret-value",
+        ] {
+            assert!(!wire.contains(leak), "leaked {leak} in {wire}");
+        }
+
+        // Turning off tracing removes redraw_summary immediately.
+        assert!(ws.trace_view(SHELL, false));
+        let untraced = ask(
+            &mut ws,
+            &mut agent,
+            &client,
+            json!({
+                "method": "explain",
+                "owner": SHELL,
+                "action": "row.pick",
+                "id": "clamped",
+                "revision": rev,
+            }),
+        );
+        assert!(untraced["observed"].get("redraw_summary").is_none());
+        assert!(
+            untraced["observed"]["cause"]
+                .get("redraw_summary")
+                .is_none()
+        );
     }
 }

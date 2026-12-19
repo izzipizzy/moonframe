@@ -12,7 +12,7 @@
 //! when `trace_view` is off) stay explicitly in `unknown`.
 
 use {
-    crate::{Data, StyleProvenance, ViewCause},
+    crate::{Data, LayoutConstraints, StyleProvenance, ViewCause},
     std::{collections::BTreeMap, fmt::Write as _},
 };
 
@@ -54,6 +54,8 @@ pub struct LayoutObservation {
     pub focused: Option<bool>,
     /// Picked pointer coordinates `[x, y]` when picked by pointer.
     pub pick_point: Option<[f32; 2]>,
+    /// On-demand parent/sibling/element constraint math explaining allocated size.
+    pub constraints: Option<LayoutConstraints>,
 }
 
 impl LayoutObservation {
@@ -74,6 +76,7 @@ impl LayoutObservation {
             exiting: None,
             focused: None,
             pick_point: None,
+            constraints: None,
         }
     }
 
@@ -142,6 +145,11 @@ impl LayoutObservation {
                 "pick_point",
                 Data::map([("x", rounded(x)), ("y", rounded(y))]),
             ));
+        }
+        if let Some(constraints) = &self.constraints
+            && !constraints.is_empty()
+        {
+            fields.push(("constraints", constraints.data()));
         }
         Data::map(fields)
     }
@@ -294,6 +302,133 @@ impl ProviderDependency {
     }
 }
 
+/// Bounded redraw-storm and state-key diff summary collected ONLY while
+/// `Workspace::trace_view(owner, true)` is active.
+///
+/// Never stores or exposes state values. When `include_private == false`,
+/// private state key names are omitted (`state_keys_redacted = true`) and only
+/// `changed_key_count` / `last_changed_key_count` are reported; private app
+/// input keys are folded into `"<private>"`.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct RedrawSummary {
+    /// Total `update` invocations recorded while tracing.
+    pub updates: u64,
+    /// Total full `view` evaluations recorded while tracing.
+    pub draws: u64,
+    /// Total scoped list row refreshes (`ViewCause::Rows`) recorded while tracing.
+    pub row_refreshes: u64,
+    /// Number of successful `update` calls that produced no observable top-level state change.
+    pub unchanged_updates: u64,
+    /// Breakdown of draws and row refreshes by [`view_cause_kind`] token.
+    pub by_cause: BTreeMap<String, u64>,
+    /// Top invalidating `app` input keys with counts (private keys folded to `"<private>"` in public mode).
+    pub top_invalidating_inputs: Vec<(String, u64)>,
+    /// Most frequently changed top-level state keys `(key, count)` across updates (empty when redacted).
+    pub changed_state_keys: Vec<(String, u64)>,
+    /// Top-level state key names changed on the most recent update transition (empty when redacted).
+    pub last_changed_state_keys: Vec<String>,
+    /// Distinct top-level state keys observed changing while tracing.
+    pub changed_key_count: usize,
+    /// Top-level state keys changed in the most recent update transition.
+    pub last_changed_key_count: usize,
+    /// Whether state key names were redacted for public callers.
+    pub state_keys_redacted: bool,
+}
+
+impl RedrawSummary {
+    /// Structured data payload for causal inspection reports.
+    pub fn data(&self) -> Data {
+        let count_i64 = |v: u64| Data::Integer(i64::try_from(v).unwrap_or(i64::MAX));
+        let usize_i64 = |v: usize| Data::Integer(i64::try_from(v).unwrap_or(i64::MAX));
+        let by_cause: BTreeMap<String, Data> = self
+            .by_cause
+            .iter()
+            .map(|(k, v)| (k.clone(), count_i64(*v)))
+            .collect();
+        let top_inputs: Vec<Data> = self
+            .top_invalidating_inputs
+            .iter()
+            .map(|(key, count)| {
+                Data::map([
+                    ("key", Data::from(key.as_str())),
+                    ("count", count_i64(*count)),
+                ])
+            })
+            .collect();
+        let mut fields = vec![
+            ("updates", count_i64(self.updates)),
+            ("draws", count_i64(self.draws)),
+            ("row_refreshes", count_i64(self.row_refreshes)),
+            ("unchanged_updates", count_i64(self.unchanged_updates)),
+            ("by_cause", Data::Map(by_cause)),
+            ("top_invalidating_inputs", Data::List(top_inputs)),
+            ("changed_key_count", usize_i64(self.changed_key_count)),
+            (
+                "last_changed_key_count",
+                usize_i64(self.last_changed_key_count),
+            ),
+            ("state_keys_redacted", Data::Bool(self.state_keys_redacted)),
+        ];
+        if !self.state_keys_redacted {
+            let changed_keys: Vec<Data> = self
+                .changed_state_keys
+                .iter()
+                .map(|(key, count)| {
+                    Data::map([
+                        ("key", Data::from(key.as_str())),
+                        ("count", count_i64(*count)),
+                    ])
+                })
+                .collect();
+            let last_keys: Vec<Data> = self
+                .last_changed_state_keys
+                .iter()
+                .map(|key| Data::from(key.as_str()))
+                .collect();
+            fields.push(("changed_state_keys", Data::List(changed_keys)));
+            fields.push(("last_changed_state_keys", Data::List(last_keys)));
+        }
+        Data::map(fields)
+    }
+
+    /// Concise human-readable summary line for pick reports.
+    pub fn summary(&self) -> String {
+        let mut out = format!(
+            "redraws: {} draw(s), {} update(s)",
+            self.draws, self.updates
+        );
+        if self.unchanged_updates > 0 {
+            let _ = write!(out, " ({} unchanged)", self.unchanged_updates);
+        }
+        if self.row_refreshes > 0 {
+            let _ = write!(out, ", {} row refresh(es)", self.row_refreshes);
+        }
+        if self.changed_key_count > 0 {
+            if self.state_keys_redacted {
+                let _ = write!(
+                    out,
+                    ", {} state key(s) changed (redacted)",
+                    self.changed_key_count
+                );
+            } else {
+                let names: Vec<&str> = self
+                    .changed_state_keys
+                    .iter()
+                    .take(6)
+                    .map(|(k, _)| k.as_str())
+                    .collect();
+                let _ = write!(
+                    out,
+                    ", {} state key(s) changed ({})",
+                    self.changed_key_count,
+                    names.join(", ")
+                );
+            }
+        }
+        out
+    }
+}
+
 /// Originating input and update/draw revision provenance for an owner's draw.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct CauseProvenance {
@@ -307,6 +442,9 @@ pub struct CauseProvenance {
     pub history_recorded: bool,
     pub ancestry: Vec<CauseStep>,
     pub provider_inputs: Vec<ProviderDependency>,
+    /// Rolling redraw-storm counters and state-key diff attribution when
+    /// `Workspace::trace_view(owner, true)` is active; `None` when tracing is off.
+    pub redraw_summary: Option<RedrawSummary>,
 }
 
 impl CauseProvenance {
@@ -346,6 +484,9 @@ impl CauseProvenance {
                 "app_revision",
                 Data::Integer(i64::try_from(rev).unwrap_or(i64::MAX)),
             ));
+        }
+        if let Some(summary) = &self.redraw_summary {
+            fields.push(("redraw_summary", summary.data()));
         }
         Data::map(fields)
     }
@@ -413,6 +554,14 @@ impl CausalExplanation {
                 "allocated_bounds".to_owned(),
                 layout.data(self.include_private),
             );
+            if let Some(constraints) = &layout.constraints
+                && constraints.has_observed_geometry()
+            {
+                observed.insert("layout_constraints".to_owned(), constraints.data());
+            }
+        }
+        if let Some(summary) = &self.cause.redraw_summary {
+            observed.insert("redraw_summary".to_owned(), summary.data());
         }
         let declared = self
             .base
@@ -439,11 +588,19 @@ impl CausalExplanation {
         let mut lines = Vec::new();
         if let Some(layout) = &self.layout {
             lines.push(layout.summary(self.include_private));
+            if let Some(constraints) = &layout.constraints
+                && let Some(summary) = constraints.summary()
+            {
+                lines.push(summary);
+            }
         }
         if let Some(style) = self.style.summary() {
             lines.push(format!("winning style: {style}"));
         }
         lines.push(self.cause.summary());
+        if let Some(redraw) = &self.cause.redraw_summary {
+            lines.push(redraw.summary());
+        }
         if !self.unknown.is_empty() {
             lines.push(format!("unknown: {}", self.unknown.join(", ")));
         }
@@ -481,6 +638,12 @@ pub(crate) fn reconcile_unknowns(
 
     if layout.is_none() {
         push_unique("allocated_bounds");
+    }
+    if layout
+        .and_then(|obs| obs.constraints.as_ref())
+        .is_none_or(|c| !c.has_observed_geometry())
+    {
+        push_unique("layout_constraints");
     }
     if style.part.is_none() && style.winners.is_empty() {
         push_unique("winning_style");

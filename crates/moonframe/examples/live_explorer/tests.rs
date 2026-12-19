@@ -23,7 +23,11 @@ use {
     tempfile::TempDir,
 };
 const OWNER: &str = "explorer#files";
-const REVIEWED_WRITES: bool = cfg!(any(target_os = "macos", target_os = "linux"));
+const REVIEWED_WRITES: bool = cfg!(any(
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "windows"
+));
 
 struct App {
     agent: WindowAgent,

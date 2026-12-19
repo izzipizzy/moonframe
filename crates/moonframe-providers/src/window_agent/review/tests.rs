@@ -30,7 +30,11 @@ use {
     tempfile::TempDir,
 };
 
-const REVIEWED_WRITES: bool = cfg!(any(target_os = "macos", target_os = "linux"));
+const REVIEWED_WRITES: bool = cfg!(any(
+    target_os = "macos",
+    target_os = "linux",
+    target_os = "windows"
+));
 const WAIT: Duration = Duration::from_secs(5);
 const EXPLORER_FILE: &str = "mods/explorer/main.luau";
 const EXPLORER_SRC: &str = include_str!("../../../../../app/mods/explorer/main.luau");

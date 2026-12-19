@@ -136,6 +136,30 @@ impl MoonframeApp {
                 ))
             });
         }
+        if crate::launch::agent::is_active()
+            && let Some(node) = picked.as_ref()
+        {
+            let owner = inspect::source_of(node, &self.workspace).0;
+            let bounds = [
+                f32::from(node.bounds.left()),
+                f32::from(node.bounds.top()),
+                f32::from(node.bounds.size.width),
+                f32::from(node.bounds.size.height),
+            ];
+            let visible = [
+                f32::from(node.visible.left()),
+                f32::from(node.visible.top()),
+                f32::from(node.visible.size.width),
+                f32::from(node.visible.size.height),
+            ];
+            let mut obs = moonframe_core::LayoutObservation::from_rects("gpui", bounds, visible);
+            obs.focused = node.focused;
+            crate::launch::agent::record_pick(crate::launch::agent::RecordedPick {
+                owner,
+                action: node.crumb.picked_action.as_deref().cloned(),
+                layout: Some(obs),
+            });
+        }
         self.inspector.leaf = picked.as_ref().map(|picked| self.inspector.deepest(picked));
         self.inspector.picking = false;
         self.inspector.unhover();

@@ -10,6 +10,7 @@
 mod bridge;
 mod layout;
 mod local;
+mod patch;
 mod summary;
 mod threshold;
 // keep-sorted end
@@ -18,6 +19,7 @@ pub use {
     bridge::ReviewBridge,
     layout::{LayoutPreviewViews, LayoutReviewAdapter},
     local::{LocalInverse, LocalReviewAdapter, LocalReviewJob, LocalReviewPreview},
+    patch::{CheckedPatchReview, PatchReviewAdapter, PatchReviewJob, PatchReviewPreview},
     summary::{ReviewCopy, ReviewItem, ReviewSummary},
     threshold::{
         CheckedThresholdReview, ThresholdReviewAdapter, ThresholdReviewJob, ThresholdReviewPreview,

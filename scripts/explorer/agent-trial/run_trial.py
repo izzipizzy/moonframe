@@ -27,9 +27,11 @@ from gpui_driver import run_suite_driver
 from protocol import (
     PublicConnection,
     ProtocolError,
+    RELAY_FORBIDDEN_WIRE_TOKENS,
     wait_for_outcome,
     wait_until_ready,
 )
+from relay_driver import run_suite_relay
 
 # Layout coordinates for examples/live-explorer/main.luau at 920x540 (connected=true).
 # Left sidebar tree rows (root + search + 5 initial rows):
@@ -385,29 +387,53 @@ def run_full_journey_rune(
 
 
 def run_live_session(
-    binary: Path,
+    binary: Path | None,
     out_dir: Path,
     *,
+    app: str,
     goal: str,
     backend: str,
     llm_cmd: str | None,
+    socket_path: Path | None = None,
 ) -> int:
-    """Launch a real interactive GPUI or Rune window and steer it via stdio."""
+    """Launch a real interactive GPUI or Rune window (or attach to --agent-socket) and steer it."""
     out_dir.mkdir(parents=True, exist_ok=True)
+    forbidden = RELAY_FORBIDDEN_WIRE_TOKENS if app == "relay" else None
+    if socket_path is not None:
+        kwargs = {"forbidden_tokens": forbidden} if forbidden else {}
+        conn = PublicConnection.from_unix_socket(socket_path, **kwargs)
+        try:
+            interactive_loop(conn, backend=backend, llm_cmd=llm_cmd)
+        finally:
+            conn.close()
+            transcript_path = out_dir / f"live-socket-{int(time.time())}.jsonl"
+            _write_transcript(transcript_path, conn.transcript)
+            print(f"Saved transcript ({len(conn.transcript)} exchanges) to {transcript_path}")
+        return 0
+
+    if binary is None:
+        raise ValueError("--binary is required when --socket is not provided")
     env = dict(os.environ)
-    env["MOONFRAME_EXPLORER_AGENT"] = "1"
-    if goal:
-        env["MOONFRAME_EXPLORER_GOAL"] = goal
-    env.pop("MOONFRAME_EXPLORER_STDIO", None)
+    if app == "relay":
+        if goal:
+            env["MOONFRAME_AGENT_GOAL"] = goal
+        cmd = [str(binary), "--profile", "relay", "--agent"]
+    else:
+        env["MOONFRAME_EXPLORER_AGENT"] = "1"
+        if goal:
+            env["MOONFRAME_EXPLORER_GOAL"] = goal
+        env.pop("MOONFRAME_EXPLORER_STDIO", None)
+        cmd = [str(binary), "--no-user"]
 
     proc = subprocess.Popen(
-        [str(binary), "--no-user"],
+        cmd,
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         text=True,
         env=env,
     )
-    conn = PublicConnection.from_process(proc)
+    kwargs = {"forbidden_tokens": forbidden} if forbidden else {}
+    conn = PublicConnection.from_process(proc, **kwargs)
     try:
         interactive_loop(conn, backend=backend, llm_cmd=llm_cmd)
     finally:
@@ -465,10 +491,28 @@ def main(argv: list[str] | None = None) -> int:
         help="Target renderer for --mode suite (rune uses --snap/--script; gpui uses MOONFRAME_EXPLORER_DRIVER).",
     )
     parser.add_argument(
+        "--app",
+        choices=["explorer", "relay"],
+        default="explorer",
+        help="Target application: explorer (live_explorer) or relay (unified --agent on examples/relay).",
+    )
+    parser.add_argument(
+        "--transport",
+        choices=["stdio", "socket"],
+        default="stdio",
+        help="Unified --agent transport for --app relay: stdio (--agent) or socket (--agent-socket).",
+    )
+    parser.add_argument(
+        "--socket",
+        type=Path,
+        default=None,
+        help="Connect --mode live directly to a running window's --agent-socket <path>.",
+    )
+    parser.add_argument(
         "--binary",
         type=Path,
-        required=True,
-        help="Path to built live_explorer binary (moonframe-rune or moonframe GPUI).",
+        default=None,
+        help="Path to built binary (moonframe for --app relay, or live_explorer for --app explorer).",
     )
     parser.add_argument(
         "--backend",
@@ -497,14 +541,28 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.mode == "live":
         return run_live_session(
-            args.binary.resolve(),
+            args.binary.resolve() if args.binary else None,
             out_dir,
+            app=args.app,
             goal=args.goal,
             backend=args.backend,
             llm_cmd=args.llm_cmd,
+            socket_path=args.socket.resolve() if args.socket else None,
         )
 
-    if args.renderer == "gpui" or args.backend == "llm":
+    if args.binary is None:
+        parser.error("--binary is required for --mode suite")
+
+    if args.app == "relay":
+        results = run_suite_relay(
+            args.binary.resolve(),
+            out_dir,
+            renderer=args.renderer,
+            transport=args.transport,
+            backend=args.backend,
+            llm_cmd=args.llm_cmd,
+        )
+    elif args.renderer == "gpui" or args.backend == "llm":
         results = run_suite_driver(
             args.binary.resolve(),
             out_dir,

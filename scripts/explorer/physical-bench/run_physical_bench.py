@@ -114,6 +114,15 @@ def collect_hardware() -> dict:
                 "refresh_hz": round(float(parts[5]), 3),
             })
 
+    locked_raw = cmd([
+        "swift",
+        "-e",
+        'import CoreGraphics; let d = CGSessionCopyCurrentDictionary() as? [String: Any]; '
+        'print(d?["CGSSessionScreenIsLocked"] ?? 0)',
+    ])
+    screen_locked = locked_raw in ("1", "true", "True")
+    load_avg = os.getloadavg()
+
     return {
         "model": hw_model,
         "cpu": cpu_brand,
@@ -123,6 +132,8 @@ def collect_hardware() -> dict:
         "memory_gb": round(mem_bytes / (1024**3), 1),
         "os": sw_vers.replace("\n", " | "),
         "arch": platform.machine(),
+        "screen_locked": screen_locked,
+        "load_avg": [round(x, 2) for x in load_avg],
         "displays": displays,
     }
 
@@ -204,6 +215,7 @@ def run_cold_start_and_idle(
     out_dir: Path,
     trials: int,
     idle_seconds: float,
+    screen_locked: bool = False,
 ) -> dict:
     cold_acquire_ms = []
     cold_commit_ms = []
@@ -232,8 +244,11 @@ def run_cold_start_and_idle(
             proc = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT, cwd=app_dir.parent)
             try:
                 # Wait until first presented event arrives (or 4s timeout).
+                # When the screen is locked, WindowServer suppresses scanout
+                # (`presentedTime == 0.0`), so stop shortly after frame 1 commits.
                 deadline = time.monotonic() + 4.0
                 parsed = None
+                commit_seen_at = None
                 while time.monotonic() < deadline:
                     if proc.poll() is not None:
                         break
@@ -242,6 +257,11 @@ def run_cold_start_and_idle(
                         time.sleep(0.15)
                         parsed = parse_probe_log(probe_log)
                         break
+                    if screen_locked and 1 in parsed["frames"] and "commit_after_ns" in parsed["frames"][1]:
+                        if commit_seen_at is None:
+                            commit_seen_at = time.monotonic()
+                        elif time.monotonic() - commit_seen_at >= 0.25:
+                            break
                     time.sleep(0.02)
             finally:
                 if proc.poll() is None:
@@ -459,12 +479,13 @@ def main():
     time.sleep(0.8)
     try:
         hw = collect_hardware()
+        locked = bool(hw.get("screen_locked"))
         gpui_res = run_cold_start_and_idle(
-            "gpui", Path(args.gpui), dylib, app_dir, out_dir, args.trials, args.idle_seconds
+            "gpui", Path(args.gpui), dylib, app_dir, out_dir, args.trials, args.idle_seconds, locked
         )
         gpui_res["active_cadence"] = run_active_cadence("gpui", Path(args.gpui), dylib, out_dir, 2.0)
         rune_res = run_cold_start_and_idle(
-            "rune", Path(args.rune), dylib, app_dir, out_dir, args.trials, args.idle_seconds
+            "rune", Path(args.rune), dylib, app_dir, out_dir, args.trials, args.idle_seconds, locked
         )
         rune_res["active_cadence"] = run_active_cadence("rune", Path(args.rune), dylib, out_dir, 2.0)
 

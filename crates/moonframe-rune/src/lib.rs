@@ -684,8 +684,11 @@ fn compiled() -> BTreeMap<String, bool> {
 
 impl Ui {
     fn open(roots: impl Into<Roots>, store: Option<Box<dyn Persist>>) -> Self {
+        moonframe_core::perf::startup::mark("rune_ui_open_start");
         let mut workspace = Workspace::open_for_window(roots, true, store, compiled());
+        moonframe_core::perf::startup::mark("rune_icons_start");
         icons::load_app_folders(workspace.roots());
+        moonframe_core::perf::startup::mark("rune_icons_done");
         workspace.set_host("renderer", Data::from("rune"));
         // Rune's default window has macOS's buttons over its content, and a
         // native frame elsewhere: a view has to leave them room only there.
@@ -706,6 +709,7 @@ impl Ui {
         ui.preview = std::env::var("MOONFRAME_RUNE_GALLERY")
             .ok()
             .filter(|name| !name.is_empty() && name != "1");
+        moonframe_core::perf::startup::mark("rune_ui_open_done");
         ui
     }
 
@@ -814,7 +818,11 @@ fn capture_delay() -> Option<Duration> {
 }
 
 fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
+    static FIRST_VIEW: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    static FIRST_VIEW_DONE: std::sync::atomic::AtomicBool =
+        std::sync::atomic::AtomicBool::new(false);
     if ui.is_main() {
+        moonframe_core::perf::startup::mark_once(&FIRST_VIEW, "rune_first_view_start");
         moonframe_core::perf::mark("build", "rune");
         ui.shared.system_dark.set(cx.system_dark());
     }
@@ -828,6 +836,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         ui.shared.drew(name, began.elapsed());
     } else {
         moonframe_core::perf::mark("built", "rune");
+        moonframe_core::perf::startup::mark_once(&FIRST_VIEW_DONE, "rune_first_view_done");
     }
     window
 }
@@ -836,13 +845,20 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
 /// and were sent, lists to refill, and what mods asked of a host this backend
 /// does not have yet.
 fn poll(ui: &mut Ui, _: f64, tx: &mut Tx) -> bool {
+    static FIRST_POLL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    static FIRST_POLL_DONE: std::sync::atomic::AtomicBool =
+        std::sync::atomic::AtomicBool::new(false);
     if ui.is_main() {
+        moonframe_core::perf::startup::mark_once(&FIRST_POLL, "rune_first_poll_start");
         tracing::trace!(target: "moonframe::interaction",
             at_us=%moonframe_core::perf::unix_micros(), renderer="rune", stage="poll_entry");
     }
     ui.polling.set(true);
     let changed = polled(ui, tx);
     ui.polling.set(false);
+    if ui.is_main() {
+        moonframe_core::perf::startup::mark_once(&FIRST_POLL_DONE, "rune_first_poll_done");
+    }
     changed
 }
 
@@ -881,6 +897,7 @@ fn polled(ui: &mut Ui, tx: &mut Tx) -> bool {
         changed = true;
     }
     changed |= ui.reload_changed();
+    icons::attach_startup_waker(ui.waker.as_ref());
     let icons_version = icons::version();
     if ui.icons_version.replace(icons_version) != icons_version {
         changed = true;

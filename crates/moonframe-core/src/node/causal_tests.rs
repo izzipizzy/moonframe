@@ -1,7 +1,8 @@
 use {
     crate::{
-        ActionError, ActionPermission, ActionScope, CaptureError, CaptureGrant, Data, LayoutHit,
-        LayoutObservation, SHELL, SemanticAction, StyleTier, Workspace,
+        ActionError, ActionPermission, ActionScope, CaptureError, CaptureGrant, Data,
+        LayoutConstraints, LayoutHit, LayoutObservation, ListWindow, SHELL, SemanticAction,
+        StyleTier, Workspace,
         perf::{ProviderInput, ProviderRevision},
     },
     std::{fs, time::Instant},
@@ -527,4 +528,382 @@ fn causal_introspection_bench() {
         off_runs[off_runs.len() / 2],
         explain_runs[explain_runs.len() / 2]
     );
+}
+
+#[test]
+fn layout_constraints_explains_max_width_parent_bound_flex_shrink_and_unknown() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("main.luau"),
+        r#"return mod {
+            view = function()
+                return ui.row {
+                    width = 600,
+                    padding = "large",
+                    gap = "normal",
+                    ui.row {
+                        width = 100,
+                        msg = "a",
+                        semantic = { action = "pick", id = "fixed" },
+                        ui.text "Fixed",
+                    },
+                    ui.row {
+                        grow = true,
+                        max_width = 342,
+                        msg = "b",
+                        semantic = { action = "pick", id = "clamped-max" },
+                        ui.text "Max 342",
+                    },
+                    ui.row {
+                        width = 400,
+                        shrink = true,
+                        msg = "c",
+                        semantic = { action = "pick", id = "shrunk" },
+                        ui.text "Shrunk",
+                    },
+                    ui.row {
+                        width = 700,
+                        msg = "d",
+                        semantic = { action = "pick", id = "parent-bound" },
+                        ui.text "Too wide",
+                    },
+                }
+            end,
+        }"#,
+    )
+    .unwrap();
+
+    let ws = Workspace::open(dir.path(), false);
+    assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+    let rev = ws.view_actions(SHELL, READ).unwrap().revision;
+
+    // 1. Clamped by max_width = 342 in a 600 px row with 16 px padding -> 568 px available.
+    let mut obs_max =
+        LayoutObservation::from_rects("gpui", [124., 16., 342., 40.], [124., 16., 342., 40.]);
+    obs_max.constraints = Some(LayoutConstraints {
+        parent_bounds: Some([0., 0., 600., 80.]),
+        parent_direction: Some("row"),
+        sibling_count: Some(1),
+        sibling_main_sum: Some(100.),
+        ..LayoutConstraints::default()
+    });
+    let exp_max = ws
+        .explain_causal(
+            SHELL,
+            READ,
+            &target("pick", "clamped-max"),
+            &rev,
+            None,
+            true,
+            Some(&obs_max),
+        )
+        .unwrap();
+    let c = exp_max
+        .layout
+        .as_ref()
+        .unwrap()
+        .constraints
+        .as_ref()
+        .unwrap();
+    assert_eq!(c.parent_direction, Some("row"));
+    assert_eq!(c.parent_padding, Some([16., 16., 16., 16.]));
+    assert_eq!(c.parent_gap, Some(8.));
+    assert_eq!(c.parent_available, Some([568., 48.]));
+    assert_eq!(c.sibling_count, Some(1));
+    assert_eq!(c.sibling_main_sum, Some(100.));
+    assert_eq!(c.max_width, Some(342.));
+    assert_eq!(c.flex, Some(1.0));
+    assert_eq!(c.clamped_by, Some("max_width"));
+    assert!(!exp_max.unknown.iter().any(|u| u == "layout_constraints"));
+    assert!(
+        exp_max
+            .data()
+            .get("observed")
+            .unwrap()
+            .get("layout_constraints")
+            .unwrap()
+            .get("clamped_by")
+            == Some(&Data::from("max_width"))
+    );
+
+    // 2. Flex shrink: requested 400 + siblings 300 + gaps 16 > 568 available -> shrunk to 252.
+    let mut obs_shrink =
+        LayoutObservation::from_rects("gpui", [0., 0., 252., 40.], [0., 0., 252., 40.]);
+    obs_shrink.constraints = Some(LayoutConstraints {
+        parent_bounds: Some([0., 0., 600., 80.]),
+        parent_direction: Some("row"),
+        sibling_count: Some(2),
+        sibling_main_sum: Some(300.),
+        ..LayoutConstraints::default()
+    });
+    let exp_shrink = ws
+        .explain_causal(
+            SHELL,
+            READ,
+            &target("pick", "shrunk"),
+            &rev,
+            None,
+            true,
+            Some(&obs_shrink),
+        )
+        .unwrap();
+    assert_eq!(
+        exp_shrink
+            .layout
+            .as_ref()
+            .unwrap()
+            .constraints
+            .as_ref()
+            .unwrap()
+            .clamped_by,
+        Some("flex_shrink")
+    );
+
+    // 3. Parent bound: requested 700 > 568 available, allocated 568 with 0 siblings.
+    let mut obs_parent =
+        LayoutObservation::from_rects("gpui", [16., 16., 568., 40.], [16., 16., 568., 40.]);
+    obs_parent.constraints = Some(LayoutConstraints {
+        parent_bounds: Some([0., 0., 600., 80.]),
+        parent_direction: Some("row"),
+        sibling_count: Some(0),
+        sibling_main_sum: Some(0.),
+        ..LayoutConstraints::default()
+    });
+    let exp_parent = ws
+        .explain_causal(
+            SHELL,
+            READ,
+            &target("pick", "parent-bound"),
+            &rev,
+            None,
+            true,
+            Some(&obs_parent),
+        )
+        .unwrap();
+    assert_eq!(
+        exp_parent
+            .layout
+            .as_ref()
+            .unwrap()
+            .constraints
+            .as_ref()
+            .unwrap()
+            .clamped_by,
+        Some("parent_bound")
+    );
+
+    // 4. Honest non-clamp: requested 100, allocated 100 -> clamped_by is None!
+    let mut obs_fixed =
+        LayoutObservation::from_rects("gpui", [16., 16., 100., 40.], [16., 16., 100., 40.]);
+    obs_fixed.constraints = Some(LayoutConstraints {
+        parent_bounds: Some([0., 0., 600., 80.]),
+        parent_direction: Some("row"),
+        sibling_count: Some(1),
+        sibling_main_sum: Some(200.),
+        ..LayoutConstraints::default()
+    });
+    let exp_fixed = ws
+        .explain_causal(
+            SHELL,
+            READ,
+            &target("pick", "fixed"),
+            &rev,
+            None,
+            true,
+            Some(&obs_fixed),
+        )
+        .unwrap();
+    assert_eq!(
+        exp_fixed
+            .layout
+            .as_ref()
+            .unwrap()
+            .constraints
+            .as_ref()
+            .unwrap()
+            .clamped_by,
+        None
+    );
+
+    // 5. Missing parent geometry -> layout_constraints stays honestly in unknown.
+    let obs_no_parent =
+        LayoutObservation::from_rects("gpui", [0., 0., 100., 40.], [0., 0., 100., 40.]);
+    let exp_no_parent = ws
+        .explain_causal(
+            SHELL,
+            READ,
+            &target("pick", "fixed"),
+            &rev,
+            None,
+            true,
+            Some(&obs_no_parent),
+        )
+        .unwrap();
+    assert!(
+        exp_no_parent
+            .unknown
+            .iter()
+            .any(|u| u == "layout_constraints")
+    );
+    assert!(
+        exp_no_parent
+            .data()
+            .get("observed")
+            .unwrap()
+            .get("layout_constraints")
+            .is_none()
+    );
+}
+
+#[test]
+fn redraw_summary_counts_storm_row_refreshes_state_key_diffs_and_redacts_publicly() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("main.luau"),
+        r#"return mod {
+            init = function() return { secret_clicks = 0, secret_token = "s3cr3t-val", extra = nil } end,
+            update = function(state, msg)
+                if msg == "bump" then
+                    state.secret_clicks += 1
+                elseif msg == "both" then
+                    state.secret_clicks += 1
+                    state.extra = "added"
+                elseif msg == "drop_extra" then
+                    state.extra = nil
+                end
+            end,
+            view = function(state, app)
+                local _ = app.files
+                local _ = app.private_feed
+                return ui.column {
+                    ui.button {
+                        "Bump " .. tostring(state.secret_clicks),
+                        msg = "bump",
+                        semantic = { action = "counter.bump", id = "btn" },
+                    },
+                    ui.list {
+                        id = "items",
+                        count = 200,
+                        row_height = 20,
+                        row = function(i)
+                            return ui.text { "Row " .. tostring(i) }
+                        end,
+                    },
+                }
+            end,
+        }"#,
+    )
+    .unwrap();
+
+    let mut ws = Workspace::open(dir.path(), false);
+    assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+    let act = target("counter.bump", "btn");
+
+    // Tracing off -> redraw_summary is None (zero allocation / zero diff overhead).
+    let rev0 = ws.view_actions(SHELL, READ).unwrap().revision;
+    let off = ws
+        .explain_causal(SHELL, READ, &act, &rev0, None, true, None)
+        .unwrap();
+    assert!(off.cause.redraw_summary.is_none());
+    assert!(
+        off.data()
+            .get("observed")
+            .unwrap()
+            .get("redraw_summary")
+            .is_none()
+    );
+
+    // Turn on opt-in tracing and simulate a mixed redraw storm:
+    // - 2 state-changing updates ("bump", "both")
+    // - 1 key-removal update ("drop_extra")
+    // - 2 unchanged updates ("noop")
+    // - 2 public `files` invalidations + 1 private `private_feed` invalidation
+    // - 1 scoped list row refresh (`set_list_window`)
+    assert!(ws.trace_view(SHELL, true));
+    ws.send(SHELL, SHELL, Data::from("bump"));
+    ws.send(SHELL, SHELL, Data::from("noop"));
+    ws.send(SHELL, SHELL, Data::from("both"));
+    ws.send(SHELL, SHELL, Data::from("noop"));
+    ws.send(SHELL, SHELL, Data::from("drop_extra"));
+    ws.set_host("files", Data::Integer(1));
+    ws.set_host("files", Data::Integer(2));
+    ws.set_host("private_feed", Data::from("top-secret-payload"));
+    assert!(ws.set_list_window(SHELL, "items", ListWindow { start: 80, len: 20 }));
+
+    let rev = ws.view_actions(SHELL, READ).unwrap().revision;
+
+    // 1. Developer mode (`include_private = true`): exposes top-level key names (never values!).
+    let dev = ws
+        .explain_causal(SHELL, READ, &act, &rev, None, true, None)
+        .unwrap();
+    let rs = dev.cause.redraw_summary.as_ref().expect("redraw summary");
+    assert_eq!(rs.updates, 5);
+    assert_eq!(rs.unchanged_updates, 2);
+    assert_eq!(rs.draws, 8);
+    assert_eq!(rs.row_refreshes, 1);
+    assert_eq!(rs.by_cause.get("update"), Some(&5));
+    assert_eq!(rs.by_cause.get("app"), Some(&3));
+    assert_eq!(rs.by_cause.get("rows"), Some(&1));
+    assert_eq!(rs.changed_key_count, 2);
+    assert_eq!(rs.last_changed_key_count, 1);
+    assert_eq!(rs.last_changed_state_keys, vec!["extra"]);
+    assert!(!rs.state_keys_redacted);
+    assert!(
+        rs.changed_state_keys
+            .iter()
+            .any(|(k, c)| k == "secret_clicks" && *c == 2)
+    );
+    assert!(
+        rs.changed_state_keys
+            .iter()
+            .any(|(k, c)| k == "extra" && *c == 2)
+    );
+    assert_eq!(rs.top_invalidating_inputs, vec![
+        ("files".to_owned(), 2),
+        ("private_feed".to_owned(), 1)
+    ]);
+    // State values are NEVER serialized even in developer mode.
+    let dev_serialized = format!("{:?}", dev.data());
+    assert!(!dev_serialized.contains("s3cr3t-val"));
+    assert!(!dev_serialized.contains("top-secret-payload"));
+
+    // 2. Public mode (`include_private = false`): strictly redacts private state & input key names!
+    let public = ws
+        .explain_causal(SHELL, READ, &act, &rev, None, false, None)
+        .unwrap();
+    let prs = public
+        .cause
+        .redraw_summary
+        .as_ref()
+        .expect("public redraw summary");
+    assert_eq!(prs.updates, 5);
+    assert_eq!(prs.unchanged_updates, 2);
+    assert_eq!(prs.row_refreshes, 1);
+    assert_eq!(prs.changed_key_count, 2);
+    assert_eq!(prs.last_changed_key_count, 1);
+    assert!(prs.state_keys_redacted);
+    assert!(prs.changed_state_keys.is_empty());
+    assert!(prs.last_changed_state_keys.is_empty());
+    assert_eq!(prs.top_invalidating_inputs, vec![
+        ("files".to_owned(), 2),
+        ("<private>".to_owned(), 1)
+    ]);
+    let pub_serialized = format!("{:?}", public.data());
+    for leak in [
+        "secret_token",
+        "s3cr3t-val",
+        "private_feed",
+        "top-secret-payload",
+        "secret_clicks",
+        "\"extra\"",
+    ] {
+        assert!(
+            !pub_serialized.contains(leak),
+            "leaked {leak} in {pub_serialized}"
+        );
+    }
+
+    // 3. Disabling tracing frees history and drops redraw_summary.
+    assert!(ws.trace_view(SHELL, false));
+    assert!(ws.slot(SHELL).unwrap().redraw_summary(true).is_none());
 }
