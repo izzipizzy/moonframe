@@ -12,6 +12,8 @@ mod dir;
 mod listing;
 mod locations;
 mod navigation;
+#[cfg(all(feature = "desktop", unix))]
+pub mod offer;
 mod operations;
 mod ops;
 mod preview;

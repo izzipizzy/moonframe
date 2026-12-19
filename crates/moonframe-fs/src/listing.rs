@@ -44,6 +44,15 @@ impl ListSource for Rows {
         self.revision
     }
 
+    #[cfg(all(feature = "desktop", unix))]
+    fn field(&self, index: usize, key: &str) -> Option<Data> {
+        // Only materialize the version on a native request for one row.
+        if key == "wav_revision" {
+            return Some(self.entry(index)?.stamp.as_ref()?.version().into());
+        }
+        self.get(index)?.get(key).cloned()
+    }
+
     fn get(&self, index: usize) -> Option<Data> {
         Some(self.entry(index)?.row())
     }

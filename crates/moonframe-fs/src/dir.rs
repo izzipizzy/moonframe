@@ -52,6 +52,8 @@ pub(crate) struct Entry {
     /// changes, and is the same for the provisional and the complete row. 0 = unknown.
     pub(crate) id: u64,
     /// Name and file type are known; size, date and hidden flags are not yet.
+    #[cfg(all(feature = "desktop", unix))]
+    pub(crate) stamp: Option<Box<crate::offer::Stamp>>,
     pub(crate) provisional: bool,
     pub(crate) name: String,
     pub(crate) folded: String,

@@ -8074,8 +8074,13 @@ name = "moonframe-desktop"
 version = "1.10.0"
 dependencies = [
  "libc",
+ "moonframe-audio",
+ "moonframe-core",
+ "moonframe-fs",
+ "moonframe-providers",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 2.0.21",
  "uuid",
 ]
