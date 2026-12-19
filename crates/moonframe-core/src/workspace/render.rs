@@ -8,6 +8,7 @@ pub(super) const BUILT: &[&str] = &[
     "appearance",
     "capabilities",
     "dark",
+    "desktop",
     "kinds",
     "looks",
     "modifiers",
@@ -138,6 +139,10 @@ impl Workspace {
             );
         }
         let mut app = self.host.clone();
+        // A standalone view can read app.desktop without creating a synthetic
+        // provider event for provider/* listeners on mount or reload.
+        app.entry("desktop".to_owned())
+            .or_insert_with(commands::disabled);
         app.insert("kinds".to_owned(), SharedData::new(self.kinds()));
         app.insert(
             "looks".to_owned(),
