@@ -36,6 +36,7 @@ impl MainWindow {
         cx: &mut Context<Self>,
     ) -> Self {
         // A pop-out may keep this workspace alive after the main window closes.
+        crate::input::accessibility::install_focus_forwarder();
         cx.on_release(|main, cx| {
             main.app.update(cx, |app, _| app.cancel_source_files());
         })

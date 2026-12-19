@@ -3,7 +3,8 @@
 [Rune and GPUI benchmark archive](renderer-benchmarks.md) · [Chart data](../scripts/explorer/tables/comparisons.csv)
 
 17 December 2026. Reviewed [PR 440](https://github.com/moonframehq/moonframe/pull/440)
-through [`12d713d0`](https://github.com/moonframehq/moonframe/commit/12d713d08fe9406997de21295559bd53bd9c2d3b).
+through [`12d713d0`](https://github.com/moonframehq/moonframe/commit/12d713d08fe9406997de21295559bd53bd9c2d3b)
+and rechecked the local work after the main merge at `451d5043`.
 The [desktop discussion](https://chatgpt.com/share/6b1f9fe1-15c8-83e8-b1d2-3ec56a06a2d2)
 started with the speed and qualities developers valued in earlier frameworks.
 The [follow-up](https://chatgpt.com/s/cx_6b1fa48ceffc819182fdf232d2b162f2)
@@ -11,7 +12,133 @@ asked whether a person could use an agent to inspect and modify a running
 application. The [plan](semantic-runtime.md#seven-recommendations-in-implementation-order)
 kept Luau and both renderers. Explorer provides a repeatable workload.
 
+## Decision after the live Explorer trial
+
+The strongest result is selective undo. The missing proof is whether a
+person and an unfamiliar agent can discover the right change in an ordinary
+running app. Keep the next work on that question. A successful review of
+a preset change is only one part of the answer.
+
+The [native test](vision.md) starts from a point on a draw and supplies
+the desired edit. The [interactive example](../examples/live-explorer/README.md)
+accepts a question but starts from a selected row. Its [host](../crates/moonframe/examples/live_explorer/window.rs)
+knows the owner, list, action, property and editable constant in advance.
+Its [client interface](../crates/moonframe/examples/live_explorer/peer.rs)
+can return a number or decline. It cannot discover the row or verify the
+loaded result itself. Counting those two runs as one independent success
+would hide the work still done by the host.
+
+**Control on 17 December.** We held the selected file, 239 pt pane and
+240 pt rule fixed in Rune. We typed two different requests. The same
+scripted client proposed 232 pt for both “Explain only. Leave the layout
+unchanged.” and “Please show the file sizes without widening this pane.”
+Neither proposal was approved. A null reply left the layout alone but
+erased the explanation. The local example now keeps the evidence on
+decline. Its separate **Explain only** command produced the same image
+with zero client requests. That control separates local inspection from
+requesting a proposal. Understanding a free-form question remains untested.
+
+### Conditions for calling the vision demonstrated
+
+1. **Observe one uninterrupted session.** Hand a fresh agent only a
+   connection, a user pick and a question. Give it no repository, answer
+   or test driver. Vary the wording, include an explanation-only request,
+   a missing value and an already visible value. Record unnecessary
+   proposals and interventions as failures even if no write occurs.
+2. **Follow the evidence.** Bind the picked instance and draw to the
+   actual allocation and ruling predicate. A supplied width describes
+   intent. Show where it came from or label that part unknown. Compare
+   the live component, including a long filename, to the isolated replay.
+3. **Let the person decide.** Observe a rejection and a fresh approval,
+   then verify the effect through the same public connection. Restore
+   only the edit after more work. Record focus, selection, opened folders,
+   source bytes and the result after reopening. Repeat on GPUI and Rune.
+4. **Test the framework.** Reuse that path on a populated second app
+   whose layout actually needs fixing. Allow new Luau declarations and
+   explicit host grants. Count any new application-specific Rust dispatcher,
+   client branch or hand-built preview as a gap in the abstraction.
+
+The [seven recommendations](#seven-recommendations-revisited) still guide
+the design. The [desktop checks](#desktop-guarantees-to-keep-testing) apply
+throughout, including an idle window, a slow peer, native text input and
+accessibility. Keep display-rate claims separate from headless draw results.
+
 ## Next milestone
+
+**Can a person fix the missing file size in a running app and undo only
+the edit?** Use the [original Explorer story](../docs/philosophy.md) to
+decide what to build next. Keep Luau, GPUI and Rune. Prioritize only gaps
+that block this journey, its desktop quality or its reuse in a second app.
+
+Give an unfamiliar agent a connection to a consenting app, a point picked
+by the person and one request. “Why did my file sizes disappear? Keep them
+visible without widening this pane.” Withhold the component name, source,
+threshold, command sequence and expected answer. Use synthetic files in a
+live project. Run the whole session on each renderer.
+
+1. **Find and explain.** Identify the exact row and draw, distinguish a
+   missing value from a hidden one and show how the measured pane width
+   led to the decision. Check a wide pane too. If the goal is already met,
+   explain that and make no edit. Report unknowns when evidence is missing.
+2. **Try and decide.** Discover the permitted change. Show the actual
+   component at the current and neighboring widths, including any tradeoff
+   in filename space. Let a person reject it, then approve a fresh preview.
+   Verify that rejection and a stale approval leave the project untouched.
+3. **Keep working.** Verify the result in the same window after reload.
+   Open two folders, change the selection and undo the edit. Check the old
+   layout, both folders, selection and keyboard focus. Reopen to verify the
+   source change was reversed. Replay the original decision after exit with
+   authorized inputs, effects intercepted and the measured allocation intact.
+4. **Prove it transfers.** Repeat with a populated Relay sidebar and a
+   demonstrable layout need. Use the same review controls and protocol,
+   with Luau declarations and no new app-specific Rust dispatch. Keep
+   conversation IDs and the authority to write inside the trusted host.
+
+Keep the agent transcript, human decisions, before and after draws, rejected
+attempts and raw timings together. Check keyboard, accessibility and input
+method behavior, idle redraws and a second window during a slow operation.
+Require physical display measurements for any claim of 120 Hz performance.
+
+### What the current tests establish
+
+The [live Files example](../examples/live-explorer/README.md) now lets
+a separate process propose a width from the public choices. Both windows
+ran rejection, a fresh suggestion, apply, later navigation and reviewed
+undo. The deterministic client chose 232 pt. The local path also exercised
+220 pt. The window decisions were automated. A fresh agent and a person
+still need to try the workflow without a supplied solution.
+
+The [native Explorer tests](vision.md) passed again on both renderers.
+At 239 pt the 240 pt rule hid the size. Changing it to 220 pt showed the
+size. Undo preserved two open folders and the selection of `docs/notes.txt`.
+The [driver](../crates/moonframe/src/e2e/files_vision.rs) supplies the
+answer and review decisions. The receipts establish draw, with presentation
+unsupported. The standalone actions example found three Explorer actions
+but offered no layout edit. Its provider-free Relay capture replayed with
+zero inputs. That match says nothing about reproducing a populated row.
+
+### After the Relay transfer
+
+The [integrated run](transfer-integrated.md) builds on the main merge at
+`451d5043`. A host can offer one private Relay edit, present three checked
+layouts and refuse a stale approval. Fresh Luau processes reproduced the
+placement. At 260 pt the initial timestamp bounds already ended at x = 243
+on both hosts. The run demonstrates relocation. Bounds alone cannot tell
+us whether the original time was readable. Use the following work to check
+the same journey in Relay once it works in Explorer.
+
+1. Connect the trusted preview and review controls to a running Relay
+   window. Try an independent client with only a connection and a goal.
+   The current test uses exact host-declared wording and scripted decisions.
+2. Extend the [replay](transfer-replay.md) from the measurement message
+   to the layout allocation that produced it. Keep the winning style
+   unknown until it can be observed. Explain intervening updates after
+   reload without recording private payloads.
+3. Set a focus policy for the return from review. [Guest typing](transfer-native.md)
+   reached the GPUI draft directly. Rune required another click. Recheck
+   with a real input method, then run the [human trial](../scripts/explorer/transfer-native/trial.md).
+
+## Relay acceptance criteria at 12d713d0
 
 **Can someone change Relay’s layout without opening a private conversation?**
 The [Studio journey](unified-integrated.md) works on GPUI and Rune. It keeps a
@@ -52,8 +179,8 @@ boundaries. Keep the private hit and the authority to write in the host.
 | 1. Shared semantics | [Versioned projection](seven-1.md) describes built public actions. Both hosts resolve point hits. | Tie actual visibility, accessible bounds and explanation to the same instance and draw. |
 | 2. Identity and typed actions | [Typed rows](seven-2.md), pinned tabs, stale and disabled checks work. | Drive a pointer, shortcut, menu, accessible action and client from one declaration. Observe the provider result separately. |
 | 3. Explain why | [Guards](explain-inputs.md) and [width rules](relay-runtime.md) explain declared decisions. | Follow an input change to the winning style and actual layout allocation. Preserve unknowns. |
-| 4. Isolate and reproduce | Live captures replay. [Sixteen palette draws](seven-4.md) survived process exit with fixed receipts. | Reproduce the picked interaction in a fresh process, including events and missing resources. |
-| 5. Discover and operate | [Discovery](seven-5.md), invocation and [private review](relay-offer.md) work under separate grants. | Complete the Relay task from a fresh client without project knowledge. |
+| 4. Isolate and reproduce | [Three synthetic Relay cases](transfer-replay.md) reproduced placement after exit with effects intercepted. | Replay the original measurement and update sequence under explicit input grants. |
+| 5. Discover and operate | A [fresh client](transfer-workflow.md) used a public request without a row ID or action grant. The live Explorer peer receives preselected choices. | Have an independent agent discover the operation, decline a needless edit and verify the result itself. |
 | 6. Push Luau | [Typed declarations](seven-6.md) and width decisions serve existing components. | Transfer the review to another owner with no new app-specific Rust routing or duplicate preview. |
 | 7. Language decision | [Ten paired tasks](owner-trials.md) support staying with Luau. | Revisit only for a recurring limitation. Measure corrections, tokens, allocations and readability with independent authors. |
 

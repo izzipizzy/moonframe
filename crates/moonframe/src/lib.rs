@@ -143,7 +143,7 @@ mod zoom;
     feature = "capture",
     feature = "markdown"
 ))]
-use studio_window::{edit, review};
+use studio_window::{edit, journey, review};
 
 #[cfg(feature = "tokio")]
 pub use moonframe_providers::AsyncHostCapability;

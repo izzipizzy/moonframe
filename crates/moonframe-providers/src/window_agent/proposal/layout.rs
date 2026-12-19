@@ -38,6 +38,7 @@ pub struct LayoutGrant {
     before: String,
     after: String,
     intent: String,
+    request: Option<String>,
     inverse: Option<(PathBuf, Box<ComponentCapture>)>,
 }
 
@@ -68,8 +69,20 @@ impl LayoutGrant {
             before: source.into(),
             after,
             intent: intent.into(),
+            request: None,
             inverse: None,
         })
+    }
+
+    /// Advertise one additional exact public request for this choice.
+    /// Use trusted wording only. Neither the pick nor user content belongs
+    /// here. The original intent remains the receipt's confirmation.
+    pub fn with_request(mut self, request: &str) -> Result<Self, CaptureError> {
+        if self.inverse.is_some() || self.request.is_some() || !valid_intent(request) {
+            return Err(CaptureError::Unsupported);
+        }
+        self.request = Some(request.to_owned());
+        Ok(self)
     }
 
     fn method(&self) -> &'static str {
@@ -95,6 +108,9 @@ impl LayoutGrant {
             reply["edit_site"]["mode"] = json!("apply");
             reply["edit_site"]["choices"] = json!(["threshold"]);
             reply["edit_site"]["intents"] = json!({"threshold":self.intent});
+            if let Some(request) = &self.request {
+                reply["edit_site"]["request"] = json!(request);
+            }
             reply["outcome"]["confirmation"] =
                 json!("Verify site, choice and intent after reload.");
         }
@@ -216,6 +232,26 @@ impl LayoutSession {
         ) {
             self.session.stage = Stage::Closed;
         }
+    }
+
+    pub(in crate::window_agent) fn component(&self) -> &str {
+        &self.session.grant.component
+    }
+
+    pub(in crate::window_agent) fn feature(&self) -> &str {
+        &self.session.grant.feature
+    }
+
+    pub(in crate::window_agent) fn transition(&self) -> (u32, u32) {
+        (self.session.grant.from, self.session.grant.to)
+    }
+
+    pub(in crate::window_agent) fn is_undo(&self) -> bool {
+        self.session.grant.inverse.is_some()
+    }
+
+    pub(in crate::window_agent) fn before(&self) -> &str {
+        &self.session.grant.before
     }
 
     /// Run on wake. No file access, worker waits or Luau evaluation.
