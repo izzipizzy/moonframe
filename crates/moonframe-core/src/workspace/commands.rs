@@ -16,11 +16,16 @@ use {
 /// Only a replacement or unmount loses its controls. Dropping a whole
 /// workspace detaches the source window and leaves admitted playback alone.
 #[derive(Default)]
-pub(super) struct PreviewStop(Cell<Weak<AtomicBool>>);
+pub(super) struct PreviewOwner {
+    /// The load whose first view succeeded. A rejected replacement advances
+    /// the diagnostic load count but keeps the previous owner and stop flag.
+    pub(super) load: u64,
+    stop: Cell<Weak<AtomicBool>>,
+}
 
 impl Slot {
     pub(super) fn stop_desktop_preview(&self) {
-        if let Some(stop) = self.desktop_preview.0.take().upgrade() {
+        if let Some(stop) = self.desktop_preview.stop.take().upgrade() {
             stop.store(true, Ordering::Release);
         }
     }
@@ -65,9 +70,12 @@ impl Workspace {
         }
         let slot = self.slot(owner)?;
         slot.module.as_ref()?;
+        if slot.desktop_preview.load == 0 || slot.rollback.is_some() {
+            return None;
+        }
         Some(
             slot.action_key
-                .hash_one((owner, slot.loads, "desktop"))
+                .hash_one((owner, slot.desktop_preview.load, "desktop"))
                 .max(1),
         )
     }
@@ -88,7 +96,7 @@ impl Workspace {
             return false;
         };
         slot.stop_desktop_preview();
-        slot.desktop_preview.0.set(Arc::downgrade(stop));
+        slot.desktop_preview.stop.set(Arc::downgrade(stop));
         true
     }
 

@@ -188,7 +188,6 @@ impl Slot {
     ) {
         match loaded {
             Ok(module) => {
-                self.stop_desktop_preview();
                 let previous_source = self.source.take();
                 self.source = source;
                 self.rollback = self
@@ -379,7 +378,10 @@ impl Slot {
             ))
         }) {
             Ok((rules, (view, problems, reads))) => {
-                self.rollback = None;
+                if self.rollback.take().is_some() || self.desktop_preview.load == 0 {
+                    self.stop_desktop_preview();
+                    self.desktop_preview.load = self.loads;
+                }
                 self.draws += 1;
                 self.reads = reads.clone();
                 self.rules = self.scoped.clone();
