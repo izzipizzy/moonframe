@@ -244,7 +244,11 @@ fn preview_and_replacement_owners_cannot_receive_another_instances_reply() {
     };
     assert_eq!(from, owner);
     let reply = Data::map([("desktop", Data::map([("request", Data::from("ok"))]))]);
-    ws.send("worker", owner, reply.clone());
+    for key in ["request", "op", "seq", "state", "code"] {
+        let partial = Data::map([("desktop", Data::map([(key, Data::from("x"))]))]);
+        ws.send("worker", owner, partial.clone());
+        ws.send("provider:forged", owner, partial);
+    }
     assert_eq!(
         ws.slot(owner).unwrap().state_field("count"),
         Some(Data::Integer(0))
@@ -255,12 +259,24 @@ fn preview_and_replacement_owners_cannot_receive_another_instances_reply() {
         ws.slot(owner).unwrap().state_field("count"),
         Some(Data::Integer(1))
     );
+    let stop = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+    assert!(ws.bind_desktop_preview(owner, *generation, &stop));
     ws.send(SHELL, SHELL, "toggle".into());
+    assert!(stop.load(std::sync::atomic::Ordering::Acquire));
     assert!(!ws.reply_desktop(owner, *generation, reply.clone()));
     ws.send(SHELL, SHELL, "toggle".into());
     assert!(!ws.reply_desktop(owner, *generation, reply));
     assert_eq!(
         ws.slot(owner).unwrap().state_field("count"),
         Some(Data::Integer(0))
+    );
+    let choice = Data::map([("desktop", Data::map([("id", Data::from("choice"))]))]);
+    ws.dispatch(owner, &Action::Send {
+        to: None,
+        msg: choice,
+    });
+    assert_eq!(
+        ws.slot(owner).unwrap().state_field("count"),
+        Some(Data::Integer(1))
     );
 }

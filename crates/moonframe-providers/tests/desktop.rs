@@ -249,3 +249,147 @@ fn reload_invalidates_enqueued_requests_and_pending_replies() {
     deliver(&rx, &mut ws, SHELL, "running");
     deliver(&rx, &mut ws, SHELL, "completed");
 }
+
+#[test]
+fn replacing_the_owner_stops_the_old_job_without_transferring_control() {
+    static GATE: Mutex<Option<Receiver<mpsc::Sender<bool>>>> = Mutex::new(None);
+    let (tx, gate) = mpsc::channel();
+    *GATE.lock().unwrap() = Some(gate);
+    let (dir, mut ws) = open();
+    let host = DesktopHost::player(&ws, SHELL, capture, |_, _, stop, started| {
+        started();
+        let Some(gate) = GATE.lock().unwrap().take() else {
+            return Ok(State::Completed);
+        };
+        for _ in 0..2 {
+            let check = gate.recv_timeout(TIMEOUT).unwrap();
+            check.send(stop.load(Ordering::Acquire)).unwrap();
+        }
+        Ok(State::Cancelled)
+    })
+    .unwrap();
+    let mut session = host.session(&mut ws);
+    let call = choose(&mut ws);
+    let rx = dispatch(&mut session, &ws, SHELL, call);
+    deliver(&rx, &mut ws, SHELL, "accepted");
+    deliver(&rx, &mut ws, SHELL, "running");
+
+    let stopped = || {
+        let (check, observed) = mpsc::channel();
+        tx.send(check).unwrap();
+        observed.recv_timeout(TIMEOUT).unwrap()
+    };
+    let source = dir.path().join("main.luau");
+    let before = ws.desktop_generation(SHELL);
+    fs::write(&source, "broken syntax!").unwrap();
+    ws.reload();
+    assert_eq!(before, ws.desktop_generation(SHELL));
+    assert!(!stopped());
+    fs::write(source, format!("{PLAYER}\n-- replaced")).unwrap();
+    ws.reload();
+    assert_ne!(before, ws.desktop_generation(SHELL));
+    assert!(stopped());
+    assert!(!rx.recv_timeout(TIMEOUT).unwrap().deliver(&mut ws));
+
+    // The new owner can use its own first request after the lease is released.
+    let fresh = choose(&mut ws);
+    let rx = dispatch(&mut session, &ws, SHELL, fresh);
+    deliver(&rx, &mut ws, SHELL, "accepted");
+    deliver(&rx, &mut ws, SHELL, "running");
+    deliver(&rx, &mut ws, SHELL, "completed");
+}
+
+#[test]
+fn closing_the_source_window_does_not_stop_running_playback() {
+    static GATE: Mutex<Option<Receiver<mpsc::Sender<bool>>>> = Mutex::new(None);
+    let (tx, gate) = mpsc::channel();
+    *GATE.lock().unwrap() = Some(gate);
+    let (_dir, mut ws) = open();
+    let host = DesktopHost::player(&ws, SHELL, capture, |_, _, stop, started| {
+        started();
+        let gate = GATE.lock().unwrap().take().unwrap();
+        let check = gate.recv_timeout(TIMEOUT).unwrap();
+        check.send(stop.load(Ordering::Acquire)).unwrap();
+        Ok(State::Completed)
+    })
+    .unwrap();
+    let mut session = host.session(&mut ws);
+    let call = choose(&mut ws);
+    let rx = dispatch(&mut session, &ws, SHELL, call);
+    deliver(&rx, &mut ws, SHELL, "accepted");
+    deliver(&rx, &mut ws, SHELL, "running");
+    drop(ws);
+    drop(session);
+    let (check, observed) = mpsc::channel();
+    tx.send(check).unwrap();
+    assert!(!observed.recv_timeout(TIMEOUT).unwrap());
+    rx.recv_timeout(TIMEOUT).unwrap();
+}
+
+#[test]
+fn scoped_owner_reload_stops_only_its_own_preview() {
+    use {
+        moonframe_core::ShellReload,
+        std::sync::{Arc, atomic::AtomicBool},
+    };
+
+    let (dir, mut ws) = open();
+    let running = Arc::new(AtomicBool::new(false));
+    let generation = ws.desktop_generation(OTHER).unwrap();
+    assert!(ws.bind_desktop_preview(OTHER, generation, &running));
+    let changed = dir.path().join("mods/other/main.luau");
+    fs::write(&changed, CHILD.replace("Other", "Changed")).unwrap();
+    let edit = ws.shell_loader().prepare_edit(&changed).unwrap();
+    assert_eq!(ws.apply_module_reload(edit), ShellReload::Applied);
+    assert!(running.load(Ordering::Acquire));
+    assert!(!ws.bind_desktop_preview(OTHER, generation, &running));
+}
+
+#[test]
+fn reload_while_reading_never_starts_the_old_selection() {
+    static READ: Mutex<Option<(mpsc::Sender<()>, Receiver<()>)>> = Mutex::new(None);
+    static STARTS: AtomicUsize = AtomicUsize::new(0);
+    let (entered, reading) = mpsc::channel();
+    let (release, resume) = mpsc::channel();
+    *READ.lock().unwrap() = Some((entered, resume));
+    let (dir, mut ws) = open();
+    let host = DesktopHost::player(
+        &ws,
+        SHELL,
+        |ws, owner, ticket| {
+            let mut selection = capture(ws, owner, ticket)?;
+            if let Some((entered, resume)) = READ.lock().unwrap().take() {
+                // Simulate an in-flight read which cannot itself be cancelled.
+                selection.read = Box::new(move |_| {
+                    entered.send(()).unwrap();
+                    resume.recv_timeout(TIMEOUT).unwrap();
+                    Ok(vec![1, 2, 3])
+                });
+            }
+            Ok(selection)
+        },
+        |_, _, _, started| {
+            STARTS.fetch_add(1, Ordering::Relaxed);
+            started();
+            Ok(State::Completed)
+        },
+    )
+    .unwrap();
+    let mut session = host.session(&mut ws);
+    let old = choose(&mut ws);
+    let rx = dispatch(&mut session, &ws, SHELL, old);
+    deliver(&rx, &mut ws, SHELL, "accepted");
+    reading.recv_timeout(TIMEOUT).unwrap();
+    fs::write(dir.path().join("main.luau"), format!("{PLAYER}\n-- reload")).unwrap();
+    ws.reload();
+    release.send(()).unwrap();
+    assert!(!rx.recv_timeout(TIMEOUT).unwrap().deliver(&mut ws));
+    assert_eq!(STARTS.load(Ordering::Relaxed), 0);
+
+    let fresh = choose(&mut ws);
+    let rx = dispatch(&mut session, &ws, SHELL, fresh);
+    deliver(&rx, &mut ws, SHELL, "accepted");
+    deliver(&rx, &mut ws, SHELL, "running");
+    deliver(&rx, &mut ws, SHELL, "completed");
+    assert_eq!(STARTS.load(Ordering::Relaxed), 1);
+}

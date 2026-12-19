@@ -102,7 +102,7 @@ struct Job {
     ticket: String,
     // A local operation alias allows cancel while still reading the file.
     op: String,
-    stop: AtomicBool,
+    stop: Arc<AtomicBool>,
     running: AtomicBool,
     latest: Mutex<Option<Reply>>,
 }
@@ -185,7 +185,7 @@ impl DesktopSession {
             request: request.clone(),
             ticket,
             op: RequestId::random().as_str().into(),
-            stop: AtomicBool::new(false),
+            stop: Arc::default(),
             running: AtomicBool::new(false),
             latest: Mutex::default(),
         });
@@ -222,6 +222,9 @@ impl DesktopSession {
             Ok(s) => s,
             Err(e) => return reject(e),
         };
+        if !ws.bind_desktop_preview(from, generation, &job.stop) {
+            return reject(Error::Stale);
+        }
         job.emit(&send, 1, "accepted", None);
         let play = self.host.play;
         let worker = job.clone();

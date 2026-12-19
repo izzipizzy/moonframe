@@ -536,7 +536,12 @@ impl Workspace {
                 doze(&key, mounted.slot.view(), &mut asleep);
             }
         }
-        self.instances
-            .retain(|key, _| drawn.contains(key) || kept.contains(key));
+        self.instances.retain(|key, mount| {
+            let keep = drawn.contains(key) || kept.contains(key);
+            if !keep {
+                mount.slot.stop_desktop_preview();
+            }
+            keep
+        });
     }
 }
