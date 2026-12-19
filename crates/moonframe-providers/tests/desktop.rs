@@ -261,7 +261,7 @@ fn replacing_the_owner_stops_the_old_job_without_transferring_control() {
         let Some(gate) = GATE.lock().unwrap().take() else {
             return Ok(State::Completed);
         };
-        for _ in 0..2 {
+        for _ in 0..3 {
             let check = gate.recv_timeout(TIMEOUT).unwrap();
             check.send(stop.load(Ordering::Acquire)).unwrap();
         }
@@ -285,6 +285,19 @@ fn replacing_the_owner_stops_the_old_job_without_transferring_control() {
     ws.reload();
     assert_eq!(before, ws.desktop_generation(SHELL));
     assert!(!stopped());
+    let bad_view = PLAYER.replace(
+        r#"ui.mount { "other", id = "peer" }"#,
+        r#"error("bad first view")"#,
+    );
+    fs::write(&source, bad_view).unwrap();
+    ws.reload();
+    assert!(!ws.problems().is_empty());
+    assert_eq!(before, ws.desktop_generation(SHELL));
+    assert!(!stopped());
+    // Replaying the original request must still reach the running job.
+    let retry = choose(&mut ws);
+    let pending = dispatch(&mut session, &ws, SHELL, retry);
+    deliver(&pending, &mut ws, SHELL, "running");
     fs::write(source, format!("{PLAYER}\n-- replaced")).unwrap();
     ws.reload();
     assert_ne!(before, ws.desktop_generation(SHELL));
