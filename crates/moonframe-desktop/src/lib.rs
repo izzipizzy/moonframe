@@ -1,0 +1,135 @@
+#![doc = include_str!("../README.md")]
+//! Renderer-independent desktop objects and commands. All calls belong on a worker.
+//! Only a trusted host constructs a registry, registers handlers and issues grants.
+//! A transport receives a bound client and never chooses its own identity.
+
+// keep-sorted start
+mod command;
+#[cfg(test)]
+mod fake;
+mod object;
+mod operation;
+mod registry;
+// keep-sorted end
+
+pub use {
+    command::{
+        AdmittedInput, CommandHandler, CommandId, CommandRef, CommandSpec, Effect, InputSpec,
+        InstanceId, Invocation, Offer, Scope,
+    },
+    object::{
+        BoundedReader, BytesSource, DescribePermit, Description, HostId, Kind, MAX_BYTES, ObjectId,
+        ObjectRef, ObjectSource, ProviderId, ReadOnce, Revision,
+    },
+    operation::{OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription},
+    registry::{Client, Grant, Registration, Registry},
+};
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// A connection scoped by its creator. Never put the client in view state.
+pub trait DesktopClient: Send + Sync {
+    fn discover(&self, object: &ObjectRef) -> Result<Vec<Offer>, Error>;
+    fn invoke(&self, call: Invocation) -> Result<OperationId, Error>;
+    fn status(&self, id: OperationId) -> Result<Snapshot, Error>;
+    fn cancel(&self, id: OperationId) -> Result<Snapshot, Error>;
+    fn watch(&self, id: OperationId, after: Sequence) -> Result<Subscription, Error>;
+}
+
+// One table supplies serialized names, Display and host error codes.
+macro_rules! errors {
+    ($($name:ident => $code:literal,)+) => {
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, thiserror::Error, serde::Serialize, serde::Deserialize)]
+        pub enum Error {
+            $(#[error($code)] #[serde(rename = $code)] $name,)+
+        }
+
+        impl Error {
+            pub const fn code(self) -> &'static str {
+                match self { $(Self::$name => $code,)+ }
+            }
+        }
+    };
+}
+
+errors! {
+    // keep-sorted start
+    Busy => "busy",
+    Conflict => "conflict",
+    Denied => "denied",
+    DeviceFailed => "device_failed",
+    Disabled => "disabled",
+    Invalid => "invalid",
+    Stale => "stale",
+    TooLarge => "too_large",
+    Unavailable => "unavailable",
+    Unsupported => "unsupported",
+    // keep-sorted end
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+fn valid(value: &str) -> bool {
+    (1..=128).contains(&value.len())
+        && value
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"-_.:".contains(&b))
+}
+
+mod decimal {
+    use serde::{Deserialize, Deserializer, Serializer, de::Error};
+
+    pub fn serialize<S: Serializer>(value: &u64, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_str(value)
+    }
+
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<u64, D::Error> {
+        let value = String::deserialize(deserializer)?;
+        match value.parse::<u64>() {
+            Ok(n) if value == n.to_string() => Ok(n),
+            _ => Err(D::Error::custom("invalid counter")),
+        }
+    }
+}
+
+macro_rules! identifiers {
+    ($($name:ident),+) => {
+        $(
+            #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+            #[serde(try_from = "String")]
+            pub struct $name(String);
+
+            impl $name {
+                pub fn new(value: impl Into<String>) -> Result<Self, crate::Error> {
+                    let value = value.into();
+                    if !crate::valid(&value) { return Err(crate::Error::Invalid); }
+                    Ok(Self(value))
+                }
+
+                pub fn random() -> Self {
+                    Self(uuid::Uuid::new_v4().to_string())
+                }
+
+                pub fn as_str(&self) -> &str {
+                    &self.0
+                }
+            }
+
+            impl TryFrom<String> for $name {
+                type Error = crate::Error;
+                fn try_from(value: String) -> Result<Self, Self::Error> {
+                    Self::new(value)
+                }
+            }
+
+            impl std::fmt::Display for $name {
+                fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                    f.write_str(&self.0)
+                }
+            }
+        )+
+    };
+}
+use identifiers;
