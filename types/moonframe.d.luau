@@ -4331,8 +4331,32 @@ export type Modifiers = {
 -- What draws this build; `swiftui` is what MoonSwift reports.
 export type Renderer = "gpui" | "rune" | "swiftui"
 
+-- A root declaration describes a handler installed and authorized by the host.
+export type DesktopCommand = {
+	id: string,
+	title_key: string,
+	scope: "app" | "document",
+	accepts: { kind: string, representation: string },
+	effect: "preview",
+}
+
+-- The ticket identifies a selection in the host's current projection.
+export type DesktopMsg =
+	{ method: "choose", request: string, ticket: string, command: string }
+	| { method: "cancel", request: string, op: string }
+
+-- Private operation progress arrives in update as { desktop = ... }.
+export type DesktopProgress = {
+	request: string,
+	op: string,
+	seq: string,
+	state: "accepted" | "running" | "completed" | "failed" | "cancelled" | "unknown",
+	code: string?,
+}
+
 -- What every `view` gets as `app`.
 export type App = {
+	desktop: { available: boolean, features: { [string]: boolean } },
 	dark: boolean,
 	-- Absent where nothing draws, as in `--check`.
 	renderer: Renderer?,
@@ -4749,6 +4773,7 @@ export type DevtoolsMsg =
 -- `"app:icon"` (`msg` `"default"` or an image file's path: the app's icon
 -- in the Dock, changed at once until the app quits; macOS only),
 -- `"app:notify"` (`msg` a `NotifyMsg`), `"app:pick"` (`msg` a `PickMsg`),
+-- `"app:desktop"` (`msg` a `DesktopMsg`),
 -- `"app:pick-block"` (`msg` a `PickBlockMsg`),
 -- `"app:zoom"` (`msg` a `ZoomMsg`), `"app:allow-http"` (`msg` an `AllowHttpMsg`), `"app:allow-files"` (`msg` an `AllowFilesMsg`),
 -- `"app:edit"` (`msg` an `EditMsg`), `"app:window"` (`msg` a `WindowMsg`),
@@ -5203,6 +5228,8 @@ export type Mod<State> = {
 	-- Only in main.luau: menus after the app menu (a "View" one merges into
 	-- the host's), and what About says.
 	menus: { AppMenu }?,
+	-- Only the root main.luau may register desktop commands.
+	desktop: { commands: { DesktopCommand } }?,
 	about: About?,
 }
 

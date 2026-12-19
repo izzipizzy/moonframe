@@ -59,7 +59,7 @@ impl Workspace {
             // The app runs these on the browser it keeps, and opens windows.
             Action::Browser { .. } | Action::Window(_) => None,
             Action::Send { to, msg } => {
-                self.send(from, to.as_deref().unwrap_or(from), msg.clone());
+                self.dispatch_message(from, to.as_deref().unwrap_or(from), msg.clone(), Some(from));
                 None
             },
         }
@@ -68,9 +68,16 @@ impl Workspace {
     /// Delivers `msg` to the module `to`, then whatever it sends on, and
     /// draws every module again.
     pub fn send(&mut self, from: &str, to: &str, msg: Data) {
+        self.dispatch_message(from, to, msg, None);
+    }
+
+    fn dispatch_message(&mut self, from: &str, to: &str, msg: Data, actor: Option<&str>) {
         crate::perf::mark("send", to);
         let (started, before) = (Instant::now(), self.views_run);
-        self.process(VecDeque::from([(from.to_owned(), to.to_owned(), msg)]));
+        self.process_from(
+            VecDeque::from([(from.to_owned(), to.to_owned(), msg)]),
+            actor,
+        );
         let updated = started.elapsed();
         crate::perf::mark("updated", to);
         self.settle();
@@ -98,7 +105,14 @@ impl Workspace {
     }
 
     /// Delivers each message in `queue`, and what the modules send on.
-    pub(super) fn process(&mut self, mut queue: VecDeque<(String, String, Data)>) {
+    pub(super) fn process(&mut self, queue: VecDeque<(String, String, Data)>) {
+        self.process_from(queue, None);
+    }
+
+    // A local control or a checked view action enters with a real actor.
+    // Initialization, provider updates, topics and host replies do not.
+    fn process_from(&mut self, mut queue: VecDeque<(String, String, Data)>, actor: Option<&str>) {
+        let mut menu_target = None;
         let (mut delivered, mut sent) = (0, 0);
         while let Some((from, to, msg)) = queue.pop_front() {
             sent += 1;
@@ -124,7 +138,18 @@ impl Workspace {
                     continue;
                 }
                 match Request::parse(what, &msg) {
-                    Ok(request) => {
+                    Ok(mut request) => {
+                        if let Request::Desktop(desktop) = &mut request {
+                            if actor != Some(from.as_str())
+                                && menu_target.as_deref() != Some(from.as_str())
+                            {
+                                continue;
+                            }
+                            let Some(generation) = self.desktop_generation(&from) else {
+                                continue;
+                            };
+                            desktop.bind(generation);
+                        }
                         // What a window opens with reaches its mod now, in
                         // this cascade, so its first frame shows it.
                         if let Request::Window(WindowRequest::Open {
@@ -156,6 +181,31 @@ impl Workspace {
                         }
                     },
                 }
+                continue;
+            }
+            // A desktop action must come directly from its own control, or
+            // from the shell forwarding a menu choice to a single owner.
+            if let Some(Data::String(action)) = msg.get("action")
+                && action.starts_with("desktop.")
+            {
+                if actor != Some(from.as_str()) || (from != to && from != SHELL) {
+                    continue;
+                }
+                if from == SHELL && from != to {
+                    if menu_target.is_some() {
+                        continue;
+                    }
+                    menu_target = Some(to.clone());
+                }
+            }
+            // Only reply_desktop addresses progress to a module. Keep
+            // Cabinet's existing desktop.id file chooser messages intact.
+            if from != "app:desktop"
+                && msg
+                    .get("desktop")
+                    .and_then(|value| value.get("request"))
+                    .is_some()
+            {
                 continue;
             }
             // Only the editor's own controls, host replies and subscribed

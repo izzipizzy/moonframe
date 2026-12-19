@@ -12,6 +12,7 @@
 // keep-sorted start
 mod capture;
 mod cause;
+mod commands;
 mod context;
 mod diagnose;
 mod explain;
@@ -440,7 +441,7 @@ impl Workspace {
             zoom: 1.,
             mod_windows: BTreeMap::new(),
             capabilities,
-            host: BTreeMap::new(),
+            host: commands::initial_host(),
             host_problems: BTreeMap::new(),
             outbox: Vec::new(),
             requests: Vec::new(),

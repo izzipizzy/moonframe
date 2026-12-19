@@ -1,0 +1,58 @@
+//! Bind deferred work to a loaded owner, independent of its view revision.
+
+use {super::*, crate::DesktopCommand, std::hash::BuildHasher};
+
+pub(super) fn initial_host() -> AppData {
+    BTreeMap::from([("desktop".to_owned(), SharedData::new(flags(false, &[])))])
+}
+
+fn flags(available: bool, features: &[&str]) -> Data {
+    Data::map([
+        ("available", Data::Bool(available)),
+        (
+            "features",
+            Data::map(features.iter().copied().map(|key| (key, Data::Bool(true)))),
+        ),
+    ])
+}
+
+impl Workspace {
+    /// Public presentation flags only. The host still checks every request.
+    pub fn set_desktop(&mut self, available: bool, features: &[&str]) -> usize {
+        self.set_host("desktop", flags(available, features))
+    }
+
+    /// The active root declaration. A rejected reload retains the last good
+    /// module, including its declarations.
+    pub fn desktop_commands(&self) -> &[DesktopCommand] {
+        self.shell
+            .module
+            .as_ref()
+            .map_or(&[], Module::desktop_commands)
+    }
+
+    /// Captured before the requesting update can redraw or unmount its owner.
+    /// Recheck this value before dispatch as well as when posting each reply.
+    pub fn desktop_generation(&self, owner: &str) -> Option<u64> {
+        if self.inert || owner.starts_with(DEMO) {
+            return None;
+        }
+        let slot = self.slot(owner)?;
+        slot.module.as_ref()?;
+        Some(
+            slot.action_key
+                .hash_one((owner, slot.loads, "desktop"))
+                .max(1),
+        )
+    }
+
+    /// Deliver only to the original mounted slot. Use a reserved sender so
+    /// relative instance names under the receiver cannot shadow that slot.
+    pub fn reply_desktop(&mut self, owner: &str, generation: u64, msg: Data) -> bool {
+        if self.desktop_generation(owner) != Some(generation) {
+            return false;
+        }
+        self.send("app:desktop", owner, msg);
+        true
+    }
+}

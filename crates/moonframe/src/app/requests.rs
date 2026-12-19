@@ -77,6 +77,7 @@ impl MoonframeApp {
                 #[cfg(not(all(feature = "video", target_os = "macos")))]
                 let _ = info;
             },
+            Request::Desktop(_) => {},
             Request::Dock(dock) => self.dock_request(from, &dock),
             Request::Restart(name) => self.restart_provider(from, &name, cx),
             Request::AllowHttp(request) => self.allow_http(from, &request, cx),

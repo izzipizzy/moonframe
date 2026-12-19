@@ -50,6 +50,8 @@ mod builtin;
 #[cfg_attr(not(feature = "wasm"), allow(dead_code))]
 mod capability;
 mod consent;
+#[cfg(feature = "desktop")]
+pub mod desktop;
 mod editable;
 #[cfg(feature = "exec")]
 mod exec;

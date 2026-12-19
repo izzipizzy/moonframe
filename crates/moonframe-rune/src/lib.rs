@@ -301,6 +301,7 @@ impl Ui {
     /// Does what a mod asked of the app; true when the view has to run.
     fn request(&mut self, from: &str, request: Request, tx: &mut Tx) -> bool {
         match request {
+            Request::Desktop(_) => false,
             Request::Devtools(request) => self.source_request(from, request),
             Request::Command(command) => {
                 match command {
