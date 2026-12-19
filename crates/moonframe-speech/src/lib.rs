@@ -28,9 +28,16 @@
 //!
 //! The crate's other provider, [`words()`], hears media files rather than
 //! the microphone, with the same engines, and gives each word's times.
+//!
+//! An app embedding this crate can also use it from its own Rust, without
+//! a mod: [`capture`] records a take or listens hands-free until each pause,
+//! [`cloud`] transcribes with any service [`voice`] knows (and reads text
+//! aloud), and [`CloudEngine`] registers such an account as an engine.
 
 // keep-sorted start
 mod audio;
+pub mod capture;
+pub mod cloud;
 mod engine;
 mod mic;
 mod run;
@@ -41,8 +48,12 @@ pub mod words;
 #[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests;
 
+/// Providers, accounts, requests and answers without I/O, shared with
+/// Sheprd and Moltis: what [`cloud`] sends.
+pub use moonframe_voice_core as voice;
 pub use {
     audio::Audio,
+    cloud::{CloudEngine, CloudError},
     engine::{Cancel, HostEngine, SpeechEngine},
     mic::{Microphone, System, Take},
 };
