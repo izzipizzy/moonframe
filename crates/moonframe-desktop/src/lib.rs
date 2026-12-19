@@ -10,6 +10,8 @@ mod fake;
 mod object;
 mod operation;
 mod registry;
+#[cfg(unix)]
+pub mod transport;
 // keep-sorted end
 
 pub use {
