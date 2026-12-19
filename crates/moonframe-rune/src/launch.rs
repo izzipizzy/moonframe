@@ -5,15 +5,15 @@
 //! `bundle`), which `moonframe` keeps.
 
 use {
-    crate::{Ui, persist, profiles},
+    crate::{Ui, capture_delay, persist, profiles, provider_events, watch},
     moonframe_core::{AppLayer, Appearance, Data, Roots, Workspace},
     moonframe_mux::Backends,
     moonframe_packages::{
         IDENTITY, Identity, packages,
         paths::{self, Folders},
     },
-    moonframe_providers::{Native, Natives, window_agent::WindowAgent},
-    rune::{App, AppSpec, El, WindowHandle},
+    moonframe_providers::{Native, Natives, ProviderOptions, Providers, window_agent::WindowAgent},
+    rune::{App, AppSpec, El, ImageCache, Waker, WindowHandle},
     std::{
         cell::RefCell,
         collections::HashMap,
@@ -96,6 +96,7 @@ pub struct Moonframe {
     app: Option<AppSource>,
     keep: Vec<String>,
     natives: Natives,
+    provider_options: ProviderOptions,
     views: HashMap<String, View>,
     log: String,
 }
@@ -119,6 +120,15 @@ impl Moonframe {
         if let Some(root) = self.source_root.take() {
             ui.enable_source_files(root, post);
         }
+    }
+
+    /// Bind desktop actions to this trusted host. Disabled by default.
+    /// Mod windows share the main workspace and its single session.
+    #[cfg(feature = "desktop")]
+    #[must_use]
+    pub fn desktop(mut self, host: moonframe_providers::desktop::DesktopHost) -> Self {
+        self.provider_options.desktop = Some(host);
+        self
     }
 
     /// Arm one authorized Inspect Element capture in the initial workspace.
@@ -160,6 +170,7 @@ impl Moonframe {
             app: None,
             keep: Vec::new(),
             natives: crate::natives::natives(),
+            provider_options: ProviderOptions::default(),
             views: HashMap::new(),
         }
     }
@@ -379,7 +390,7 @@ impl Moonframe {
         let icon = ui.icon.clone();
         let size = ui.workspace().chrome().size.unwrap_or(SIZE);
         let mut app = App::new(AppSpec {
-            setup: Some(crate::setup),
+            setup: Some(setup),
             poll: Some(crate::poll),
             on_key: Some(crate::on_key),
             ..AppSpec::new(title, size, crate::unused_init, crate::view)
@@ -401,6 +412,7 @@ impl Moonframe {
         let handle = app.handle();
         self.configure_source_files(&mut ui, move |drain| handle.update_if(drain));
         ui.natives = self.natives;
+        ui.provider_options = Some(self.provider_options);
         ui.views = self.views;
         // A window, hidden until asked for, for each mod to open in.
         crate::windows::add(&mut app, &mut ui);
@@ -424,6 +436,42 @@ impl Moonframe {
             })
             .run();
         ExitCode::SUCCESS
+    }
+}
+
+/// Starts the providers: their events wake the window from their threads.
+pub(crate) fn setup(ui: &mut Ui, waker: Waker) {
+    ui.images = Some(ImageCache::new(Arc::clone(&waker)));
+    ui.waker = Some(Arc::clone(&waker));
+    ui.shared.add_waker(Arc::clone(&waker));
+    // A mod's window draws what the main window's providers said.
+    if let Some(name) = &ui.shows {
+        ui.shared.opening_step(name, "set up");
+        return;
+    }
+    if let Some(handle) = ui.app.clone() {
+        ui.install_agent(move |drain| handle.update_if(drain));
+    }
+    let (notify, events) = provider_events(Arc::clone(&waker));
+    let roots = ui.workspace().roots().clone();
+    let wanted = ui.workspace().wanted_providers();
+    let options = ui.provider_options.take().unwrap_or_default();
+    #[cfg(feature = "desktop")]
+    ui.install_desktop(&options);
+    let providers = Providers::start_configured(
+        roots,
+        paths::builds(),
+        notify,
+        std::mem::take(&mut ui.natives),
+        wanted,
+        options,
+    );
+    ui.providers = Some(providers);
+    ui.watching = watch::watching(ui, Arc::clone(&waker));
+    ui.events = Some(events);
+    ui.settle = capture_delay();
+    if let Some(delay) = ui.settle {
+        std::thread::sleep(delay);
     }
 }
 

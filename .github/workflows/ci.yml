@@ -651,6 +651,52 @@ jobs:
           save-if: false
       - name: Test the Rune build
         run: scripts/check-rune.sh
+      - name: Exercise Rune's desktop routing and supervised audio child
+        run: |
+          cargo test --locked -p moonframe-app -p moonframe-rune --no-default-features --features moonframe-app/rune,moonframe-app/desktop desktop::tests
+
+  desktop:
+    name: Desktop playback (${{ matrix.runner }})
+    needs: [changes, zizmor]
+    if: >-
+      !cancelled() && needs.changes.outputs.build == 'true' &&
+      (needs.zizmor.result == 'success' || needs.zizmor.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, ubuntu-24.04]
+    runs-on: ${{ fromJSON(matrix.runner == 'macos-15' && needs.changes.outputs.macos || matrix.runner == 'ubuntu-24.04-arm' && needs.changes.outputs.linux_arm || toJSON(matrix.runner)) }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Our own runners keep target/ between jobs, so the next build
+          # compiles only what changed; the step below cleans the rest.
+          clean: ${{ runner.environment != 'self-hosted' }}
+      - name: Clean the self-hosted checkout but its build
+        if: runner.environment == 'self-hosted'
+        run: scripts/ci-clean-self-hosted.sh
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: scripts/install-linux-deps.sh
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      # The `checks` job's cache, read only: most dependencies are built the
+      # same, and saving another cache per job would overflow the 10 GB.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: runner.environment != 'self-hosted'
+        with:
+          shared-key: checks
+          save-if: false
+      - name: Exercise GPUI's starter with a supervised audio child
+        run: |
+          cargo test --locked -p moonframe-desktop
+          cargo test --locked -p moonframe-providers --features desktop --test desktop
+          cargo test --locked -p moonframe-app --bin moonframe --no-default-features --features gpui,desktop desktop::tests
+
 
   # Each change to Cargo.lock (or the toolchain) keys a new Rust cache, and
   # the old ones stay until GitHub evicts something to stay under its 10 GB:
@@ -693,7 +739,7 @@ jobs:
   # was skipped because Changes found nothing for it to check.
   ci-passed:
     name: CI passed
-    needs: [changes, zizmor, lint, checks, features, rune, repository, ui, smoke, products, kotlin, swift, mail, audits, package, wasm-guide]
+    needs: [changes, zizmor, lint, checks, features, desktop, rune, repository, ui, smoke, products, kotlin, swift, mail, audits, package, wasm-guide]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5

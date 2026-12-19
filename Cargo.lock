@@ -8005,7 +8005,14 @@ name = "moonframe-app"
 version = "1.10.0"
 dependencies = [
  "moonframe",
+ "moonframe-audio",
+ "moonframe-core",
+ "moonframe-desktop",
+ "moonframe-fs",
+ "moonframe-providers",
  "moonframe-rune",
+ "serde_json",
+ "tempfile",
 ]
 
 [[package]]

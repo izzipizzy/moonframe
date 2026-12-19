@@ -3667,3 +3667,7 @@ instead.
 For optional Player integration see `docs/desktop-commands.md`. Gate UI
 on `app.desktop.available` and the playback flag. Use a local selection
 ticket, never a path. Route each new user action through a checked control.
+
+The paired [Player example](../../../examples/player/README.md) exercises
+the same command on GPUI and Rune. Keep the ordinary Open route available
+when there is no bound player. Never choose a helper executable in Luau.

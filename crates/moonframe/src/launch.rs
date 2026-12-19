@@ -92,6 +92,13 @@ pub(crate) enum InitialCapture {
 }
 
 impl Moonframe {
+    /// Bind an explicitly configured, session-scoped desktop service.
+    #[cfg(feature = "desktop")]
+    pub fn desktop(mut self, host: moonframe_providers::desktop::DesktopHost) -> Self {
+        self.providers.desktop = Some(host);
+        self
+    }
+
     /// Arm one authorized Inspect Element capture in the initial workspace.
     /// The host receives the result privately, including a failed selection.
     /// Replaces any previous picker or [window agent](Self::window_agent).

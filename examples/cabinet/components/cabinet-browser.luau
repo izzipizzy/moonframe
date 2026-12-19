@@ -6,6 +6,35 @@ local cabinet_quicklook = use "cabinet-quicklook"
 local cabinet_modal = use "cabinet-modal"
 local cabinet_shelf = use "cabinet-shelf"
 
+local play = ui.declare_action {
+	action = "desktop.play", id = "selection", effects = { "send" },
+	available = function(ready: boolean): (boolean, "available" | "unavailable")
+		return ready, if ready then "available" else "unavailable"
+	end,
+}
+
+local function playback_bar(active: any, playable: boolean): Child
+	local busy = active and active.busy
+	local status = if playable then "Ready to play" else "Select one WAV file"
+	if active then
+		local labels: { [string]: string } = {
+			starting = "Connecting…", accepted = "Starting…", running = "Playing",
+			cancelled = "Stopped", completed = "Finished", unknown = "Player disconnected",
+			failed = "Playback failed" .. (if active.code then " (" .. tostring(active.code) .. ")" else ""),
+		}
+		status = (if busy and active.stopping then "Stopping…" else labels[active.state] or "Unavailable") .. " · " .. active.name
+	end
+	return ui.row {
+		align = "center", gap = "small", style = { padding = { 5, 12 } },
+		ui.text { status, size = "small", tone = "muted", truncate = true },
+		ui.spacer(),
+		if busy then ui.button {
+			"Stop", small = true, variant = "outline", msg = { action = "desktop.cancel", id = "selection" },
+			disabled = not active.op or active.stopping == true,
+		} else play.button(playable, ui.button { "Play with Player", icon = "play", small = true, variant = "outline" }),
+	}
+end
+
 return component {
 	title = "Cabinet Browser",
 	category = "Data",
@@ -27,18 +56,24 @@ return component {
 		local operations = if fs and (fs.operation or fs.chooser) then cabinet_operations {
 			job = fs.operation, choice = fs.chooser, details = state.details,
 		} else nil
+		local playback = if state.playback then playback_bar(state.playing, props.playable == true and not (dir and dir.error)) else nil
 		if dir and dir.error then
 			return ui.column {
 				grow = true,
-				justify = "center",
-				align = "center",
-				padding = "large",
-				gap = "small",
+				gap = "none",
+				playback,
 				operations,
-				ui.icon { "folder-x", size = "large", tone = "muted" },
-				ui.text { "Cannot open folder", weight = "semibold" },
-				ui.text { tostring(dir.error), size = "small", tone = "muted" },
-				ui.button { "Go Up", icon = "arrow-up", small = true, variant = "outline", msg = "up" },
+				ui.column {
+					grow = true,
+					justify = "center",
+					align = "center",
+					padding = "large",
+					gap = "small",
+					ui.icon { "folder-x", size = "large", tone = "muted" },
+					ui.text { "Cannot open folder", weight = "semibold" },
+					ui.text { tostring(dir.error), size = "small", tone = "muted" },
+					ui.button { "Go Up", icon = "arrow-up", small = true, variant = "outline", msg = "up" },
+				},
 			}
 		end
 
@@ -96,6 +131,7 @@ return component {
 			gap = "none",
 			drop = { external_drop = true }, accept = { drop_background = true },
 			banner_el,
+			playback,
 			operations,
 			content,
 			shelf_el,

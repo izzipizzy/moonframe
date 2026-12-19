@@ -77,7 +77,34 @@ impl MoonframeApp {
                 #[cfg(not(all(feature = "video", target_os = "macos")))]
                 let _ = info;
             },
+            #[cfg(not(feature = "desktop"))]
             Request::Desktop(_) => {},
+            #[cfg(feature = "desktop")]
+            Request::Desktop(request) => {
+                use futures::StreamExt as _;
+                let Some(session) = &mut self.desktop else {
+                    return;
+                };
+                let (post, mut replies) = futures::channel::mpsc::unbounded();
+                session.request(&self.workspace, from, request, move |reply| {
+                    let _ = post.unbounded_send(reply);
+                });
+                cx.spawn(async move |this, cx| {
+                    while let Some(reply) = replies.next().await {
+                        if this
+                            .update(cx, |this, cx| {
+                                if reply.deliver(&mut this.workspace) {
+                                    this.flush("app:desktop", cx);
+                                }
+                            })
+                            .is_err()
+                        {
+                            break;
+                        }
+                    }
+                })
+                .detach();
+            },
             Request::Dock(dock) => self.dock_request(from, &dock),
             Request::Restart(name) => self.restart_provider(from, &name, cx),
             Request::AllowHttp(request) => self.allow_http(from, &request, cx),
