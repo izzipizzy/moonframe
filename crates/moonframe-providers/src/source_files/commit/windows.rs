@@ -149,7 +149,12 @@ fn destination(app: &Path, owner: &str) -> Result<PathBuf, CommitError> {
                 saw_root = true;
             },
             Component::Normal(segment) => {
-                if segment.eq_ignore_ascii_case(".git") {
+                let bytes = segment.as_encoded_bytes();
+                if segment.eq_ignore_ascii_case(".git")
+                    || segment == "."
+                    || segment == ".."
+                    || bytes.iter().any(|&b| b == b'/' || b == b'\\')
+                {
                     return Err(CommitError::Denied);
                 }
                 cursor.push(segment);
@@ -361,10 +366,24 @@ mod tests {
         }
         let temp = std::env::temp_dir().canonicalize().unwrap();
         assert_eq!(destination(&temp, OWNER).unwrap_err(), CommitError::Denied);
-        assert_eq!(
-            destination(&app.root.join("mods/.."), OWNER).unwrap_err(),
-            CommitError::Denied
-        );
+        // Construct raw unnormalized traversal paths directly via OsString so
+        // Windows `Path::join` on verbatim `\\?\` roots cannot lexically fold
+        // `mods/..` away before `destination` inspects the path.
+        for suffix in [
+            format!(
+                "{}mods{}..",
+                std::path::MAIN_SEPARATOR,
+                std::path::MAIN_SEPARATOR
+            ),
+            format!("{}mods/..", std::path::MAIN_SEPARATOR),
+        ] {
+            let mut raw = app.root.as_os_str().to_os_string();
+            raw.push(suffix);
+            assert_eq!(
+                destination(Path::new(&raw), OWNER).unwrap_err(),
+                CommitError::Denied
+            );
+        }
         let git_root = app.root.join(".git");
         fs::create_dir_all(git_root.join("mods").join(OWNER)).unwrap();
         assert_eq!(
