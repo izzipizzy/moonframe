@@ -7,6 +7,7 @@ use {
         sync::{
             Arc, Barrier, Mutex,
             atomic::{AtomicUsize, Ordering},
+            mpsc,
         },
         thread,
         time::{Duration, Instant},
@@ -99,10 +100,49 @@ fn closed_palette_discovery_and_invocation_stay_scoped() {
     repeat.request = RequestId::random();
     assert_eq!(f.client.invoke(repeat), Err(Error::Denied));
     assert!(f.client.discover(object).unwrap().is_empty());
-    let (input, _) = f.receiver.take();
+    let (input, _owner) = f.receiver.take();
     let mut bytes = Vec::new();
     input.open().unwrap().read_to_end(&mut bytes).unwrap();
     assert_eq!(bytes, [4, 5, 6]);
+}
+
+#[test]
+fn empty_discovery_is_scoped_separately_from_object_grants() {
+    let f = Fixture::new();
+    let mut spec = CommandSpec::play_wav();
+    spec.input = InputSpec::None;
+    let empty = f
+        .registry
+        .register("empty", spec, f.receiver.clone())
+        .unwrap();
+    let client: &dyn DesktopClient = &f.client;
+    assert!(client.discover_empty().unwrap().is_empty());
+    let grant = f.registry.offer_empty(&f.client, &empty).unwrap();
+    assert!(f.registry.client().discover_empty().unwrap().is_empty());
+    let offers = client.discover(f.call.object.as_ref().unwrap()).unwrap();
+    assert_eq!(offers.len(), 1);
+    assert_eq!(offers[0].target, f.registration.target());
+    empty.set_enabled(false);
+    let offers = client.discover_empty().unwrap();
+    assert_eq!(offers.len(), 1);
+    assert_eq!(offers[0].target, empty.target());
+    assert!(!offers[0].enabled);
+    drop(grant);
+    assert!(client.discover_empty().unwrap().is_empty());
+
+    let _grant = f.registry.offer_empty(&f.client, &empty).unwrap();
+    empty.set_enabled(true);
+    let offer = client.discover_empty().unwrap().remove(0);
+    assert!(offer.enabled);
+    client
+        .invoke(Invocation {
+            target: offer.target,
+            request: RequestId::random(),
+            object: None,
+        })
+        .unwrap();
+    assert!(f.receiver.take().0.object().is_none());
+    assert!(client.discover_empty().unwrap().is_empty());
 }
 
 #[test]
@@ -150,6 +190,92 @@ fn receiver_restart_invalidates_old_targets_even_if_titles_match() {
     assert!(matches!(input.open(), Err(Error::Denied)));
     assert!(reporter.fail(Error::DeviceFailed));
     assert_eq!(f.client.status(id).unwrap().code, Some(Error::DeviceFailed));
+}
+
+// Bound the wait in case a regression loses the final notification.
+fn wait_for_update(mut watch: Subscription) -> mpsc::Receiver<Result<Snapshot, Error>> {
+    let (tx, rx) = mpsc::channel();
+    thread::spawn(move || {
+        let _ = tx.send(watch.recv());
+    });
+    rx
+}
+
+#[test]
+fn both_existing_and_resumed_watchers_can_reconcile_unknown() {
+    let f = Fixture::new();
+    let id = f.invoke();
+    let (_, owner) = f.receiver.take();
+    assert!(owner.running());
+    let mut watch = f.client.watch(id, 0).unwrap();
+    assert_eq!(watch.recv().unwrap().state, State::Running);
+    drop(f.registration);
+    let unknown = watch.recv().unwrap();
+    assert_eq!(unknown.state, State::Unknown);
+    let mut resumed = f.client.watch(id, unknown.seq).unwrap();
+    assert_eq!(watch.try_recv(), Ok(None));
+    assert_eq!(resumed.try_recv(), Ok(None));
+    let waiting = [wait_for_update(watch), wait_for_update(resumed)];
+    assert!(owner.complete());
+    let completed = f.client.status(id).unwrap();
+    assert_eq!(completed.state, State::Completed);
+    assert_eq!(completed.seq, unknown.seq + 1);
+    for rx in waiting {
+        assert_eq!(
+            rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+            Ok(completed.clone())
+        );
+    }
+}
+
+#[test]
+fn last_reporter_closes_an_unknown_subscription_without_repeating_the_snapshot() {
+    let f = Fixture::new();
+    let id = f.invoke();
+    let (_, owner) = f.receiver.take();
+    let last = owner.clone();
+    assert!(owner.unknown());
+    drop(owner);
+    let mut watch = f.client.watch(id, 0).unwrap();
+    let unknown = watch.recv().unwrap();
+    assert_eq!(unknown.state, State::Unknown);
+    assert_eq!(watch.try_recv(), Ok(None));
+    let waiting = wait_for_update(watch);
+    drop(last);
+    assert_eq!(
+        waiting.recv_timeout(Duration::from_secs(5)).unwrap(),
+        Err(Error::Unavailable)
+    );
+    assert_eq!(f.client.status(id).unwrap(), unknown);
+    assert_eq!(
+        f.client.watch(id, unknown.seq).unwrap().try_recv(),
+        Err(Error::Unavailable)
+    );
+}
+
+#[test]
+fn unopened_input_and_retained_reader_do_not_keep_abandoned_operations_alive() {
+    let f = Fixture::new();
+    let id = f.invoke();
+    let (input, owner) = f.receiver.take();
+    drop(owner);
+    assert_eq!(f.client.status(id).unwrap().state, State::Unknown);
+    assert!(matches!(input.open(), Err(Error::Denied)));
+
+    let f = Fixture::new();
+    let id = f.invoke();
+    let (input, owner) = f.receiver.take();
+    let mut reader = input.open().unwrap();
+    assert!(owner.running());
+    let mut watch = f.client.watch(id, 0).unwrap();
+    assert_eq!(watch.recv().unwrap().state, State::Running);
+    drop(owner);
+    assert_eq!(watch.try_recv().unwrap().unwrap().state, State::Unknown);
+    assert_eq!(
+        reader.read(&mut [0]).unwrap_err().kind(),
+        ErrorKind::PermissionDenied
+    );
+    assert_eq!(watch.try_recv(), Err(Error::Unavailable));
 }
 
 #[test]

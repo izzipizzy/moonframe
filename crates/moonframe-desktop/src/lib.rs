@@ -29,7 +29,13 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A connection scoped by its creator. Never put the client in view state.
 pub trait DesktopClient: Send + Sync {
+    /// Approved commands for this exact selection.
     fn discover(&self, object: &ObjectRef) -> Result<Vec<Offer>, Error>;
+    /// Approved commands that take no selection. Clients that only support
+    /// object-bound commands expose no offers by default.
+    fn discover_empty(&self) -> Result<Vec<Offer>, Error> {
+        Ok(Vec::new())
+    }
     fn invoke(&self, call: Invocation) -> Result<OperationId, Error>;
     fn status(&self, id: OperationId) -> Result<Snapshot, Error>;
     fn cancel(&self, id: OperationId) -> Result<Snapshot, Error>;
