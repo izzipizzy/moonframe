@@ -167,6 +167,7 @@ fn stale_replies_do_not_reopen_controls_or_replace_a_newer_drop() {
     reply(&mut ws, progress("first", "b", "1", "accepted", None));
     reply(&mut ws, progress("first", "b", "2", "running", None));
     let running = state(&ws);
+    let old_stop = stop(view(&ws)).unwrap().clone();
     for stale in [
         progress("first", "b", "1", "accepted", None),
         progress("first", "wrong", "3", "failed", Some("stale")),
@@ -186,6 +187,9 @@ fn stale_replies_do_not_reopen_controls_or_replace_a_newer_drop() {
         progress("first", "b", "3", "failed", Some("device_failed")),
     );
     assert_eq!(state(&ws).get("op").and_then(Data::as_str), Some("c"));
+    ws.dispatch(SHELL, &old_stop);
+    assert!(ws.take_requests().is_empty());
+    assert!(stop(view(&ws)).is_some());
     reply(&mut ws, progress("next", "c", "3", "unknown", None));
     assert!(drawn(&ws).contains("Player disconnected"));
     assert!(stop(view(&ws)).is_none());
@@ -214,7 +218,8 @@ fn escape_and_stop_share_one_cancel_action() {
     let Some(Action::Send { msg, .. }) = stop(view(&ws)) else {
         unreachable!()
     };
-    assert_eq!(msg, &escape);
+    assert_eq!(msg.get("action"), escape.get("action"));
+    assert_eq!(msg.get("id").and_then(Data::as_str), Some("load"));
     ws.dispatch(SHELL, &Action::Send {
         to: None,
         msg: escape,

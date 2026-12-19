@@ -27,12 +27,15 @@ pub fn file_drag_paths(
     let source = carry.get("move_path")?.as_str()?;
     let directory = carry.get("directory")?.as_bool()?;
     let first = entry(source.to_owned(), directory)?;
-    let selection = workspace.slot(owner)?.state_field("selection")?;
+    let mut group = match workspace.slot(owner)?.state_field("selection")? {
+        Data::Map(group) => group,
+        Data::Nil => return Some(vec![first]),
+        Data::List(items) if items.is_empty() => return Some(vec![first]),
+        _ => return None,
+    };
     let mut paths = vec![first];
     // Lifting an unselected row always drags that row alone.
-    if let Data::Map(mut group) = selection
-        && let Some(selected) = group.remove(source)
-    {
+    if let Some(selected) = group.remove(source) {
         if selected.as_bool()? != directory {
             return None;
         }
@@ -49,6 +52,7 @@ pub fn file_drag_paths(
 
 fn entry(name: String, directory: bool) -> Option<(PathBuf, bool)> {
     if name.contains('\0')
+        || name.ends_with(is_separator)
         || name
             .split(is_separator)
             .any(|part| matches!(part, "." | ".."))
@@ -147,12 +151,15 @@ mod tests {
             "relative".into(),
             format!("{ROOT}/../secret"),
             format!("{ROOT}/./a"),
+            format!("{ROOT}/a/"),
             format!("{ROOT}/d/file"),
             format!("{ROOT}/a\0b"),
         ] {
             select(&mut ws, &file, &bad, false.into());
             assert!(file_drag_paths(&ws, SHELL, &source).is_none(), "{bad:?}");
         }
+        ws.send(SHELL, SHELL, Data::List(vec![file.clone().into()]));
+        assert!(file_drag_paths(&ws, SHELL, &source).is_none());
         select(&mut ws, &file, &sibling, "file".into());
         assert!(file_drag_paths(&ws, SHELL, &source).is_none());
         for bad in [

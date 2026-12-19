@@ -155,7 +155,10 @@ impl Job {
             generation: self.generation,
             data: Data::map([("desktop", data)]),
         };
-        if let Ok(mut last) = self.latest.lock() {
+        // Only Cabinet can retry. Native drops never replay a reply.
+        if self.ticket.is_some()
+            && let Ok(mut last) = self.latest.lock()
+        {
             *last = Some(reply.clone());
         }
         send(reply);

@@ -106,9 +106,11 @@ return mod {
 			if not state.enabled then state.playing, state.rejected = nil, nil end
 		elseif state.enabled and type(msg.desktop) == "table" then
 			progress(state, msg.desktop)
-		elseif state.enabled and msg.action == "desktop.cancel" and msg.id == "selection" then
+		elseif state.enabled and msg.action == "desktop.cancel" then
 			local current = state.playing
-			if current and current.busy and not current.stopping then
+			-- Esc targets the current selection. A queued click belongs to its original preview.
+			if current and current.busy and not current.stopping
+				and (msg.id == "selection" or msg.id == current.request) then
 				current.stopping, state.rejected = true, nil
 				return state, { { to = "app:desktop", msg = {
 					method = "cancel", request = current.request, op = current.op,
@@ -146,7 +148,7 @@ return mod {
 				},
 				if active and active.busy then ui.button {
 					"Stop", icon = "square", variant = "outline", disabled = active.stopping,
-					tooltip = "Stop playback (Esc)", msg = { action = "desktop.cancel", id = "selection" },
+					tooltip = "Stop playback (Esc)", msg = { action = "desktop.cancel", id = active.request },
 				} else nil,
 			},
 		}
