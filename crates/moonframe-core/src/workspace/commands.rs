@@ -26,8 +26,10 @@ impl Slot {
     }
 }
 
-pub(super) fn initial_host() -> AppData {
-    BTreeMap::from([("desktop".to_owned(), SharedData::new(flags(false, &[])))])
+pub(super) fn disabled() -> SharedData {
+    static FLAGS: std::sync::LazyLock<SharedData> =
+        std::sync::LazyLock::new(|| SharedData::new(flags(false, &[])));
+    FLAGS.clone()
 }
 
 fn flags(available: bool, features: &[&str]) -> Data {

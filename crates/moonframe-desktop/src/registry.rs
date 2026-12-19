@@ -5,7 +5,9 @@ use {
         AdmittedInput, BoundedReader, CommandHandler, CommandRef, CommandSpec, DescribePermit,
         DesktopClient, Error, InputSpec, InstanceId, Invocation, ObjectId, ObjectRef, ObjectSource,
         Offer, OperationId, ReadOnce, Reporter, RequestId, Scope, Sequence, Snapshot, Subscription,
-        lock, operation::Operation, valid,
+        lock,
+        operation::{Operation, ReadGuard},
+        valid,
     },
     std::{
         collections::BTreeMap,
@@ -306,7 +308,7 @@ impl Drop for Grant {
 pub(crate) struct Redemption {
     pub(crate) object: ObjectRef,
     permission: Arc<Permission>,
-    reporter: Reporter,
+    guard: ReadGuard,
     deadline: Instant,
     now: Clock,
 }
@@ -317,18 +319,18 @@ impl Redemption {
             return Err(Error::Stale);
         }
         let revoked = &self.permission.revoked;
-        if revoked.load(Ordering::Acquire) || self.reporter.stopped() {
+        if revoked.load(Ordering::Acquire) || self.guard.stopped() {
             return Err(Error::Denied);
         }
         let source = self.permission.source.as_ref().ok_or(Error::Invalid)?;
         let mut reader = source.open(ReadOnce {
             object: self.object,
-            operation: self.reporter.id(),
+            operation: self.guard.id(),
         })?;
-        if revoked.load(Ordering::Acquire) || self.reporter.stopped() {
+        if revoked.load(Ordering::Acquire) || self.guard.stopped() {
             return Err(Error::Denied);
         }
-        reader.bind(revoked.clone(), self.reporter);
+        reader.bind(revoked.clone(), self.guard);
         Ok(reader)
     }
 }
@@ -358,15 +360,13 @@ impl Client {
         let epoch = store.epochs.get(&self.0.id).ok_or(Error::Denied)?;
         epoch.operations.get(&id).cloned().ok_or(Error::Denied)
     }
-}
 
-impl DesktopClient for Client {
-    fn discover(&self, object: &ObjectRef) -> Result<Vec<Offer>, Error> {
+    fn offers(&self, object: Option<&ObjectRef>) -> Result<Vec<Offer>, Error> {
         let store = lock(&self.0.shared.store);
         let epoch = store.epochs.get(&self.0.id).ok_or(Error::Denied)?;
         let mut offers = Vec::new();
         for ((target, selected), weak) in &epoch.grants {
-            if selected.as_ref() != Some(object) {
+            if selected.as_ref() != object {
                 continue;
             }
             let Some(permission) = weak.upgrade() else {
@@ -387,6 +387,16 @@ impl DesktopClient for Client {
         offers
             .sort_by(|a, b| (&a.spec.title_key, &a.spec.id).cmp(&(&b.spec.title_key, &b.spec.id)));
         Ok(offers)
+    }
+}
+
+impl DesktopClient for Client {
+    fn discover(&self, object: &ObjectRef) -> Result<Vec<Offer>, Error> {
+        self.offers(Some(object))
+    }
+
+    fn discover_empty(&self) -> Result<Vec<Offer>, Error> {
+        self.offers(None)
     }
 
     fn invoke(&self, call: Invocation) -> Result<OperationId, Error> {
@@ -425,7 +435,7 @@ impl DesktopClient for Client {
         let input = AdmittedInput(call.object.clone().map(|object| Redemption {
             object,
             permission,
-            reporter: reporter.clone(),
+            guard: operation.read_guard(),
             deadline: (shared.now)() + REDEEM_WITHIN,
             now: shared.now.clone(),
         }));

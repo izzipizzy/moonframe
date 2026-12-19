@@ -442,7 +442,7 @@ impl Workspace {
             zoom: 1.,
             mod_windows: BTreeMap::new(),
             capabilities,
-            host: commands::initial_host(),
+            host: BTreeMap::new(),
             host_problems: BTreeMap::new(),
             outbox: Vec::new(),
             requests: Vec::new(),

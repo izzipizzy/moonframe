@@ -16,12 +16,14 @@ use {
 /// Confirmed terminal states and the outcome of losing an admitted peer.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Outcome {
-    Completed,
+    // keep-sorted start
     Cancelled,
+    Completed,
     Failed(String),
     /// The helper disappeared or stopped following the protocol after
     /// acceptance. The host must not automatically restart the operation.
     Unknown,
+    // keep-sorted end
 }
 
 /// A single operation consumes its own process and channel.
@@ -125,7 +127,9 @@ impl Peer {
         let mut deadline = Instant::now() + TIMEOUT;
         loop {
             if !stopping && cancelled() {
-                self.channel.send(Control::Cancel {})?;
+                // The helper may have just finished and exited, so the write
+                // can fail with its result still queued. The read decides.
+                let _ = self.channel.send(Control::Cancel {});
                 stopping = true;
                 deadline = Instant::now() + TIMEOUT;
             }
