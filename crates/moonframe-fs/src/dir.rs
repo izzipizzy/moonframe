@@ -51,6 +51,9 @@ pub(crate) struct Entry {
     /// Stable identity (device + inode mixed); survives rename and metadata
     /// changes, and is the same for the provisional and the complete row. 0 = unknown.
     pub(crate) id: u64,
+    /// Identity and version of a regular WAV file, checked again by an offer.
+    #[cfg(all(feature = "desktop", unix))]
+    pub(crate) stamp: Option<Box<crate::offer::Stamp>>,
     /// Name and file type are known; size, date and hidden flags are not yet.
     pub(crate) provisional: bool,
     pub(crate) name: String,

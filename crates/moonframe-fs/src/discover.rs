@@ -62,6 +62,8 @@ fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
     };
     Entry {
         id: identity(dev, item),
+        #[cfg(all(feature = "desktop", unix))]
+        stamp: None,
         provisional: true,
         package: false,
         folded: name.to_lowercase(),
@@ -110,6 +112,19 @@ fn complete(entry: &mut Entry, package: Option<fn(&Path) -> bool>) {
         entry.extension = None;
     }
     entry.modified = meta.as_ref().and_then(|m| m.modified().ok());
+    #[cfg(all(feature = "desktop", unix))]
+    if !entry.symlink
+        && entry
+            .extension
+            .as_deref()
+            .is_some_and(|e| e.eq_ignore_ascii_case("wav"))
+    {
+        use std::os::unix::fs::MetadataExt as _;
+        entry.stamp = meta
+            .as_ref()
+            .filter(|m| m.is_file() && entry.id == mix(m.dev(), m.ino()))
+            .map(|m| Box::new(crate::offer::Stamp::new(m)));
+    }
     entry.kind = kind_label(entry.dir, entry.symlink, entry.extension.as_deref());
     entry.provisional = false;
 }

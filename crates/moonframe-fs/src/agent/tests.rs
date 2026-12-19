@@ -17,6 +17,8 @@ fn entry(name: &str, dir: bool, size: u64, secs: u64, hidden: bool) -> Entry {
         .filter(|_| !dir);
     Entry {
         id: 0,
+        #[cfg(all(feature = "desktop", unix))]
+        stamp: None,
         provisional: false,
         name: name.into(),
         folded: name.to_lowercase(),

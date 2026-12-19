@@ -23,6 +23,8 @@ pub(super) struct Rows {
     indices: Arc<Vec<usize>>,
     // Generation of the backing entry vector, not the filter/sort revision.
     snapshot: u64,
+    #[cfg(all(feature = "desktop", unix))]
+    partial: bool,
     revision: u64,
 }
 
@@ -42,6 +44,22 @@ impl ListSource for Rows {
 
     fn revision(&self) -> u64 {
         self.revision
+    }
+
+    #[cfg(all(feature = "desktop", unix))]
+    fn field(&self, index: usize, key: &str) -> Option<Data> {
+        // Only materialize the version on a native request for one row.
+        if key == "wav_revision" {
+            // A tree can contain a still-loading child of a complete root.
+            if self.partial {
+                return None;
+            }
+            return Some(self.entry(index)?.stamp.as_ref()?.version().into());
+        }
+        if key == "wav_source" {
+            return None; // Flat listings always use the active directory.
+        }
+        self.get(index)?.get(key).cloned()
     }
 
     fn get(&self, index: usize) -> Option<Data> {
@@ -223,6 +241,8 @@ impl Cache {
             entries: d.entries.clone(),
             indices,
             snapshot: d.view.as_ref().map_or(self.revision, |v| v.rows.snapshot),
+            #[cfg(all(feature = "desktop", unix))]
+            partial: d.partial,
             revision: self.revision,
         });
         let data = Data::map([

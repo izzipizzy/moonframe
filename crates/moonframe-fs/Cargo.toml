@@ -10,6 +10,9 @@ version.workspace      = true
 [lints]
 workspace = true
 
+[features]
+desktop = []
+
 [dependencies]
 chrono.workspace              = true
 getrandom.workspace           = true
