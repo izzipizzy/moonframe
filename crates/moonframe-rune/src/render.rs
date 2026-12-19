@@ -448,12 +448,25 @@ impl<'w> Painter<'w> {
                     | Node::Map(_)
                     | Node::Video(_)
             );
-        let has_surface =
-            resolved.as_ref().is_some_and(|s| {
-                s.background.is_some() || s.gradient.is_some() || s.border.is_some()
+        let visible_opacity = resolved
+            .as_ref()
+            .is_none_or(|s| s.opacity.is_none_or(|a| a > 0.));
+        let has_surface = visible_opacity
+            && (resolved.as_ref().is_some_and(|s| {
+                s.background
+                    .as_ref()
+                    .is_some_and(|color| self.palette.color(color).a > 0.)
+                    || s.gradient.is_some_and(|gradient| {
+                        self.palette.color(&gradient.from).a > 0.
+                            || self.palette.color(&gradient.to).a > 0.
+                    })
             }) || matches!(
                 node,
-                Node::Stack(stack) if stack.frame.surface.is_some() || stack.frame.border.is_some()
+                Node::Stack(stack)
+                    if stack
+                        .frame
+                        .surface
+                        .is_some_and(|surface| self.palette.surface(surface).a > 0.)
             ) || matches!(
                 node,
                 Node::Text(_)
@@ -467,7 +480,7 @@ impl<'w> Painter<'w> {
                     | Node::Document(_)
                     | Node::Map(_)
                     | Node::Video(_)
-            );
+            ));
         (clips, has_surface)
     }
 

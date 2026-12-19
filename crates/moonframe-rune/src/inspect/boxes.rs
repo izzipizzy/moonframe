@@ -216,4 +216,76 @@ mod tests {
             "{obs:?}"
         );
     }
+
+    #[test]
+    fn transparent_or_border_only_floating_stack_does_not_occlude_control() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join("main.luau"),
+            r#"return mod {
+                subscribe = { "app/inspect" },
+                init = function() return { reply = nil } end,
+                update = function(state, msg)
+                    if type(msg) == "table" and msg.topic == "app/inspect" and not msg.value.picking then
+                        state.reply = msg.value
+                    end
+                end,
+                view = function()
+                    return ui.column {
+                        width = 160,
+                        height = 80,
+                        ui.row {
+                            width = 120,
+                            height = 30,
+                            msg = "target",
+                            semantic = { action = "item.pick", id = "under" },
+                            ui.text "Visible label",
+                        },
+                        ui.row {
+                            border = false,
+                            float = { top = 0, left = 0, right = 0, bottom = 0 },
+                        },
+                        ui.row {
+                            border = true,
+                            float = { top = 0, left = 0, right = 0, bottom = 0 },
+                        },
+                    }
+                end,
+            }"#,
+        )
+        .unwrap();
+
+        let ui = Ui::open(dir.path().to_owned(), None);
+        let mut window = Runtime::new(ui, view, (200., 120.), Env::new(true, 1.));
+        window.poll = Some(poll);
+        for _ in 0..8 {
+            window.frame(FRAME);
+        }
+        assert!(
+            window.state.workspace().problems().is_empty(),
+            "{:?}",
+            window.state.workspace().problems()
+        );
+
+        window.update(|ui, _| ui.inspect_for(SHELL));
+        for _ in 0..6 {
+            window.frame(FRAME);
+        }
+
+        window.pointer_down(20., 15.);
+        window.pointer_up(20., 15.);
+        window.frame(FRAME);
+        assert!(window.state.inspecting.clicked());
+
+        for _ in 0..10 {
+            window.frame(FRAME);
+        }
+
+        let (_, _, obs) = window
+            .state
+            .take_last_pick_observation()
+            .expect("host observation stored");
+        assert!(!obs.occluded, "{obs:?}");
+        assert!(obs.occluded_by.is_none(), "{obs:?}");
+    }
 }
