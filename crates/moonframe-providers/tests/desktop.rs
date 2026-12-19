@@ -344,3 +344,52 @@ fn scoped_owner_reload_stops_only_its_own_preview() {
     assert!(running.load(Ordering::Acquire));
     assert!(!ws.bind_desktop_preview(OTHER, generation, &running));
 }
+
+#[test]
+fn reload_while_reading_never_starts_the_old_selection() {
+    static READ: Mutex<Option<(mpsc::Sender<()>, Receiver<()>)>> = Mutex::new(None);
+    static STARTS: AtomicUsize = AtomicUsize::new(0);
+    let (entered, reading) = mpsc::channel();
+    let (release, resume) = mpsc::channel();
+    *READ.lock().unwrap() = Some((entered, resume));
+    let (dir, mut ws) = open();
+    let host = DesktopHost::player(
+        &ws,
+        SHELL,
+        |ws, owner, ticket| {
+            let mut selection = capture(ws, owner, ticket)?;
+            if let Some((entered, resume)) = READ.lock().unwrap().take() {
+                // Simulate an in-flight read which cannot itself be cancelled.
+                selection.read = Box::new(move |_| {
+                    entered.send(()).unwrap();
+                    resume.recv_timeout(TIMEOUT).unwrap();
+                    Ok(vec![1, 2, 3])
+                });
+            }
+            Ok(selection)
+        },
+        |_, _, _, started| {
+            STARTS.fetch_add(1, Ordering::Relaxed);
+            started();
+            Ok(State::Completed)
+        },
+    )
+    .unwrap();
+    let mut session = host.session(&mut ws);
+    let old = choose(&mut ws);
+    let rx = dispatch(&mut session, &ws, SHELL, old);
+    deliver(&rx, &mut ws, SHELL, "accepted");
+    reading.recv_timeout(TIMEOUT).unwrap();
+    fs::write(dir.path().join("main.luau"), format!("{PLAYER}\n-- reload")).unwrap();
+    ws.reload();
+    release.send(()).unwrap();
+    assert!(!rx.recv_timeout(TIMEOUT).unwrap().deliver(&mut ws));
+    assert_eq!(STARTS.load(Ordering::Relaxed), 0);
+
+    let fresh = choose(&mut ws);
+    let rx = dispatch(&mut session, &ws, SHELL, fresh);
+    deliver(&rx, &mut ws, SHELL, "accepted");
+    deliver(&rx, &mut ws, SHELL, "running");
+    deliver(&rx, &mut ws, SHELL, "completed");
+    assert_eq!(STARTS.load(Ordering::Relaxed), 1);
+}

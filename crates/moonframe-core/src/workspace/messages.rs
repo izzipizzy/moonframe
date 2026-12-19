@@ -201,10 +201,10 @@ impl Workspace {
             // Only reply_desktop addresses progress to a module. Keep
             // Cabinet's existing desktop.id file chooser messages intact.
             if from != "app:desktop"
-                && msg
-                    .get("desktop")
-                    .and_then(|value| value.get("request"))
-                    .is_some()
+                && let Some(desktop) = msg.get("desktop")
+                && ["request", "op", "seq", "state", "code"]
+                    .iter()
+                    .any(|key| desktop.get(key).is_some())
             {
                 continue;
             }
