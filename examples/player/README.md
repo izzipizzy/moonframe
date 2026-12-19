@@ -1,47 +1,75 @@
 # Player and Cabinet
 
-On macOS or Linux, link Cabinet once from the repository root with
-`cargo run --locked -p moonframe-app -- app link examples/cabinet`.
-Then run either command below with the trusted Cabinet profile. The desktop feature and an explicit Player binding are both
-required. The environment variable points at the Player declaration folder.
-The only child the host starts is another copy of its own executable.
+Link both profiles once from the repository root. Set the Player binding
+to the trusted Player directory in each terminal you use to launch an app.
 
 ```sh
-MOONFRAME_DESKTOP_PLAYER="$PWD/examples/player" cargo run --locked -p moonframe-app --features desktop -- --profile cabinet
-MOONFRAME_DESKTOP_PLAYER="$PWD/examples/player" cargo run --locked -p moonframe-app --no-default-features --features rune,desktop -- --profile cabinet
+cargo run --locked -p moonframe-app -- app link examples/player
+cargo run --locked -p moonframe-app -- app link examples/cabinet
+export MOONFRAME_DESKTOP_PLAYER="$PWD/examples/player"
+```
+
+## Drop a recording into Player
+
+On macOS or a Wayland desktop, open Player in its own GPUI window.
+
+```sh
+cargo run --locked -p moonframe-app --features desktop -- --profile player
+```
+
+Drag one local WAV file from your file manager into the Player window.
+Playback starts when you drop the file. Choose **Stop** or press **Esc**
+while the file loads or plays. A rejected second drop leaves the original
+recording and its Stop control in place. When playback finishes, drop another
+recording to start a new preview.
+
+The native host receives the file and reads a bounded snapshot. The Luau
+window receives playback status and an operation handle. If the host lacks
+native drop support or the explicit Player binding, the window shows
+instructions for using Cabinet instead.
+
+## Play a selection from Cabinet
+
+Open Cabinet with the same trusted Player binding. Choose either renderer.
+
+```sh
+cargo run --locked -p moonframe-app --features desktop -- --profile cabinet
+cargo run --locked -p moonframe-app --no-default-features --features rune,desktop -- --profile cabinet
 ```
 
 Select a single WAV. Choose **Play with Player** from Actions & Tools, use
 Option-Command-P on macOS or Ctrl-Alt-P on Linux, or press the browser button.
-Change the selection. Audio follows the original snapshot and **Stop**
-cancels that operation. Opening the file normally still uses Cabinet's
-existing route. Unset the variable to remove the integration.
+Cabinet shows the status and Stop control for that preview. Changing the
+selection leaves the original snapshot playing. Ordinary **Open** continues
+to use Cabinet’s existing route.
 
 ## Boundaries
 
-The Player root declares one command. The starter reads the declaration
-at launch and binds the host implementation for this run. Restart to change
-that binding. Running the profile by itself displays instructions. The audio
-peer deliberately has no window and opens no capture device. The browser
-shows its status. No general desktop discovery or detached transport is
-installed. The current transport is Unix-only.
+The Player root declares one command. On startup, the host checks the
+declaration and binds the trusted implementation for that run. Restart to
+change the binding. Unset `MOONFRAME_DESKTOP_PLAYER` to disable the integration.
+Cabinet and Player can run independently. Each host starts a headless copy
+of its own executable to play a single snapshot. The helper opens no
+capture device and has the same OS permissions as the launcher.
 
 A stale selection, a symlink in any path component, a changed file or a
-second concurrent request fails before a new stream starts. The private
-helper consumes one bounded audio snapshot, then exits. It stops on parent
-disconnect. An unknown result after a disconnect requires a new user action.
-The host does not replay. The helper is a trusted process with the same OS
-permissions as the launcher.
+second concurrent request fails before a new stream starts. The helper
+exits after playback or on parent disconnect. If the result is unknown
+after a disconnect, check playback before trying again. The host never
+replays the request automatically.
 
 ## Verify
 
 ```sh
+cargo test --locked -p moonframe-core --test player_drop
 cargo test --locked -p moonframe-app --no-default-features --features gpui,desktop --bin moonframe desktop::tests
 cargo test --locked -p moonframe-app -p moonframe-rune --no-default-features --features moonframe-app/rune,moonframe-app/desktop desktop::tests
 ```
 
-These tests exercise the real socket and synthetic PCM on a fake device.
-For manual verification, keep an unsaved recording open, select a different
-WAV in Cabinet and start playback with the keyboard. Check audible output,
-keyboard focus, original selection, undo and recording state. Try Stop while
-playing, then repeat with the integration disabled and use ordinary Open.
+The core tests exercise the Player profile with synthetic host replies.
+The process tests exercise the real socket and synthetic PCM on a fake
+device. For manual checks, drag a WAV over Player and leave without dropping
+it. Playback should stay idle. Drop it, check audible output and try Stop.
+Then keep an unsaved recording open and play another WAV from Cabinet using
+the keyboard. Check focus, selection, undo and recording state, then disable
+the integration and verify ordinary Open.
