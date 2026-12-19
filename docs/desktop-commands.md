@@ -89,3 +89,55 @@ for the two commands and verification steps. The GPUI adapter sends
 replies through the originating window's weak entity. Rune posts through
 the main workspace handle. Neither route activates a window. A standalone
 host can omit the feature entirely.
+
+## Native drag and drop between apps
+
+A Cabinet window can hand off files through the OS to another process.
+GPUI exports standard file URLs on macOS and URI lists on Wayland. Rune
+exports file copies on macOS when the user holds Option–Command before
+lifting the selection. Rune reserves plain drags and Option for local
+operations. Its current Wayland backend has no native file drag events.
+Cabinet's **Play with Player** command remains available without dragging.
+
+A row opts in with `carry = { file_drag = true, move_path = path,
+directory = isDir }`. Both renderers resolve the configured `file_exchange`
+writer and live selection at lift. Only grant this role to a trusted file
+manager. An external drag exports the actual paths to the OS. It does
+not delete the source or grant a Moonframe mod general filesystem access.
+Ordinary `carry` values stay local.
+
+For ordinary imports, `drop = <msg>` still receives `paths`, `x` and `y`.
+For a private Player command, opt in at the root of the receiving app.
+
+```lua
+ui.column {
+    grow = true,
+    drop = if app.desktop.features.drop_playback == true
+        then { desktop_command = "audio.play-object" } else nil,
+    ui.text "Drop a WAV file here",
+}
+```
+
+The host registers `DesktopHost::with_player_drop(player_main, capture)`
+with the absolute source of the trusted Player root. The renderers bind
+the visible owner generation and call `DesktopSession::drop_files` only
+on release. They never derive authority from a Luau message. The reserved
+target accepts no `to` or additional fields. A disabled or malformed target
+cannot fall back to a path message or grant access to an image.
+
+The receiver rechecks the source, owner, command and generation. A single
+local WAV produces a new operation. A worker opens every component without
+following symlinks, checks a regular file, enforces the snapshot limit and
+rechecks identity after the read. An OS path first identifies a file at
+worker open. It cannot prove which bytes existed before the drop. Only
+the bounded snapshot reaches the audio helper. No files open during hover.
+
+The root receives `msg.desktop` with the usual request, operation, sequence,
+state and optional error code. Cancel using the same request and operation.
+A rejected second drop gets its own failed reply and leaves Stop bound to
+the active preview. Player keeps only the current dropped job for cancellation.
+Closing Player stops that preview. Closing Cabinet after a completed handoff
+has no effect on Player. Each process owns its own playback slot.
+
+This adapter handles local files. Virtual documents and arbitrary Luau
+tables have no external representation here. No Wasm imports or WIT changes.

@@ -153,7 +153,7 @@ impl<'w> Draw<'w> for Stack {
             None => element,
         };
         let element = match &self.pointer {
-            Some(pointer) => super::pointer::attach(element, pointer, place, cx),
+            Some(pointer) => super::pointer::attach(element, pointer, place, painter.workspace, cx),
             None => element,
         };
         let element = match (&self.outside, inside) {

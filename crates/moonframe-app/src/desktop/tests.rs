@@ -33,6 +33,8 @@ use {
     },
 };
 
+mod drop;
+
 const TIMEOUT: Duration = Duration::from_secs(15);
 const FRAMES: usize = 100_000;
 const CHILD_MODE: &str = "MOONFRAME_TEST_PLAYER_MODE";
@@ -122,6 +124,16 @@ fn play<const CANCEL: bool>(
     stop: &AtomicBool,
     started: &dyn Fn(),
 ) -> Result<State, Error> {
+    LAUNCHES.fetch_add(1, Ordering::Relaxed);
+    play_peer::<CANCEL>(bytes, op, stop, started)
+}
+
+fn play_peer<const CANCEL: bool>(
+    bytes: &[u8],
+    op: &str,
+    stop: &AtomicBool,
+    started: &dyn Fn(),
+) -> Result<State, Error> {
     let scratch = tempfile::tempdir().unwrap();
     let mut command = Command::new(env::current_exe().unwrap());
     command
@@ -136,7 +148,6 @@ fn play<const CANCEL: bool>(
             },
         );
     let peer = Peer::spawn(&mut command).unwrap();
-    LAUNCHES.fetch_add(1, Ordering::Relaxed);
     let outcome = peer.play(op, bytes, stop, started).unwrap();
     // A confirmed terminal reply must follow release of the device in the child.
     assert!(scratch.path().join("stopped").is_file(), "{outcome:?}");

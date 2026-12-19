@@ -26,6 +26,28 @@ impl Ui {
         false
     }
 
+    pub(crate) fn desktop_drop(
+        &mut self,
+        owner: &str,
+        generation: u64,
+        command: &str,
+        files: &[std::path::PathBuf],
+    ) {
+        let (Some(session), Some(handle)) = (&mut self.desktop, self.app.clone()) else {
+            return;
+        };
+        session.drop_files(
+            &self.shared.workspace_mut(),
+            owner,
+            generation,
+            command,
+            files,
+            move |reply| {
+                handle.update_if(move |ui, _| ui.desktop_reply(reply));
+            },
+        );
+    }
+
     fn route_desktop(
         &mut self,
         from: &str,
