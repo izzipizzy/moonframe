@@ -46,6 +46,7 @@ members = [
   "crates/moonframe-torrent",
   "crates/moonframe-transcripts",
   "crates/moonframe-usage",
+  "crates/moonframe-voice-core",
   "examples/host",
   "examples/portable/host",
 ]
@@ -81,10 +82,8 @@ anstyle  = "1"
 block2   = "0.6"
 futures  = "0.3"
 # Pure-Rust git history per note in moonframe-notes (no libgit2 C dependency).
-gix = { default-features = false, features = ["index", "sha1"], version = "0.91" }
-# Its first commit on the official GPUI 0.3.0; crates.io's 0.13.0 is still on the
-# gpui-pre snapshots. Back to a version once a release carries it.
-gpui-kit = { git = "https://github.com/longbridge/gpui-kit", rev = "8ee238fcef5ab071529a628fb5a506eb86111144" }
+gix      = { default-features = false, features = ["index", "sha1"], version = "0.91" }
+gpui-kit = "1.0"
 # Vector maps drawn on the GPU, for `map-vector`. A fork of 0.8.1
 # on the official GPUI; back to a version once a release is on it.
 gpui-maps = { default-features = false, git = "https://github.com/moonframehq/gpui-maps", rev = "982bcbe5f8d2b02c39859460d3f10beab09bcbec" }
@@ -179,6 +178,7 @@ moonframe-terminals        = { path = "crates/moonframe-terminals" }
 moonframe-torrent          = { path = "crates/moonframe-torrent" }
 moonframe-transcripts      = { path = "crates/moonframe-transcripts" }
 moonframe-usage            = { path = "crates/moonframe-usage" }
+moonframe-voice-core       = { path = "crates/moonframe-voice-core" }
 notify                     = "9"
 objc2                      = "0.6"
 objc2-app-kit              = { default-features = false, features = ["NSApplication", "NSImage", "NSResponder", "std"], version = "0.3" }

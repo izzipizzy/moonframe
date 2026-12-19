@@ -174,11 +174,11 @@ pub struct Workspace {
     style_generation: u64,
     /// Counts the views run, so a caller can tell whether any was.
     views_run: usize,
-    /// Whether the component demos are drawn (the Components window is
-    /// open); otherwise they are not run.
+    /// Whether the component catalogue previews and demos are drawn (the
+    /// Components window is open); otherwise previews and demos are deferred.
     demos_shown: bool,
-    /// The demos were not loaded with the rest, being hidden: they load
-    /// when shown.
+    /// The catalogue previews and demos were not loaded with the rest, being
+    /// hidden: they load when shown.
     demos_stale: bool,
 }
 

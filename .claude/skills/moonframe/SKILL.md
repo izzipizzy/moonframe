@@ -3265,8 +3265,10 @@ engines, state ("idle" "recording" "transcribing"), owner?, level, seconds
 remote, ready, reason? }`; what was said goes only to the mod that asked. Engines are
 `[settings.engines.<name>]`: `kind = "apple"` (macOS, on device, the bundled
 app only), `"command"` (`command = { ..., "{file}" }`, run without a shell,
-its output is the text), `"remote"` (`url`, `model`, `key_env`: OpenAI's
-`audio/transcriptions` request, https or http on this machine). `prefer`
+its output is the text), `"remote"` (`provider`: openai, groq, deepgram,
+elevenlabs, mistral or google, with its own address and default `model`; or
+without it `url` and `model`, a server with OpenAI's `audio/transcriptions`
+request, https or http on this machine; `key_env`, `language`, `prompt`). `prefer`
 lists those picked by themselves, best first; a remote one is used by default
 only if the user lists it there. An app on the library adds its own engine
 in Rust (`Moonframe::speech_engine`, kind `host`, see docs/library.md): a
