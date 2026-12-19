@@ -105,6 +105,7 @@ impl SharedBridge {
     }
 
     /// Trusted host-side review decision channel (NEVER exposed on `--agent` wire).
+    #[cfg_attr(not(unix), allow(dead_code))]
     pub(crate) fn handle_review_command(&self, cmd: &Value) -> Value {
         match cmd["review"].as_str() {
             Some("summary") => self

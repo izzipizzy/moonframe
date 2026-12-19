@@ -14,16 +14,23 @@ use {
     },
     moonframe_core::{ActionPermission, CaptureGrant, LayoutObservation, SemanticAction},
     moonframe_providers::window_agent::{AgentClient, WindowAgent, review::ReviewBridge},
-    serde_json::{Value, json},
     std::{
-        fs,
-        io::{self, BufRead, BufReader, Write},
-        path::{Path, PathBuf},
+        io,
+        path::PathBuf,
         sync::{
             Arc, Mutex, OnceLock,
             atomic::{AtomicBool, Ordering},
         },
         thread,
+    },
+};
+#[cfg(unix)]
+use {
+    serde_json::{Value, json},
+    std::{
+        fs,
+        io::{BufRead, BufReader, Write},
+        path::Path,
     },
 };
 
@@ -302,6 +309,7 @@ pub fn attach(config: AgentConfig) -> Result<WindowAgent, String> {
     if cfg!(feature = "sealed") {
         return Err("a sealed executable does not allow --agent attachment".to_owned());
     }
+    #[cfg_attr(not(unix), allow(unused_mut))]
     let mut state = HostState::new(config.goal);
     #[cfg(unix)]
     let listener = match &config.transport {
@@ -368,6 +376,11 @@ mod tests {
             sync::mpsc,
             time::{Duration, Instant},
         },
+    };
+    #[cfg(not(unix))]
+    use {
+        serde_json::{Value, json},
+        std::{fs, path::Path},
     };
 
     const RELAY_FORBIDDEN: &[&str] = &[

@@ -33,7 +33,11 @@ const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 #[cfg(windows)]
 const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
 
-pub(super) fn run(app: &Path, owner: &str, patch: ApprovedPatch) -> Result<(), CommitError> {
+pub(in crate::source_files) fn run(
+    app: &Path,
+    owner: &str,
+    patch: ApprovedPatch,
+) -> Result<(), CommitError> {
     if owner != patch.owner() {
         return Err(CommitError::Denied);
     }
