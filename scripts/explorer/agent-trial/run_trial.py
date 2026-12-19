@@ -425,6 +425,31 @@ def run_live_session(
     return 0
 
 
+def resolve_out_dir(out_arg: Path | None) -> Path:
+    """Return a safe output directory, creating a private temp dir when omitted."""
+    if out_arg is None:
+        return Path(tempfile.mkdtemp(prefix="mf-agent-trial-")).resolve()
+    if out_arg.is_symlink():
+        raise ValueError(f"Refusing to use symlinked output directory: {out_arg}")
+    out_dir = out_arg.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    return out_dir
+
+
+def write_report(out_dir: Path, summary: dict[str, Any]) -> Path:
+    """Write summary.json without following an existing symlink."""
+    report_path = out_dir / "summary.json"
+    if report_path.is_symlink():
+        raise ValueError(f"Refusing to overwrite symlinked report path: {report_path}")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    if hasattr(os, "O_NOFOLLOW"):
+        flags |= os.O_NOFOLLOW
+    fd = os.open(report_path, flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(json.dumps(summary, indent=2) + "\n")
+    return report_path
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -464,15 +489,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("/tmp/mf-v2-track2-trial"),
-        help="Directory for JSONL transcripts, snapshots, and summary report.",
+        default=None,
+        help="Directory for JSONL transcripts, snapshots, and summary report (default: private mkdtemp).",
     )
     args = parser.parse_args(argv)
+    out_dir = resolve_out_dir(args.out)
 
     if args.mode == "live":
         return run_live_session(
             args.binary.resolve(),
-            args.out.resolve(),
+            out_dir,
             goal=args.goal,
             backend=args.backend,
             llm_cmd=args.llm_cmd,
@@ -481,7 +507,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.renderer == "gpui" or args.backend == "llm":
         results = run_suite_driver(
             args.binary.resolve(),
-            args.out.resolve(),
+            out_dir,
             renderer=args.renderer,
             backend=args.backend,
             llm_cmd=args.llm_cmd,
@@ -489,18 +515,18 @@ def main(argv: list[str] | None = None) -> int:
     else:
         results = run_suite_rune(
             args.binary.resolve(),
-            args.out.resolve(),
+            out_dir,
             backend=args.backend,
             llm_cmd=args.llm_cmd,
         )
     summary = {
+        "out": str(out_dir),
         "total": len(results),
         "passed": sum(1 for r in results if r["passed"]),
         "failed": sum(1 for r in results if not r["passed"]),
         "results": results,
     }
-    report_path = args.out.resolve() / "summary.json"
-    report_path.write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    write_report(out_dir, summary)
     print(json.dumps(summary, indent=2))
     return 0 if summary["failed"] == 0 else 1
 

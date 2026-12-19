@@ -165,6 +165,14 @@ impl Review {
         let host = w.host.clone();
         session::handle(&mut w, host.as_ref(), input)
     }
+
+    #[cfg(test)]
+    pub(crate) fn disconnect_agent(&self) {
+        if let Ok(mut w) = self.0.lock() {
+            let host = w.host.clone();
+            session::disconnect(&mut w, host.as_ref());
+        }
+    }
 }
 
 impl Native for Review {

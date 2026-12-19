@@ -397,6 +397,55 @@ return mod {
 }
 
 #[test]
+fn state_override_matching_resting_value_still_wins_over_earlier_state() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("style.luau"),
+        r#"return style {
+            rules = {
+                [".tree-row"] = { color = "danger" },
+                [".tree-row:selected"] = { color = "accent" },
+                [".tree-row:focus"] = { color = "danger" },
+            },
+        }"#,
+    )
+    .unwrap();
+    fs::write(
+        dir.path().join("main.luau"),
+        r#"return mod {
+            view = function()
+                return ui.row {
+                    class = "tree-row",
+                    selected = true,
+                    msg = "pick",
+                    semantic = { action = "row.pick", id = "1" },
+                    ui.text "Active row",
+                }
+            end,
+        }"#,
+    )
+    .unwrap();
+
+    let ws = Workspace::open(dir.path(), false);
+    let rev = ws.view_actions(SHELL, READ).unwrap().revision;
+    let act = target("row.pick", "1");
+    let mut obs = LayoutObservation::from_rects("gpui", [0., 0., 200., 24.], [0., 0., 200., 24.]);
+    obs.focused = Some(true);
+
+    let exp = ws
+        .explain_causal(SHELL, READ, &act, &rev, None, true, Some(&obs))
+        .unwrap();
+    let color = exp
+        .style
+        .winners
+        .iter()
+        .find(|w| w.property == "color")
+        .expect("color winner");
+    assert_eq!(color.origin.selector, ".tree-row:focus");
+    assert_eq!(color.value, "danger");
+}
+
+#[test]
 #[ignore = "micro-benchmark: cargo test --release -p moonframe-core causal_introspection_bench -- --ignored --nocapture"]
 fn causal_introspection_bench() {
     let dir = tempfile::tempdir().unwrap();

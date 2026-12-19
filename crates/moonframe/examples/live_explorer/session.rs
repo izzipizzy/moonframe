@@ -409,6 +409,32 @@ pub(crate) fn handle(worker: &mut Worker, host: Option<&Handle>, input: &Value) 
     }
 }
 
+/// Retire any queued agent preview and deny its receipt when the agent
+/// connection closes (EOF or write failure). Completed/written edits stay intact.
+pub(crate) fn disconnect(worker: &mut Worker, host: Option<&Handle>) {
+    let mut retired_tickets = Vec::new();
+    for receipt in &mut worker.receipts {
+        if matches!(receipt.state, ReceiptState::Queued) {
+            receipt.state = ReceiptState::Denied;
+            retired_tickets.push(receipt.ticket);
+        }
+    }
+    if retired_tickets.is_empty() {
+        return;
+    }
+    if let Some(pending_ticket) = worker.pending
+        && retired_tickets.contains(&pending_ticket)
+    {
+        worker.pending = None;
+        let _ = worker.window.discard();
+        if let Some(host) = host {
+            worker.publish(host, Ok(json!({"phase":"rejected"})));
+        }
+    } else {
+        let _ = worker.window.discard();
+    }
+}
+
 pub(crate) fn start(review: &Review, host: Handle) -> Result<(), String> {
     let worker = Arc::downgrade(&review.0);
     thread::Builder::new()
@@ -446,6 +472,11 @@ pub(crate) fn start(review: &Review, host: Handle) -> Result<(), String> {
                 if writeln!(stdout, "{reply}").is_err() || stdout.flush().is_err() {
                     break;
                 }
+            }
+            if let Some(worker_arc) = worker.upgrade()
+                && let Ok(mut guard) = worker_arc.lock()
+            {
+                disconnect(&mut guard, Some(&host));
             }
         })
         .map_err(|e| e.to_string())?;

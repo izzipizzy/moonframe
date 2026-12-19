@@ -3,6 +3,10 @@
 //! was picked. While picking, a layer over the window takes the pointer; it
 //! goes before the pick, so the pick finds what is under it.
 
+mod boxes;
+
+pub(crate) use boxes::InspectBox;
+
 use {
     crate::Ui,
     moonframe_core::{
@@ -10,7 +14,7 @@ use {
         LayoutObservation, detect_clip, rect_contains_point, rects_overlap,
     },
     rune::{ElementInfo, Picked, Tx},
-    std::collections::BTreeMap,
+    std::{cell::RefCell, collections::BTreeMap},
 };
 
 pub(crate) const STACK_LABEL: &str = "moonframe.stack-label";
@@ -41,6 +45,9 @@ pub(crate) struct Inspecting {
     click: Option<((f32, f32), u8)>,
     /// Monotonic generation so cancelled or superseded picks never hijack a new one.
     generation: u64,
+    /// Drawn boxes recorded during active inspection (`asker.is_some()`) so normal
+    /// interactive picks attach observed bounds, clipping, occlusion and focus.
+    pub(crate) boxes: RefCell<Vec<InspectBox>>,
     /// Layout observation captured from `Runtime::elements()` for the in-flight pick.
     pending_observation: Option<(String, LayoutObservation)>,
     /// Last interactive pick observation, for hosts bridging into `WindowAgent::attach_layout`.
@@ -191,9 +198,10 @@ impl Ui {
                     x,
                     y,
                     any,
-                    move |ui: &mut Ui, picked: Option<Picked>, _: &mut Tx| {
+                    move |ui: &mut Ui, picked: Option<Picked>, tx: &mut Tx| {
                         if ui.inspecting.generation == generation {
-                            ui.answer_pick(picked.as_ref());
+                            let focused = tx.focused().map(str::to_owned);
+                            ui.answer_pick_at(picked.as_ref(), Some((x, y)), focused.as_deref());
                         }
                     },
                 );
@@ -253,13 +261,28 @@ impl Ui {
     /// Tells the mod that asked what was picked, if anything: `{ asker,
     /// picking = false, picked, element?, mod?, at?, report?, layout? }`.
     pub(crate) fn answer_pick(&mut self, picked: Option<&Picked>) {
+        self.answer_pick_at(picked, None, None);
+    }
+
+    fn answer_pick_at(
+        &mut self,
+        picked: Option<&Picked>,
+        point: Option<(f32, f32)>,
+        focused: Option<&str>,
+    ) {
         let pending = self.inspecting.pending_observation.take();
         let matched = picked.and_then(|p| {
             let (id, obs) = pending.as_ref()?;
             let matches = p.key() == Some(id.as_str()) || p.path() == id.as_str();
-            matches.then_some(obs)
+            matches.then(|| obs.clone())
         });
-        self.answer_pick_with_observation(picked, matched);
+        let observed = matched.or_else(|| {
+            let p = picked?;
+            let key = p.key().unwrap_or_else(|| p.path());
+            let boxes = self.inspecting.boxes.borrow();
+            boxes::observe_boxes(&boxes, key, point, focused)
+        });
+        self.answer_pick_with_observation(picked, observed.as_ref());
     }
 
     /// Same as [`Self::answer_pick`], attaching a renderer-observed
@@ -271,6 +294,7 @@ impl Ui {
     ) {
         self.inspecting.click = None;
         self.inspecting.pending_observation = None;
+        self.inspecting.boxes.borrow_mut().clear();
         self.inspecting.generation = self.inspecting.generation.wrapping_add(1);
         let Some(asker) = self.inspecting.asker.take() else {
             return;
@@ -887,11 +911,11 @@ return mod {
         }
 
         // Click on the clipped row through the live inspector layer.
+        // Normal settle_pick must capture the observation automatically with no extra call.
         window.pointer_down(15., 14.);
         window.pointer_up(15., 14.);
         window.frame(FRAME);
         assert!(window.state.inspecting.clicked());
-        assert!(Ui::capture_pick_observation(&mut window));
 
         // Let settle_pick finish answering the pick after the layer leaves.
         for _ in 0..10 {

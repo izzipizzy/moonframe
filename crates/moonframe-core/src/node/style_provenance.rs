@@ -12,10 +12,7 @@ use {
         Part, Rules, Shadow, Sides, Space, States, Style, Stylesheet, Surface, Tone, Transition,
         Variant, Weight,
     },
-    std::{
-        collections::{BTreeMap, HashSet},
-        fmt::Write as _,
-    },
+    std::{collections::BTreeMap, fmt::Write as _},
 };
 
 const MAX_NAMES: usize = 32;
@@ -287,120 +284,26 @@ impl Node {
     }
 }
 
-struct TierProbe<'a> {
-    tier: StyleTier,
-    sheet: Stylesheet,
-    local: &'a Rules,
-    selectors: HashSet<String>,
-    unused_part: Option<Part>,
-}
-
-impl<'a> TierProbe<'a> {
-    fn from_components(sheet: &Stylesheet, empty: &'a Rules) -> Option<Self> {
-        let selectors: HashSet<String> = sheet.components.selectors().into_iter().collect();
-        if selectors.is_empty() {
-            return None;
-        }
-        let unused_part = find_unused_part(&selectors);
-        let mut probe_sheet = Stylesheet::default();
-        probe_sheet.components = sheet.components.clone();
-        Some(Self {
-            tier: StyleTier::Component,
-            sheet: probe_sheet,
-            local: empty,
-            selectors,
-            unused_part,
-        })
-    }
-
-    fn from_local(local: &'a Rules) -> Option<Self> {
-        let selectors: HashSet<String> = local.selectors().into_iter().collect();
-        if selectors.is_empty() {
-            return None;
-        }
-        let unused_part = find_unused_part(&selectors);
-        Some(Self {
-            tier: StyleTier::Mod,
-            sheet: Stylesheet::default(),
-            local,
-            selectors,
-            unused_part,
-        })
-    }
-
-    fn from_stylesheet(sheet: &Stylesheet, empty: &'a Rules) -> Option<Self> {
-        let selectors: HashSet<String> = sheet.rules.selectors().into_iter().collect();
-        if selectors.is_empty() {
-            return None;
-        }
-        let unused_part = find_unused_part(&selectors);
-        let mut probe_sheet = Stylesheet::default();
-        probe_sheet.rules = sheet.rules.clone();
-        Some(Self {
-            tier: StyleTier::Stylesheet,
-            sheet: probe_sheet,
-            local: empty,
-            selectors,
-            unused_part,
-        })
-    }
-
-    fn resolve_single(&self, base: ProbeBase<'_>, pseudo: Option<&str>) -> Style {
-        let (part, look) = match base {
-            ProbeBase::Part(part) => (part, Look::default()),
-            ProbeBase::Class(class, fallback_part) => {
-                let probe_part = self.unused_part.unwrap_or(fallback_part);
-                (probe_part, Look {
-                    class: vec![class.to_owned()],
-                    ..Look::default()
-                })
-            },
-        };
-        let mut states = States::default();
-        let mut look = look;
-        match pseudo {
-            None => {},
-            Some("selected") => states.selected = true,
-            Some("focus") => states.focus = true,
-            Some("disabled") => states.disabled = true,
-            Some(named) => look.state = Some(named.to_owned()),
-        }
-        let resolved = self.sheet.resolve_in(part, &look, states, self.local).base;
-        // If all 33 parts happened to have rules, subtract the fallback part's resting style.
-        if let ProbeBase::Class(_, fallback_part) = base
-            && self.unused_part.is_none()
-        {
-            let baseline = self
-                .sheet
-                .resolve_in(
-                    fallback_part,
-                    &Look::default(),
-                    States::default(),
-                    self.local,
-                )
-                .base;
-            return diff_style(&baseline, &resolved);
-        }
-        resolved
-    }
-}
-
 #[derive(Clone, Copy)]
-enum ProbeBase<'a> {
+enum RuleBase<'a> {
     Part(Part),
-    Class(&'a str, Part),
+    Class(&'a str),
 }
 
-fn find_unused_part(selectors: &HashSet<String>) -> Option<Part> {
-    Part::NAMES
-        .iter()
-        .find(|name| {
-            !selectors.contains(**name)
-                && !selectors
-                    .iter()
-                    .any(|sel| sel.starts_with(&format!("{name}:")))
-        })
-        .and_then(|name| Part::parse(name))
+impl RuleBase<'_> {
+    fn rule<'r>(self, rules: &'r Rules, state: Option<&str>) -> Option<&'r Style> {
+        match self {
+            Self::Part(part) => rules.rule_for_part(part, state),
+            Self::Class(class) => rules.rule_for_class(class, state),
+        }
+    }
+
+    fn within_hover_ancestors(self, rules: &Rules) -> Vec<&str> {
+        match self {
+            Self::Part(part) => rules.within_hover_ancestors(Some(part), None),
+            Self::Class(class) => rules.within_hover_ancestors(None, Some(class)),
+        }
+    }
 }
 
 fn format_selector(
@@ -433,17 +336,13 @@ pub(crate) fn resolve_style_provenance(
     focused: Option<bool>,
     include_private: bool,
 ) -> StyleProvenance {
-    let empty_rules = Rules::default();
-    let probes: Vec<TierProbe<'_>> = [
-        TierProbe::from_components(sheet, &empty_rules),
-        TierProbe::from_local(local),
-        TierProbe::from_stylesheet(sheet, &empty_rules),
-    ]
-    .into_iter()
-    .flatten()
-    .collect();
+    let tiers = [
+        (StyleTier::Component, &sheet.components),
+        (StyleTier::Mod, local),
+        (StyleTier::Stylesheet, &sheet.rules),
+    ];
 
-    let mut own = resolve_node_own(node, &probes, focused, include_private);
+    let mut own = resolve_node_own(node, &tiers, focused, include_private);
     if !ancestors.is_empty() {
         const INHERITABLE: &[&str] = &["color", "size", "line_height", "font"];
         let mut missing: Vec<&'static str> = INHERITABLE
@@ -456,7 +355,7 @@ pub(crate) fn resolve_style_provenance(
                 if missing.is_empty() {
                     break;
                 }
-                let anc = resolve_node_own(ancestor, &probes, None, include_private);
+                let anc = resolve_node_own(ancestor, &tiers, None, include_private);
                 let mut still_missing = Vec::new();
                 for prop in missing {
                     if let Some(winner) = anc.winners.iter().find(|w| w.property == prop) {
@@ -480,7 +379,7 @@ pub(crate) fn resolve_style_provenance(
 
 fn resolve_node_own(
     node: &Node,
-    probes: &[TierProbe<'_>],
+    tiers: &[(StyleTier, &Rules)],
     focused: Option<bool>,
     include_private: bool,
 ) -> StyleProvenance {
@@ -518,35 +417,27 @@ fn resolve_node_own(
     });
 
     if let Some(part) = part {
-        let mut bases: Vec<(ProbeBase<'_>, String, bool)> =
-            vec![(ProbeBase::Part(part), part.name().to_owned(), false)];
+        let mut bases: Vec<(RuleBase<'_>, String, bool)> =
+            vec![(RuleBase::Part(part), part.name().to_owned(), false)];
         if let Some(look) = look {
             for class in &look.class {
                 let is_private = !public_class(class) || class.len() > MAX_NAME_BYTES;
-                bases.push((
-                    ProbeBase::Class(class, part),
-                    format!(".{class}"),
-                    is_private,
-                ));
+                bases.push((RuleBase::Class(class), format!(".{class}"), is_private));
             }
         }
 
         let raw_named = look.and_then(|l| l.state.as_deref());
-        for (probe_base, raw_base, is_private) in bases {
-            for probe in probes {
+        for (rule_base, raw_base, is_private) in bases {
+            for &(tier, rules) in tiers {
                 // 1. Resting selector
-                let resting_style = if probe.selectors.contains(&raw_base) {
+                if let Some(style) = rule_base.rule(rules, None) {
                     let origin = StyleRuleOrigin {
-                        tier: probe.tier,
+                        tier,
                         selector: format_selector(&raw_base, None, is_private, include_private),
                     };
                     matched_rules.push(origin.clone());
-                    let style = probe.resolve_single(probe_base, None);
-                    record_style_winners(&mut winners, &style, &origin);
-                    style
-                } else {
-                    Style::default()
-                };
+                    record_style_winners(&mut winners, style, &origin);
+                }
 
                 // 2. Pseudo-states in exact `style.rs::resolve_in` order:
                 //    :selected -> :<named_state> -> :focus -> :disabled
@@ -570,12 +461,11 @@ fn resolve_node_own(
                 }
 
                 for (raw_state, display_state) in pseudos {
-                    let full_raw = format!("{raw_base}:{raw_state}");
-                    if !probe.selectors.contains(&full_raw) {
+                    let Some(style) = rule_base.rule(rules, Some(raw_state)) else {
                         continue;
-                    }
+                    };
                     let origin = StyleRuleOrigin {
-                        tier: probe.tier,
+                        tier,
                         selector: format_selector(
                             &raw_base,
                             Some(display_state),
@@ -584,17 +474,14 @@ fn resolve_node_own(
                         ),
                     };
                     matched_rules.push(origin.clone());
-                    let combined = probe.resolve_single(probe_base, Some(raw_state));
-                    let delta = diff_style(&resting_style, &combined);
-                    record_style_winners(&mut winners, &delta, &origin);
+                    record_style_winners(&mut winners, style, &origin);
                 }
 
                 // 3. Hover rules (recorded separately — hover state is pointer-dependent).
                 if !states.disabled {
-                    let hover_raw = format!("{raw_base}:hover");
-                    if probe.selectors.contains(&hover_raw) {
+                    if rule_base.rule(rules, Some("hover")).is_some() {
                         hover_rules.push(StyleRuleOrigin {
-                            tier: probe.tier,
+                            tier,
                             selector: format_selector(
                                 &raw_base,
                                 Some("hover"),
@@ -603,16 +490,7 @@ fn resolve_node_own(
                             ),
                         });
                     }
-                    let suffix = format!(":hover {raw_base}");
-                    let mut within_matches: Vec<&str> = probe
-                        .selectors
-                        .iter()
-                        .filter(|sel| sel.ends_with(&suffix))
-                        .map(String::as_str)
-                        .collect();
-                    within_matches.sort_unstable();
-                    for sel in within_matches {
-                        let ancestor_raw = sel.strip_suffix(&suffix).unwrap_or_default();
+                    for ancestor_raw in rule_base.within_hover_ancestors(rules) {
                         let ancestor_private = ancestor_raw.starts_with('.')
                             && (!public_class(&ancestor_raw[1..])
                                 || ancestor_raw.len() > MAX_NAME_BYTES);
@@ -624,7 +502,7 @@ fn resolve_node_own(
                         let base_disp =
                             format_selector(&raw_base, None, is_private, include_private);
                         hover_rules.push(StyleRuleOrigin {
-                            tier: probe.tier,
+                            tier,
                             selector: format!("{anc_disp}:hover {base_disp}"),
                         });
                     }
@@ -658,52 +536,6 @@ fn resolve_node_own(
         matched_rules,
         hover_rules,
         winners: winners.into_values().collect(),
-    }
-}
-
-fn diff_style(base: &Style, over: &Style) -> Style {
-    macro_rules! diff_field {
-        ($field:ident) => {
-            if over.$field != base.$field {
-                over.$field.clone()
-            } else {
-                None
-            }
-        };
-    }
-    Style {
-        background: diff_field!(background),
-        gradient: diff_field!(gradient),
-        color: diff_field!(color),
-        border: diff_field!(border),
-        border_color: diff_field!(border_color),
-        radius: diff_field!(radius),
-        padding: diff_sides(base.padding, over.padding),
-        gap: diff_field!(gap),
-        margin: diff_sides(base.margin, over.margin),
-        shadow: diff_field!(shadow),
-        size: diff_field!(size),
-        line_height: diff_field!(line_height),
-        weight: diff_field!(weight),
-        font: diff_field!(font),
-        case: diff_field!(case),
-        opacity: diff_field!(opacity),
-        width: diff_field!(width),
-        height: diff_field!(height),
-        transition: diff_field!(transition),
-        delay: diff_field!(delay),
-        clip: diff_field!(clip),
-    }
-}
-
-fn diff_sides(base: Sides, over: Sides) -> Sides {
-    Sides {
-        top: (over.top != base.top).then_some(over.top).flatten(),
-        right: (over.right != base.right).then_some(over.right).flatten(),
-        bottom: (over.bottom != base.bottom)
-            .then_some(over.bottom)
-            .flatten(),
-        left: (over.left != base.left).then_some(over.left).flatten(),
     }
 }
 

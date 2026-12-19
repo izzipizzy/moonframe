@@ -195,7 +195,55 @@ def summarize(result: dict) -> dict:
     }
 
 
-def main():
+def validate_summary(summary: dict) -> list[str]:
+    """Return a list of failed assertions for one renderer's AX focus run."""
+    errors: list[str] = []
+    if summary.get("probe_exit") != 0:
+        errors.append(f"probe_exit={summary.get('probe_exit')} (expected 0)")
+
+    def check_focus(key: str, expected_role: str):
+        entry = summary.get(key)
+        if not isinstance(entry, dict):
+            errors.append(f"{key}: missing focus record")
+            return
+        for scope in ("sys", "app"):
+            role = (entry.get(scope) or {}).get("role")
+            if role != expected_role:
+                errors.append(f"{key}.{scope}.role={role!r} (expected {expected_role!r})")
+
+    def check_field(key: str, expected_value: str, expected_role: str):
+        entry = summary.get(key)
+        if not isinstance(entry, dict):
+            errors.append(f"{key}: missing {expected_role} scan")
+            return
+        if entry.get("role") != expected_role:
+            errors.append(f"{key}.role={entry.get('role')!r} (expected {expected_role!r})")
+        if entry.get("value") != expected_value:
+            errors.append(f"{key}.value={entry.get('value')!r} (expected {expected_value!r})")
+        if entry.get("focused") is not True:
+            errors.append(f"{key}.focused={entry.get('focused')!r} (expected True)")
+
+    check_focus("search_clicked_focus", "AXTextField")
+    check_focus("search_typed_focus", "AXTextField")
+    check_field("search_typed_field", "b", "AXTextField")
+    check_focus("search_deadkey_committed_focus", "AXTextField")
+    check_field("search_deadkey_committed_field", "b\u00e9", "AXTextField")
+    check_focus("draft_clicked_focus", "AXTextArea")
+    check_field("draft_bc_field", "bc", "AXTextArea")
+    check_focus("after_reject_focus", "AXTextArea")
+    check_field("after_reject_typed_field", "bcd", "AXTextArea")
+    check_focus("after_approve_reload_focus", "AXTextArea")
+    check_field("after_approve_typed_field", "bcdg", "AXTextArea")
+    if summary.get("after_approve_stacked") is not True:
+        errors.append("after_approve_stacked is not True")
+    check_focus("after_undo_reload_focus", "AXTextArea")
+    check_field("after_undo_typed_field", "bcdgb", "AXTextArea")
+    if summary.get("after_undo_restored") is not True:
+        errors.append("after_undo_restored is not True")
+    return errors
+
+
+def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--gpui", required=True, help="Path to GPUI moonframe binary")
     parser.add_argument("--rune", required=True, help="Path to Rune moonframe binary")
@@ -214,16 +262,28 @@ def main():
     time.sleep(0.6)
     try:
         summaries = {}
+        failures = {}
         for name, bin_path in [("gpui", Path(args.gpui)), ("rune", Path(args.rune))]:
             res = run_one(name, bin_path, probe_bin, out_dir)
-            summaries[name] = summarize(res)
+            summary = summarize(res)
+            errs = validate_summary(summary)
+            summary["passed"] = len(errs) == 0
+            if errs:
+                summary["errors"] = errs
+                failures[name] = errs
+            summaries[name] = summary
     finally:
         awake.terminate()
 
-    report = {"out": str(out_dir), "results": summaries}
+    report = {
+        "out": str(out_dir),
+        "passed": len(failures) == 0,
+        "results": summaries,
+    }
     (out_dir / "summary.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
+    return 0 if not failures else 1
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

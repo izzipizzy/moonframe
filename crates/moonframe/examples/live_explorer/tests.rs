@@ -524,3 +524,100 @@ fn unfamiliar_agent_full_journey_reject_approve_verify_and_selective_undo() {
     );
     assert_eq!(app.source(), SOURCE);
 }
+
+#[test]
+fn disconnecting_agent_retires_queued_preview_and_keeps_completed_edits() {
+    let mut app = App::open_with_goal(Some(
+        "Why did my file sizes disappear? Keep them visible without widening this pane.",
+    ));
+    app.select("main.rs");
+
+    // 1. Agent proposes a preview, then disconnects before approval.
+    let abandoned = app.run_agent(|send| {
+        let info = client::inspect(&mut *send).unwrap();
+        let offer = info.edit_offer().unwrap().unwrap();
+        let choice = offer.choices.last().unwrap().key.clone();
+        info.propose_choice(&choice, send).unwrap()
+    });
+    let preview = app.wait_agent_phase("preview");
+    let stale_ticket = preview["ticket"].as_u64().unwrap();
+
+    // Simulate EOF / write failure on the agent connection.
+    let review = app.review.clone();
+    let (done_tx, done_rx) = mpsc::channel();
+    let handle = thread::spawn(move || {
+        review.disconnect_agent();
+        let _ = done_tx.send(());
+    });
+    let start = Instant::now();
+    loop {
+        if done_rx.try_recv().is_ok() {
+            handle.join().unwrap();
+            break;
+        }
+        assert!(start.elapsed() < Duration::from_secs(6));
+        match app.events.recv_timeout(Duration::from_millis(5)) {
+            Ok(None) => app.agent.drain(&app.ws),
+            Ok(Some(Event::Published { provider, data })) => {
+                app.ws.set_host(&provider, data);
+            },
+            _ => {},
+        }
+    }
+    app.wait_agent_phase("rejected");
+
+    // The shell drops the approval button, a racing approve with the stale ticket is
+    // rejected, its receipt is denied, and disk is untouched.
+    let scope = ActionScope {
+        permission: ActionPermission::Operate,
+        namespace: None,
+    };
+    let actions = app.ws.view_actions(SHELL, scope).unwrap();
+    assert!(
+        !actions
+            .actions
+            .iter()
+            .any(|a| a.target.action == "review.approve"),
+        "approval action should be retired after disconnect: {:?}",
+        actions.actions
+    );
+    app.providers
+        .send(
+            "review",
+            SHELL,
+            Data::map([
+                ("op", Data::from("approve")),
+                ("ticket", Data::Integer(stale_ticket as i64)),
+            ]),
+        )
+        .unwrap();
+    let err = app.wait("error");
+    assert!(err["message"].as_str().unwrap().contains("expired"));
+    let outcome = app.run_agent(move |send| abandoned.check_outcome(send).unwrap());
+    assert!(
+        matches!(outcome, OutcomeStatus::Rejected(r) if r["state"] == "denied" && r["written"] == false)
+    );
+    assert_eq!(app.source(), SOURCE);
+
+    // 2. An already-applied edit survives a subsequent agent disconnect.
+    if !REVIEWED_WRITES {
+        return;
+    }
+    let applied = app.run_agent(|send| {
+        let info = client::inspect(&mut *send).unwrap();
+        let offer = info.edit_offer().unwrap().unwrap();
+        let choice = offer.choices.last().unwrap().key.clone();
+        info.propose_choice(&choice, send).unwrap()
+    });
+    app.wait_agent_phase("preview");
+    app.command("approve", "applied");
+    app.ws.reload();
+    let edited = app.source();
+    assert_ne!(edited, SOURCE);
+
+    // Disconnect after completion must not revert or deny the applied edit.
+    app.review.disconnect_agent();
+    let verified = app.run_agent(move |send| applied.check_outcome(send).unwrap());
+    assert!(matches!(verified, OutcomeStatus::Loaded(_)));
+    assert_eq!(app.source(), edited);
+}

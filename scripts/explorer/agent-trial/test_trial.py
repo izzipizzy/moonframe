@@ -424,6 +424,32 @@ class AgentTrialTests(unittest.TestCase):
         self.assertIn(".tree-selected", decision["summary"])
         self.assertIn("Unknown:", decision["summary"])
 
+    def test_default_out_dir_is_private_and_refuses_symlinks(self):
+        import shutil
+        import tempfile
+        from run_trial import resolve_out_dir, write_report
+
+        default_dir = resolve_out_dir(None)
+        try:
+            self.assertTrue(default_dir.is_dir())
+            self.assertEqual(default_dir.stat().st_mode & 0o777, 0o700)
+            target = default_dir / "target.txt"
+            target.write_text("keep", encoding="utf-8")
+            (default_dir / "summary.json").symlink_to(target)
+            with self.assertRaises(ValueError):
+                write_report(default_dir, {"passed": 1})
+            self.assertEqual(target.read_text(encoding="utf-8"), "keep")
+            link_dir = Path(tempfile.mkdtemp(prefix="mf-trial-link-"))
+            try:
+                sym = link_dir / "out"
+                sym.symlink_to(default_dir)
+                with self.assertRaises(ValueError):
+                    resolve_out_dir(sym)
+            finally:
+                shutil.rmtree(link_dir, ignore_errors=True)
+        finally:
+            shutil.rmtree(default_dir, ignore_errors=True)
+
 
 if __name__ == "__main__":
     unittest.main()
