@@ -17,25 +17,29 @@ const DATA: u8 = 2;
 #[derive(Debug, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "snake_case", deny_unknown_fields)]
 pub(super) enum Control {
-    Hello { version: u8 },
-    Begin { operation: String, size: usize },
+    // keep-sorted start
     Accepted {},
-    Received { size: usize },
-    End { operation: String },
-    Ready {},
-    Start {},
-    Running {},
     Alive {},
+    Begin { operation: String, size: usize },
     Cancel {},
-    Completed {},
     Cancelled {},
+    Completed {},
+    End { operation: String },
     Failed { code: String },
+    Hello { version: u8 },
+    Ready {},
+    Received { size: usize },
+    Running {},
+    Start {},
+    // keep-sorted end
 }
 
 #[derive(Debug)]
 pub(super) enum Frame {
+    // keep-sorted start
     Control(Control),
     Data(Vec<u8>),
+    // keep-sorted end
 }
 
 pub(super) struct Channel(UnixStream);
