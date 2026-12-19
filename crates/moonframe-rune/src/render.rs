@@ -205,6 +205,18 @@ pub(crate) fn window(ui: &Ui) -> El {
     )
 }
 
+fn unnamed_label(node: &Node) -> String {
+    match node {
+        Node::List(_) => "ui.list",
+        Node::Split(_) => "ui.split",
+        Node::Region(_) => "ui.region",
+        Node::Map(_) => "ui.map",
+        Node::Video(_) => "ui.video",
+        _ => "node",
+    }
+    .to_owned()
+}
+
 /// What Inspect Element calls `node`, and the line that built it.
 fn named(node: &Node) -> Option<(String, Option<u32>)> {
     let (name, look) = match node {
@@ -422,6 +434,9 @@ impl<'w> Painter<'w> {
         });
         let clips = resolved.as_ref().is_some_and(|s| s.clip == Some(true))
             || matches!(node, Node::Stack(stack) if stack.frame.scroll != Scroll::No)
+            || matches!(node, Node::Panel(panel) if panel.frame.scroll != Scroll::No
+                || resolved.as_ref().is_some_and(|s| s.radius.is_some()))
+            || matches!(node, Node::Region(region) if region.direction == Direction::Row)
             || matches!(
                 node,
                 Node::List(_)
@@ -433,18 +448,19 @@ impl<'w> Painter<'w> {
                     | Node::Map(_)
                     | Node::Video(_)
             );
-        let has_surface = resolved
-            .as_ref()
-            .is_some_and(|s| s.background.is_some() || s.gradient.is_some() || s.border.is_some())
-            || matches!(
+        let has_surface =
+            resolved.as_ref().is_some_and(|s| {
+                s.background.is_some() || s.gradient.is_some() || s.border.is_some()
+            }) || matches!(
+                node,
+                Node::Stack(stack) if stack.frame.surface.is_some() || stack.frame.border.is_some()
+            ) || matches!(
                 node,
                 Node::Text(_)
                     | Node::Button(_)
                     | Node::Input(_)
                     | Node::Badge(_)
                     | Node::Panel(_)
-                    | Node::Overlay(_)
-                    | Node::Popover(_)
                     | Node::Image(_)
                     | Node::Terminal(_)
                     | Node::Browser(_)
@@ -473,29 +489,36 @@ impl<'w> Painter<'w> {
         } else {
             place.clone()
         };
-        if self.ui.inspecting.asker.is_some()
-            && let Some((ref label, _)) = named_info
-        {
-            let rect = Live::new([0.; 4]);
+        if self.ui.inspecting.asker.is_some() {
             let (clips, has_surface) = self.inspect_box_flags(node, &child_place);
-            let mut boxes = self.ui.inspecting.boxes.borrow_mut();
-            let idx = boxes.len();
-            boxes.push(InspectBox {
-                key: child_place.path.clone(),
-                label: label.clone(),
-                parent: child_place.parent_box,
-                clips,
-                is_text: matches!(node, Node::Text(_)),
-                has_surface,
-                rect: rect.clone(),
-            });
-            drop(boxes);
-            child_place.parent_box = Some(idx);
-            live_rect = Some(rect);
+            if named_info.is_some() || clips {
+                let rect = Live::new([0.; 4]);
+                let label = named_info
+                    .as_ref()
+                    .map(|(label, _)| label.clone())
+                    .unwrap_or_else(|| unnamed_label(node));
+                let mut boxes = self.ui.inspecting.boxes.borrow_mut();
+                let idx = boxes.len();
+                boxes.push(InspectBox {
+                    key: child_place.path.clone(),
+                    label,
+                    parent: child_place.parent_box,
+                    clips,
+                    is_text: matches!(node, Node::Text(_)),
+                    has_surface,
+                    rect: rect.clone(),
+                });
+                drop(boxes);
+                child_place.parent_box = Some(idx);
+                live_rect = Some(rect);
+            }
         }
         let drawn = self.drawn(node, &child_place);
         let Some((element, line)) = named_info else {
-            return drawn;
+            return match live_rect {
+                Some(rect) => drawn.drawn_rect_into(&rect),
+                None => drawn,
+            };
         };
         self.ui
             .crumbs

@@ -107,3 +107,113 @@ pub(crate) fn observe_boxes(
 
     Some(obs)
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use {
+        crate::{Ui, poll, view},
+        moonframe_core::{Data, SHELL},
+        rune::{Env, Runtime},
+        std::fs,
+    };
+
+    const FRAME: f64 = 1. / 60.;
+
+    #[test]
+    fn interactive_pick_inside_list_clips_partially_visible_row_and_label() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(
+            dir.path().join("main.luau"),
+            r#"return mod {
+                subscribe = { "app/inspect" },
+                init = function() return { reply = nil } end,
+                update = function(state, msg)
+                    if type(msg) == "table" and msg.topic == "app/inspect" and not msg.value.picking then
+                        state.reply = msg.value
+                    end
+                end,
+                view = function()
+                    return ui.list {
+                        id = "rows",
+                        width = 180,
+                        height = 40,
+                        count = 3,
+                        row_height = 30,
+                        row = function(i)
+                            return ui.row {
+                                height = 30,
+                                msg = "row-" .. i,
+                                semantic = { action = "row.pick", id = "row-" .. i },
+                                ui.text {
+                                    "Row " .. i .. " label",
+                                    size = "large",
+                                },
+                            }
+                        end,
+                    }
+                end,
+            }"#,
+        )
+        .unwrap();
+
+        let ui = Ui::open(dir.path().to_owned(), None);
+        let mut window = Runtime::new(ui, view, (240., 160.), Env::new(true, 1.));
+        window.poll = Some(poll);
+        for _ in 0..8 {
+            window.frame(FRAME);
+        }
+        assert!(
+            window.state.workspace().problems().is_empty(),
+            "{:?}",
+            window.state.workspace().problems()
+        );
+
+        window.update(|ui, _| ui.inspect_for(SHELL));
+        for _ in 0..6 {
+            window.frame(FRAME);
+        }
+
+        // Row 1 sits at y = 0..30; row 2 sits at y = 30..60 and is clipped by the
+        // 40px-tall ui.list viewport down to y = 30..40 (10px visible).
+        window.pointer_down(20., 35.);
+        window.pointer_up(20., 35.);
+        window.frame(FRAME);
+        assert!(window.state.inspecting.clicked());
+
+        for _ in 0..10 {
+            window.frame(FRAME);
+        }
+
+        let state = window
+            .state
+            .workspace()
+            .slot(SHELL)
+            .unwrap()
+            .state()
+            .unwrap()
+            .unwrap();
+        let reply = state.get("reply").expect("app/inspect reply delivered");
+        assert_eq!(reply.get("picked"), Some(&Data::Bool(true)));
+        let report = reply.get("report").and_then(Data::as_str).expect("report");
+        assert!(report.contains("clipped: bottom"), "{report}");
+        assert!(report.contains("label clipped"), "{report}");
+
+        let (owner, picked_action, obs) = window
+            .state
+            .take_last_pick_observation()
+            .expect("host observation stored");
+        assert_eq!(owner, SHELL);
+        assert_eq!(
+            picked_action.as_ref().map(|(_, a)| a.id.as_str()),
+            Some("row-2")
+        );
+        assert!(obs.clipped, "{obs:?}");
+        assert!(obs.clipped_edges.contains(&"bottom"), "{obs:?}");
+        assert_eq!(obs.label_clipped, Some(true), "{obs:?}");
+        assert!(
+            (obs.bounds[3] - 30.).abs() < 1. && (obs.visible[3] - 10.).abs() < 1.,
+            "{obs:?}"
+        );
+    }
+}

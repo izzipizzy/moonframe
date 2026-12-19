@@ -206,10 +206,14 @@ def validate_summary(summary: dict) -> list[str]:
         if not isinstance(entry, dict):
             errors.append(f"{key}: missing focus record")
             return
-        for scope in ("sys", "app"):
-            role = (entry.get(scope) or {}).get("role")
+        for scope, focused_key in (("system", "systemFocused"), ("app", "appFocused")):
+            role = entry.get(scope)
             if role != expected_role:
-                errors.append(f"{key}.{scope}.role={role!r} (expected {expected_role!r})")
+                errors.append(f"{key}.{scope}={role!r} (expected {expected_role!r})")
+            if entry.get(focused_key) is not True:
+                errors.append(
+                    f"{key}.{focused_key}={entry.get(focused_key)!r} (expected True)"
+                )
 
     def check_field(key: str, expected_value: str, expected_role: str):
         entry = summary.get(key)
