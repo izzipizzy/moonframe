@@ -30,6 +30,14 @@ crate it leaves `Cargo.toml` and `src/` alone and prints what to add.
 
 The new crate is [examples/host](../examples/host), renamed.
 
+## Desktop commands from Rust
+
+The optional [moonframe-desktop contracts](../crates/moonframe-desktop/README.md)
+let a host register commands, approve a specific object revision for a chosen
+receiver, and observe cancellable operations. Use one client per authenticated
+connection on a worker. Registration and read grants stay in the trusted host.
+The crate alone leaves existing applications and provider interfaces unchanged.
+
 ## The dependency
 
 ```toml

@@ -15,6 +15,7 @@ members = [
   "crates/moonframe-chat",
   "crates/moonframe-chat-view",
   "crates/moonframe-core",
+  "crates/moonframe-desktop",
   "crates/moonframe-diagram",
   "crates/moonframe-diagrams",
   "crates/moonframe-diskmap",
@@ -145,6 +146,7 @@ moonframe-audio     = { path = "crates/moonframe-audio" }
 moonframe-chat      = { path = "crates/moonframe-chat" }
 moonframe-chat-view = { path = "crates/moonframe-chat-view" }
 moonframe-core      = { path = "crates/moonframe-core" }
+moonframe-desktop   = { path = "crates/moonframe-desktop" }
 moonframe-diagram   = { default-features = false, path = "crates/moonframe-diagram" }
 moonframe-diagrams  = { path = "crates/moonframe-diagrams" }
 moonframe-diskmap   = { path = "crates/moonframe-diskmap" }

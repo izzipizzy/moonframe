@@ -3498,6 +3498,12 @@ For that:
 
 ## Extending the host
 
+**Desktop commands.** In Rust hosts using `moonframe-desktop`, keep registrations
+alive across redraws and grant one selected revision to one receiver. Call
+`DesktopClient` methods on a worker. Keep grants through transfer. Never put
+clients, permits or paths into Luau messages as proof of authorization. Reuse
+the request ID on retries and inspect unknown outcomes before starting new work.
+
 **Cargo features: keep every default.** An app on the library (a Rust
 crate depending on `moonframe`) keeps Moonframe's default features: they
 are how its users change it, with Developer Mode (`studio`), Make it yours
