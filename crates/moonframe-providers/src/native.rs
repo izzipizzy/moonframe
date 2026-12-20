@@ -250,11 +250,7 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
     }
     tracing::info!(provider = %context.name, "running");
     context.status(moonframe_core::entries::EntryState::Ok, None);
-    let guards_desktop = context
-        .caller
-        .capabilities
-        .iter()
-        .any(|name| name == crate::capability::DESKTOP_ACTIONS);
+    let guards_desktop = context.builtin.guards_desktop;
     loop {
         if context.stopped() {
             return;

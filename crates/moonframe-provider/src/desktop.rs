@@ -357,6 +357,44 @@ mod tests {
     }
 
     #[test]
+    fn parser_limit_accepts_large_offer_lists_and_rejects_over_node_limit() {
+        // 450 offers (~54 KiB, ~2,255 JSON values) fits under 64 KiB and must decode cleanly.
+        let mut offers_json = String::from(r#"{"v":1,"ok":true,"value":{"offers":["#);
+        for i in 0..450 {
+            if i > 0 {
+                offers_json.push(',');
+            }
+            offers_json.push_str(&format!(
+                r#"{{"offer":"offer-{i:04}","title_key":"t{i}","availability":"enabled","representation":"audio/wav"}}"#
+            ));
+        }
+        offers_json.push_str("]}}");
+        assert!(offers_json.len() <= CONTROL_LIMIT);
+        let host = Scripted::new(Ok(offers_json));
+        let offers = enter(host, || discover("obj-9")).unwrap();
+        assert_eq!(offers.len(), 450);
+
+        // Over MAX_NODES (8,200 values) under 64 KiB must be rejected.
+        let mut reps_json = String::from(
+            r#"{"v":1,"ok":true,"value":{"kind":"audio","label":"x","representations":["#,
+        );
+        for i in 0..8200 {
+            if i > 0 {
+                reps_json.push(',');
+            }
+            reps_json.push_str(r#""a""#);
+        }
+        reps_json.push_str("]}}");
+        assert!(reps_json.len() <= CONTROL_LIMIT);
+        let host = Scripted::new(Ok(reps_json));
+        let err = enter(host, || describe("obj-9")).unwrap_err();
+        assert!(
+            matches!(err, Error::Host(_)),
+            "expected node limit error: {err:?}"
+        );
+    }
+
+    #[test]
     fn parse_event_reads_versioned_notifications_and_ignores_ordinary_messages() {
         assert_eq!(parse_event(&json!({"hello": "world"})).unwrap(), None);
         let event = parse_event(&json!({

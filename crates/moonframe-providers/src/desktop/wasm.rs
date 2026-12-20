@@ -6,6 +6,9 @@
 //! identities, and expire immediately on unload, reload or revocation.
 
 mod protocol;
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;
 mod watch;
 
 use {
@@ -31,9 +34,9 @@ use {
 };
 
 /// Manifest capability name for describing authorized desktop objects.
-pub const OBJECTS_CAPABILITY: &str = "desktop.objects";
+pub const OBJECTS_CAPABILITY: &str = crate::capability::DESKTOP_OBJECTS;
 /// Manifest capability name for discovering, invoking and watching desktop actions.
-pub const ACTIONS_CAPABILITY: &str = "desktop.actions";
+pub const ACTIONS_CAPABILITY: &str = crate::capability::DESKTOP_ACTIONS;
 /// Maximum control JSON payload size for desktop host-calls (64 KiB).
 pub const CONTROL_LIMIT: usize = protocol::CONTROL_LIMIT;
 
@@ -249,16 +252,29 @@ impl SharedState {
             return Err(Error::Unavailable);
         };
         let binding = bind(caller).ok_or(Error::Denied)?;
-        if !self.available.load(Ordering::Acquire) || !dispatch.is_active() {
-            return Err(Error::Unavailable);
-        }
         let mut guard = self
             .instances
             .lock()
             .unwrap_or_else(PoisonError::into_inner);
-        guard
-            .entry(dispatch.epoch)
-            .or_insert_with(|| InstanceSession::new(caller.provider.clone(), binding));
+        if !self.available.load(Ordering::Acquire) || !dispatch.is_active() {
+            drop(guard);
+            drop(binding);
+            return Err(Error::Unavailable);
+        }
+        if let Some(session) = guard.get(&dispatch.epoch) {
+            let ok = session.provider == caller.provider;
+            drop(guard);
+            drop(binding);
+            return if ok {
+                Ok(())
+            } else {
+                Err(Error::Denied)
+            };
+        }
+        guard.insert(
+            dispatch.epoch,
+            InstanceSession::new(caller.provider.clone(), binding),
+        );
         Ok(())
     }
 
