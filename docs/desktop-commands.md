@@ -222,15 +222,21 @@ block on the private Unix socket pair with zero idle polling.
 
 The host exports `player.transport` bound to the single active preview session
 and mounts the initiating owner automatically. A view receives read-only state
-privately as `{ desktop = { transport = { mount, op, seq, version, state,
+privately as `{ desktop = { transport = { mount, op, order, seq, version, state,
 position, duration, sample_rate, commands, code? } } }`. The bundled
 `player-transport` component renders the same presentation in Player, in a
 detached mod window (`transport`), and inline in Cabinet. Unknown versions
 render a safe unavailable view without interactive controls.
 
+Compare the decimal string `order` across replies to a view, even across
+remounts. Discard older replies. The snapshot `seq` can stay unchanged when
+detaching a paused player, so it only orders snapshots within a mount.
+
 - `mount`: `{ method = "mount", component = "player.transport", op = op, target = "transport", read_only = false }`.
-  Requires a user gesture; mounting into another mod requires being the preview
-  owner. Read-only mounts receive live snapshots and get `denied` on mutations.
+  Only the initiating owner can mount controls for itself or the installed
+  `transport` view, with a user gesture. A viewer cannot upgrade a read-only
+  mount. If playback ends or access is revoked while hidden, Show delivers
+  the final outcome once.
 - `control`: `{ method = "control", mount = mount, command = "pause" | "resume" | "stop" }`
   or `{ method = "control", mount = mount, command = "seek", frame = n }`.
   Requires a user gesture, active mount ownership and host command allowance.

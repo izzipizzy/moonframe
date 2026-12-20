@@ -6,7 +6,7 @@ type Playback = {
 	busy: boolean, stopping: boolean,
 }
 type Transport = {
-	mount: string?, op: string?, seq: string, version: number, state: string,
+	mount: string?, op: string?, order: string?, seq: string, version: number, state: string,
 	position: number, duration: number, sample_rate: number,
 	commands: { [string]: boolean }?, code: string?,
 }
@@ -85,10 +85,13 @@ end
 local function update_transport(state: State, incoming: any)
 	local seq = if type(incoming.seq) == "string" then incoming.seq else "0"
 	local current = state.transport
+	local order = if type(incoming.order) == "string" then incoming.order else nil
+	if current and order and not newer_seq(current.order, order) then return end
 	if current and current.mount and incoming.mount == current.mount and incoming.op == current.op and seq ~= "0" and not newer_seq(current.seq, seq) then
 		return
 	end
 	state.transport = {
+		order = order,
 		mount = if type(incoming.mount) == "string" then incoming.mount else nil,
 		op = if type(incoming.op) == "string" then incoming.op else nil,
 		seq = seq,

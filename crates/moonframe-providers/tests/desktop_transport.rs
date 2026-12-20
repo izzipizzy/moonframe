@@ -471,6 +471,12 @@ fn two_views_pause_seek_hide_close_remount_revoke_and_reconnect() {
     });
 
     // 7. Close/unmount `transport` -> playback continues, browser unaffected.
+    let stale = ws
+        .slot("transport")
+        .unwrap()
+        .state_field("transport")
+        .unwrap()
+        .clone();
     session.unmount_owner("transport");
     push_position(108_000);
     wait_until(&mut ws, &rx, |ws| {
@@ -495,6 +501,17 @@ fn two_views_pause_seek_hide_close_remount_revoke_and_reconnect() {
     let transport_mount = transport_field(&ws, "transport", "mount")
         .and_then(|v| v.as_str().map(str::to_owned))
         .unwrap();
+
+    // An in-flight snapshot from the replaced mount arrives after the new mount.
+    assert!(ws.reply_desktop(
+        "transport",
+        ws.desktop_generation("transport").unwrap(),
+        Data::map([("desktop", Data::map([("transport", stale)]))]),
+    ));
+    assert_eq!(
+        transport_field(&ws, "transport", "mount"),
+        Some(Data::from(transport_mount.as_str()))
+    );
 
     // 9. Revoke only `transport` mount -> transport gets denied/unavailable, browser & audio stay live.
     assert!(session.revoke_mount(&transport_mount));
@@ -596,7 +613,7 @@ fn read_only_mount_receives_state_and_denies_mutations() {
         "browser",
         DesktopRequest::Mount {
             component: "player.transport".into(),
-            op,
+            op: op.clone(),
             target: Some("transport".into()),
             read_only: true,
             generation: browser_gen,
@@ -614,12 +631,33 @@ fn read_only_mount_receives_state_and_denies_mutations() {
 
     // Attempting to pause from the read-only mount is denied without pausing audio.
     let transport_gen = ws.desktop_generation("transport").unwrap();
-    let post = tx.clone();
+    // The viewer cannot upgrade the read-only grant by remounting itself.
+    let (attempt, result) = mpsc::channel();
+    session.request(
+        &ws,
+        "transport",
+        DesktopRequest::Mount {
+            component: "player.transport".into(),
+            op,
+            target: None,
+            read_only: false,
+            generation: transport_gen,
+        },
+        move |reply| {
+            attempt.send(reply).unwrap();
+        },
+    );
+    result.recv_timeout(TIMEOUT).unwrap().deliver(&mut ws);
+    assert_eq!(
+        transport_field(&ws, "transport", "code"),
+        Some(Data::from("denied"))
+    );
+    let (post, refused) = mpsc::channel();
     session.request(
         &ws,
         "transport",
         DesktopRequest::Control {
-            mount: ro_mount,
+            mount: ro_mount.clone(),
             command: "pause".into(),
             frame: None,
             generation: transport_gen,
@@ -628,14 +666,38 @@ fn read_only_mount_receives_state_and_denies_mutations() {
             let _ = post.send(reply);
         },
     );
-    wait_until(&mut ws, &rx, |ws| {
-        transport_field(ws, "transport", "code") == Some(Data::from("denied"))
-    });
+    refused.recv_timeout(TIMEOUT).unwrap().deliver(&mut ws);
+    assert_eq!(
+        transport_field(&ws, "transport", "code"),
+        Some(Data::from("denied"))
+    );
+    assert_eq!(
+        transport_field(&ws, "transport", "mount"),
+        Some(Data::from(ro_mount.as_str()))
+    );
     assert_eq!(
         transport_field(&ws, "browser", "state"),
         Some(Data::from("playing"))
     );
 
+    // A hidden viewer must learn the final outcome when it is shown again.
+    drain_replies(&mut ws, &rx, Duration::from_millis(20));
+    let visibility = |session: &mut DesktopSession, ws: &Workspace, visible| {
+        let post = tx.clone();
+        session.request(
+            ws,
+            "transport",
+            DesktopRequest::Visibility {
+                mount: ro_mount.clone(),
+                visible,
+                generation: transport_gen,
+            },
+            move |reply| {
+                post.send(reply).unwrap();
+            },
+        );
+    };
+    visibility(&mut session, &ws, false);
     // Stop cleanly.
     dispatch_desktop(
         &mut ws,
@@ -649,5 +711,13 @@ fn read_only_mount_receives_state_and_denies_mutations() {
     );
     wait_until(&mut ws, &rx, |ws| {
         transport_field(ws, "browser", "state") == Some(Data::from("cancelled"))
+    });
+    assert_ne!(
+        transport_field(&ws, "transport", "state"),
+        Some(Data::from("cancelled"))
+    );
+    visibility(&mut session, &ws, true);
+    wait_until(&mut ws, &rx, |ws| {
+        transport_field(ws, "transport", "state") == Some(Data::from("cancelled"))
     });
 }

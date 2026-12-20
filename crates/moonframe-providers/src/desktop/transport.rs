@@ -16,7 +16,7 @@ use {
         collections::BTreeMap,
         sync::{
             Arc, Mutex,
-            atomic::AtomicBool,
+            atomic::{AtomicBool, Ordering},
             mpsc::{self, SyncSender, TrySendError},
         },
         thread,
@@ -102,9 +102,11 @@ struct LiveInner {
     registry: ComponentRegistry,
     export: Option<ComponentExport>,
     controller: Option<Arc<BackendController>>,
-    control: Option<Arc<dyn PlaybackControl>>,
-    cmd_tx: Option<SyncSender<TransportCommand>>,
+    stopping: Arc<AtomicBool>,
+    cmd_tx: Option<SyncSender<(String, TransportCommand)>>,
     mounts: BTreeMap<String, ActiveMount>,
+    // Hidden views get a final reply on Show, without retaining a live controller.
+    deferred: BTreeMap<String, Reply>,
     closed: bool,
 }
 
@@ -136,9 +138,10 @@ impl LiveTransport {
                 registry: ComponentRegistry::new(),
                 export: None,
                 controller: None,
-                control: None,
+                stopping: Arc::new(AtomicBool::new(false)),
                 cmd_tx: None,
                 mounts: BTreeMap::new(),
+                deferred: BTreeMap::new(),
                 closed: false,
             }),
         })
@@ -148,22 +151,20 @@ impl LiveTransport {
         &self.op
     }
 
-    /// Wake even a paused backend immediately when the owner cancels or reloads.
+    /// Wake the command worker by closing its channel. The backend can be
+    /// blocked on a socket, so cancellation must never call it on the UI thread.
     pub(super) fn cancel_backend(&self) {
-        let control = self
+        let mut guard = self
             .inner
             .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .control
-            .clone();
-        if let Some(control) = control {
-            control.cancel();
-        }
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        guard.stopping.store(true, Ordering::Release);
+        guard.cmd_tx.take();
     }
 
     /// Called on the preview worker once the backend confirms Running.
     /// Exports `player.transport` v1 and mounts the initiating owner's primary view.
-    pub(super) fn activate(&self, control: Arc<dyn PlaybackControl>) {
+    pub(super) fn activate(self: &Arc<Self>, control: Arc<dyn PlaybackControl>) {
         let initial = TransportSnapshot::initial(
             self.real_op,
             PLAYER_TRANSPORT_VERSION,
@@ -173,36 +174,63 @@ impl LiveTransport {
             0,
         );
         let controller = BackendController::new(initial, control.clone());
-        let (tx, rx) = mpsc::sync_channel::<TransportCommand>(CONTROL_QUEUE_CAP);
+        let (tx, rx) = mpsc::sync_channel::<(String, TransportCommand)>(CONTROL_QUEUE_CAP);
         let worker_control = control.clone();
-        let _ = thread::Builder::new()
+        let live = Arc::downgrade(self);
+        let stopping = self
+            .inner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .stopping
+            .clone();
+        let worker = thread::Builder::new()
             .name("desktop-transport-ctrl".into())
             .spawn(move || {
-                while let Ok(command) = rx.recv() {
-                    match command {
-                        TransportCommand::Pause => {
-                            let _ = worker_control.pause();
-                        },
-                        TransportCommand::Resume => {
-                            let _ = worker_control.resume();
-                        },
-                        TransportCommand::Seek { frame } => {
-                            let _ = worker_control.seek(frame);
-                        },
+                while let Ok((mount, command)) = rx.recv() {
+                    if stopping.load(Ordering::Acquire) {
+                        break;
+                    }
+                    // Remount, close or revocation may have overtaken queued work.
+                    let Some(session) = live.upgrade() else {
+                        break;
+                    };
+                    let valid = session
+                        .inner
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner)
+                        .mounts
+                        .contains_key(&mount);
+                    if !valid {
+                        continue;
+                    }
+                    let result = match command {
+                        TransportCommand::Pause => worker_control.pause(),
+                        TransportCommand::Resume => worker_control.resume(),
+                        TransportCommand::Seek { frame } => worker_control.seek(frame),
                         TransportCommand::Stop => {
                             worker_control.cancel();
-                            break;
+                            return;
                         },
+                    };
+                    if result.is_err() {
+                        worker_control.cancel();
+                        return;
                     }
                 }
+                if stopping.load(Ordering::Acquire) {
+                    worker_control.cancel();
+                }
             });
-
+        if worker.is_err() {
+            // Activation runs on the preview worker.
+            control.cancel();
+            return;
+        }
         let mut guard = self
             .inner
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if guard.closed {
-            control.cancel();
+        if guard.closed || guard.stopping.load(Ordering::Acquire) {
             return;
         }
         let Ok(export) = guard.registry.export(
@@ -215,7 +243,6 @@ impl LiveTransport {
         };
         let initial_snapshot = export.snapshot();
         guard.controller = Some(controller);
-        guard.control = Some(control);
         guard.cmd_tx = Some(tx);
 
         // Automatically mount the primary view for the initiating owner.
@@ -299,7 +326,7 @@ impl LiveTransport {
         }
         guard.closed = true;
         guard.cmd_tx = None;
-        guard.control = None;
+        guard.controller = None;
         let mut deliveries = Vec::new();
         if let Some(export) = guard.export.take() {
             let current = export.snapshot();
@@ -324,7 +351,19 @@ impl LiveTransport {
                 export.publish(terminal).unwrap_or(current)
             };
             deliveries = collect_visible_deliveries(&mut guard.mounts, &self.op, &final_snapshot);
-            guard.mounts.clear();
+            for (id, active) in std::mem::take(&mut guard.mounts) {
+                if !active.mounted.is_visible() {
+                    let reply = transport_reply(
+                        &active.owner,
+                        active.generation,
+                        &id,
+                        &self.op,
+                        &final_snapshot,
+                        &Default::default(),
+                    );
+                    guard.deferred.insert(id, reply);
+                }
+            }
             drop(export);
         } else {
             guard.mounts.clear();
@@ -364,15 +403,11 @@ impl LiveTransport {
                     send(error_reply(from, generation, &op, None, Error::Stale));
                     return;
                 }
-                // Mounting into another mod requires being the preview owner.
-                // Self-mounting is allowed for the preview owner or `transport`
-                // matching the live operation.
-                let authorized = if viewer != from {
-                    from == self.owner && generation == self.owner_generation
-                } else {
-                    (from == self.owner && generation == self.owner_generation)
-                        || from == "transport"
-                };
+                // Only the initiating generation can delegate controls. A viewer
+                // may know the operation alias but cannot grant itself more access.
+                let authorized = from == self.owner
+                    && generation == self.owner_generation
+                    && (viewer == from || viewer == "transport");
                 if !authorized {
                     send(error_reply(from, generation, &op, None, Error::Denied));
                     return;
@@ -398,6 +433,7 @@ impl LiveTransport {
                 }
                 // Replace any prior mount owned by the same viewer on remount.
                 guard.mounts.retain(|_, active| active.owner != viewer);
+                guard.deferred.retain(|_, reply| reply.owner != viewer);
                 let Some(export) = guard.export.as_ref() else {
                     drop(guard);
                     send(error_reply(
@@ -458,6 +494,13 @@ impl LiveTransport {
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
                 if guard
+                    .deferred
+                    .get(&mount)
+                    .is_some_and(|r| r.owner == from && r.generation == generation)
+                {
+                    guard.deferred.remove(&mount);
+                }
+                if guard
                     .mounts
                     .get(&mount)
                     .is_some_and(|active| active.owner == from && active.generation == generation)
@@ -477,6 +520,17 @@ impl LiveTransport {
                     .inner
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
+                if visible
+                    && guard
+                        .deferred
+                        .get(&mount)
+                        .is_some_and(|r| r.owner == from && r.generation == generation)
+                    && let Some(reply) = guard.deferred.remove(&mount)
+                {
+                    drop(guard);
+                    send(reply);
+                    return;
+                }
                 let snapshot = guard.export.as_ref().map(ComponentExport::snapshot);
                 let delivery = if let Some(active) = guard.mounts.get_mut(&mount)
                     && active.owner == from
@@ -576,6 +630,22 @@ impl LiveTransport {
                     ));
                     return;
                 }
+                if guard.closed
+                    || guard.export.as_ref().is_none_or(|export| {
+                        let state = export.snapshot().state;
+                        state.is_terminal() || state == TransportState::Unknown
+                    })
+                {
+                    drop(guard);
+                    send(error_reply(
+                        from,
+                        generation,
+                        &self.op,
+                        Some(&mount),
+                        Error::Unavailable,
+                    ));
+                    return;
+                }
                 let Some(tx) = guard.cmd_tx.clone() else {
                     drop(guard);
                     send(error_reply(
@@ -588,7 +658,7 @@ impl LiveTransport {
                     return;
                 };
                 drop(guard);
-                match tx.try_send(cmd) {
+                match tx.try_send((mount.clone(), cmd)) {
                     Ok(()) => {},
                     Err(TrySendError::Full(_)) => send(error_reply(
                         from,
@@ -618,6 +688,7 @@ impl LiveTransport {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         guard.mounts.retain(|_, active| active.owner != owner);
+        guard.deferred.retain(|_, reply| reply.owner != owner);
     }
 
     /// Explicitly revoke one mount by ID, notifying it if visible without
@@ -633,21 +704,18 @@ impl LiveTransport {
         if let Ok(id) = MountId::new(mount_id) {
             guard.registry.revoke_mount(&id);
         }
-        let delivery = active.mounted.is_visible().then(|| {
-            (
-                active.send.clone(),
-                error_reply(
-                    &active.owner,
-                    active.generation,
-                    &self.op,
-                    Some(mount_id),
-                    Error::Denied,
-                ),
-            )
-        });
-        drop(guard);
-        if let Some((post, reply)) = delivery {
-            post(reply);
+        let reply = error_reply(
+            &active.owner,
+            active.generation,
+            &self.op,
+            Some(mount_id),
+            Error::Denied,
+        );
+        if active.mounted.is_visible() {
+            drop(guard);
+            (active.send)(reply);
+        } else {
+            guard.deferred.insert(mount_id.to_owned(), reply);
         }
         true
     }
@@ -688,6 +756,13 @@ fn collect_visible_deliveries(
     out
 }
 
+// Assign before releasing the mount lock. Delivery races between the UI
+// and playback worker, and a replacement mount may have the same snapshot seq.
+fn reply_order() -> Data {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    NEXT.fetch_add(1, Ordering::Relaxed).to_string().into()
+}
+
 fn transport_reply(
     owner: &str,
     generation: u64,
@@ -698,6 +773,7 @@ fn transport_reply(
 ) -> Reply {
     let commands = Data::map(allowed.iter().map(|cmd| (cmd.as_str(), Data::Bool(true))));
     let payload = Data::map([
+        ("order", reply_order()),
         ("mount", mount.into()),
         ("op", op.into()),
         ("seq", snapshot.seq.to_string().into()),
@@ -727,6 +803,7 @@ pub(super) fn error_reply(
     code: Error,
 ) -> Reply {
     let payload = Data::map([
+        ("order", reply_order()),
         ("mount", mount.map_or(Data::Nil, Data::from)),
         ("op", op.into()),
         ("seq", "0".into()),
@@ -745,5 +822,54 @@ pub(super) fn error_reply(
         owner: owner.into(),
         generation,
         data: Data::map([("desktop", Data::map([("transport", payload)]))]),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    struct Probe(mpsc::Sender<thread::ThreadId>);
+
+    impl PlaybackControl for Probe {
+        fn pause(&self) -> Result<(), Error> {
+            unreachable!()
+        }
+
+        fn resume(&self) -> Result<(), Error> {
+            unreachable!()
+        }
+
+        fn seek(&self, _: u64) -> Result<(), Error> {
+            unreachable!()
+        }
+
+        fn cancel(&self) {
+            let _ = self.0.send(thread::current().id());
+        }
+    }
+
+    #[test]
+    fn cancellation_runs_once_off_the_caller_even_during_activation() {
+        for early in [false, true] {
+            let live = LiveTransport::new("op".into(), "browser".into(), 1, Arc::new(|_| {}));
+            let (tx, rx) = mpsc::channel();
+            if early {
+                live.cancel_backend();
+            }
+            live.activate(Arc::new(Probe(tx)));
+            live.cancel_backend();
+            live.cancel_backend();
+            drop(live);
+            let timeout = std::time::Duration::from_secs(3);
+            let Ok(worker) = rx.recv_timeout(timeout) else {
+                panic!("missing cancellation")
+            };
+            assert_ne!(worker, thread::current().id());
+            assert_eq!(
+                rx.recv_timeout(timeout),
+                Err(mpsc::RecvTimeoutError::Disconnected)
+            );
+        }
     }
 }

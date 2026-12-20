@@ -345,6 +345,8 @@ local function playback_update(state: State, msg: any): { any }?
 	elseif type(msg.desktop) == "table" and type(msg.desktop.transport) == "table" then
 		local t, cur = msg.desktop.transport, state.transport
 		local seq = if type(t.seq) == "string" then t.seq else "0"
+		if cur and cur.order and type(t.order) == "string"
+			and (#t.order < #cur.order or (#t.order == #cur.order and t.order <= cur.order)) then return {} end
 		if cur and cur.mount and t.mount == cur.mount and t.op == cur.op and seq ~= "0"
 			and (#seq < #cur.seq or (#seq == #cur.seq and seq <= cur.seq)) then return {} end
 		state.transport = t; return {}
