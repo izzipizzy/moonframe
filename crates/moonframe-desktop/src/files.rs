@@ -91,12 +91,61 @@ pub(crate) fn folder(path: &Path) -> Result<(), Error> {
     builder.create(path).map_err(code)
 }
 
+/// A folder for this user's private files, created if it is missing. Returns
+/// its path without links, for everything that follows.
+///
+/// `Denied` for an existing one that is a link, belongs to another user or
+/// can be changed by others, and below a folder anyone may rename things in:
+/// its files could already be someone else's. Nothing is repaired. Windows
+/// keeps folders to their user through inherited permissions instead.
+pub fn private_folder(path: &Path) -> Result<PathBuf, Error> {
+    let path = std::path::absolute(path).map_err(code)?;
+    let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
+        return Err(Error::Invalid);
+    };
+    folder(parent)?;
+    let path = parent.canonicalize().map_err(code)?.join(name);
+    #[cfg(unix)]
+    for above in path.ancestors().skip(1) {
+        use std::os::unix::fs::MetadataExt;
+        let mode = above.symlink_metadata().map_err(code)?.mode();
+        // A sticky folder, such as /tmp, lets only owners rename.
+        if mode & 0o002 != 0 && mode & 0o1000 == 0 {
+            return Err(Error::Denied);
+        }
+    }
+    match path.symlink_metadata() {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => folder(&path)?,
+        Err(error) => return Err(code(error)),
+        Ok(_) => {},
+    }
+    // Looked at again, in case another user just made it.
+    let meta = path.symlink_metadata().map_err(code)?;
+    if !meta.is_dir() {
+        return Err(Error::Denied);
+    }
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        let user = rustix::process::geteuid().as_raw();
+        if meta.uid() != user || meta.mode() & 0o022 != 0 {
+            return Err(Error::Denied);
+        }
+    }
+    Ok(path)
+}
+
 /// The lock file at `path`, created when missing and never removed, so all
-/// processes lock the same file. Dropping it unlocks.
+/// processes lock the same file. Never follows a link. Dropping it unlocks.
 pub(crate) fn lock_file(path: &Path, wait: bool) -> Result<File, Error> {
     let mut options = OpenOptions::new();
     options.read(true).write(true).create(true).truncate(false);
     private(&mut options);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
+    }
     let file = options.open(path).map_err(code)?;
     if wait {
         file.lock().map_err(code)?;
@@ -131,5 +180,61 @@ pub(crate) fn sync_folder(_path: &Path) {
     #[cfg(unix)]
     if let Some(Ok(folder)) = _path.parent().map(File::open) {
         let _ = folder.sync_all();
+    }
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use {
+        super::*,
+        std::os::unix::fs::{PermissionsExt, symlink},
+    };
+
+    type Test = Result<(), Box<dyn std::error::Error>>;
+
+    fn set(path: &Path, mode: u32) -> io::Result<()> {
+        fs::set_permissions(path, fs::Permissions::from_mode(mode))
+    }
+
+    #[test]
+    fn a_private_folder_is_made_for_this_user_only() -> Test {
+        let root = tempfile::tempdir()?;
+        let made = private_folder(&root.path().join("above/data"))?;
+        assert_eq!(fs::metadata(&made)?.permissions().mode() & 0o777, 0o700);
+        assert_eq!(private_folder(&made)?, made);
+        Ok(())
+    }
+
+    #[test]
+    fn a_link_or_a_folder_others_can_change_is_never_private() -> Test {
+        let root = tempfile::tempdir()?;
+        let (link, open) = (root.path().join("link"), root.path().join("open"));
+        fs::create_dir(&open)?;
+        symlink(&open, &link)?;
+        set(&open, 0o700)?;
+        assert_eq!(private_folder(&link), Err(Error::Denied));
+        assert_eq!(private_folder(&link.join("")), Err(Error::Denied));
+        for mode in [0o770, 0o702] {
+            set(&open, mode)?;
+            assert_eq!(private_folder(&open), Err(Error::Denied));
+        }
+        assert_eq!(private_folder(&open.join("data")), Err(Error::Denied));
+        set(&open, 0o1777)?;
+        assert!(private_folder(&open.join("data")).is_ok(), "sticky");
+        // The system's own folder, unless the tests run as the system.
+        if !rustix::process::geteuid().is_root() {
+            assert_eq!(private_folder(Path::new("/usr")), Err(Error::Denied));
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn a_lock_is_never_made_through_a_link() -> Test {
+        let root = tempfile::tempdir()?;
+        let (link, victim) = (root.path().join("lock"), root.path().join("victim"));
+        symlink(&victim, &link)?;
+        assert!(lock_file(&link, true).is_err());
+        assert!(!victim.exists());
+        Ok(())
     }
 }

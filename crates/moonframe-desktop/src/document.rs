@@ -28,10 +28,12 @@ pub const MAX_DOCUMENT_BYTES: usize = 16 * 1024 * 1024;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum DocumentState {
+    // keep-sorted start
     Clean,
+    Conflict,
     Dirty,
     Saving,
-    Conflict,
+    // keep-sorted end
 }
 
 /// State without content, safe to publish to the document's own views.
@@ -53,11 +55,13 @@ pub struct DocumentSnapshot {
 /// looked at, so a further external write is a new conflict.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ConflictChoice {
+    // keep-sorted start
     /// Keep the draft, based on `external` from now on. The next save writes
     /// it. `None` recreates a document that is gone.
     KeepMine { external: Option<Revision> },
     /// Drop the draft and read the stored content.
     TakeTheirs { external: Revision },
+    // keep-sorted end
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -545,6 +549,24 @@ impl Document {
         }
     }
 
+    /// Close the document for every clone and leave unsaved edits in their
+    /// draft, for [`Documents::recover`]. It stays open when that fails, and
+    /// with `Conflict` when there is nowhere to keep a draft.
+    pub fn suspend(&self) -> Result<(), Error> {
+        let order = lock(&self.0.drafts);
+        let (edit, _) = self.content();
+        self.draft_in(&order)?;
+        let mut inner = self.idle()?;
+        if inner.edit != edit {
+            return Err(Error::Busy);
+        }
+        if inner.state() != DocumentState::Clean && self.0.owner.drafts.is_none() {
+            return Err(Error::Conflict);
+        }
+        self.end(&mut inner);
+        Ok(())
+    }
+
     /// Close the document for every clone. Returns `Conflict` and leaves it
     /// open when that would lose edits, unless `discard`.
     pub fn close(&self, discard: bool) -> Result<(), Error> {
@@ -556,11 +578,15 @@ impl Document {
         if let Some(drafts) = &self.0.owner.drafts {
             drafts.remove(&inner.claim.id)?;
         }
+        self.end(&mut inner);
+        Ok(())
+    }
+
+    fn end(&self, inner: &mut Inner) {
         inner.closed = true;
         lock(&self.0.owner.open).remove(&inner.claim.id);
         // A later open may claim the same ID before the last clone is gone.
         inner.claim.id = ObjectId::random();
-        Ok(())
     }
 }
 

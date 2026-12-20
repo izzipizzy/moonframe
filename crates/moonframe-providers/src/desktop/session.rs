@@ -109,11 +109,12 @@ impl DesktopSessionHost {
             epoch: ObjectId::random(),
             restored: None,
             blocked: None,
-            current: Checkpoint::new(),
+            seen: Seen::default(),
             desk: Desk {
                 host: self.clone(),
                 open: BTreeMap::new(),
                 undrafted: BTreeSet::new(),
+                placed: false,
             },
         }
     }
@@ -125,6 +126,22 @@ struct Desk {
     open: BTreeMap<EntryId, Document>,
     /// Edited since the draft was last kept.
     undrafted: BTreeSet<EntryId>,
+    /// Windows go back to their places once, not at each restore.
+    placed: bool,
+}
+
+/// What the mod was shown or wrote itself. Only that may be written over:
+/// anything else in the file is another window's news.
+#[derive(Default)]
+struct Seen {
+    views: BTreeMap<EntryId, ViewEntry>,
+    documents: BTreeMap<EntryId, ObjectRef>,
+}
+
+/// The same object, at whatever revision.
+fn same(one: &ObjectRef, other: &ObjectRef) -> bool {
+    (&one.origin, &one.provider, &one.kind, &one.id)
+        == (&other.origin, &other.provider, &other.kind, &other.id)
 }
 
 fn owner_of(object: &ObjectRef) -> (HostId, ProviderId) {
@@ -151,6 +168,36 @@ impl Desk {
         };
         // A recovered draft whose file is gone keeps its old reference.
         Ok(document.reference().unwrap_or_else(|| object.clone()))
+    }
+
+    /// Let go of open documents that `session` no longer names, or names
+    /// otherwise. Unsaved edits stay in their drafts. One that cannot keep
+    /// its edits stays open, and nothing is restored over it.
+    fn follow(&mut self, session: &Checkpoint) -> Result<(), Error> {
+        let named = |id: &EntryId, open: &Document| {
+            let now = open.snapshot().document;
+            session.documents.iter().any(|entry| {
+                &entry.id == id
+                    && match open.reference() {
+                        Some(object) => same(&entry.object, &object),
+                        None => entry.object.id == now,
+                    }
+            })
+        };
+        let left: Vec<EntryId> = self
+            .open
+            .iter()
+            .filter(|(id, document)| !named(id, document))
+            .map(|(id, _)| id.clone())
+            .collect();
+        for id in left {
+            if let Some(document) = self.open.get(&id) {
+                document.suspend()?;
+            }
+            self.open.remove(&id);
+            self.undrafted.remove(&id);
+        }
+        Ok(())
     }
 
     fn keep_drafts(&mut self) {
@@ -187,6 +234,7 @@ impl RestoreHost for Desk {
 
     fn place(&mut self, placement: &Placement) -> Result<(), Error> {
         match &self.host.place {
+            _ if self.placed => Ok(()),
             Some(place) => place(placement),
             None => Err(Error::Unsupported),
         }
@@ -202,8 +250,7 @@ pub struct SessionProvider {
     restored: Option<RestoredSession>,
     /// Why the file is left alone: it is damaged, or newer than this build.
     blocked: Option<Error>,
-    /// What the file held when this window last read or wrote it.
-    current: Checkpoint,
+    seen: Seen,
     desk: Desk,
 }
 
@@ -215,18 +262,16 @@ impl Drop for SessionProvider {
 
 impl Native for SessionProvider {
     fn start(&mut self, handle: &Handle) -> Result<(), String> {
-        match self.desk.host.file.load() {
-            Ok(found) => self.current = found.unwrap_or_default(),
-            Err(error) => self.blocked = Some(error),
-        }
-        let mut session = self.current.clone();
-        for (id, object) in self.desk.host.objects.clone() {
-            if !session.documents.iter().any(|entry| entry.id == id) {
-                session.add_document(id, object);
-            }
-        }
-        let policy = self.desk.host.file.policy().clone();
-        self.restored = Some(RestoredSession::restore(session, &policy, &mut self.desk));
+        let found = match self.desk.host.file.load() {
+            Ok(found) => found.unwrap_or_default(),
+            Err(error) => {
+                self.blocked = Some(error);
+                Checkpoint::new()
+            },
+        };
+        self.restore(found)
+            .map_err(|error| error.code().to_owned())?;
+        self.desk.placed = true;
         handle.publish(Data::map([
             ("available", true.into()),
             ("epoch", self.epoch.as_str().into()),
@@ -297,9 +342,24 @@ impl SessionProvider {
     fn answer(&mut self, message: &Data) -> Result<Fields, Error> {
         match word(message, "action").ok_or(Error::Invalid)? {
             "restore" => {
-                if self.blocked.is_none() {
-                    self.current = self.desk.host.file.load()?.unwrap_or_default();
-                }
+                let found = match self.blocked {
+                    Some(_) => Checkpoint::new(),
+                    None => self.desk.host.file.load()?.unwrap_or_default(),
+                };
+                let seen = Seen {
+                    views: found
+                        .views
+                        .iter()
+                        .map(|view| (view.id.clone(), view.clone()))
+                        .collect(),
+                    documents: found
+                        .documents
+                        .iter()
+                        .map(|entry| (entry.id.clone(), entry.object.clone()))
+                        .collect(),
+                };
+                self.restore(found)?;
+                self.seen = seen;
                 Ok(self.restored_fields())
             },
             "checkpoint" => {
@@ -323,6 +383,41 @@ impl SessionProvider {
                 Ok(self.document_fields(&id, text))
             },
         }
+    }
+
+    /// Show `session` in place of what was there. Documents it still names
+    /// stay open as they are, with their edits.
+    fn restore(&mut self, mut session: Checkpoint) -> Result<(), Error> {
+        for entry in &mut session.documents {
+            // Nobody else changed this entry, so a copy saved here that the
+            // file does not name yet is the newer one.
+            if let Some(open) = self.desk.open.get(&entry.id).and_then(Document::reference)
+                && self
+                    .seen
+                    .documents
+                    .get(&entry.id)
+                    .is_some_and(|seen| same(seen, &entry.object))
+                && !same(&open, &entry.object)
+            {
+                entry.object = open;
+            }
+        }
+        for (id, object) in &self.desk.host.objects {
+            if !session.documents.iter().any(|entry| &entry.id == id) {
+                let open = self.desk.open.get(id).and_then(Document::reference);
+                session.add_document(id.clone(), open.unwrap_or_else(|| object.clone()));
+            }
+        }
+        for entry in &session.documents {
+            let provider = ProviderEntry::of(&entry.object);
+            if !session.providers.contains(&provider) {
+                session.providers.push(provider);
+            }
+        }
+        self.desk.follow(&session)?;
+        let policy = self.desk.host.file.policy().clone();
+        self.restored = Some(RestoredSession::restore(session, &policy, &mut self.desk));
+        Ok(())
     }
 
     fn open(&self, id: &EntryId) -> Result<&Document, Error> {
@@ -411,12 +506,11 @@ impl SessionProvider {
     }
 
     fn restored_fields(&self) -> Fields {
-        let views = self.current.views.iter().map(|view| {
-            let available = self
-                .restored
-                .as_ref()
-                .and_then(|session| session.view(&view.id))
-                .unwrap_or(Availability::Ready);
+        let Some(session) = &self.restored else {
+            return Vec::new();
+        };
+        let views = session.checkpoint().views.iter().map(|view| {
+            let available = session.view(&view.id).unwrap_or(Availability::Unsupported);
             let mut fields = vec![
                 ("component", view.component.as_str().into()),
                 ("version", i64::from(view.version).into()),
@@ -431,18 +525,15 @@ impl SessionProvider {
             }
             (view.id.as_str().to_owned(), Data::map(fields))
         });
-        let mut documents = BTreeMap::new();
-        if let Some(session) = &self.restored {
-            for entry in &session.checkpoint().documents {
-                documents.insert(
-                    entry.id.as_str().to_owned(),
-                    Data::map(self.document_fields(&entry.id, false)),
-                );
-            }
-        }
+        let documents = session.checkpoint().documents.iter().map(|entry| {
+            (
+                entry.id.as_str().to_owned(),
+                Data::map(self.document_fields(&entry.id, false)),
+            )
+        });
         vec![
             ("views", Data::Map(views.collect())),
-            ("documents", Data::Map(documents)),
+            ("documents", Data::Map(documents.collect())),
         ]
     }
 
@@ -458,21 +549,19 @@ impl SessionProvider {
     }
 
     /// Put `changed` views into the newest checkpoint, beside what other
-    /// windows keep there. One of these views changed elsewhere since this
-    /// window saw it is a conflict, and the newer one stays.
+    /// windows keep there. One of these views, or the document it shows,
+    /// changed elsewhere since this window saw it is a conflict, and the
+    /// newer one stays.
     fn save(&mut self, changed: &[ViewEntry]) -> Result<u64, Error> {
         if let Some(problem) = self.blocked {
             return Err(problem);
         }
         for _ in 0..SAVE_ATTEMPTS {
             let latest = self.desk.host.file.load()?.unwrap_or_default();
-            let held = |session: &Checkpoint, id: &EntryId| {
-                session.views.iter().find(|view| &view.id == id).cloned()
-            };
-            if changed
-                .iter()
-                .any(|view| held(&latest, &view.id) != held(&self.current, &view.id))
-            {
+            if changed.iter().any(|view| {
+                let held = latest.views.iter().find(|known| known.id == view.id);
+                held != self.seen.views.get(&view.id)
+            }) {
                 // Still a conflict next time, until the mod asks to restore
                 // and so sees what the other window kept.
                 return Err(Error::Conflict);
@@ -484,16 +573,20 @@ impl SessionProvider {
                     None => next.views.push(view.clone()),
                 }
             }
-            self.reference_documents(&mut next)?;
-            if next == latest {
-                self.current = latest;
-                return Ok(self.current.revision());
-            }
-            match self.desk.host.file.save(latest.revision(), next) {
+            let written = self.reference_documents(&mut next, changed)?;
+            let saved = if next == latest {
+                Ok(latest.revision())
+            } else {
+                self.desk.host.file.save(latest.revision(), next)
+            };
+            match saved {
                 Err(Error::Conflict) => {},
                 Err(error) => return Err(error),
                 Ok(revision) => {
-                    self.current = self.desk.host.file.load()?.unwrap_or_default();
+                    // Only these. What else the file holds was not shown.
+                    let views = changed.iter().map(|view| (view.id.clone(), view.clone()));
+                    self.seen.views.extend(views);
+                    self.seen.documents.extend(written);
                     return Ok(revision);
                 },
             }
@@ -502,8 +595,15 @@ impl SessionProvider {
     }
 
     /// Only documents a view shows are kept: at their current revision when
-    /// open here, else as they were, so an offline one comes back later.
-    fn reference_documents(&self, session: &mut Checkpoint) -> Result<(), Error> {
+    /// open here, else as they were, so an offline one comes back later. One
+    /// that another window pointed elsewhere stays so, and is a conflict for
+    /// the `changed` views on it. Returns the references this window chose.
+    fn reference_documents(
+        &self,
+        session: &mut Checkpoint,
+        changed: &[ViewEntry],
+    ) -> Result<BTreeMap<EntryId, ObjectRef>, Error> {
+        let mut written = BTreeMap::new();
         let before = std::mem::take(&mut session.documents);
         session.providers.clear();
         let shown: BTreeSet<EntryId> = session
@@ -517,17 +617,35 @@ impl SessionProvider {
                 let (_, object) = self.restored.as_ref()?.document(&id)?;
                 object.cloned()
             });
-            let known = || {
-                before
-                    .iter()
-                    .chain(&self.restored.as_ref()?.checkpoint().documents)
-                    .find(|entry| entry.id == id)
-                    .map(|entry| entry.object.clone())
+            let known = |entries: &[DocumentEntry]| {
+                let entry = entries.iter().find(|entry| entry.id == id);
+                entry.map(|entry| entry.object.clone())
             };
-            let object = found.or_else(known).ok_or(Error::Invalid)?;
+            let ours = found.or_else(|| known(&self.restored.as_ref()?.checkpoint().documents));
+            let object = match (known(&before), ours) {
+                (Some(theirs), Some(ours))
+                    if !same(&theirs, &ours)
+                        && !self
+                            .seen
+                            .documents
+                            .get(&id)
+                            .is_some_and(|seen| same(seen, &theirs)) =>
+                {
+                    if changed
+                        .iter()
+                        .any(|view| view.document.as_ref() == Some(&id))
+                    {
+                        return Err(Error::Conflict);
+                    }
+                    session.add_document(id, theirs);
+                    continue;
+                },
+                (theirs, ours) => ours.or(theirs).ok_or(Error::Invalid)?,
+            };
+            written.insert(id.clone(), object.clone());
             session.add_document(id, object);
         }
-        Ok(())
+        Ok(written)
     }
 }
 

@@ -63,9 +63,11 @@ pub struct DocumentEntry {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ViewValue {
+    // keep-sorted start
     Choice(String),
     Flag(bool),
     Number(#[serde(with = "crate::decimal")] u64),
+    // keep-sorted end
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -106,9 +108,11 @@ impl ViewEntry {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum WindowState {
-    Windowed,
-    Maximized,
+    // keep-sorted start
     Fullscreen,
+    Maximized,
+    Windowed,
+    // keep-sorted end
 }
 
 /// Logical pixels, as the host places windows.
@@ -314,10 +318,12 @@ fn from_window(bytes: &[u8]) -> Result<Checkpoint, Error> {
 /// What a view may keep in one state field.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum FieldKind {
+    // keep-sorted start
     /// One of these words.
     Choice(Vec<String>),
     Flag,
     Number,
+    // keep-sorted end
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

@@ -16,6 +16,11 @@ type State = {
 	song: Document,
 	position: number,
 	request: number,
+	-- No earlier answer can describe the text now in the editor.
+	note_request: number,
+	loaded: boolean,
+	retry: boolean,
+	checkpoint_frame: number,
 }
 
 -- The field's text and the player's place belong to this load of the window.
@@ -41,6 +46,7 @@ end
 
 local function checkpoint(state: State): { any }
 	if not state.ready then return {} end
+	state.checkpoint_frame = state.position
 	return provider(state, { action = "checkpoint", views = {
 		editor = { component = "note.editor", document = "note" },
 		player = { component = "player.transport", document = "song", state = { position = state.position } },
@@ -69,6 +75,13 @@ local function restored(state: State, reply: any): { any }
 	return sends
 end
 
+local function replace_text(state: State, value: string): { any }
+	local edit = state.note.edit
+	state.text, state.note.edit, state.note.code = value, edit + 1, nil
+	state.note_request, state.retry = state.request + 1, false
+	return provider(state, { action = "edit", document = "note", edit = string.format("%d", edit), text = value })
+end
+
 local function answer(state: State, reply: any): { any }?
 	if reply.action == "restore" then
 		if reply.ok then return restored(state, reply) end
@@ -80,15 +93,19 @@ local function answer(state: State, reply: any): { any }?
 		return nil
 	end
 	local doc = if reply.document == "song" then state.song else state.note
-	-- Typing goes on while an answer travels. Its count is already ahead.
-	local ahead = doc.edit
-	learn(doc, reply)
-	if reply.action == "edit" and reply.ok then doc.edit = math.max(doc.edit, ahead) end
-	doc.code = if reply.ok then nil else reply.code
-	if type(reply.text) == "string" then state.text = reply.text end
-	if reply.action == "edit" and not reply.ok then
-		return provider(state, { action = "open", document = "note" })
+	if doc == state.note then
+		-- Ignore a late save, open or conflict choice exactly like a late edit.
+		-- None may reset the optimistic revision or replace newer local text.
+		local sent = if type(reply.request) == "string" then tonumber(string.match(reply.request, "^s(%d+)$") or "") else nil
+		if not sent or sent < state.note_request then return nil end
+		state.note_request = sent
+		if reply.action == "edit" then state.retry = not reply.ok end
+		if not state.retry and type(reply.text) == "string" then
+			state.text, state.loaded = reply.text, true
+		end
 	end
+	learn(doc, reply)
+	doc.code = if reply.ok then nil else reply.code
 	return nil
 end
 
@@ -102,7 +119,13 @@ end
 local function editor(state: State): Child
 	local note = state.note
 	local choices: { any } = {}
-	if note.state == "conflict" then
+	if note.state and not state.loaded then
+		if note.code then
+			table.insert(choices, ui.button { "Try Again", small = true, msg = { note = "open" } })
+		end
+	elseif state.retry then
+		table.insert(choices, ui.button { "Replace Draft", small = true, msg = { retry = true } })
+	elseif note.state == "conflict" then
 		table.insert(choices, ui.button { "Keep Mine", small = true, msg = { note = "keep_mine" } })
 		if not note.gone then
 			table.insert(choices, ui.button { "Use File’s Version", small = true, variant = "outline", msg = { note = "take_theirs" } })
@@ -115,7 +138,11 @@ local function editor(state: State): Child
 		table.insert(choices, ui.button { "Try Again", small = true, variant = "outline", msg = { authorize = "note" } })
 	end
 	local why: string? = nil
-	if note.state == "conflict" then
+	if state.retry then
+		why = "Your edit was refused. Replace Draft will overwrite the current draft with your text."
+	elseif note.state and not state.loaded then
+		why = if note.code then reasons[note.code] or "Couldn’t load the note." else "Opening note…"
+	elseif note.state == "conflict" then
 		why = if note.gone then reasons.missing else reasons.conflict
 	elseif not note.state then
 		why = reasons[note.status or "offline"]
@@ -129,7 +156,7 @@ local function editor(state: State): Child
 			ui.text { "Session notes", weight = "semibold" }, badge(note), ui.spacer(), table.unpack(choices),
 		},
 		if why then ui.text { why, tone = "warning", size = "small" } else nil,
-		if note.state then ui.input {
+		if note.state and state.loaded then ui.input {
 			id = "note", value = state.text, change = { typed = true }, submit = { note = "save" },
 			multiline = true, rows = 10, placeholder = "Write something…",
 		} else nil,
@@ -167,7 +194,7 @@ return mod<<State>> {
 
 	init = function(): State
 		local function blank(): Document return { edit = 1, gone = false } end
-		return { ready = false, note = blank(), song = blank(), text = "", position = 0, request = 0 }
+		return { ready = false, note = blank(), song = blank(), text = "", position = 0, request = 0, note_request = 0, loaded = false, retry = false, checkpoint_frame = 0 }
 	end,
 
 	update = function(state: State, msg: any): ...any
@@ -176,20 +203,26 @@ return mod<<State>> {
 			local host = msg.value
 			if type(host) ~= "table" or not host.epoch or host.epoch == state.epoch then return end
 			state.epoch, state.ready, state.problem = host.epoch, false, host.problem
+			state.loaded, state.note_request = false, state.request + 1
 			return state, provider(state, { action = "restore" })
 		elseif msg.topic == "provider/session_player" then
 			local sound = msg.value
 			if type(sound) ~= "table" or not sound.position then return end
 			state.position = sound.position
-			return state, if sound.playing then nil else checkpoint(state)
+			-- Use the existing playback events. No timer or writes while idle.
+			if sound.playing and math.abs(state.position - state.checkpoint_frame) < RATE then return state end
+			return state, checkpoint(state)
 		elseif type(msg.desktop_session) == "table" then
 			return state, answer(state, msg.desktop_session)
-		elseif msg.typed then
-			-- Each edit names the one it follows, so none can be skipped.
-			local edit = state.note.edit
-			state.text, state.note.edit, state.note.code = msg.value, edit + 1, nil
-			return state, provider(state, { action = "edit", document = "note", edit = string.format("%d", edit), text = msg.value })
-		elseif type(msg.note) == "string" then
+		elseif msg.typed and state.loaded then
+			if state.retry then
+				state.text = msg.value
+				return state
+			end
+			return state, replace_text(state, msg.value)
+		elseif msg.retry and state.loaded and state.retry then
+			return state, replace_text(state, state.text)
+		elseif type(msg.note) == "string" and not state.retry and (state.loaded or msg.note == "open") then
 			return state, provider(state, { action = msg.note, document = "note" })
 		elseif type(msg.authorize) == "string" then
 			return state, provider(state, { action = "authorize", document = msg.authorize })

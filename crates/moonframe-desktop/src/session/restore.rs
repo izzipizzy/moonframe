@@ -13,17 +13,19 @@ use {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Availability {
-    Ready,
+    // keep-sorted start
     /// Available at another revision than the checkpoint named.
     Changed,
-    /// The owner answered and no longer has it.
-    Missing,
     /// Needs the person's permission again. See [`RestoredSession::authorize`].
     Denied,
+    /// The owner answered and no longer has it.
+    Missing,
     /// The owner is not running.
     Offline,
+    Ready,
     /// This build does not know the view, its version or its state.
     Unsupported,
+    // keep-sorted end
 }
 
 impl Availability {
