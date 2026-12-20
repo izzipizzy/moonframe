@@ -40,10 +40,12 @@ use {
 /// What the host lets this session do. Reading never implies editing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ReviewAccess {
-    /// Explain a picked view. Every preview and approval is denied.
-    Explain,
+    // keep-sorted start
     /// Also preview an edit and publish it after an explicit approval.
     Edit,
+    /// Explain a picked view. Every preview and approval is denied.
+    Explain,
+    // keep-sorted end
 }
 
 /// Accept or refuse one consumer's old and new trees, on the worker.

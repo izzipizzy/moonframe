@@ -55,8 +55,10 @@ impl InverseEffect {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum UndoDirection {
+    // keep-sorted start
     Redo,
     Undo,
+    // keep-sorted end
 }
 
 /// The one thing a history covers. Its revision must not move for changes

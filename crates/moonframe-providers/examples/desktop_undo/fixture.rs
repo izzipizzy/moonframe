@@ -54,8 +54,10 @@ pub type Fallible<T = ()> = Result<T, Box<dyn Error + Send + Sync>>;
 type Act = Box<dyn FnOnce(&mut Workspace) + Send>;
 
 enum Event {
-    Wake,
+    // keep-sorted start
     Act(Act, SyncSender<()>),
+    Wake,
+    // keep-sorted end
 }
 
 /// The window thread's side: the running view and its event queue.

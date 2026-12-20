@@ -145,12 +145,25 @@ fn restart_after_edit_recovers_selection_but_never_replays_the_old_offset() {
     }
     fs::write(takes.join("Atlantic.wav"), b"another").unwrap();
     let restored = session.load().unwrap().unwrap();
-    let selected = |client: &CollectionClient, _: CollectionScope, list: CollectionState| {
-        restored.views[0].seek_selection(client, &list).unwrap()
+    // On filesystems without a creation time a listing is still readable,
+    // but neither the folder nor its entries can be identified after restart.
+    let persistent = [&takes, &track].iter().all(|path| {
+        fs::metadata(path)
+            .unwrap()
+            .created()
+            .is_ok_and(|time| time > std::time::UNIX_EPOCH)
+    });
+    let selected = |client: &CollectionClient, scope: CollectionScope, list: CollectionState| {
+        let view = &restored.views[0];
+        let found = view.seek_selection(client, &list);
+        if scope != view.position.as_ref().unwrap().scope {
+            assert!(!persistent);
+            assert_eq!(found, Err(Error::Invalid));
+            return None;
+        }
+        found.unwrap()
     };
-    assert_eq!(with_cabinet(&takes, selected), Some(1));
-    // The old file remains allocated, so even filesystems without birth times
-    // can distinguish this replacement from the original at the same path.
+    assert_eq!(with_cabinet(&takes, selected), persistent.then_some(1));
     fs::rename(&track, root.join("archived.wav")).unwrap();
     fs::write(track, b"replacement").unwrap();
     assert_eq!(with_cabinet(&takes, selected), None);

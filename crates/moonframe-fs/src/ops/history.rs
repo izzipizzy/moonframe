@@ -78,14 +78,17 @@ struct Change {
 /// Why an item cannot go back without replacing or losing something.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Blocked {
+    // keep-sorted start
     /// The moved item was edited, replaced or removed.
     Changed,
     /// The system refused the move.
+    #[cfg(feature = "desktop")]
     Failed,
     /// A folder on either side is no longer the same one.
     Folder,
     /// Something else now has the old name.
     Occupied,
+    // keep-sorted end
 }
 
 impl Change {
@@ -108,7 +111,9 @@ impl Change {
             Some(Blocked::Folder) => {
                 format!("Folder changed: {}", self.previous_folder.path.display())
             },
-            Some(Blocked::Changed | Blocked::Failed) => {
+            #[cfg(feature = "desktop")]
+            Some(Blocked::Failed) => format!("Move failed: {}", self.current.display()),
+            Some(Blocked::Changed) => {
                 format!("Item changed or missing: {}", self.current.display())
             },
         })
