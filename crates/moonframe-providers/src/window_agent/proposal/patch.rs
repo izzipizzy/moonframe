@@ -634,8 +634,36 @@ fn apply_property(
     Ok(after)
 }
 
+/// If `bytes[start..]` starts a Luau long-bracket delimiter (`[[`, `[=[`, ...),
+/// return the index immediately after its matching closing delimiter (`]]`, `]=]`,
+/// ...), or `bytes.len()` if unclosed on this slice.
+fn skip_long_bracket(bytes: &[u8], start: usize) -> Option<usize> {
+    if bytes.get(start) != Some(&b'[') {
+        return None;
+    }
+    let mut eq = 0usize;
+    while bytes.get(start + 1 + eq) == Some(&b'=') {
+        eq += 1;
+    }
+    if bytes.get(start + 1 + eq) != Some(&b'[') {
+        return None;
+    }
+    let mut pos = start + 2 + eq;
+    while pos < bytes.len() {
+        if bytes[pos] == b']'
+            && pos + 1 + eq < bytes.len()
+            && bytes[pos + 1..pos + 1 + eq].iter().all(|&b| b == b'=')
+            && bytes[pos + 1 + eq] == b']'
+        {
+            return Some(pos + 2 + eq);
+        }
+        pos += 1;
+    }
+    Some(bytes.len())
+}
+
 /// Select the table `{ ... }` targeted by `rel_anchor..rel_end` on `line`:
-/// 1. If the anchor itself contains a `{` outside quotes, pick the first one.
+/// 1. If the anchor itself contains a `{` outside strings/comments, pick the first one.
 /// 2. Else pick the innermost table enclosing the anchor (`open < rel_anchor && close >= rel_end`),
 ///    so anchoring on `key = "target"` never jumps forward into a child table.
 /// 3. Else fall back to the first table starting at or after `rel_end`.
@@ -645,7 +673,9 @@ fn find_anchor_table(line: &str, rel_anchor: usize, rel_end: usize) -> Option<(u
     let mut pairs: Vec<(usize, usize)> = Vec::new();
     let mut quote: Option<u8> = None;
     let mut escaped = false;
-    for (idx, &b) in bytes.iter().enumerate() {
+    let mut idx = 0usize;
+    while idx < bytes.len() {
+        let b = bytes[idx];
         if let Some(q) = quote {
             if escaped {
                 escaped = false;
@@ -654,10 +684,23 @@ fn find_anchor_table(line: &str, rel_anchor: usize, rel_end: usize) -> Option<(u
             } else if b == q {
                 quote = None;
             }
+            idx += 1;
+            continue;
+        }
+        if b == b'-' && bytes.get(idx + 1) == Some(&b'-') {
+            if let Some(next) = skip_long_bracket(bytes, idx + 2) {
+                idx = next;
+                continue;
+            }
+            break;
+        }
+        if b == b'['
+            && let Some(next) = skip_long_bracket(bytes, idx)
+        {
+            idx = next;
             continue;
         }
         match b {
-            b'-' if bytes.get(idx + 1) == Some(&b'-') => break,
             b'"' | b'\'' => quote = Some(b),
             b'{' => stack.push(idx),
             b'}' => {
@@ -667,6 +710,7 @@ fn find_anchor_table(line: &str, rel_anchor: usize, rel_end: usize) -> Option<(u
             },
             _ => {},
         }
+        idx += 1;
     }
     if let Some(pair) = pairs
         .iter()
@@ -709,6 +753,19 @@ fn find_property_value(body: &str, property: &str) -> Result<Option<Range<usize>
                 quote = None;
             }
             i += 1;
+            continue;
+        }
+        if b == b'-' && bytes.get(i + 1) == Some(&b'-') {
+            if let Some(next) = skip_long_bracket(bytes, i + 2) {
+                i = next;
+                continue;
+            }
+            break;
+        }
+        if b == b'['
+            && let Some(next) = skip_long_bracket(bytes, i)
+        {
+            i = next;
             continue;
         }
         match b {
@@ -777,6 +834,22 @@ fn scan_value_end(body: &str, start: usize) -> Result<usize, CaptureError> {
             i += 1;
             continue;
         }
+        if b == b'-' && bytes.get(i + 1) == Some(&b'-') {
+            if let Some(next) = skip_long_bracket(bytes, i + 2) {
+                if depth == 0 {
+                    break;
+                }
+                i = next;
+                continue;
+            }
+            break;
+        }
+        if b == b'['
+            && let Some(next) = skip_long_bracket(bytes, i)
+        {
+            i = next;
+            continue;
+        }
         match b {
             b'"' | b'\'' => quote = Some(b),
             b'{' | b'(' | b'[' => depth += 1,
@@ -817,183 +890,4 @@ fn insert_property(body: &str, property: &str, value: &str) -> String {
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used, clippy::expect_used)]
-mod tests {
-    use super::*;
-
-    const SAMPLE: &str = r#"return mod {
-    styles = {
-        [".row"] = { padding = { 2, 6 }, radius = 4, gap = 4 },
-        [".muted"] = { color = "muted-foreground" },
-    },
-    view = function()
-        return ui.column {
-            gap = "small",
-            ui.text { "Status", size = "small" },
-        }
-    end,
-}"#;
-
-    #[test]
-    fn property_op_replaces_nested_table_and_scalar_values() {
-        let grant = PatchGrant::new(
-            PatchTarget::module("demo"),
-            SAMPLE,
-            PatchOp::Property {
-                anchor: r#"[".row"]"#.into(),
-                property: "padding".into(),
-                value: "{ 4, 10 }".into(),
-            },
-            "row_padding",
-            "Increase row padding",
-        )
-        .unwrap();
-        assert!(
-            grant
-                .after()
-                .contains(r#"[".row"] = { padding = { 4, 10 }, radius = 4, gap = 4 },"#)
-        );
-        let inverse = grant.inverse().unwrap();
-        assert!(inverse.is_undo());
-        assert_eq!(inverse.after(), SAMPLE);
-    }
-
-    #[test]
-    fn property_op_inserts_new_property_when_absent() {
-        let grant = PatchGrant::new(
-            PatchTarget::module("demo"),
-            SAMPLE,
-            PatchOp::Property {
-                anchor: r#"ui.text { "Status""#.into(),
-                property: "weight".into(),
-                value: r#""semibold""#.into(),
-            },
-            "status_weight",
-            "Make status label semibold",
-        )
-        .unwrap();
-        assert!(
-            grant
-                .after()
-                .contains(r#"ui.text { "Status", size = "small", weight = "semibold" },"#)
-        );
-    }
-
-    #[test]
-    fn anchor_and_span_ops_reject_ambiguous_missing_and_noop_edits() {
-        assert_eq!(
-            PatchGrant::new(
-                PatchTarget::module("demo"),
-                SAMPLE,
-                PatchOp::Anchor {
-                    anchor: "small".into(),
-                    replacement: "normal".into(),
-                },
-                "gap",
-                "Ambiguous anchor",
-            )
-            .unwrap_err(),
-            CaptureError::Denied
-        );
-        assert_eq!(
-            PatchGrant::new(
-                PatchTarget::component("card"),
-                SAMPLE,
-                PatchOp::Anchor {
-                    anchor: "nonexistent".into(),
-                    replacement: "x".into(),
-                },
-                "gap",
-                "Missing anchor",
-            )
-            .unwrap_err(),
-            CaptureError::Missing
-        );
-        let start = SAMPLE.find(r#"gap = "small""#).unwrap();
-        let grant = PatchGrant::new(
-            PatchTarget::module("demo"),
-            SAMPLE,
-            PatchOp::Span {
-                range: start..start + r#"gap = "small""#.len(),
-                replacement: r#"gap = "normal""#.into(),
-            },
-            "layout_gap",
-            "Widen column gap",
-        )
-        .unwrap();
-        assert!(grant.after().contains(r#"gap = "normal""#));
-        assert_eq!(grant.publish_owner(), "demo");
-        assert_eq!(
-            PatchTarget::component("card").publish_owner(),
-            "component:card"
-        );
-    }
-
-    #[test]
-    fn property_op_edits_enclosing_table_not_nested_child_table() {
-        let src = r#"return mod {
-    view = function()
-        return ui.row { key = "target", gap = 4, ui.row { gap = 2 } }
-    end,
-}"#;
-        let grant = PatchGrant::new(
-            PatchTarget::module("demo"),
-            src,
-            PatchOp::Property {
-                anchor: r#"key = "target""#.into(),
-                property: "gap".into(),
-                value: "8".into(),
-            },
-            "target_gap",
-            "Widen outer row gap",
-        )
-        .unwrap();
-        assert!(
-            grant
-                .after()
-                .contains(r#"return ui.row { key = "target", gap = 8, ui.row { gap = 2 } }"#),
-            "unexpected patch:\n{}",
-            grant.after()
-        );
-        let inverse = grant.inverse().unwrap();
-        assert_eq!(inverse.after(), src);
-
-        // Trailing closing brace from an outer multi-line table must not block edits.
-        let closed_outer = "return mod {\n    view = function() return ui.row { gap = 4 } end }";
-        let outer_grant = PatchGrant::new(
-            PatchTarget::module("demo"),
-            closed_outer,
-            PatchOp::Property {
-                anchor: "ui.row {".into(),
-                property: "gap".into(),
-                value: "8".into(),
-            },
-            "row_gap",
-            "Widen row gap",
-        )
-        .unwrap();
-        assert_eq!(
-            outer_grant.after(),
-            "return mod {\n    view = function() return ui.row { gap = 8 } end }"
-        );
-    }
-
-    #[test]
-    fn refuses_shell_and_invalid_targets() {
-        for bad in ["shell", "", "../escape", "a:b"] {
-            assert_eq!(
-                PatchGrant::new(
-                    PatchTarget::module(bad),
-                    SAMPLE,
-                    PatchOp::Anchor {
-                        anchor: r#"gap = "small""#.into(),
-                        replacement: r#"gap = "normal""#.into(),
-                    },
-                    "layout_gap",
-                    "Bad target",
-                )
-                .unwrap_err(),
-                CaptureError::Denied
-            );
-        }
-    }
-}
+mod tests;
