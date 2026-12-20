@@ -232,9 +232,15 @@ impl Drop for ShelfProvider {
 
 impl Native for ShelfProvider {
     fn start(&mut self, handle: &Handle) -> Result<(), String> {
-        publish_if_changed(&self.host, &self.last_published, handle);
         self.start_sync_worker(handle);
+        publish_if_changed(&self.host, &self.last_published, handle);
         Ok(())
+    }
+
+    fn needs_tick(&self) -> bool {
+        // The dedicated worker sleeps until a change or the next expiry.
+        // Fall back to ticks only if its thread could not be started.
+        self.sync.as_ref().is_none_or(|sync| sync.thread.is_none())
     }
 
     fn tick(&mut self, handle: &Handle) {
@@ -308,7 +314,10 @@ impl ShelfProvider {
             .name("desktop-shelf-sync".into())
             .spawn(move || {
                 loop {
+                    // Read the deadline first. An item expiring during publication
+                    // then either appears expired or causes an immediate wake.
                     let next_expiry = host.shelf.next_expiry();
+                    publish_if_changed(&host, &last_published, &handle);
                     let mut guard = worker_signal
                         .state
                         .lock()
@@ -341,7 +350,6 @@ impl ShelfProvider {
                     }
                     guard.dirty = false;
                     drop(guard);
-                    publish_if_changed(&host, &last_published, &handle);
                 }
             })
             .ok();
@@ -715,13 +723,14 @@ impl ShelfProvider {
 }
 
 fn publish_if_changed(host: &DesktopShelfHost, last: &Mutex<Option<Data>>, handle: &Handle) {
-    let snapshot = host.snapshot();
+    // Serialize snapshot through publication so the worker cannot overwrite
+    // a more recent reply from the provider with an older snapshot.
     let mut guard = last.lock().unwrap_or_else(PoisonError::into_inner);
+    let snapshot = host.snapshot();
     if guard.as_ref() == Some(&snapshot) {
         return;
     }
     *guard = Some(snapshot.clone());
-    drop(guard);
     handle.publish(snapshot);
 }
 

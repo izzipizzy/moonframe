@@ -225,6 +225,7 @@ fn desktop_shelf_ui_exercises_choice_relink_revoke_and_foreign_export() {
         Arc::new(move |event| ev_ref.lock().unwrap().push(event)),
     );
     provider.start(&handle).unwrap();
+    assert!(!provider.needs_tick());
     drive_provider(&mut ws, &mut provider, &handle, &events);
 
     // Unauthorized sender rejected cleanly.
@@ -462,6 +463,7 @@ fn replay_multi_format_revocation_async_watch_and_live_refresh() {
 
     // 1. Start with empty shelf & directory -> initial publish has 0 items, 0 players.
     provider.start(&handle).unwrap();
+    assert!(!provider.needs_tick());
     let first_pub = rx.recv_timeout(Duration::from_secs(2)).unwrap();
     let Event::Published { data, .. } = first_pub else {
         panic!("expected initial publish");
