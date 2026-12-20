@@ -1,0 +1,36 @@
+   Compiling moonframe-core v1.10.0 (<workspace>/crates/moonframe-core)
+   Compiling moonframe v1.10.0 (<workspace>/crates/moonframe)
+   Compiling moonframe-providers v1.10.0 (<workspace>/crates/moonframe-providers)
+   Compiling moonframe-packages v1.10.0 (<workspace>/crates/moonframe-packages)
+   Compiling moonframe-docs v1.10.0 (<workspace>/crates/moonframe-docs)
+   Compiling moonframe-store v1.10.0 (<workspace>/crates/moonframe-store)
+   Compiling moonframe-activity v1.10.0 (<workspace>/crates/moonframe-activity)
+    Finished `test` profile [unoptimized] target(s) in 19.21s
+     Running unittests src/lib.rs (target/debug/build/moonframe/4d7e1f59b04646c1/out/moonframe-4d7e1f59b04646c1)
+
+running 1 test
+test studio_window::inspect_inbox_without_opening ... studio_window phase=ready app="files" id=""
+studio_window phase=inbox app="inbox" id=""
+studio_window phase=read app="inbox" id="design"
+studio_window phase=draft app="inbox" id="design"
+studio_window phase=armed app="inbox" id="design"
+studio_window phase=cancelled app="inbox" id="design"
+studio_window phase=picking app="inbox" id="design"
+studio_window phase=inspected app="inbox" id="release"
+studio_window phase=answer app="inbox" id="release"
+studio_window phase=preview app="inbox" id="release"
+studio_window live_detail="09:35" visible=false
+studio_window phase=declined app="inbox" id="release"
+studio_window phase=preview app="inbox" id="release"
+studio_window proposed_title=Bounds { origin: Point { x: 536px, y: 507px }, size: Size { 213px × 23px } } detail=Bounds { origin: Point { x: 536px, y: 534px }, size: Size { 213px × 19px } } ticket_unchanged=true
+studio_window phase=applied app="inbox" id="release"
+studio_window live_detail="09:35" visible=true
+studio_window phase=continued app="inbox" id="release"
+studio_window phase=preview app="inbox" id="release"
+studio_window phase=undone app="inbox" id="release"
+studio_window live_detail="09:35" visible=false
+studio_window reader=design inspected=release draft_bytes=5->6 restored=true
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 795 filtered out; finished in 0.93s
+

@@ -21,6 +21,14 @@ name              = "moonframe-patterns"
 path              = "src/patterns.rs"
 required-features = ["patterns"]
 
+[[example]]
+name              = "desktop_session"
+required-features = ["desktop"]
+
+[[example]]
+name              = "desktop_shelf"
+required-features = ["desktop"]
+
 [features]
 # Keep the starter's full experience, while allowing an explicitly lean build.
 default = [
@@ -34,6 +42,7 @@ default = [
   "chat-ui",
   "crash",
   "diagram",
+  "diskmap",
   "displays",
   "dock",
   "docs",
@@ -41,6 +50,7 @@ default = [
   "exec",
   "files",
   "forge",
+  "fs",
   "ghostty",
   "git",
   "gpui",
@@ -90,27 +100,41 @@ browser   = ["moonframe/browser"]
 capture   = ["moonframe/capture"]
 chat      = ["moonframe/chat"]
 # Test builds can play a disk fixture through the native chat.
-chat-recording     = ["moonframe/chat-recording"]
-chat-ui            = ["moonframe-rune?/chat-ui", "moonframe/chat-ui"]
-chat-ui-activity   = ["moonframe-rune?/chat-ui-activity", "moonframe/chat-ui-activity"]
-chat-ui-composer   = ["moonframe-rune?/chat-ui-composer", "moonframe/chat-ui-composer"]
-chat-ui-embeds     = ["moonframe-rune?/chat-ui-embeds", "moonframe/chat-ui-embeds"]
-chat-ui-messages   = ["moonframe-rune?/chat-ui-messages", "moonframe/chat-ui-messages"]
-chat-ui-nav        = ["moonframe-rune?/chat-ui-nav", "moonframe/chat-ui-nav"]
-chat-ui-people     = ["moonframe-rune?/chat-ui-people", "moonframe/chat-ui-people"]
+chat-recording = ["moonframe/chat-recording"]
+chat-ui = ["moonframe-rune?/chat-ui", "moonframe/chat-ui"]
+chat-ui-activity = ["moonframe-rune?/chat-ui-activity", "moonframe/chat-ui-activity"]
+chat-ui-composer = ["moonframe-rune?/chat-ui-composer", "moonframe/chat-ui-composer"]
+chat-ui-embeds = ["moonframe-rune?/chat-ui-embeds", "moonframe/chat-ui-embeds"]
+chat-ui-messages = ["moonframe-rune?/chat-ui-messages", "moonframe/chat-ui-messages"]
+chat-ui-nav = ["moonframe-rune?/chat-ui-nav", "moonframe/chat-ui-nav"]
+chat-ui-people = ["moonframe-rune?/chat-ui-people", "moonframe/chat-ui-people"]
 chat-ui-primitives = ["moonframe/chat-ui-primitives"]
-chat-ui-voice      = ["moonframe-rune?/chat-ui-voice", "moonframe/chat-ui-voice"]
-crash              = ["moonframe/crash"]
-diagram            = ["moonframe/diagram"]
-displays           = ["moonframe/displays"]
-dock               = ["moonframe/dock"]
-docs               = ["moonframe/docs"]
-documents          = ["moonframe/documents"]
-exec               = ["moonframe/exec"]
-files              = ["moonframe/files"]
-forge              = ["moonframe/forge"]
-ghostty            = ["moonframe/ghostty"]
-git                = ["moonframe/git"]
+chat-ui-voice = ["moonframe-rune?/chat-ui-voice", "moonframe/chat-ui-voice"]
+crash = ["moonframe/crash"]
+desktop = [
+  # keep-sorted start
+  "dep:moonframe-audio",
+  "dep:moonframe-core",
+  "dep:moonframe-desktop",
+  "dep:moonframe-fs",
+  "dep:moonframe-providers",
+  "moonframe-rune?/desktop",
+  "moonframe?/desktop",
+  "moonframe?/fs",
+  # keep-sorted end
+]
+diagram = ["moonframe/diagram"]
+diskmap = ["moonframe/diskmap"]
+displays = ["moonframe/displays"]
+dock = ["moonframe/dock"]
+docs = ["moonframe/docs"]
+documents = ["moonframe/documents"]
+exec = ["moonframe/exec"]
+files = ["moonframe/files"]
+forge = ["moonframe/forge"]
+fs = ["moonframe/fs"]
+ghostty = ["moonframe/ghostty"]
+git = ["moonframe/git"]
 # What draws the window: the same Luau on either, and a build names one. `gpui`
 # is the whole app, which any capability above brings in by itself. `rune` is
 # moonframe-rune, a smaller renderer (see the README), and wins if both are on:
@@ -127,6 +151,7 @@ markdown       = ["moonframe/markdown"]
 math           = ["moonframe/math"]
 media          = ["moonframe/media"]
 messaging      = ["moonframe/messaging"]
+moondata       = ["moonframe-rune?/moondata", "moonframe/moondata"]
 notes          = ["moonframe/notes"]
 pi             = ["moonframe/pi"]
 planner        = ["moonframe/planner"]
@@ -169,5 +194,14 @@ pattern-capture = ["moonframe/capture", "patterns"]
 
 [dependencies]
 # Keep this explicit: other workspace hosts use the library's defaults.
-moonframe      = { default-features = false, optional = true, path = "../moonframe" }
-moonframe-rune = { optional = true, workspace = true }
+moonframe           = { default-features = false, optional = true, path = "../moonframe" }
+moonframe-audio     = { optional = true, workspace = true }
+moonframe-core      = { optional = true, workspace = true }
+moonframe-desktop   = { optional = true, workspace = true }
+moonframe-fs        = { features = ["desktop"], optional = true, workspace = true }
+moonframe-providers = { features = ["desktop"], optional = true, workspace = true }
+moonframe-rune      = { optional = true, workspace = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+tempfile.workspace   = true

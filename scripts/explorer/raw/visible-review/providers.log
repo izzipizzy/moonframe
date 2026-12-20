@@ -1,0 +1,25 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<workspace>)
+   Compiling moonframe-providers v1.10.0 (<workspace>)
+    Finished `test` profile [unoptimized] target(s) in 34.61s
+     Running unittests src/lib.rs (target/debug/build/moonframe-providers/cce776294a4b7ea0/out/moonframe_providers-cce776294a4b7ea0)
+
+running 9 tests
+test window_agent::proposal::module::tests::only_the_matching_replay_can_approve_and_every_input_is_rechecked ... ok
+layout_discovery {"layout":{"comparison":">=","feature":"time_inline","input":"prop","minimum":0,"shown":true,"width":260.0},"offer":{"choices":["threshold"],"field":"threshold","intents":{"threshold":"Move time below the name under 280 points"},"method":"propose_site","mode":"apply","next":280,"site":"time_inline"},"permission":"none","scope":"picked_layout"}
+test window_agent::proposal::module::tests::relay::capture_client_cannot_request_private_preview_or_approval ... ok
+test window_agent::proposal::module::tests::inert_review_rejects_unsupported_descendants_and_oversize_candidates ... ok
+test window_agent::proposal::module::tests::relay::offer::no_peer_authority_or_reuse_and_stale_approval_is_terminal ... ok
+test window_agent::proposal::module::tests::relay::offer::only_a_current_private_row_and_fully_granted_consumers_can_offer ... ok
+test window_agent::proposal::module::tests::relay::offer::rejection_and_disconnect_cannot_approve_a_checked_job ... ok
+layout_offer undo=false action_permission=none feature=time_inline width=260 queued=true checked=true written=true loaded=true private_fields=absent
+test window_agent::proposal::module::tests::relay::offer::publication_alone_cannot_issue_undo_for_a_displaced_file ... ok
+layout_discovery {"layout":{"comparison":"<","feature":"time_inline","input":"prop","minimum":280,"shown":false,"width":260.0},"offer":{"field":"threshold","method":"propose_site_undo","mode":"undo","next":0,"site":"time_inline"},"permission":"none","scope":"picked_layout"}
+layout_offer undo=true action_permission=none feature=time_inline width=260 queued=true checked=true written=true loaded=true private_fields=absent
+test window_agent::proposal::module::tests::relay::offer::fresh_clients_discover_request_and_verify_both_directions ... ok
+relay_preview widths=260,280,320 peer_stale=finish,display,approve apply=below,inline,inline undo_stale=rejected undo=inline,inline,inline search=kept selection=kept source=restored
+test window_agent::proposal::module::tests::relay::checked_sidebar_rejects_stale_peer_and_undo_keeps_current_work ... ok
+
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.09s
+

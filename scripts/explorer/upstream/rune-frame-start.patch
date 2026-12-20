@@ -1,0 +1,173 @@
+--- a/crates/rune/src/lib.rs
++++ b/crates/rune/src/lib.rs
+@@ -135,6 +135,7 @@
+ pub use file_dialog::ScriptedFileDialog;
+ pub use frame::encoded::FrameEncoded;
+ pub use frame::encoded::FrameOutcome;
++pub use frame::encoded::FrameStart;
+ #[cfg(feature = "frame-profile")]
+ #[doc(hidden)]
+ pub use frame::profile::PHASES;
+--- a/crates/rune/src/frame/encoded.rs
++++ b/crates/rune/src/frame/encoded.rs
+@@ -11,6 +11,25 @@
+ /// `App::on_frame_drawn`'s hook.
+ pub(crate) type OnFrameDrawn<S> = Box<dyn FnMut(&crate::Runtime<S>)>;
+
++/// Desktop events since this window's previous frame report. A wake can be
++/// unrelated to the next frame. These times describe observations only.
++#[non_exhaustive]
++#[derive(Clone, Debug, Default)]
++pub struct FrameStart {
++    /// Number of app wake events the UI thread received.
++    pub wakes: u32,
++    /// The most recent app wake handled on the UI thread.
++    pub last_wake: Option<Instant>,
++    /// Starts that returned to wait for a macOS display link tick.
++    pub paced_waits: u32,
++    /// Entry into the latest draw attempt.
++    pub draw: Option<Instant>,
++    /// Start of the first drawable acquisition in this attempt.
++    pub acquiring: Option<Instant>,
++    /// Return from that acquisition on success.
++    pub acquired: Option<Instant>,
++}
++
+ /// One frame a window ran, as `App::on_frame_encoded` reports it.
+ #[derive(Clone, Debug)]
+ pub struct FrameEncoded {
+@@ -21,6 +40,7 @@
+     presents_at: Option<Instant>,
+     update_ms: Option<f64>,
+     encode_ms: Option<f64>,
++    start: FrameStart,
+ }
+
+ /// What a frame came to.
+@@ -39,6 +59,9 @@
+ }
+
+ impl FrameEncoded {
++    /// Timing of the wake and draw attempts leading up to this report.
++    pub fn start(&self) -> &FrameStart { &self.start }
++
+     /// For `Drawn`, when encoding finished: right after the frame's commands were submitted,
+     /// before it was presented. Otherwise, when the window decided to draw nothing.
+     pub fn at(&self) -> Instant { self.at }
+@@ -77,6 +100,7 @@
+ }
+
+ struct Reporter {
++    start: FrameStart,
+     hook: OnFrameEncoded,
+     window: Option<Rc<str>>,
+     seq: u64,
+@@ -84,12 +108,16 @@
+
+ impl<S: 'static> FrameReports<S> {
+     pub(crate) fn new(hook: Option<OnFrameEncoded>, window: Option<&str>) -> Self {
+-        Self(hook.map(|hook| Reporter { hook, window: window.map(Rc::from), seq: 0 }), None)
++        Self(hook.map(|hook| Reporter { start: FrameStart::default(), hook, window: window.map(Rc::from), seq: 0 }), None)
+     }
+
+     pub(crate) fn inspecting(mut self, drawn: Option<OnFrameDrawn<S>>) -> Self {
+         self.1 = drawn;
+         self
++    }
++
++    pub(crate) fn starting(&mut self, record: impl FnOnce(&mut FrameStart)) {
++        if let Some(r) = &mut self.0 { record(&mut r.start); }
+     }
+
+     /// The time to report a `Drawn` frame at, taken only when there's a hook.
+@@ -119,7 +147,8 @@
+     fn report(&mut self, outcome: FrameOutcome, at: Instant, presents_at: Option<Instant>, work: Option<(f64, f64)>) {
+         let Some(r) = &mut self.0 else { return };
+         let (update_ms, encode_ms) = (work.map(|w| w.0), work.map(|w| w.1));
+-        let frame = FrameEncoded { at, outcome, window: r.window.clone(), seq: r.seq, presents_at, update_ms, encode_ms };
++        let start = std::mem::take(&mut r.start);
++        let frame = FrameEncoded { start, at, outcome, window: r.window.clone(), seq: r.seq, presents_at, update_ms, encode_ms };
+         r.seq += 1;
+         (r.hook)(&frame);
+     }
+--- a/crates/rune/src/window/events.rs
++++ b/crates/rune/src/window/events.rs
+@@ -108,6 +108,10 @@
+         if !matches!(event, WakeEvent::DisplayTick(_)) && let Some(w) = &mut self.win { w.quiet = false; }
+         match event {
+             WakeEvent::App(_) => {
++                self.frame_reports.starting(|s| {
++                    s.wakes = s.wakes.saturating_add(1);
++                    s.last_wake = Some(Instant::now());
++                });
+                 self.drain(event_loop, true);
+             }
+             WakeEvent::DisplayTick(_) => {
+--- a/crates/rune/src/window/draw.rs
++++ b/crates/rune/src/window/draw.rs
+@@ -63,6 +63,11 @@
+     /// Draws a frame. `resizing` draws one for a size the user just dragged the window to, at
+     /// once: AppKit shows the new size when the event returns, with or without it.
+     pub(super) fn draw(&mut self, resizing: bool) {
++        self.frame_reports.starting(|s| {
++            s.draw = Some(Instant::now());
++            s.acquiring = None;
++            s.acquired = None;
++        });
+         let launcher = self.launcher();
+         let (Some(l), Some(_)) = (self.win.as_mut(), self.gpu.as_ref()) else { return };
+         let hidden = launcher && !l.visible;
+@@ -98,7 +103,10 @@
+             if l.native.prime > 0 && !pacing.running() {
+                 None
+             } else {
+-                let Some(target) = pacing.next_frame().target() else { return };
++                let Some(target) = pacing.next_frame().target() else {
++                    self.frame_reports.starting(|s| s.paced_waits = s.paced_waits.saturating_add(1));
++                    return
++                };
+                 target
+             }
+         } else { None };
+@@ -168,11 +176,13 @@
+         // It draws: the link starts, and still says draw at once.
+         #[cfg(target_os = "macos")]
+         if deferred && let Some(pacing) = &mut l.native.pacing { let _ = pacing.next_frame(); }
++        self.frame_reports.starting(|s| s.acquiring = Some(Instant::now()));
+         let frame = match acquire(&l.surface, &gpu.device, &l.config, 1, &mut self.meter) {
+             Ok(frame) => frame,
+             Err(_) if hidden => { l.retry = l.first_frame.missed(Instant::now(), &mut l.hidden_wait); self.frame_reports.skipped(); return; }
+             Err(missed) => return self.missed_frame(missed, built.is_some()),
+         };
++        self.frame_reports.starting(|s| s.acquired = Some(Instant::now()));
+         if !hidden && !self.rt.live_visible() && { let size = l.window.inner_size(); size.width > 0 && size.height > 0 } {
+             // Uncovered after a missed frame said it was occluded.
+             self.rt.set_live_visible(true);
+--- a/crates/rune/src/frame/encoded_tests.rs
++++ b/crates/rune/src/frame/encoded_tests.rs
+@@ -11,6 +11,25 @@
+     let log = Log::default();
+     let sink = log.clone();
+     (log, Box::new(move |f: &FrameEncoded| sink.borrow_mut().push(f.clone())))
++}
++
++#[test]
++fn start_observations_stop_at_the_next_report() {
++    let mut off = FrameReports::<()>::default();
++    off.starting(|_| panic!("a disabled hook must not read the clock"));
++    let (log, hook) = logging();
++    let mut reports = FrameReports::<()>::new(Some(hook), Some("main"));
++    let now = Instant::now();
++    reports.starting(|s| s.last_wake = Some(now));
++    reports.starting(|s| s.paced_waits += 1);
++    assert!(log.borrow().is_empty());
++    reports.skipped();
++    reports.unchanged(None);
++    let log = log.borrow();
++    assert_eq!(log[0].start().last_wake, Some(now));
++    assert_eq!(log[0].start().paced_waits, 1);
++    assert_eq!(log[1].start().last_wake, None);
++    assert_eq!(log[1].start().paced_waits, 0);
+ }
+
+ #[test]

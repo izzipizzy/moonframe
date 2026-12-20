@@ -1,0 +1,16 @@
+patching file 'src/elements/div.rs'
+patching file 'src/elements/div/lifecycle.rs'
+Cargo.lock bd1fdcffc7d4c3a10ef859a1493429258b5d12dbf6e9f6a04b05236eff2c84f6
+example.rs 3eceb2d4a6ddd6063c975a439cce1644bf4b84bff8eecdc6f9ecb297744944af
+gpui.patch 841b2e27acc671ceb3b5fdd9673fbed22795c207391072b86153844588f9c2b7
+div.rs 1774c5aef529b8bd64c129c6918c7e215779c90d4b1988c5e646bce055e49b86
+patched 6fb2a30f2d217c44002fa86bc1b48e0463127ec2a27d9b80cb4ef50e968cb562
+guest-app.rs 44c761870b8fc0d72d97539f55d645b6e8d8bb551bb8c42850e64a29355e3b6c
+patching file 'src/elements/div.rs'
+patching file 'src/elements/div/bindings.rs'
+src/render/elements.rs matches
+src/gesture_pipe.rs matches
+src/app.rs matches
+examples/gesture.rs matches
+gpui matches
+revised-gpui matches

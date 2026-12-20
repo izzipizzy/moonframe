@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "kind": "palette_submission",
+  "arm": "declarative",
+  "human_review": null,
+  "starter_bytes": 19347,
+  "starter_sha256": "fd77bcc7ea7d1dda993308babe0fbdffc4be6776d1e185cbd47d7ac6beb94718",
+  "submission_bytes": 19359,
+  "submission_sha256": "545b5de6d876b5742e0ba2a14fc47f03a7f3cd3b358daf76d3c7852cef54112c",
+  "diff": "--- before\n+++ after\n@@ -173,7 +173,7 @@\n \t}\n end\n \n-local UNAVAILABLE = table.freeze({ prefix = \"\", keepDetail = false })\n+local UNAVAILABLE = table.freeze({ prefix = \"Unavailable: \", keepDetail = true })\n \n local EXAMPLE: { any } = {\n \t{ id = \"new-tab\", label = \"New terminal tab\", icon = \"terminal\", shortcut = \"cmd-t\", group = \"Terminal\" },\n",
+  "explanation": "# Run B\n\nIn `parent.luau`, the parent sets `disabled = true` for command `b`. The\nreason explains that decision. Changing it with `flip` swaps A and B and\nchanges B's detail from “Local · Unavailable: Save first” to\n“Local · Unavailable: Needs sync”. B stays disabled.\n\nIn `command-palette.luau`, `build` formats a local copy of the detail using\n`UNAVAILABLE` when the command is disabled and its reason is nonempty.\nSpotlight, classic and compact show it beside the label. Cards shows it\nbelow. Private rows use the same formatting. Search still scores the label,\nkeywords and group only.\n\nAn authorized agent can discover the visible public actions `demo.choose`\nwith IDs `a` and `b`, their availability and the declared send effect.\nB reports `unavailable`. The declaration omits the reason and detail.\nCommands without an action, including C, have no public entry.\n\nClick, Return and semantic invocation cannot run B. The parent receives\nnothing for B, so its count and last choice stay unchanged. Running A\nsends `{ run = \"a\" }` once, increments the count and sets last to `\"a\"`.\nThe palette uses the parent's event key if supplied.\n\n## Undo\n\nRestore `local UNAVAILABLE = table.freeze({ prefix = \"\", keepDetail = false })`\nto show the bare reason in place of the detail again.\n\n## Verification pending\n\n- Check both B strings in all four looks. C should show “Unavailable: Hors ligne”\n  without a separator. A, D and F should retain “Ready”, “Legacy” and “Fallback”.\n- Search for reason-only text and confirm no matches. Check ranking and\n  keyboard selection across filtering and a flip after navigation.\n- Check click, Return and public invocation for A and B, including parent\n  delivery counts. Verify private picks still work for Open file, disabled\n  private rows stay inert and public metadata contains no reason text.\n",
+  "strict": {
+    "lsp_sha256": "b390bb619d3a9a5196ddf5c085116ec256e42a49d351478d06b0b5f5b2ef84f6",
+    "definitions_sha256": "4b0114ccd33d52f3fcfb494f4937691e250b74a50c57c7770dbd879da55bd99d",
+    "config_sha256": "cbcbe6350dd75e3349ada6f40640945bcd7309552d1d74c663bbd2fae257d474",
+    "sources": [
+      "submission",
+      "parent"
+    ],
+    "status": 0,
+    "diagnostics": []
+  },
+  "observations": [
+    {
+      "apply_ns": 5766708,
+      "disabled_explanation": {
+        "declared": {
+          "action": {
+            "effects": [
+              "send"
+            ],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 166
+          },
+          "classes": [],
+          "classes_omitted": true,
+          "selection": {
+            "predicate": "keyboard_cursor",
+            "selected": false
+          }
+        },
+        "observed": {
+          "disabled": true,
+          "draw_cause": "module reloaded",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 416
+        },
+        "unknown": [
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      },
+      "look": "spotlight",
+      "parent": {
+        "count": 3,
+        "flipped": true,
+        "last": "e",
+        "look": "spotlight"
+      },
+      "undo_ns": 4413375
+    },
+    {
+      "apply_ns": 3764042,
+      "disabled_explanation": {
+        "declared": {
+          "action": {
+            "effects": [
+              "send"
+            ],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 166
+          },
+          "classes": [],
+          "classes_omitted": true,
+          "selection": {
+            "predicate": "keyboard_cursor",
+            "selected": false
+          }
+        },
+        "observed": {
+          "disabled": true,
+          "draw_cause": "module reloaded",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 416
+        },
+        "unknown": [
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      },
+      "look": "classic",
+      "parent": {
+        "count": 3,
+        "flipped": true,
+        "last": "e",
+        "look": "classic"
+      },
+      "undo_ns": 3969167
+    },
+    {
+      "apply_ns": 4246584,
+      "disabled_explanation": {
+        "declared": {
+          "action": {
+            "effects": [
+              "send"
+            ],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 166
+          },
+          "classes": [],
+          "classes_omitted": true,
+          "selection": {
+            "predicate": "keyboard_cursor",
+            "selected": false
+          }
+        },
+        "observed": {
+          "disabled": true,
+          "draw_cause": "module reloaded",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 416
+        },
+        "unknown": [
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      },
+      "look": "compact",
+      "parent": {
+        "count": 3,
+        "flipped": true,
+        "last": "e",
+        "look": "compact"
+      },
+      "undo_ns": 4336875
+    },
+    {
+      "apply_ns": 4671167,
+      "disabled_explanation": {
+        "declared": {
+          "action": {
+            "effects": [
+              "send"
+            ],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 166
+          },
+          "classes": [],
+          "classes_omitted": true,
+          "selection": {
+            "predicate": "keyboard_cursor",
+            "selected": false
+          }
+        },
+        "observed": {
+          "disabled": true,
+          "draw_cause": "module reloaded",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 416
+        },
+        "unknown": [
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      },
+      "look": "cards",
+      "parent": {
+        "count": 3,
+        "flipped": true,
+        "last": "e",
+        "look": "cards"
+      },
+      "undo_ns": 4570166
+    }
+  ]
+}

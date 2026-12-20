@@ -27,7 +27,7 @@ check-builtin dir="app":
 # Load the example apps in examples/ headlessly, each as a profile in a
 # throwaway user folder, and type-check their Luau.
 check-examples:
-    cargo build --quiet --release -p moonframe-app -p moonframe-host-example -p moonframe-portable-example
+    cargo build --quiet --release -p moonframe-app -p moonframe-host-example -p moonframe-portable-example --features moonframe-app/moondata
     scripts/check-examples.sh target/release/moonframe target/release/host-example target/release/portable-example
     just types examples
 
@@ -40,7 +40,7 @@ demo user="~/.local/share/moonframe/demo":
     set -euo pipefail
     user="{{user}}"
     user="${user/#\~/$HOME}"
-    cargo build --quiet --release -p moonframe-app
+    cargo build --quiet --release -p moonframe-app --features moondata
     bin=target/release/moonframe
     if ! grep -qs "url = \"$PWD/examples/demo\"" "$user/profiles/demo/packages.toml"; then
         "$bin" --user "$user" app remove demo --force >/dev/null 2>&1 || true
@@ -72,7 +72,11 @@ app name="" *args:
         exit 1
     fi
     user="${MOONFRAME_USER:-$HOME/.local/share/moonframe/demo}"
-    cargo build --quiet --release -p moonframe-app
+    build=(--quiet --release -p moonframe-app)
+    if [ "$name" = studio ] || [ "$name" = demo ]; then
+        build+=(--features moondata)
+    fi
+    cargo build "${build[@]}"
     bin=target/release/moonframe
     if ! grep -qs "url = \"$PWD/examples/$name\"" "$user/profiles/$name/packages.toml"; then
         "$bin" --user "$user" app remove "$name" --force >/dev/null 2>&1 || true
@@ -100,6 +104,20 @@ test-media:
     cargo clippy --locked --all-targets --manifest-path crates/moonframe-media/engine/Cargo.toml -- -D warnings
     cargo test --locked --release --manifest-path crates/moonframe-media/engine/Cargo.toml
     cargo test --locked -p moonframe-media --features native -- --include-ignored
+
+# Measure native listings, previews and real Cabinet Luau selections (100 to 100k files).
+finderbench:
+    cargo test --locked --release -p moonframe-fs finderbench -- --ignored --nocapture
+
+# Thumbnail engine, serial vs parallel (real Engine): `compare` for numbers,
+# `live` and `replay` for the eye. See scripts/thumbbench/README.md.
+thumbbench *args:
+    python3 -B scripts/thumbbench/run.py {{args}}
+
+# Replay Cabinet's spatial trace and measure native thumbnail demand, not display time.
+atlasbench:
+    cargo test --locked --release -p moonframe-fs listing::atlas::
+    cargo test --locked --release -p moonframe-fs atlasbench -- --ignored --nocapture --test-threads=1
 
 # Time switching between ten tabs of live terminals, each frame against
 # 120 Hz (examples/tabbench). The window must be on screen: pass
@@ -211,6 +229,8 @@ providers-examples:
     just providers "examples/*"
     cargo clippy --quiet --release --target wasm32-wasip2 --manifest-path examples/capability-provider/Cargo.toml --target-dir target/providers -- -D warnings
     cargo build --quiet --release --target wasm32-wasip2 --manifest-path examples/capability-provider/Cargo.toml --target-dir target/providers
+    cargo clippy --quiet --release --target wasm32-wasip2 --manifest-path examples/desktop-provider/Cargo.toml --target-dir target/providers -- -D warnings
+    cargo build --quiet --release --target wasm32-wasip2 --manifest-path examples/desktop-provider/Cargo.toml --target-dir target/providers
     cargo clippy --quiet --release --target wasm32-wasip2 --manifest-path examples/http-provider/Cargo.toml --target-dir target/providers -- -D warnings
     cargo build --quiet --release --target wasm32-wasip2 --manifest-path examples/http-provider/Cargo.toml --target-dir target/providers
     cargo check --quiet --target wasm32-wasip2 --manifest-path crates/moonframe-provider/Cargo.toml --features stateful --target-dir target/providers
@@ -219,6 +239,7 @@ providers-examples:
     just providers examples/portable/bench
     # The same SDK crates compiled in, as `Portable` links them.
     cargo clippy --quiet --manifest-path examples/capability-provider/Cargo.toml --target-dir target/providers -- -D warnings
+    cargo clippy --quiet --manifest-path examples/desktop-provider/Cargo.toml --target-dir target/providers -- -D warnings
     cargo clippy --quiet --manifest-path examples/http-provider/Cargo.toml --target-dir target/providers -- -D warnings
     cargo clippy --quiet --all-targets --manifest-path examples/portable/app/providers/focus/Cargo.toml --target-dir target/providers -- -D warnings
     cargo test --quiet --manifest-path examples/portable/app/providers/focus/Cargo.toml --target-dir target/providers
@@ -433,4 +454,89 @@ release:
     echo "Releasing v$version from $sha"
     gh workflow run release.yml --ref main -f expected_sha="$sha"
 
-ci: format-check check-file-size check-sorted check-invariants test-ci-runners lint test test-t3 rune-check test-sealed-bundles component-types-check provider-types-check types providers providers-examples check-builtin components-check check-examples patterns-check wasm-guide-check
+ci: test-ci-plan format-check check-file-size check-sorted check-invariants test-ci-runners lint test test-t3 rune-check test-sealed-bundles component-types-check provider-types-check types providers providers-examples check-builtin components-check check-examples patterns-check wasm-guide-check
+
+# Run an independent product or a recipe in its own workspace.
+[positional-arguments]
+product name task="run" *args:
+    python3 -B scripts/ci/product.py "$@"
+
+# Build just one product, with its own features and lockfile.
+build-app name:
+    python3 -B scripts/ci/product.py {{quote(name)}} build
+
+# Exercise the Kotlin bridge against the native Luau VM.
+kotlin-test:
+    just _kotlin testDebugUnitTest
+
+# Build the Android library in runtimes/moonkotlin/build/outputs/aar.
+kotlin-build:
+    just _kotlin assembleRelease
+
+_kotlin task:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd runtimes/moonkotlin
+    if [[ -z ${JAVA_HOME:-} ]] && command -v mise >/dev/null; then
+        if jdk=$(mise where java@temurin-21 2>/dev/null); then export JAVA_HOME="$jdk"; fi
+    fi
+    if [[ -z ${ANDROID_HOME:-} && ! -f local.properties ]]; then
+        for sdk in "${ANDROID_SDK_ROOT:-}" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk" /opt/homebrew/share/android-commandlinetools; do
+            if [[ -n $sdk && -d "$sdk/platforms" ]]; then export ANDROID_HOME="$sdk"; break; fi
+        done
+    fi
+    exec ./gradlew --console=plain {{quote(task)}}
+
+# Show jobs for explicit files, or all local changes since origin/main.
+[positional-arguments]
+ci-plan *args:
+    python3 -B scripts/ci/plan.py "$@"
+
+test-ci-plan:
+    python3 -B -m unittest discover -s scripts/ci
+
+# Run each product's checks independently.
+check-apps:
+    for app in apps/*/Cargo.toml; do just product "$(basename "$(dirname "$app")")" test || exit; done
+
+
+# Compare CI selections with completed checks on recent pull requests.
+ci-replay:
+    python3 -B scripts/ci/replay.py
+
+# Release a single product from the checked-out main commit.
+release-product name:
+    python3 -B scripts/ci/product.py {{quote(name)}} matrix --mode package
+    gh workflow run release-product.yml --ref main -f app={{quote(name)}} -f expected_sha="$(git rev-parse HEAD)"
+
+# Inspect the Explorer, record a scenario or verify one offline. No arguments prints the protocol.
+[positional-arguments]
+explorer *args:
+    @cargo run --quiet --locked -p moonframe-docs --example explorer -- "$@"
+
+# Preview, apply and undo a Luau change inside disposable workspaces.
+live-edit:
+    @cargo run --quiet --locked -p moonframe-docs --example live_edit
+
+# Query, watch or explain semantic controls in the local example workspace.
+[positional-arguments]
+actions *args:
+    @cargo run --quiet --locked -p moonframe-docs --example actions -- "$@"
+
+# Inspect a conversation with a private JSON Lines connection on stdin/stdout.
+[positional-arguments]
+window-agent backend="gpui" *args:
+    #!/usr/bin/env bash
+    set -eu
+    case "$1" in
+        gpui) features=gpui,messaging ;;
+        rune) features=rune ;;
+        *) echo 'Expected gpui or rune' >&2; exit 2 ;;
+    esac
+    shift
+    exec cargo run --quiet --locked -p moonframe-app --no-default-features --features "$features" --example window_agent -- --no-user "$@"
+
+# Measure paired Luau declarations, or print one fixture with explicit or named.
+[positional-arguments]
+authoring *args:
+    @cargo run --release --quiet --locked -p moonframe-docs --example authoring -- "$@"

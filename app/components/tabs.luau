@@ -11,6 +11,7 @@ type Tab = {
 	status: string?,
 	badge: any,
 	closable: boolean?,
+	pinned: boolean?,
 	tooltip: string?,
 	msg: any,
 	carry: any,
@@ -31,6 +32,7 @@ type Props = {
 	add_drop_over: boolean?,
 	event: string?,
 	close: string?,
+	close_actions: { [string]: DeclaredAction<boolean> }?,
 	context: string?,
 	closable: boolean?,
 	grow: boolean?,
@@ -58,6 +60,32 @@ local function key_of(id: string): string?
 	return nil
 end
 
+-- Bind only a local, explicitly named tab. Labels can contain private data.
+local function close_control(props: Props, tab: Tab, id: string): Element
+	local actions = props.close_actions
+	local action = if actions and tab.id and not props.to then actions[tab.id] else nil
+	if action then
+		if action.target.id ~= id then
+			error("tabs.close_actions must target the matching tab id")
+		end
+		return action.row(tab.pinned == true, ui.row {
+			class = if tab.pinned then "tabs-icon" else "tabs-close",
+			tooltip = if tab.pinned then "Pinned" else "Close",
+			ui.icon(if tab.pinned then "pin" else "close"),
+		})
+	end
+	if tab.pinned then
+		return ui.row { class = "tabs-icon", tooltip = "Pinned", ui.icon "pin" }
+	end
+	return ui.row {
+		class = "tabs-close",
+		msg = { [props.close or "close"] = id },
+		to = props.to,
+		tooltip = "Close",
+		ui.icon "close",
+	}
+end
+
 -- The curved look's flare where the selected tab meets what is under it:
 -- a corner of the tab's color with a rounded notch of the strip's.
 local function shoulder(side: string)
@@ -77,7 +105,7 @@ return component {
 	description = "A tab strip in several looks (pills, underline, outline, cards, compact, classic, square, curved, browser) with icons, agent status, badges, close and add buttons; tabs grow in as they open and shrink away as they close.",
 	when = "Switch between open documents, terminals or agent sessions, or between views of one panel. For 2 to 4 settings choices use `segmented`; for joined action buttons use `button-group`; for onboarding steps use `pager`.",
 	props = {
-		["tabs"] = "list of { id, label, icon?, status? (\"working\" spinner, \"blocked\", \"done\", \"idle\" dot), badge? (count or text), closable? (false: never a ×), tooltip?, msg? (sent instead of the select message), carry?, carry_label?, carry_end?, accept?, drop_over? }",
+		["tabs"] = "list of { id, label, icon?, status? (\"working\" spinner, \"blocked\", \"done\", \"idle\" dot), badge? (count or text), closable? (false: never a ×), pinned? (pin instead of ×), tooltip?, msg? (sent instead of the select message), carry?, carry_label?, carry_end?, accept?, drop_over? }",
 		["selected"] = "id of the selected tab",
 		["variant"] = "\"pills\" (default), \"underline\", \"outline\", \"cards\", \"compact\", \"classic\", \"square\" \"curved\" (the selected tab joins what is under the strip: put the strip right on top of a card of the same color) or \"browser\" (grey fixed-width tabs, the selected one white and raised: give `width`); or any look a stylesheet defines with `.tabs-<look>` and `.tabs-<look>-tab` rules",
 		["add"] = "message for a + button after the tabs; no button when unset",
@@ -86,6 +114,7 @@ return component {
 		["add_drop_over"] = "highlights the + button as a live drop target (`.tabs-drop`)",
 		["event"] = "key of the message a click sends, default \"select\": { select = id }",
 		["close"] = "key of the message the × sends, default \"close\": { close = id }",
+		["close_actions"] = "optional local declarations by explicit tab id. The guard receives pinned (default false). Recheck it in update. Unlisted tabs and strips with to keep private messages.",
 		["context"] = "key of the message a right-click sends, default \"tab_menu\": { tab_menu = id }",
 		["closable"] = "show × on every tab, not only the selected one",
 		["grow"] = "stretch the tabs to share the width equally",
@@ -207,7 +236,6 @@ tabs {
 	build = function(props: Props)
 		local variant = look(props.variant)
 		local event = props.event or "select"
-		local close = props.close or "close"
 		local context = props.context or "tab_menu"
 
 		local cells: { Element } = {}
@@ -255,13 +283,7 @@ tabs {
 					then ui.row { grow = true, ui.text { tab.label, class = "tabs-label", truncate = true } }
 					else ui.text { tab.label, class = "tabs-label", truncate = true },
 				tab.badge ~= nil and ui.row { class = "tabs-badge", ui.text { tostring(tab.badge) } },
-				closable and ui.row {
-					class = "tabs-close",
-					msg = { [close] = id },
-					to = props.to,
-					tooltip = "Close",
-					ui.icon "close",
-				},
+				closable and close_control(props, tab, id),
 				joined and shoulder("left"),
 				joined and shoulder("right"),
 			}

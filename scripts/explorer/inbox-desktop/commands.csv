@@ -1,0 +1,21 @@
+host,command,response,round_trip_us
+gpui,preview,"ready 1 apply ""Draft: "" -> ""Unsent draft: "" | component-wide draft prefix | approve 1 or decline 1",7280
+gpui,decline 1,declined 1,124
+gpui,preview,"ready 2 apply ""Draft: "" -> ""Unsent draft: "" | component-wide draft prefix | approve 2 or decline 2",5133
+gpui,approve 2,stale 2,319
+gpui,preview,"ready 3 apply ""Draft: "" -> ""Unsent draft: "" | component-wide draft prefix | approve 3 or decline 3",4735
+gpui,approve 3,written 3 | status checks the watcher reload,1246
+gpui,status,loaded applied,770
+gpui,undo,"ready 4 undo ""Unsent draft: "" -> ""Draft: "" | component-wide draft prefix | approve 4 or decline 4",35054
+gpui,approve 4,written 4 | status checks the watcher reload,5808
+gpui,status,loaded original,4297
+rune,preview,"ready 1 apply ""Draft: "" -> ""Unsent draft: "" | component-wide draft prefix | approve 1 or decline 1",7370
+rune,decline 1,declined 1,196
+rune,preview,"ready 2 apply ""Draft: "" -> ""Unsent draft: "" | component-wide draft prefix | approve 2 or decline 2",5373
+rune,approve 2,stale 2,333
+rune,preview,"ready 3 apply ""Draft: "" -> ""Unsent draft: "" | component-wide draft prefix | approve 3 or decline 3",5292
+rune,approve 3,written 3 | status checks the watcher reload,1530
+rune,status,loaded applied,650
+rune,undo,"ready 4 undo ""Unsent draft: "" -> ""Draft: "" | component-wide draft prefix | approve 4 or decline 4",5664
+rune,approve 4,written 4 | status checks the watcher reload,1237
+rune,status,loaded original,695

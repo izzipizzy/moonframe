@@ -15,27 +15,22 @@ targets = [
 ]
 
 [advisories]
-version = 2
-yanked  = "deny"
-# zstd reaches the build only through wasmtime's compilation cache
-# (wasmtime-internal-cache), which moonframe-providers never turns on: its
-# Config sets no cache, so no zstd stream is ever opened. wasmtime 50 pins
-# zstd 0.13 and zstd-safe 7, so the fixed releases need a wasmtime upgrade.
-# Drop these when wasmtime moves.
 ignore = [
-  { id = "RUSTSEC-2026-0391", reason = "zstd only via wasmtime's compilation cache, which is never enabled" },
-  { id = "RUSTSEC-2026-0398", reason = "zstd only via wasmtime's compilation cache, which is never enabled" },
-  { id = "RUSTSEC-2026-0403", reason = "zstd only via wasmtime's compilation cache, which is never enabled" },
   # chrono is flagged unmaintained with no successor release. GPUI,
   # gpui-component and ferrostar depend on it too, so dropping our direct use
   # would not take it out of the build. Revisit when those move off it.
   { id = "RUSTSEC-2026-0543", reason = "chrono unmaintained, no fix; also pulled in by GPUI and ferrostar" },
+  # Moonmail uses chrono-tz to interpret iCalendar TZIDs and civil days across
+  # DST boundaries. No maintained chrono-tz release exists. Retire with chrono.
+  { id = "RUSTSEC-2026-0555", reason = "chrono-tz unmaintained, no patched release; required by moonmail-calendar" },
   # curve25519-dalek 4.1.3 is pulled in by ed25519-dalek 2.2.0 (via
   # sheprd-updater). Its AVX-512 backend is only compiled on nightly; this
   # workspace builds on stable (rust-toolchain.toml). Drop once ed25519-dalek
   # moves to curve25519-dalek >= 5.1.0.
   { id = "RUSTSEC-2026-0620", reason = "curve25519-dalek 4.1.3 AVX-512 backend requires nightly; workspace builds on stable" },
 ]
+version = 2
+yanked = "deny"
 # Security vulnerabilities always fail. "Unmaintained" is scoped to crates
 # this workspace depends on directly: GPUI's own tree carries discontinued
 # crates we cannot act on without changing the pinned gpui-kit.
@@ -63,8 +58,17 @@ confidence-threshold = 0.9
 version = 2
 
 [bans]
+# RUSTSEC-2026-0097 (GHSA-cq8v-f236-94qc). selectors 0.24 builds tables
+# with phf_codegen -> phf_generator 0.8, which uses a seeded SmallRng.
+# This is build-only. Forbid any other caller and the affected log feature.
+# Remove the exception when kuchikiki upgrades selectors.
+deny = [
+  { crate = "heapless:<0.9.4", reason = "rstar 0.12 uses only BinaryHeap, outside RUSTSEC-2026-0574 through 0582", wrappers = ["rstar"] },
+  { crate = "rand:<0.8.6", reason = "only the build-time generator may use rand 0.7", wrappers = ["phf_generator"] },
+]
+features = [{ crate = "rand:0.7", deny = ["log"] }]
 multiple-versions = "warn"
-wildcards         = "deny"
+wildcards = "deny"
 # Workspace path dependencies carry no version.
 allow-wildcard-paths = true
 
@@ -72,11 +76,14 @@ allow-wildcard-paths = true
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 # herdr-gpui's crates (terminals in herdr-core, the git provider), and
 # libghostty-rs until a release pins a Ghostty that builds with Zig 0.17;
+# our fork of gpui-maps until a release is on GPUI 0.3.0;
 # and Rune, which ships only as revisions of its `dev` branch; each pinned to a
 # commit in Cargo.toml.
 allow-git = [
   "https://github.com/anomalyco/rune",
+  "https://github.com/moonframehq/gpui-maps",
   "https://github.com/penso/herdr-gpui",
+  "https://github.com/tobi/disktree",
   "https://github.com/uzaaft/libghostty-rs",
 ]
 unknown-git = "deny"

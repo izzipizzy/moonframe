@@ -1,0 +1,124 @@
+{
+  "gpui": {
+    "original": {
+      "hits": "10111111",
+      "activation": "NN--NSSD",
+      "pointer": "TNS-TSTD"
+    },
+    "prior": {
+      "hits": "10100101",
+      "activation": "NN--NSSD",
+      "pointer": "TNS-TSTD"
+    },
+    "refined": {
+      "hits": "10100101",
+      "activation": "TTSS-SSD",
+      "pointer": "TNS-TSTD"
+    }
+  },
+  "rune": {
+    "original": {
+      "Plain": {
+        "samples": 1000,
+        "mismatch": 105,
+        "extra": 105
+      },
+      "Zoom": {
+        "samples": 1000,
+        "mismatch": 260,
+        "extra": 260
+      },
+      "Turn": {
+        "samples": 1000,
+        "mismatch": 607,
+        "extra": 475,
+        "other_row": 132
+      },
+      "Group": {
+        "samples": 1000,
+        "mismatch": 608,
+        "extra": 479,
+        "other_row": 129
+      },
+      "Skipped": {
+        "samples": 1000,
+        "mismatch": 608,
+        "extra": 479,
+        "other_row": 129
+      }
+    },
+    "prior": {
+      "Plain": {
+        "samples": 1000,
+        "mismatch": 105,
+        "extra": 105
+      },
+      "Zoom": {
+        "samples": 1000,
+        "mismatch": 260,
+        "extra": 260
+      },
+      "Turn": {
+        "samples": 1000,
+        "mismatch": 607,
+        "extra": 475,
+        "other_row": 132
+      },
+      "Group": {
+        "samples": 1000,
+        "mismatch": 608,
+        "extra": 479,
+        "other_row": 129
+      },
+      "Skipped": {
+        "samples": 1000,
+        "mismatch": 608,
+        "extra": 479,
+        "other_row": 129
+      }
+    },
+    "refined": {
+      "Plain": {
+        "samples": 1000
+      },
+      "Zoom": {
+        "samples": 1000
+      },
+      "Turn": {
+        "samples": 1000,
+        "mismatch": 312,
+        "extra": 180,
+        "other_row": 132
+      },
+      "Group": {
+        "samples": 1000,
+        "mismatch": 313,
+        "extra": 184,
+        "other_row": 129
+      },
+      "Skipped": {
+        "samples": 1000,
+        "mismatch": 313,
+        "extra": 184,
+        "other_row": 129
+      }
+    },
+    "affine": {
+      "Plain": {
+        "samples": 1000
+      },
+      "Zoom": {
+        "samples": 1000
+      },
+      "Turn": {
+        "samples": 1000
+      },
+      "Group": {
+        "samples": 1000
+      },
+      "Skipped": {
+        "samples": 1000
+      }
+    }
+  }
+}

@@ -13,6 +13,7 @@ mod allow_http;
 mod awake;
 mod capture;
 mod corner;
+mod desktop;
 mod devtools;
 mod dock;
 mod edit;
@@ -20,6 +21,7 @@ mod guard;
 mod hotkey;
 mod icon;
 mod mailto;
+mod now_playing;
 mod pdf;
 mod pick;
 mod pick_block;
@@ -34,18 +36,24 @@ mod window;
 mod zoom;
 // keep-sorted end
 
+pub(crate) use desktop::Desktop;
 pub use {
     allow_files::AllowFiles,
     allow_http::AllowHttp,
     awake::Awake,
     capture::{Capture, Captured},
     corner::{CornerAt, CornerRequest},
+    desktop::{
+        DesktopCommand, DesktopComponent, DesktopComponentSize, DesktopRequest, DesktopScope,
+        DesktopStateSchema,
+    },
     devtools::{Devtools, DevtoolsPlace, MAX_SOURCE},
     dock::Dock,
     edit::{Edit, EditChange, Splice},
     guard::Guard,
     hotkey::Hotkey,
     icon::{AppIcon, ICON_TYPES},
+    now_playing::NowPlaying,
     pdf::{Paper, Pdf, PdfSource, public_address},
     pick::{Pick, PickKind},
     pick_block::{PickBlock, PickedBlock},
@@ -112,6 +120,8 @@ pub enum Request {
     Capture(Capture),
     /// `app:dock`: a badge or a progress bar on the app's Dock icon.
     Dock(Dock),
+    /// A media session and its remote commands. None releases the sender's session.
+    NowPlaying(Option<NowPlaying>),
     /// `app:restart`: starts a provider again, by name.
     Restart(String),
     /// `app:allow-http`: lets a provider with the `http` capability reach
@@ -124,6 +134,8 @@ pub enum Request {
     /// the app switcher, until the app quits or a mod asks again; or the
     /// app's own icon back.
     Icon(AppIcon),
+    /// `app:desktop`: request local selection or cancellation.
+    Desktop(DesktopRequest),
     /// `app:devtools`: where the Developer tools show, and a mod's source
     /// and state for them.
     Devtools(Devtools),
@@ -276,7 +288,9 @@ requests! {
     "guard" => |msg| guard::guard(msg).map(Request::Guard),
     "awake" => |msg| awake::awake(msg).map(Request::Awake),
     "capture" => |msg| capture::capture(msg).map(Request::Capture),
+    "desktop" => |msg| desktop::parse(msg).map(Request::Desktop),
     "dock" => |msg| dock::dock(msg).map(Request::Dock),
+    "now-playing" => |msg| now_playing::parse(msg).map(Request::NowPlaying),
     "restart" => |msg| restart(msg).map(Request::Restart),
     "allow-http" => |msg| allow_http::allow_http(msg).map(Request::AllowHttp),
     "allow-files" => |msg| allow_files::allow_files(msg).map(Request::AllowFiles),

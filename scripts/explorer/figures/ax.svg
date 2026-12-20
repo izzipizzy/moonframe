@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="548" viewBox="0 0 1160 548" role="img" aria-labelledby="title desc">
+<title id="title">Where macOS found the button</title><desc id="desc">Both candidate patches reduce the accessibility frame from 160 to 82 points. Only the two inner points still hit the button.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1160.00" height="548" fill="#f9faf8"/>
+<text x="38" y="40" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   macOS GUEST   /   ACCESSIBILITY</text>
+<text x="1120" y="40" font-size="14" fill="#486176" font-weight="700" text-anchor="end">16 DEC 2026</text>
+<text x="36" y="85" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Where macOS found the button</text>
+<text x="38" y="119" font-size="19" fill="#132d42" font-weight="400" text-anchor="start">The button occupied 160 points. Only the first 82 were visible. Enabled and disabled tests agreed.</text>
+<rect x="404.60" y="190" width="179.40" height="254" fill="#f8e9df"/>
+<text x="216.0" y="176" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">0</text>
+<text x="404.6" y="176" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">Clip at 82</text>
+<text x="584.0" y="176" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">160 pt</text>
+<text x="766" y="148" font-size="14" fill="#486176" font-weight="500" text-anchor="middle">Hit at offset (pt)</text>
+<text x="652" y="176" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">20.5</text>
+<text x="728" y="176" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">81</text>
+<text x="804" y="176" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">83</text>
+<text x="880" y="176" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">121</text>
+<text x="960" y="176" font-size="16" fill="#486176" font-weight="600" text-anchor="start">Role at 83 pt</text>
+<text x="38" y="231" font-size="18" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="106" y="231" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Original</text>
+<rect x="216.00" y="210" width="368.00" height="30" fill="#132d42"/>
+<text x="229" y="231" font-size="16" fill="white" font-weight="600" text-anchor="start">160 pt</text>
+<text x="652" y="231" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Hit</text>
+<text x="728" y="231" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Hit</text>
+<text x="804" y="231" font-size="17" fill="#ad4b21" font-weight="600" text-anchor="middle">Hit</text>
+<text x="880" y="231" font-size="17" fill="#ad4b21" font-weight="600" text-anchor="middle">Hit</text>
+<text x="960" y="231" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">AXButton</text>
+<text x="38" y="285" font-size="18" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="106" y="285" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Patched</text>
+<rect x="216.00" y="264" width="188.60" height="30" fill="#096c74"/>
+<text x="229" y="285" font-size="16" fill="white" font-weight="600" text-anchor="start">82 pt</text>
+<text x="652" y="285" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Hit</text>
+<text x="728" y="285" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Hit</text>
+<text x="804" y="285" font-size="17" fill="#486176" font-weight="600" text-anchor="middle">Miss</text>
+<text x="880" y="285" font-size="17" fill="#486176" font-weight="600" text-anchor="middle">Miss</text>
+<text x="960" y="285" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">AXGroup</text>
+<text x="38" y="362" font-size="18" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="106" y="362" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Original</text>
+<rect x="216.00" y="341" width="368.00" height="30" fill="#132d42"/>
+<text x="229" y="362" font-size="16" fill="white" font-weight="600" text-anchor="start">160 pt</text>
+<text x="652" y="362" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Hit</text>
+<text x="728" y="362" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Hit</text>
+<text x="804" y="362" font-size="17" fill="#ad4b21" font-weight="600" text-anchor="middle">Hit</text>
+<text x="880" y="362" font-size="17" fill="#ad4b21" font-weight="600" text-anchor="middle">Hit</text>
+<text x="960" y="362" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">AXStaticText</text>
+<text x="38" y="416" font-size="18" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="106" y="416" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Patched</text>
+<rect x="216.00" y="395" width="188.60" height="30" fill="#096c74"/>
+<text x="229" y="416" font-size="16" fill="white" font-weight="600" text-anchor="start">82 pt</text>
+<text x="652" y="416" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Hit</text>
+<text x="728" y="416" font-size="17" fill="#096c74" font-weight="600" text-anchor="middle">Hit</text>
+<text x="804" y="416" font-size="17" fill="#486176" font-weight="600" text-anchor="middle">Miss</text>
+<text x="880" y="416" font-size="17" fill="#486176" font-weight="600" text-anchor="middle">Miss</text>
+<text x="960" y="416" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">AXGroup</text>
+<rect x="403.60" y="190" width="2.00" height="254" fill="#bf5628"/>
+<text x="38" y="483" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">A hit includes children. At 83 points, Rune exposed text whose parent was the clipped button.</text>
+<text x="38" y="517" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Source / native-validation  ·  macOS accessibility queries in a guest  ·  VoiceOver navigation remains untested</text>
+</g></svg>

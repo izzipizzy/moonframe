@@ -1,0 +1,20 @@
+16 December 2026. Release archive e4a2ea224f31ee6ccb6dd7cf11b6025b5cb7eed4.
+Host arm64 macOS 27.0.1 (26A434)
+rustc 1.100.1 (20ddd0171 2026-11-25)
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+Locked offline release thin LTO, 16 codegen units, no default features
+gpui = moonframe-app example window_agent, features gpui,messaging
+rune = moonframe-app example window_agent, features rune
+rune-fixed = rune with scripts/explorer/native-acceptance/button.patch applied
+Guest VirtualMac2,1, M4 Max, 4 vCPU, 8 GiB, macOS 27.2 (26B123)
+Swift 6.4.2 Python 3.9.6 single virtual display 1280 x 720 points at 2x
+Shared machine with concurrent builds. Input only in isolated guest.
+Original .jsonl files contain epoch microseconds for probe and events.
+Launch arrays contain monotonic, epoch, monotonic microseconds. Marker contains display microseconds, x, y.
+See plans/native-acceptance.md for commands, temporary input method selection, retries and sample exclusions.
+
+bd1fdcffc7d4c3a10ef859a1493429258b5d12dbf6e9f6a04b05236eff2c84f6  Cargo.lock
+114891331e56c30d5d8efe7e2f9f69f5504f4b8c42eb733998e516cb87d0c9df  scripts/explorer/native-acceptance/button.patch
+1238a68a62c3d0fd6ad4b744bb965f49d277a8db3c7b964ebe956e3170ea5110  scripts/explorer/presentation/clang
+901f63b2d60fe77fc4cb48dfa27bf07dd538d06f22a4bf6c433eb25898936f95  toolbox/components/demos/tabs.luau
+All builds shared the same staged toolbox. Compared to archive app/components and app/style.luau, only demos/tabs.luau differed. Line 37 adds two tabs then guard_input = "pinned", after available = can_close,. Neither synthetic fixture invokes that demo.

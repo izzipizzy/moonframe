@@ -211,6 +211,9 @@ tokens! {
         /// Starts Inspect Element for the mod that asked: the pick, or
         /// Escape, comes back to it on the topic `app/inspect`.
         Inspect = "inspect",
+        /// Pick a public layout target owned by the requester. Sends a
+        /// minimal app/inspect reply without producing a selection report.
+        InspectLayout = "inspect-layout",
         /// Asks the app's GitHub repository for a newer release, as the
         /// app menu's Check for Updates does.
         CheckForUpdates = "check-for-updates",

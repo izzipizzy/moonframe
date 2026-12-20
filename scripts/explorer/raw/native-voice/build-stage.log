@@ -1,0 +1,9 @@
+patching file 'src/element.rs'
+patching file 'src/node.rs'
+patching file 'crates/rune/src/a11y/node.rs'
+patching file 'crates/rune/src/a11y/tree.rs'
+patching file 'crates/rune/src/a11y/node.rs'
+3b77b2a723ef0a274a33e19a2276adfa0668381c8adf2327ae3146e6da5c6bff  gpui/src/element.rs
+9a4ad2c6e44b27d44e51cc207bea2b4e9577f2d14e2bd7d888a98284ed670840  consumer/src/node.rs
+e8037778f0060141a4150ea43325c7e324d75359ba3f1a519c9a4c4ec1f07e06  rune/crates/rune/src/a11y/node.rs
+81d5c40d892fde3a216aeeda1063a44b4bf4eecda53451818086bec9c744293a  rune/crates/rune/src/a11y/tree.rs

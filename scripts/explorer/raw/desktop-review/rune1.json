@@ -1,0 +1,37 @@
+{
+  "host": "rune",
+  "binary": "3b3eb755f0220212814519103c4953d2021347a240b24dea8cfc488ef78f5ab5",
+  "observer": "bcc6c5bc3b6f828039a9f61f46b6371f18ee7ba5d336d56015e2bd1368c3adc6",
+  "driver": "965d32ec392232f2a3f0ac19077ea1a13478cdcf2a276b1ad537b866833db712",
+  "start": 1797465694277451,
+  "events": [
+    {
+      "us": 981844,
+      "reply": "connected | disposable Cairn | open Commands, type zzq, then enter preview"
+    },
+    {
+      "us": 2591731,
+      "keys": "open"
+    },
+    {
+      "us": 3355968,
+      "keys": "rev"
+    },
+    {
+      "us": 3964140,
+      "capture": "initial",
+      "sha256": "7be013e55d310bf8926b50821c26effc75ebdb88c1bb91cf347617e683f1120e"
+    },
+    {
+      "us": 3964148,
+      "command": "preview"
+    },
+    {
+      "us": 3971762,
+      "reply": "error no eligible empty label"
+    }
+  ],
+  "complete": false,
+  "failure": "RuntimeError",
+  "ended": 1797465698275066
+}

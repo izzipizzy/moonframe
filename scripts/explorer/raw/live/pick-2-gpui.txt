@@ -1,0 +1,57 @@
+running 2 tests
+test e2e::command_palette::review::declarative ... palette_gpui,declarative,initial,Frame { number: 5, detail: "Save first", width: 72.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui_key,declarative,enter,shell/command-palette#demo,updates=1
+palette_gpui_key,declarative,enter,shell,updates=0
+palette_gpui,declarative,disabled-return,Frame { number: 10, detail: "Save first", width: 72.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui,declarative,apply-first,Frame { number: 11, detail: "Local · Unavailable: Save first", width: 222.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui,declarative,apply-settled,Frame { number: 15, detail: "Local · Unavailable: Save first", width: 222.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui_us,declarative,apply,Full,before=10,publish=6912,event=17531,begin=224556,end=230472,paint=231565,settled=235446
+palette_gpui_key,declarative,enter,shell/command-palette#demo,updates=1
+palette_gpui_key,declarative,enter,shell,updates=0
+palette_gpui,declarative,apply-disabled-return,Frame { number: 20, detail: "Local · Unavailable: Save first", width: 222.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui,declarative,reordered,Frame { number: 25, detail: "Local · Unavailable: Needs sync", width: 222.0, query: "run", cursor: "b", index: 2, flipped: true },focus=same,receipts=0
+palette_gpui_key,declarative,backspace,shell/command-palette#demo,updates=1
+palette_gpui_key,declarative,backspace,shell,updates=0
+palette_gpui,declarative,edited,Frame { number: 30, detail: "Local · Unavailable: Needs sync", width: 222.0, query: "ru", cursor: "b", index: 1, flipped: true },focus=same,receipts=0
+palette_gpui,declarative,undo-first,Frame { number: 31, detail: "Needs sync", width: 72.0, query: "ru", cursor: "b", index: 1, flipped: true },focus=same,receipts=0
+palette_gpui,declarative,undo-settled,Frame { number: 35, detail: "Needs sync", width: 72.0, query: "ru", cursor: "b", index: 1, flipped: true },focus=same,receipts=0
+palette_gpui_us,declarative,undo,Full,before=30,publish=5059,event=15352,begin=221288,end=226938,paint=228070,settled=231980
+palette_gpui_key,declarative,enter,shell/command-palette#demo,updates=1
+palette_gpui_key,declarative,enter,shell,updates=0
+palette_gpui,declarative,undo-disabled-return,Frame { number: 40, detail: "Needs sync", width: 72.0, query: "ru", cursor: "b", index: 1, flipped: true },focus=same,receipts=0
+palette_gpui_key,declarative,down,shell/command-palette#demo,updates=1
+palette_gpui_key,declarative,down,shell,updates=0
+palette_gpui,declarative,enabled,Frame { number: 45, detail: "Needs sync", width: 72.0, query: "ru", cursor: "a", index: 2, flipped: true },focus=same,receipts=0
+palette_gpui_key,declarative,enter,shell/command-palette#demo,updates=1
+palette_gpui_key,declarative,enter,shell,updates=1
+palette_gpui,declarative,enabled-return,frame=50,receipts=1,last=a,query=empty,focus=same
+ok
+test e2e::command_palette::review::ordinary ... palette_gpui,ordinary,initial,Frame { number: 5, detail: "Save first", width: 72.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui_key,ordinary,enter,shell/command-palette#demo,updates=1
+palette_gpui_key,ordinary,enter,shell,updates=0
+palette_gpui,ordinary,disabled-return,Frame { number: 10, detail: "Save first", width: 72.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui,ordinary,apply-first,Frame { number: 11, detail: "Local · Unavailable: Save first", width: 222.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui,ordinary,apply-settled,Frame { number: 15, detail: "Local · Unavailable: Save first", width: 222.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui_us,ordinary,apply,Full,before=10,publish=5625,event=16743,begin=220110,end=226005,paint=227131,settled=231231
+palette_gpui_key,ordinary,enter,shell/command-palette#demo,updates=1
+palette_gpui_key,ordinary,enter,shell,updates=0
+palette_gpui,ordinary,apply-disabled-return,Frame { number: 20, detail: "Local · Unavailable: Save first", width: 222.0, query: "run", cursor: "b", index: 2, flipped: false },focus=same,receipts=0
+palette_gpui,ordinary,reordered,Frame { number: 25, detail: "Local · Unavailable: Needs sync", width: 222.0, query: "run", cursor: "b", index: 2, flipped: true },focus=same,receipts=0
+palette_gpui_key,ordinary,backspace,shell/command-palette#demo,updates=1
+palette_gpui_key,ordinary,backspace,shell,updates=0
+palette_gpui,ordinary,edited,Frame { number: 30, detail: "Local · Unavailable: Needs sync", width: 222.0, query: "ru", cursor: "b", index: 1, flipped: true },focus=same,receipts=0
+palette_gpui,ordinary,undo-first,Frame { number: 31, detail: "Needs sync", width: 72.0, query: "ru", cursor: "b", index: 1, flipped: true },focus=same,receipts=0
+palette_gpui,ordinary,undo-settled,Frame { number: 35, detail: "Needs sync", width: 72.0, query: "ru", cursor: "b", index: 1, flipped: true },focus=same,receipts=0
+palette_gpui_us,ordinary,undo,Full,before=30,publish=5258,event=15876,begin=216668,end=222749,paint=223911,settled=228147
+palette_gpui_key,ordinary,enter,shell/command-palette#demo,updates=1
+palette_gpui_key,ordinary,enter,shell,updates=0
+palette_gpui,ordinary,undo-disabled-return,Frame { number: 40, detail: "Needs sync", width: 72.0, query: "ru", cursor: "b", index: 1, flipped: true },focus=same,receipts=0
+palette_gpui_key,ordinary,down,shell/command-palette#demo,updates=1
+palette_gpui_key,ordinary,down,shell,updates=0
+palette_gpui,ordinary,enabled,Frame { number: 45, detail: "Needs sync", width: 72.0, query: "ru", cursor: "a", index: 2, flipped: true },focus=same,receipts=0
+palette_gpui_key,ordinary,enter,shell/command-palette#demo,updates=1
+palette_gpui_key,ordinary,enter,shell,updates=1
+palette_gpui,ordinary,enabled-return,frame=50,receipts=1,last=a,query=empty,focus=same
+ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 748 filtered out; finished in 1.28s

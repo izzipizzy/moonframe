@@ -1,0 +1,14 @@
+--- a/crates/rune/src/el/virtual_list.rs
++++ b/crates/rune/src/el/virtual_list.rs
+@@ -159,9 +159,9 @@
+ }
+
+ /// How far ahead an index-built list keeps rows mounted, in viewports either side.
+-const OVERSCAN: f32 = 2.0;
++const OVERSCAN: f32 = 0.25;
+ /// An index-built list moves its window once the viewport comes this close to its edge.
+-const INDEXED_EDGE: f32 = 1.75;
++const INDEXED_EDGE: f32 = 0.0;
+ /// How much of an index-built list's overscan, in viewports per side, may be new in one commit.
+ /// Rows past it mount over the next frames, so a jump or a prepended page doesn't shape it all
+ /// in one frame.

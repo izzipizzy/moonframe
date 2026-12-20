@@ -27,7 +27,7 @@ Text-like elements take their main value positionally: `ui.text "hi"`,
 | `ui.panel { ... }` | a titled section with header actions over a body | frame keys, `title`, `actions = { elements }` |
 | `ui.hsplit { ... }`, `ui.vsplit { ... }` | areas the user resizes by dragging; a clicked divider also moves with the arrow keys (16 px, 64 with Shift), Home and End take the pane before it to its `min` and `max`, and a double-click puts back the `reset` size of a pane beside it (the one before, else after), else a starting `size` the same way; children must be `ui.pane` | `id`, `divider`, `resize` (sent once the user lets go of a divider, or moves it by key or double-click, with `sizes`, each pane's whole pixels in order, 0 for a hidden one: keep them in state and pass them back as the panes' `size`, and they survive a relaunch), `to` |
 | `ui.pane { ... }` | one side of a split; slides in and out when `visible` changes; `lazy = true` starts what it mounts only once it first shows, and keeps it asleep (not run, not drawn) while hidden | `size`, `reset` (the size a double-click on its divider puts it back to, apart from `size`: the app's default when `size` passes back the user's kept one; else the starting `size`), `min`, `max`, `fixed`, `visible`, `lazy`, `gap`, `padding`, `surface`, `scroll` |
-| `ui.list { count = n, row_height = 24, row = function(i) ... end }` | long lists (files, logs, results, chats): only the rows that show are built and drawn, so any length costs a screenful; it scrolls itself and takes the space it is given | `id` (two lists in one mod need two), `count`, `row_height` (pixels for every row, or `function(i)` giving row `i`'s own, for up to 100,000 rows: a row with a second line can be taller than the rest), `row` (builds row `i`, from 1; called again as it scrolls, so keep it cheap), `range` (sent with `first` and `last`, the rows any part of which shows, and `y`, the pixels scrolled, as they change, at most every 100 ms; `to` names another mod), `scroll_to` (`n` or `{ row = n, seq }` reveals row n as far as needed; `{ y = px, seq }` goes back to a `y` `range` told), `follow = true` (while at the bottom, stay there as rows arrive), `at_end = <msg>` (sent with `at_end = true|false` as it first lays out and each time it reaches or leaves the bottom), `scroll_end = <value>` (scrolls to the bottom each time the value changes), frame keys; a row with a `key` and a `transition` rule that goes keeps its last drawing where it was and shrinks away as the rows under it move up (archiving a message: the row collapses; one that goes while not built, from above what shows, or with the whole list replaced, goes at once); while scrolled down it keeps the first row showing in place as rows with a `key` arrive above (`range`, `scroll_to` and keeping in place are the GPUI window's, so far) |
+| `ui.list { count = n, row_height = 24, row = function(i) ... end }` | long lists (files, logs, results, chats): only the rows that show are built and drawn, so any length costs a screenful; it scrolls itself and takes the space it is given | `id` (two lists in one mod need two), `count`, `row_height` (pixels for every row, or `function(i)` giving row `i`'s own, for up to 100,000 rows: a row with a second line can be taller than the rest), `row` (builds row `i`, from 1; called again as it scrolls, so keep it cheap), `range` (sent with `first` and `last`, the rows any part of which shows, and `y`, the pixels scrolled, as they change, at most every 100 ms; `to` names another mod), `scroll_to` (`n` or `{ row = n, seq }` reveals row n as far as needed; `{ y = px, seq }` goes back to a `y` `range` told), `follow = true` (while at the bottom, stay there as rows arrive), `at_end = <msg>` (sent with `at_end = true|false` as it first lays out and each time it reaches or leaves the bottom), `scroll_end = <value>` (scrolls to the bottom each time the value changes), `reach_end = <msg>` (sent, to `to` if given, once the bottom comes within `reach_end_within` pixels, default a screenful, and again only after `count` grew or the reader scrolled away and back: load older rows as the reader scrolls down), frame keys; a row with a `key` and a `transition` rule that goes keeps its last drawing where it was and shrinks away as the rows under it move up (archiving a message: the row collapses; one that goes while not built, from above what shows, or with the whole list replaced, goes at once); while scrolled down it keeps the first row showing in place as rows with a `key` arrive above (`range`, `scroll_to` and keeping in place are the GPUI window's, so far) |
 | `ui.region "name"` | the slot mods fill by naming it in `region` (shell only) | `name`, `direction`, `gap`, `justify` |
 | `ui.mount "name"` | one mod's view, by name | `mod` |
 | `ui.divider()` | a line across the parent's axis | |
@@ -78,7 +78,7 @@ for the API, limits, caller identity and build policies.
 | `ui.terminal { id = "main" }` | a live shell that fills its space | `id`, `cwd`, `engine` (`alacritty`, `ghostty`), `exit` (sent once, with `exited = true` added, as the shell exits; without it Enter starts another) |
 | `ui.browser { id = "docs", url = "https://..." }` | a web page in a native view that fills its space (macOS, Windows; Linux offers the system browser); drive it with `command = "browser-back"` (`-forward`, `-reload`, `-stop`) and `browser = "<id>"` on a control | `id`, `url` (http, https, file), `zoom`, `navigate` (sent with `url`, `title`, `loading`, `back`, `forward` added) and `loading` (with `loading`, `url`); a `ui.input { browser = "<id>" }` is its address bar; `folder = "/abs/path"` (with `storage = "<key>"` to keep its localStorage) shows a local folder's `index.html` as a folder app, in an opaque origin with no network; `popups = { "login.example" }` lets its pages open sized sign-in popups onto those hosts (macOS); a web page's content blocking (macOS): `block` (hosts refused with their subdomains where they are a third party to the page, an empty success to it), `hide` (CSS selectors by site, `"*"` for all, each its own rule) and `blocking` (false turns both off; a change reloads) |
 | `ui.document { html = state.html }` | HTML shown sealed in a native view that fills its space (macOS, Windows): no script runs and nothing loads but the document (pictures and fonts inline as `data:`), in the app's light or dark look, for a briefing, a shared file's preview or a note; `editable = true` edits it in place | `id`, `html` or `src` (a file, named as `ui.image` names pictures: in the app's folders or the image cache, where a provider writes a page too large to publish), `held = true` (with `link`: its click also says the keys held, `alt` for an Option-click, and `clicks`, 0 for a key press), `link` (sent with `url`, `text`: links are never followed, `#part` scrolls), `scroll` (with `y`, `height`, `content_height`), `scroll_to` (a `y`, an element `id`, or `{ y \| id, seq }`), `select` (with `text`, `x`, `y`, `width`, `height`), `editable`, `change` and `done` (with `html`, the whole document; `done` also with `edited`, typed into since the last `done` or the load), `app_keys` (keys handed back to the app while the document has the keyboard, named as a menu's `shortcut`: `{ "/", "?", "escape", "alt-down" }`; each reaches the window as if typed with nothing focused, never while typing in the document, and Escape not while a popover or modal dialog in it is open; no `ctrl`, `cmd` or `secondary`), `find`, `find_index` and `found` (with `count`) as `ui.markdown`'s |
-| `ui.markdown "# Notes"` | a markdown document drawn by the host (headings, emphasis, lists, task lists, tables, quotes, `> [!NOTE]` alerts, footnotes, frontmatter, ` ```mermaid `, ` ```dot ` and ` ```graphviz ` fences drawn as diagrams in the theme with the `diagram` feature (Copy as Mermaid and Copy source in their corner; while a fence streams in, the last version that parsed stays; what does not parse shows as code with why), highlighted code with a copy button; LaTeX in a build with `math`), up to 1 MiB; links send `link` instead of opening, a `#heading` link scrolls there, a `[label](cite:source)` link draws a source chip, and pictures show only with `images`, never from the web (a picture titled `emoji`, `![:party:](~/.cache/moonframe/images/emoji/party.png "emoji")`, draws inline at the line's height from the image cache alone, with or without `images`, its alt text standing in until it loads or when it is missing); styled by `markdown`, `markdown-code`, `markdown-quote`, `markdown-alert`, `markdown-find` and `markdown-find-current` rules (a `line_height` style spaces the body's lines) | `text`, `size` (the body's, a step or pixels, else the inherited size; headings and code scale from it), `link` (sent with `url` added), `held = true` (a link's click also says the keys held, `alt` for an Option-click, and `clicks`, 0 for a key press), `tooltips` (`{ [url] = text }`: a link's tooltip, over its own title; a link with a title, `[text](url "title")`, shows it while every link to that address has the same title; links in a `> [!NOTE]` alert too), `to`, `grow`, `scroll`, `width`, `height`, `max_width`, `lines` (at most N lines, for a preview), `images`, `image` (a click on a picture on its own line, with `src` and `alt`), `outline` (sent with `headings`: `level`, `text`, `at`, `slug`), `section` (sent with `heading`, the index being read), `reveal = { at, seq }` (scrolls there when it changes), `find`, `find_index`, `found` (sent with `count`), `stream` (fade in what is added), `scrolled` (with `scroll`: sent as the reader scrolls, with `fraction`, 0 at the top to 1 at the end), `scroll_at = { fraction, seq }` (with `scroll`: scrolls there when it changes, without sending `scrolled`) |
+| `ui.markdown "# Notes"` | a markdown document drawn by the host (headings, emphasis, lists, task lists, tables, quotes, `> [!NOTE]` alerts, footnotes, frontmatter, ` ```mermaid `, ` ```dot ` and ` ```graphviz ` fences drawn as diagrams in the theme with the `diagram` feature (Copy as Mermaid and Copy source in their corner; while a fence streams in, the last version that parsed stays; what does not parse shows as code with why), highlighted code with a copy button; LaTeX in a build with `math`), up to 1 MiB; links send `link` instead of opening, a `#heading` link scrolls there, a `[label](cite:source)` link draws a source chip, and pictures show only with `images`, never from the web (a picture titled `emoji`, `![:party:](~/.cache/moonframe/images/emoji/party.png "emoji")`, draws inline at the line's height from the image cache alone, with or without `images`, its alt text standing in until it loads or when it is missing); styled by `markdown` (its `color` reaches the body text, as an ancestor's does), `markdown-code`, `markdown-quote`, `markdown-alert`, `markdown-link` (`color`, the underline's `border_color` or `border = "none"`, and `:hover` `color`, `background`, `border_color`; GPUI takes only `color`), `markdown-find` and `markdown-find-current` rules (a `line_height` style spaces the body's lines) | `text`, `size` (the body's, a step or pixels, else the inherited size; headings and code scale from it), `tone` (its body text's color, as `ui.text`'s), `link` (sent with `url` added), `held = true` (a link's click also says the keys held, `alt` for an Option-click, and `clicks`, 0 for a key press), `tooltips` (`{ [url] = text }`: a link's tooltip, over its own title; a link with a title, `[text](url "title")`, shows it while every link to that address has the same title; links in a `> [!NOTE]` alert too), `to`, `grow`, `scroll`, `width`, `height`, `max_width`, `lines` (at most N lines, for a preview), `images`, `image` (a click on a picture on its own line, with `src` and `alt`), `outline` (sent with `headings`: `level`, `text`, `at`, `slug`), `section` (sent with `heading`, the index being read), `reveal = { at, seq }` (scrolls there when it changes), `find`, `find_index`, `found` (sent with `count`), `stream` (fade in what is added), `scrolled` (with `scroll`: sent as the reader scrolls, with `fraction`, 0 at the top to 1 at the end), `scroll_at = { fraction, seq }` (with `scroll`: scrolls there when it changes, without sending `scrolled`) |
 | `ui.paths { paths = { { points = { 0, 8, 40, 8, 40, 30 }, arrow = "end", radius = 6 } } }` | lines the view places in pixels from its top-left corner: arrows between dependent bars, connectors in a diagram; without `width` and `height` it fills its parent, so it floats over what it links (`float = "fill"` on a wrapper) | `paths` (each `points` flat x, y pairs, `color`, `stroke`, `dashed`, `radius` rounds its corners, `arrow` `end` `start` `both`), `width`, `height` |
 | `ui.map { pins = { { lat = 37.79, lon = -122.40, label = "1" } } }` | a street map from a tile provider with numbered pins and routes over it; drag pans, the wheel, a pinch, a two-finger double tap, a double click and its buttons zoom, and two fingers turn it (it settles on north within a few degrees); without `center`/`zoom` it frames the pins and routes. With `glide`, a new `center`, `zoom` or `bearing` eases the map there. Tiles come only from the listed providers, cached under the cache folder; the provider's credit shows in the corner. Built with the `map` feature (the starter and sealed apps using it have it; elsewhere it marks its spot) | `provider` (`openstreetmap`, the default, and `carto-light` `carto-dark` `carto-voyager` `esri-streets` need no key, nor do `vector-liberty` `vector-positron` `vector-streets` `vector-dark` `vector-graphite`, vector tiles drawn on the GPU by gpui-maps in builds with the `map-vector` feature; `stadia-smooth` `stadia-smooth-dark` `maptiler-streets` `mapbox-streets` `thunderforest-transport` need `key`), `center = { lat, lon }`, `zoom`, `bearing` (the compass direction up the box, degrees clockwise from north; a new one turns the map where it stands, so feed `move`'s back in and a compass shown while it is not 0 sets it to 0 on a click), `pins` (each `lat`, `lon`, `label` up to 3 characters or `icon`, `color`, `shape` `dot` `disc` `balloon`, `selected`, `pulse` (a halo breathes out of it: where the user is), `msg`), `routes` (each `points` flat lat, lon pairs drawn as they are, or `via` stops and `mode` `walk` `bike` `car` routed along streets by routing.openstreetmap.de; `color`, `stroke`, `dashed`; the style's `color` otherwise), `routed` (sent with `route`, `seconds`, `meters` when a `via` route is found or `routed`/`to` changes), `move` (sent with `lat`, `lon`, `zoom`, `bearing` after the user moves it, as they go), `select` (sent with `pin`, its index, on a click), `to`, `width`, `height`, `grow` |
 | `ui.video { source = "camera", white = 4095 }` | live frames from another process, from a ring in shared memory, in a 16-bit colour-managed native view that fills its space (macOS, the `video` feature); nothing draws over it, so `guides` draws crop frames and lines in the picture. `source`, `id`, `zoom`, `center`, `filter` (`auto` `nearest` `linear`), `color` (`srgb` `display-p3` `rec709` `rec2020` `rec2100-pq` `rec2100-hlg` `linear-srgb` `linear-p3` `none`), `extended`, `black`, `white`, `gain`, `gamma`, `guides`, `probe`, `stats`, `probed`, `width`, `height`. Most apps want `video-viewer`; see `docs/video.md` |
@@ -205,6 +205,14 @@ macOS, ctrl elsewhere) then a key, joined by `-`.
   `scroll_end = <value>` scrolls to the end each time the value changes,
   so `scroll_end = { seq = n }` with a new `n` asks again; with `follow` it
   stays there as lines arrive.
+- **Reach end** (`row`, `column`, `pane` with `scroll`, and `list`):
+  `reach_end = <msg>` sends `msg` (to `to`, else the drawing mod) once the
+  end comes within `reach_end_within` pixels (default: a screenful, the
+  box's own length), to load older entries as the reader scrolls down. It
+  asks again only once the content grew or the reader scrolled out of reach
+  and back, never each frame; content shorter than the box asks at once,
+  so a first page that does not fill it asks for the next. Ignore it while
+  a page is on its way. GPUI window only.
 - **Pointer keys** (`row`, `column`): `pointer = <msg>` is sent as a button
   goes down on it, as the pointer moves while held (anywhere in the
   window), and as it comes up, with `phase` (`down` `move` `up`), `x`, `y`
@@ -224,6 +232,10 @@ macOS, ctrl elsewhere) then a key, joined by `-`.
   apps (`paths`), which that mod's `ui.image` may then show; `cursor` sets the pointer's
   shape (`crosshair`, `grab`, `grabbing`, `ew-resize`, `ns-resize`,
   `nwse-resize`, `nesw-resize`, `move`, `pointer`, `text`, `not-allowed`).
+  A host-bound Player root can instead use
+  `drop = { desktop_command = "audio.play-object" }` without `to` when
+  `app.desktop.features.drop_playback` is true. It receives playback
+  status in `msg.desktop`. The path stays in native code.
 - **Drag and drop** (`row`, `column`): `carry = <data>` lets the user drag
   it (a card, a row, a pane); a box of its size, the `carry`
   rule, follows the pointer while it dims, and a click still clicks.
@@ -379,7 +391,7 @@ macOS, ctrl elsewhere) then a key, joined by `-`.
 element's own; on containers),
 `transition` (a second duration is its delay: `"fade 150ms 40ms"`), `delay`
 (replaces the transition's delay, set inline per item to stagger a list),
-`clip = true` (hide what overflows the box). Selectors: a part (`row`, `item`, `list`, `popover`, `overlay`, `overlay-backdrop`, `tooltip`, `image`, `markdown`, `markdown-code`, `markdown-quote`, `markdown-alert`, `markdown-find`, `markdown-find-current`, `text-mark`, ...),
+`clip = true` (hide what overflows the box). Selectors: a part (`row`, `item`, `list`, `popover`, `overlay`, `overlay-backdrop`, `tooltip`, `image`, `markdown`, `markdown-code`, `markdown-quote`, `markdown-alert`, `markdown-link`, `markdown-find`, `markdown-find-current`, `text-mark`, ...),
 a class (`.tab`), and a state: `:hover`, `:selected`, `:focus`,
 `:disabled`, or one the view names with `state = "..."` (`.drawer:open`);
 or inside a hovered ancestor, `.speaker:hover .pencil` (a pencil shown only
@@ -419,6 +431,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`huddle-bar`](#huddle-bar) | Controls | Pinned at the bottom of a chat sidebar while the user is in a voice channel or huddle so they can monitor connection quality and toggle audio, video, screen sharing or leave without leaving their current text channel. Pair with `voice-channel-item` and `call-stage`. |
 | [`icon-button`](#icon-button) | Controls | An action or toggle shown only as an icon: in a title bar, a panel header, a toolbar. Always give a `tooltip`. For buttons with words use `ui.button` or `toolbar`; for back/forward use `nav-buttons`; for joined icon choices use `button-group`. |
 | [`picker`](#picker) | Controls | A property of a record set from many options: assignee, labels, project, status, priority, "blocked by", in a task's detail panel or a row. For a setting in a form use `dropdown`; for a filter over a list use `filter-dropdown`; for 2 to 4 short choices use `segmented`; for addresses use `recipient-field`. |
+| [`player-transport`](#player-transport) | Controls | Presenting a live desktop preview playback session in Player, a detached mod window, or inline in Cabinet. Contains no recorder, microphone or file-access controls. |
 | [`segmented`](#segmented) | Controls | A setting with 2 to 4 short, mutually exclusive values (Light / Dark / System, All / Mine). For more or longer options use `dropdown`; for a vertical list with descriptions use `radio-group`; for switching documents or views use `tabs`; for actions rather than a choice use `button-group`. |
 | [`t3-composer`](#t3-composer) | Controls | Draw inside the mod enabled as the T3 writer. Handle project, draft, picker and cancel messages locally and observe app.t3.results[id] for delivery. |
 | [`toolbar`](#toolbar) | Controls | A row of small quiet buttons above a panel or list. For icon-only buttons use `icon-button`; for one-of-many choices use `segmented`. |
@@ -1154,6 +1167,7 @@ A whole mod using it, with state: `app/components/demos/image-viewer.luau`.
 | `stream` | fade in what is added to `text`, as an answer streams in |
 | `text` | the markdown, up to 1 MiB |
 | `to` | mod to send its messages to, if not the drawing one |
+| `tone` | its body text's color, as `ui.text`'s (`muted` for a quiet line); links take the `markdown-link` part's |
 | `tooltips` | what a link to each address shows on hover, `{ [url] = text }`, over the link's own title (`[text](url "title")`): where a wrapped address leads |
 
 **Styles:** `.markdown`
@@ -1665,6 +1679,56 @@ picker {
 ```
 
 A whole mod using it, with state: `app/components/demos/picker.luau`.
+
+#### `player-transport`
+
+**Player Transport.** Bundled connected playback transport presentation with pause/resume, seek scrub bar, tabular timecode and detach/close controls. Unknown schema versions render a safe unavailable state.
+
+**When:** Presenting a live desktop preview playback session in Player, a detached mod window, or inline in Cabinet. Contains no recorder, microphone or file-access controls.
+
+| Prop | Meaning |
+| --- | --- |
+| `close_msg` | optional message sent to close and unmount a detached window without stopping playback |
+| `code` | optional public error code when failed or unavailable |
+| `commands` | map of authorized commands (pause, resume, seek, stop); omit for read-only mode |
+| `compact` | true for a single-row inline bar (such as Cabinet's browser) |
+| `detach_msg` | optional message sent to detach or focus the controls window |
+| `detached` | true when the detached controls window is open |
+| `duration` | total audio duration in frames (default 0) |
+| `hidden` | true when live updates are paused because controls are hidden |
+| `pause_msg` | message sent when Pause is clicked |
+| `position` | current playhead position in frames (default 0) |
+| `resume_msg` | message sent when Play / Resume is clicked |
+| `sample_rate` | audio sample rate in Hz used for timecode display (default 0) |
+| `seek_back_msg` | optional message sent when stepping back |
+| `seek_forward_msg` | optional message sent when stepping forward |
+| `seek_msg` | message sent when the scrub bar is dragged or clicked (host adds value and phase) |
+| `state` | transport state: playing, paused, completed, cancelled, failed, unknown, unavailable or idle |
+| `stop_msg` | message sent when Stop is clicked |
+| `title` | optional display label for the playing item (never a filesystem path) |
+| `to` | optional mod target for control messages |
+| `toggle_visibility_msg` | optional message sent to hide or show live transport updates |
+| `version` | transport schema version (only version 1 is supported; unknown versions render an unavailable view) |
+
+**Styles:** `.pt-bar` `.pt-card` `.pt-fill` `.pt-thumb` `.pt-time` `.pt-track`
+
+```lua
+local player_transport = use "player-transport"
+
+player_transport {
+	version = t.version,
+	state = t.state,
+	position = t.position,
+	duration = t.duration,
+	sample_rate = t.sample_rate,
+	title = "Pacific.wav",
+	commands = t.commands,
+	pause_msg = { action = "desktop.transport", command = "pause" },
+	resume_msg = { action = "desktop.transport", command = "resume" },
+	seek_msg = { action = "desktop.transport", command = "seek" },
+	stop_msg = { action = "desktop.transport", command = "stop" },
+}
+```
 
 #### `segmented`
 
@@ -3725,8 +3789,10 @@ system_load { cpu = 0.14, history = { 0.1, 0.2, 0.1, 0.3, 0.2, 0.6, 0.4, 0.2, 0.
 | `check` | key of the message a row's box sends, default "check": { check = id } |
 | `check_all` | message the header's box sends (default { check_all = true }); it shows checked when every row is, a dash when some are |
 | `checkable` | a leading column of checkboxes, in the header too |
+| `checked_count` | number of checked rows for the row builder |
 | `checks` | the checked rows' ids: a list, or a set { [id] = true } |
 | `columns` | list of { key, title, width (px; else it grows), align (left\|center\|right), mono, muted, sortable } |
+| `count` | number of rows for the row builder |
 | `descending` | the sort arrow points down |
 | `empty` | text shown when there are no rows (default "Nothing to show") |
 | `event` | row message key instead of "select": sends { [event] = id } |
@@ -3738,6 +3804,7 @@ system_load { cpu = 0.14, history = { 0.1, 0.2, 0.1, 0.3, 0.2, 0.6, 0.4, 0.2, 0.
 | `marker` | draw a drop line by a row: { id, after? }, or { group } for a group's end |
 | `measure` | with `height` or `grow`, the scrolling body's `measure`, sent to `to`: its `first`, `last`, `y`, ... count rows, not the header (with `groups`, headings and Add rows too; empty, `first` and `last` are 0); a body past 200 rows is a `ui.list`, which takes `range` instead |
 | `reorder` | rows drag to another place: a drop on a row sends { [reorder] = its id, group, phase, carry = { row, group }, y } (before it when `y < 0.5`), on a group's heading { [reorder] = true, group, ... } (its end); `over` and `leave` come the same way |
+| `row` | optional builder (index) -> row for a flat list. Supply count instead of rows. With checkable, return checked on each row and supply checked_count |
 | `rows` | list of maps: `id` plus a value per column key; a value may be a string, a number or an element. A row's `key`, else its `id`, that can be a key (a plain string or a whole number, 1 to 64 of a-z A-Z 0-9 - _, unique) keeps it in place, scrolled down, as rows arrive above it; give `key` when ids carry other characters (`open:docs/a.md`), as `select` and `selected` still use the id |
 | `scroll_to` | with `height` or `grow`, the scrolling body's `scroll_to`: reveals row n (one-based, counted as `measure` counts) when it changes, or `{ y = state.y, seq = n }` scrolls back to the `y` `measure` told (past 200 rows, the `y` its `ui.list`'s `range` told) |
 | `selected` | id of the selected row |
@@ -6837,9 +6904,15 @@ A whole mod using it, with state: `app/components/demos/contact-inspector.luau`.
 
 | Prop | Meaning |
 | --- | --- |
+| `action` | optional public action name for selection. Exposes each conversation id to view readers. Use unique, opaque ids |
+| `adaptive_time` | publish the pane width rule for timed rows independently of selection. Below the inline minimum, place time under the name. Pending measurement stays inline |
 | `conversations` | the rows: { id, name, preview?, time? (already formatted, "9:41", "Tue"), unread? (a count), online?, avatar? (an image file), color?, mine? (the last message is yours: "You: " before it), draft? (the preview is an unsent draft), verified? (a shield after the name) } |
 | `empty` | text shown when there are no conversations (default "No conversations yet") |
 | `event` | key of the message a click sends, default "select": { select = id } |
+| `list_id` | for large inboxes in a bounded parent, a unique ui.list id. The list owns scrolling and builds only the requested rows |
+| `measured_width` | last measured pane width in points when pane_width is absent |
+| `pane_width` | optional fixed pane width in points for adaptive_time |
+| `reuse_rows` | with list_id, reuse frozen rows when all scalar inputs match. Requires pure avatar and count-bubble components |
 | `selected` | the id of the open conversation |
 | `to` | mod to send clicks to, if not the drawing one |
 
@@ -8182,12 +8255,13 @@ tabbed { id = "example", start = "component:terminal" }
 | `add_menu` | a menu the + button opens under itself: { open, dismiss (message on a click outside), content, width? } |
 | `closable` | show × on every tab, not only the selected one |
 | `close` | key of the message the × sends, default "close": { close = id } |
+| `close_actions` | optional local declarations by explicit tab id. The guard receives pinned (default false). Recheck it in update. Unlisted tabs and strips with to keep private messages. |
 | `context` | key of the message a right-click sends, default "tab_menu": { tab_menu = id } |
 | `event` | key of the message a click sends, default "select": { select = id } |
 | `grow` | stretch the tabs to share the width equally |
 | `in_bar` | drawn in a title bar or toolbar with its own bottom line: the strip draws no line of its own (`.tabs-in-bar`) |
 | `selected` | id of the selected tab |
-| `tabs` | list of { id, label, icon?, status? ("working" spinner, "blocked", "done", "idle" dot), badge? (count or text), closable? (false: never a ×), tooltip?, msg? (sent instead of the select message), carry?, carry_label?, carry_end?, accept?, drop_over? } |
+| `tabs` | list of { id, label, icon?, status? ("working" spinner, "blocked", "done", "idle" dot), badge? (count or text), closable? (false: never a ×), pinned? (pin instead of ×), tooltip?, msg? (sent instead of the select message), carry?, carry_label?, carry_end?, accept?, drop_over? } |
 | `to` | mod to send messages to, if not the drawing one |
 | `variant` | "pills" (default), "underline", "outline", "cards", "compact", "classic", "square" "curved" (the selected tab joins what is under the strip: put the strip right on top of a card of the same color) or "browser" (grey fixed-width tabs, the selected one white and raised: give `width`); or any look a stylesheet defines with `.tabs-<look>` and `.tabs-<look>-tab` rules |
 | `width` | each tab's width in pixels: labels truncate and the × sits at the far end, as in a browser |
@@ -8386,7 +8460,7 @@ A whole mod using it, with state: `app/components/demos/action-tiles.luau`.
 
 | Prop | Meaning |
 | --- | --- |
-| `commands` | list of { id, label, icon?, detail?, shortcut? (kbd keys, "cmd-t"), group?, keywords?, disabled? } |
+| `commands` | list of { id, label, icon?, detail?, shortcut? (kbd keys, "cmd-t"), group?, keywords?, disabled?, disabled_reason?, action? }. Use unique ids. An action name publishes that command by id. While disabled, a nonempty disabled_reason replaces detail. |
 | `dismiss` | message sent to the parent on Esc or a click outside |
 | `empty` | text when nothing matches (default "No matching commands") |
 | `event` | key of the message sent to the parent when a command runs, default "run": { run = id } |

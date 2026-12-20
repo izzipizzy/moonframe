@@ -1,0 +1,121 @@
+--- app/mods/explorer/main.luau
++++ before.luau
+@@ -27,30 +27,22 @@
+ 	paneWidth: number?,
+ }
+ 
+--- A shell that owns the exact, non-shrinking allocation can pass the
+--- same width to its mount. Flexible panes learn it from layout instead.
+-local function knownWidth(props: any): boolean
+-	return props ~= nil and type(props.paneWidth) == "number" and props.paneWidth >= 0
+-end
+-
+ -- The explorer's box: a panel in the sidebar; in a tab, which frames it
+ -- already (`props.framed`), a bare column, so no second border. The list
+ -- in it scrolls itself.
+ local function frame(props: any, children: { any })
+ 	if props and props.framed then
+-		if not knownWidth(props) then
+-			-- Include padding, but stop measuring at the size threshold so a
+-			-- wider pane can resize without rebuilding rows. Only the empty
+-			-- strip needs scroll for measure, so the list keeps the wheel.
+-			table.insert(children, ui.row {
+-				float = { left = 0, right = 0, top = 0 },
+-				height = 0,
+-				max_width = 240,
+-				scroll = true,
+-				scrollbar = false,
+-				measure = { pane = true },
+-			})
+-		end
++		-- Include padding, but stop measuring at the size threshold so a
++		-- wider pane can resize without rebuilding rows. Only the empty
++		-- strip needs scroll for measure, so the list keeps the wheel.
++		table.insert(children, ui.row {
++			float = { left = 0, right = 0, top = 0 },
++			height = 0,
++			max_width = 240,
++			scroll = true,
++			scrollbar = false,
++			measure = { pane = true },
++		})
+ 		return ui.column { grow = true, gap = "none", padding = "small", table.unpack(children) }
+ 	end
+ 	return ui.panel {
+@@ -201,37 +193,7 @@
+ 	return ""
+ end
+ 
+-local function hasRoom(state: { paneWidth: number? }): boolean
+-	return (state.paneWidth or 0) >= 240
+-end
+-
+-type SizeColumn = { show: boolean, known: boolean }
+-
+-local function sizeCell(bytes: number, column: SizeColumn)
+-	local label = if column.show then ui.text { sizeLabel(bytes), size = "small", tone = "muted" } else nil
+-	if not column.known then
+-		return label
+-	end
+-	-- Keep one full-height slot. Replacing its text with flexible space
+-	-- avoids both an outgoing label and a new label growing from zero.
+-	return ui.row {
+-		self_align = "stretch",
+-		align = "stretch",
+-		grow = not column.show,
+-		shrink = false,
+-		label or ui.spacer(),
+-	}
+-end
+-
+-local function line(
+-	state: State,
+-	at: Line,
+-	root: string,
+-	cursor: boolean,
+-	framed: boolean,
+-	indexed: boolean,
+-	column: SizeColumn?
+-)
++local function line(state: State, at: Line, root: string, cursor: boolean, framed: boolean, indexed: boolean)
+ 	local entry = at.entry
+ 	if not entry then
+ 		return ui.row {
+@@ -266,7 +228,7 @@
+ 	local canOpen = not entry.dir and editable(at.path)
+ 	local selectFile = not entry.dir and (framed or not canOpen)
+ 	local action = if entry.dir then (if at.open then "collapse" else "expand") elseif selectFile then "select" else "open"
+-	local size = if entry.size and column then sizeCell(entry.size, column) else nil
++	local size = if framed and (state.paneWidth or 0) >= 240 and entry.size then sizeLabel(entry.size) else nil
+ 	return ui.row {
+ 		class = classes,
+ 		selection = selection,
+@@ -281,7 +243,7 @@
+ 		icon,
+ 		ui.text { if state.query ~= "" then at.path else entry.name, truncate = true },
+ 		if size then ui.spacer() else nil,
+-		size,
++		if size then ui.text { size, size = "small", tone = "muted" } else nil,
+ 	}
+ end
+ 
+@@ -424,10 +386,6 @@
+ 				ui.text { if pending then "Filtering…" elseif state.query == "" then "Empty folder" else "No matching files", tone = "muted" },
+ 			})
+ 		end
+-		local framed = props and props.framed or false
+-		local known = framed and knownWidth(props)
+-		local show = framed and hasRoom(if known then props else state)
+-		local column = if show or known then { show = show, known = known } else nil
+ 		return frame(props, {
+ 			root,
+ 			search,
+@@ -437,7 +395,7 @@
+ 				row_height = ROW_HEIGHT,
+ 				scroll_to = if cursor > 0 then cursor else nil,
+ 				row = function(index)
+-					return line(state, at(index), files.path, index == cursor, framed, files.expanded ~= nil, column)
++					return line(state, at(index), files.path, index == cursor, props and props.framed or false, files.expanded ~= nil)
+ 				end,
+ 			},
+ 		})

@@ -99,6 +99,22 @@ impl<'w> Draw<'w> for Stack {
                 cx,
             )
         });
+        let reach = self
+            .ends
+            .as_deref()
+            .and_then(|ends| ends.reach_end.as_ref())
+            .and_then(|reach| {
+                super::reach_end::reader(
+                    reach,
+                    super::ends::axes(self.direction, &self.frame),
+                    &handle,
+                    super::reach_end::ContentLength::Children(drawn),
+                    super::reach_end::items(&self.children, painter, place.owner),
+                    painter,
+                    place,
+                    cx,
+                )
+            });
         let element = element.children(children).scrollbars(
             &self.frame,
             self.direction,
@@ -117,7 +133,7 @@ impl<'w> Draw<'w> for Stack {
                 cx,
             )
         }));
-        let element = element.children(ends).children(revealed);
+        let element = element.children(ends).children(reach).children(revealed);
         // Hugging only says something across a column.
         let element = if self.frame.hug
             && self.frame.self_align.is_none()
@@ -137,7 +153,7 @@ impl<'w> Draw<'w> for Stack {
             None => element,
         };
         let element = match &self.pointer {
-            Some(pointer) => super::pointer::attach(element, pointer, place, cx),
+            Some(pointer) => super::pointer::attach(element, pointer, place, painter.workspace, cx),
             None => element,
         };
         let element = match (&self.outside, inside) {
@@ -434,13 +450,29 @@ impl<'w> Draw<'w> for Split {
                 {
                     body = body.opacity(amount);
                 }
+                let drawn = children.len();
                 let handle = painter.motion.scroll(&place.path);
-                let body = body.children(children).scrollbars(
-                    &pane.frame,
-                    Direction::Column,
-                    &handle,
-                    place.part("scrollbar").id(),
-                );
+                let reach = pane.reach_end.as_deref().and_then(|reach| {
+                    super::reach_end::reader(
+                        reach,
+                        super::ends::axes(Direction::Column, &pane.frame),
+                        &handle,
+                        super::reach_end::ContentLength::Children(drawn),
+                        super::reach_end::items(&pane.children, painter, place.owner),
+                        painter,
+                        &place,
+                        cx,
+                    )
+                });
+                let body = body
+                    .children(children)
+                    .scrollbars(
+                        &pane.frame,
+                        Direction::Column,
+                        &handle,
+                        place.part("scrollbar").id(),
+                    )
+                    .children(reach);
                 group.child(panel.child(body))
             });
         div()
@@ -488,7 +520,15 @@ impl<'w> Draw<'w> for Text {
     fn draw(&'w self, painter: &mut Painter<'w, '_>, place: &Place<'w>, cx: Cx) -> AnyElement {
         let look = painter.look(Part::Text, &self.look, false, place);
         let theme = cx.theme();
-        let mut element = div()
+        let element = div();
+        #[cfg(all(
+            test,
+            feature = "markdown",
+            feature = "studio",
+            any(target_os = "macos", target_os = "linux")
+        ))]
+        let element = crate::e2e::devtools_save::review::observe(element, place.owner, &self.text);
+        let mut element = element
             .id(place.id())
             .look(&look, theme)
             .edges(look.base.border, &look.base, theme)
@@ -610,6 +650,13 @@ impl<'w> Draw<'w> for Button {
             if !self.label.is_empty() {
                 element = element.h(px(28.)).px(px(10.));
             }
+        }
+        // Explicit dimensions override the component's normal and compact sizes.
+        if let Some(width) = look.base.width {
+            element = element.w(zoom::px(width)).flex_shrink_0();
+        }
+        if let Some(height) = look.base.height {
+            element = element.h(zoom::px(height)).flex_shrink_0();
         }
         // One handler for both: a button keeps only the last `on_click`.
         let send = self
@@ -739,32 +786,45 @@ impl<'w> Draw<'w> for Icon {
         if let Some(size) = self.size {
             element = element.text_scaled(size, theme);
         }
-        let mut icon = GpuiIcon::default().path(self.name.path());
-        let turned = if self.spin {
-            painter.spin()
+        let icon = if self.spin
+            && let Some(period) = painter.spin_period()
+        {
+            SpinningIcon {
+                path: self.name.path().into(),
+                period,
+            }
+            .into_any_element()
         } else {
-            None
+            GpuiIcon::default()
+                .path(self.name.path())
+                .into_any_element()
         };
-        if let Some(turned) = turned {
-            icon = icon.rotate(radians(turned * std::f32::consts::TAU));
-        }
-        let element =
-            with_extras(element.child(icon), &self.extras, painter, place, cx).into_any_element();
-        if turned.is_none() {
-            return element;
-        }
-        // It turns in a live view of its own, as a map moves: the frames it
-        // asks for replay what stands still around it (see `cached`).
-        match painter.live_view(place) {
-            Some(view) => {
-                painter.live_again(view);
-                painter.in_live_view(element, place)
-            },
-            None => {
-                painter.animating = true;
-                element
-            },
-        }
+        with_extras(element.child(icon), &self.extras, painter, place, cx).into_any_element()
+    }
+}
+
+/// An SVG icon turned by GPUI inside the painted scene, so spinning costs no
+/// view re-renders. Matches `GpuiIcon`'s sizing and inherited text colour.
+#[derive(IntoElement)]
+struct SpinningIcon {
+    path: SharedString,
+    period: std::time::Duration,
+}
+
+impl RenderOnce for SpinningIcon {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let style = window.text_style();
+        let text_size = style.font_size.to_pixels(window.rem_size());
+        let path = component::resolve_icon_path(self.path, cx);
+        svg()
+            .flex_shrink_0()
+            .size(text_size)
+            .text_color(style.color)
+            .path(path)
+            .with_timed_transformation(TimedTransformation::rotation(
+                self.period,
+                Transformation::default(),
+            ))
     }
 }
 

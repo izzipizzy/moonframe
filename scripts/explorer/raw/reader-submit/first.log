@@ -1,0 +1,18 @@
+gpui A 1 27 29 ok
+rune B 1 27 29 ok
+rune A 2 27 29 ok
+gpui B 2 27 29 ok
+gpui B 3 27 29 ok
+rune A 3 27 29 ok
+rune B 4 27 29 ok
+gpui A 4 27 29 ok
+first.jsonl e700be973d640c96c6c872cbd381a23a4656da87c4f0bffb60d9b577e6be9b6d
+batch host launch pid tagged acquisitions commits shown nonzero_shown draws decoded linked warm linked_warm missing missing_warm linked_shown linked_nonzero_shown
+first gpui 1 1013 1 30 30 30 0 28 27 27 24 24 1 0 27 0
+first rune 1 1031 1 249 248 248 0 28 27 27 24 24 1 0 27 0
+first rune 2 1034 1 248 248 248 0 28 27 27 24 24 1 0 27 0
+first gpui 2 1038 1 29 29 29 0 28 27 27 24 24 1 0 27 0
+first gpui 3 1056 1 29 29 29 0 28 27 27 24 24 1 0 27 0
+first rune 3 1074 1 248 247 246 0 28 27 27 24 24 1 0 27 0
+first rune 4 1077 1 243 243 242 0 28 27 27 24 24 1 0 27 0
+first gpui 4 1080 1 29 29 29 0 28 27 27 24 24 1 0 27 0

@@ -1,0 +1,21 @@
+host,command,response,round_trip_us
+gpui,preview,"ready 1 apply ""No matching commands"" -> ""No commands found""",7856
+gpui,decline 1,declined 1,207
+gpui,preview,"ready 2 apply ""No matching commands"" -> ""No commands found""",5067
+gpui,approve 2,stale 2,555
+gpui,preview,"ready 3 apply ""No matching commands"" -> ""No commands found""",4521
+gpui,approve 3,written 3,1532
+gpui,status,loaded applied,4086
+gpui,undo,"ready 4 undo ""No commands found"" -> ""No matching commands""",5132
+gpui,approve 4,written 4,1577
+gpui,status,loaded original,1580
+rune,preview,"ready 1 apply ""No matching commands"" -> ""No commands found""",8037
+rune,decline 1,declined 1,201
+rune,preview,"ready 2 apply ""No matching commands"" -> ""No commands found""",4004
+rune,approve 2,stale 2,590
+rune,preview,"ready 3 apply ""No matching commands"" -> ""No commands found""",4818
+rune,approve 3,written 3,1684
+rune,status,loaded applied,1790
+rune,undo,"ready 4 undo ""No commands found"" -> ""No matching commands""",4420
+rune,approve 4,written 4,1399
+rune,status,loaded original,2706

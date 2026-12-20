@@ -19,12 +19,17 @@ mod shell;
 // keep-sorted end
 
 use {
-    crate::{Ui, inspect::Crumb, style::Ink, theme::Palette},
+    crate::{
+        Ui,
+        inspect::{Crumb, InspectBox},
+        style::Ink,
+        theme::Palette,
+    },
     moonframe_core::{
-        Direction, IconName, Look, Node, Part, Resolved, Rules, SHELL, Slot, States, Token,
+        Direction, IconName, Look, Node, Part, Resolved, Rules, SHELL, Scroll, Slot, States, Token,
         Workspace,
     },
-    rune::{Cursor, Drag, El, Phase, col, row, text},
+    rune::{Cursor, Drag, El, Live, Phase, col, row, text},
     std::{cell::RefCell, sync::LazyLock},
 };
 
@@ -76,6 +81,10 @@ pub(crate) struct Place<'w> {
     parent: Direction,
     ink: Ink,
     mounts: usize,
+    /// Labels and icons inherit their control, independent controls start afresh.
+    picked_action: Option<std::rc::Rc<(String, moonframe_core::SemanticAction)>>,
+    /// Parent box index in `ui.inspecting.boxes` while an inspector pick is active.
+    parent_box: Option<usize>,
 }
 
 impl Place<'_> {
@@ -104,6 +113,7 @@ pub(crate) fn window(ui: &Ui) -> El {
     ui.terminals.shown.borrow_mut().clear();
     ui.videos.frame_began();
     ui.crumbs.borrow_mut().clear();
+    ui.inspecting.boxes.borrow_mut().clear();
     let workspace = ui.workspace();
     let painter = Painter {
         ui,
@@ -133,6 +143,8 @@ pub(crate) fn window(ui: &Ui) -> El {
             line_height: None,
         },
         mounts: 0,
+        picked_action: None,
+        parent_box: None,
     };
     let shell = if let Some(name) = &ui.shows {
         // As GPUI's mod window: the mod fills it.
@@ -151,6 +163,13 @@ pub(crate) fn window(ui: &Ui) -> El {
             ui.terminals.paste(text);
         })
         .child(shell);
+    // Explicit transitions already have scaled durations. Rune also springs
+    // default colors and geometry, even on nodes with no transition rule.
+    let root = if workspace.stylesheet().animations_enabled() {
+        root
+    } else {
+        root.instant_changes().token_motion(rune::Spring::NONE)
+    };
     let root = painter
         .floating
         .into_inner()
@@ -175,14 +194,27 @@ pub(crate) fn window(ui: &Ui) -> El {
     root.child(
         rune::el()
             .key("inspect-layer")
+            .preserve_focus_on_press(true)
             .pin(Some(0.), Some(0.), Some(0.), Some(0.))
             .cursor(Cursor::Crosshair)
-            .on_drag(|ui: &mut Ui, drag: &mut Drag, _: &mut rune::Tx| {
+            .on_drag(|ui: &mut Ui, drag: &mut Drag, tx: &mut rune::Tx| {
                 if matches!(drag.phase, Phase::Up) && !drag.cancelled() {
-                    ui.pick_at((drag.x, drag.y));
+                    ui.pick_at((drag.x, drag.y), tx);
                 }
             }),
     )
+}
+
+fn unnamed_label(node: &Node) -> String {
+    match node {
+        Node::List(_) => "ui.list",
+        Node::Split(_) => "ui.split",
+        Node::Region(_) => "ui.region",
+        Node::Map(_) => "ui.map",
+        Node::Video(_) => "ui.video",
+        _ => "node",
+    }
+    .to_owned()
 }
 
 /// What Inspect Element calls `node`, and the line that built it.
@@ -305,6 +337,7 @@ impl<'w> Painter<'w> {
                     owner: name,
                     path: format!("{}>{name}", place.path),
                     mounts: place.mounts + 1,
+                    picked_action: None,
                     parent: Direction::Row,
                     ..place.clone()
                 };
@@ -332,6 +365,7 @@ impl<'w> Painter<'w> {
             owner,
             path: format!("{}>{owner}", place.path),
             mounts: place.mounts + 1,
+            picked_action: None,
             ..place.clone()
         };
         let drawn = self.node(view, &inner);
@@ -369,6 +403,17 @@ impl<'w> Painter<'w> {
                     _ if slotted => place.child(slots[index].saturating_sub(1)),
                     _ => place.child(index),
                 };
+                // A plain text child normally has no key. Giving it one for
+                // inspection restarts Rune's enter transition on every toggle.
+                if self.ui.inspecting.layout_tracking
+                    && self.ui.inspecting.asker.is_none()
+                    && matches!(node, Node::Text(_))
+                    && !node.blocks_inherited_pick()
+                {
+                    return self
+                        .drawn(node, &inner)
+                        .trace_name(crate::inspect::STACK_LABEL);
+                }
                 self.node(node, &inner)
             })
             .collect()
@@ -382,23 +427,135 @@ impl<'w> Painter<'w> {
             .collect()
     }
 
+    fn inspect_box_flags(&self, node: &Node, place: &Place) -> (bool, bool) {
+        let resolved = node.style_part().and_then(|part| {
+            let look = node.style_look()?;
+            Some(self.look(part, look, node.style_states(None), place).base)
+        });
+        let clips = resolved.as_ref().is_some_and(|s| s.clip == Some(true))
+            || matches!(node, Node::Stack(stack) if stack.frame.scroll != Scroll::No)
+            || matches!(node, Node::Panel(panel) if panel.frame.scroll != Scroll::No
+                || resolved.as_ref().is_some_and(|s| s.radius.is_some()))
+            || matches!(node, Node::Region(region) if region.direction == Direction::Row)
+            || matches!(
+                node,
+                Node::List(_)
+                    | Node::Image(_)
+                    | Node::Markdown(_)
+                    | Node::Browser(_)
+                    | Node::Terminal(_)
+                    | Node::Document(_)
+                    | Node::Map(_)
+                    | Node::Video(_)
+            );
+        let visible_opacity = resolved
+            .as_ref()
+            .is_none_or(|s| s.opacity.is_none_or(|a| a > 0.));
+        let has_surface = visible_opacity
+            && (resolved.as_ref().is_some_and(|s| {
+                s.background
+                    .as_ref()
+                    .is_some_and(|color| self.palette.color(color).a > 0.)
+                    || s.gradient.is_some_and(|gradient| {
+                        self.palette.color(&gradient.from).a > 0.
+                            || self.palette.color(&gradient.to).a > 0.
+                    })
+            }) || matches!(
+                node,
+                Node::Stack(stack)
+                    if stack
+                        .frame
+                        .surface
+                        .is_some_and(|surface| self.palette.surface(surface).a > 0.)
+            ) || matches!(
+                node,
+                Node::Text(_)
+                    | Node::Button(_)
+                    | Node::Input(_)
+                    | Node::Badge(_)
+                    | Node::Panel(_)
+                    | Node::Image(_)
+                    | Node::Terminal(_)
+                    | Node::Browser(_)
+                    | Node::Document(_)
+                    | Node::Map(_)
+                    | Node::Video(_)
+            ));
+        (clips, has_surface)
+    }
+
     pub(crate) fn node(&self, node: &'w Node, place: &Place<'w>) -> El {
-        let drawn = self.drawn(node, place);
-        if self.ui.inspecting.asker.is_none() {
-            return drawn;
+        if self.ui.inspecting.asker.is_none() && !self.ui.inspecting.layout_tracking {
+            return self.drawn(node, place);
         }
-        let Some((element, line)) = named(node) else {
-            return drawn;
+        let boundary = node.blocks_inherited_pick();
+        let named_info = named(node);
+        let mut live_rect: Option<Live<[f32; 4]>> = None;
+        let mut child_place = if boundary {
+            Place {
+                picked_action: self
+                    .ws
+                    .inspector_action(place.owner, node)
+                    .map(std::rc::Rc::new),
+                ..place.clone()
+            }
+        } else {
+            place.clone()
+        };
+        if self.ui.inspecting.asker.is_some() {
+            let (clips, has_surface) = self.inspect_box_flags(node, &child_place);
+            if named_info.is_some() || clips {
+                let rect = Live::new([0.; 4]);
+                let label = named_info
+                    .as_ref()
+                    .map(|(label, _)| label.clone())
+                    .unwrap_or_else(|| unnamed_label(node));
+                let mut boxes = self.ui.inspecting.boxes.borrow_mut();
+                let idx = boxes.len();
+                boxes.push(InspectBox {
+                    key: child_place.path.clone(),
+                    label,
+                    parent: child_place.parent_box,
+                    clips,
+                    is_text: matches!(node, Node::Text(_)),
+                    has_surface,
+                    rect: rect.clone(),
+                });
+                drop(boxes);
+                child_place.parent_box = Some(idx);
+                live_rect = Some(rect);
+            }
+        }
+        let drawn = self.drawn(node, &child_place);
+        let Some((element, line)) = named_info else {
+            return match live_rect {
+                Some(rect) => drawn.drawn_rect_into(&rect),
+                None => drawn,
+            };
         };
         self.ui
             .crumbs
             .borrow_mut()
-            .insert(place.path.clone(), Crumb {
+            .insert(child_place.path.clone(), Crumb {
                 element,
-                owner: place.owner.to_owned(),
+                owner: child_place.owner.to_owned(),
                 line,
+                layout: if self.ui.inspecting.layout_tracking {
+                    moonframe_core::LayoutHit::record(self.ws, child_place.owner, node)
+                        .map(std::rc::Rc::new)
+                } else {
+                    None
+                },
+                boundary,
+                picked_action: child_place.picked_action.clone(),
             });
-        drawn.key(place.path.clone())
+        if let Some(rect) = live_rect {
+            drawn.key(child_place.path).drawn_rect_into(&rect)
+        } else if self.ui.inspecting.asker.is_some() {
+            drawn.key(child_place.path)
+        } else {
+            drawn
+        }
     }
 
     fn drawn(&self, node: &'w Node, place: &Place<'w>) -> El {

@@ -1,0 +1,55 @@
+--- a/crates/moonframe-rune/src/render.rs
++++ b/crates/moonframe-rune/src/render.rs
+@@ -10,6 +10,7 @@
+ mod ends;
+ mod floating;
+ mod gallery;
++mod identity;
+ mod leaves;
+ mod markdown;
+ mod plots;
+--- a/crates/moonframe-rune/src/render/containers.rs
++++ b/crates/moonframe-rune/src/render/containers.rs
+@@ -504,22 +504,27 @@
+         let end = list.start + list.rows.len();
+         let above = heights.top(list.start);
+         let below = heights.total(list.count) - heights.top(end);
+-        #[cfg(test)]
+-        let start = std::time::Instant::now();
+-        let rows = self.nodes(&list.rows, place);
+-        #[cfg(test)]
+-        self.ui.probe.owner(place.owner).rows(start, rows.len());
+-        let rows = rows
+-            .into_iter()
+-            .enumerate()
+-            .map(|(offset, built)| built.h(heights.height(list.start + offset)).w_full());
+         let report_end = self.list_ends(list.ends.as_deref(), place);
+-        let element = col()
+-            .key(place.path.clone())
+-            .min_h(0.)
+-            .child(el().h(above))
+-            .children(rows.collect::<Vec<_>>())
+-            .child(el().h(below))
++        let element = col().key(place.path.clone()).min_h(0.);
++        let keys = crate::render::identity::keys(list);
++        let element = if std::env::var_os("INBOX_LATE").is_some() {
++            element.child(crate::render::identity::rows(list, place, above, below, keys))
++        } else {
++            let start = std::time::Instant::now();
++            let rows = if let Some(keys) = keys {
++                list.rows.iter().zip(keys).map(|(node, key)| {
++                    self.node(node, &place.keyed(&key))
++                }).collect()
++            } else {
++                self.nodes(&list.rows, place)
++            };
++            self.ui.probe.owner(place.owner).rows(start, rows.len());
++            let rows = rows.into_iter().enumerate().map(|(i, row)| {
++                row.h(heights.height(list.start + i)).w_full()
++            });
++            element.child(el().h(above)).children(rows.collect::<Vec<_>>()).child(el().h(below))
++        };
++        let element = element
+             .scroll(ScrollSpec {
+                 stick_bottom: list.frame.follow,
+             })

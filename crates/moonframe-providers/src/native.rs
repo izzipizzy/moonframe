@@ -25,16 +25,33 @@ use {
 
 mod access;
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Dispatch {
+    pub(crate) window: Option<u64>,
+    pub(crate) sequence: Option<std::num::NonZeroU64>,
+}
+
 thread_local! {
     /// The window whose message the provider on this thread is handling,
     /// which what it sends meanwhile answers.
-    static ANSWERING: Cell<Option<u64>> = const { Cell::new(None) };
+    static ANSWERING: Cell<Option<Dispatch>> = const { Cell::new(None) };
+}
+
+pub(crate) fn dispatch_sequence() -> Option<std::num::NonZeroU64> {
+    ANSWERING.get()?.sequence
 }
 
 /// Which of the app's windows a message came from, kept by a native
 /// provider to answer it later ([`Handle::origin`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Origin(Option<u64>);
+
+impl Origin {
+    /// The window that sent the message, or `None` outside a multi-window dispatch.
+    pub fn window(self) -> Option<u64> {
+        self.0
+    }
+}
 
 /// A provider written in Rust and built into the app.
 ///
@@ -46,7 +63,14 @@ pub trait Native: Send {
     /// Called once, before anything else.
     fn start(&mut self, host: &Handle) -> Result<(), String>;
 
-    /// Called every `interval` seconds of provider.toml.
+    /// Return false when only a message can make work available. The worker
+    /// then sleeps until a message or shutdown. Checked after `start`,
+    /// `receive` and `tick`; keep true while awaiting background results.
+    fn needs_tick(&self) -> bool {
+        true
+    }
+
+    /// Called every `interval` seconds of provider.toml while ticking.
     fn tick(&mut self, host: &Handle);
 
     /// A message from the mod `from`.
@@ -77,15 +101,22 @@ impl Handle {
     /// `events`: what the host makes, and what a native provider's own
     /// tests make to drive it.
     pub fn new(name: &str, dir: &Path, settings: Data, events: crate::Events) -> Self {
+        Self::with_publish(name, dir, settings, events, crate::Publish::All)
+    }
+
+    /// Like a provider launched with the specified manifest delivery policy.
+    pub fn with_publish(
+        name: &str,
+        dir: &Path,
+        settings: Data,
+        events: crate::Events,
+        publish: crate::Publish,
+    ) -> Self {
         Self {
             name: name.to_owned(),
             dir: dir.to_owned(),
             settings,
-            publisher: crate::Publisher::new(
-                name.to_owned(),
-                Arc::clone(&events),
-                crate::Publish::All,
-            ),
+            publisher: crate::Publisher::new(name.to_owned(), Arc::clone(&events), publish),
             events,
             access: None,
         }
@@ -108,7 +139,15 @@ impl Handle {
 
     /// Shares `data` as `app.<name>`.
     pub fn publish(&self, data: Data) {
+        moonframe_core::perf::mark("publish", &self.name);
         self.publisher.publish(data);
+    }
+
+    /// A replaceable answer. With publish = "latest" a superseded result
+    /// can still be rejected when its event reaches the foreground.
+    pub fn publish_revision(&self, data: Data, revision: crate::latest::Revision) {
+        moonframe_core::perf::mark("publish", &self.name);
+        self.publisher.publish_revision(data, Some(revision));
     }
 
     /// Shares JSON as `app.<name>`, bounded like a process provider's; one
@@ -126,7 +165,7 @@ impl Handle {
             provider: self.name.clone(),
             to: to.to_owned(),
             msg,
-            origin: ANSWERING.get(),
+            origin: self.origin().0,
         });
     }
 
@@ -135,7 +174,7 @@ impl Handle {
     /// `receive` returns (each tick, say) still reaches only that window's
     /// mod. Outside `receive` it is every window.
     pub fn origin(&self) -> Origin {
-        Origin(ANSWERING.get())
+        Origin(ANSWERING.get().and_then(|dispatch| dispatch.window))
     }
 
     /// Sends `msg` to the mod `to` in the window `origin` names, as
@@ -185,13 +224,28 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
         context.ended(problem, crate::RunEnd::Failed, false);
         return;
     };
+    // Tie desktop/instance cleanup to this worker's exit rather than the last
+    // `Handle` clone, which background threads may retain past worker exit.
+    struct WorkerExit(Arc<access::Access>);
+    impl WorkerExit {
+        fn detach(&self) {
+            self.0.detach();
+        }
+    }
+    impl Drop for WorkerExit {
+        fn drop(&mut self) {
+            self.detach();
+        }
+    }
+    let access = Arc::new(access::Access::of(context));
+    let exit = WorkerExit(Arc::clone(&access));
     let host = Handle {
         name: context.name.clone(),
         dir: context.dir.clone(),
         settings: json::from_json(&context.manifest.settings).unwrap_or(Data::Nil),
         events: Arc::clone(&context.events),
         publisher: crate::Publisher::of(context),
-        access: Some(Arc::new(access::Access::of(context))),
+        access: Some(access),
     };
     // A panic in the provider is its own failure; the app goes on.
     let guarded = |call: &mut dyn FnMut() -> Result<(), String>| {
@@ -212,24 +266,61 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
         }
     }
     let mut provider = factory();
-    if let Err(problem) = guarded(&mut || provider.start(&host)) {
+    let mut ticking = true;
+    if let Err(problem) = guarded(&mut || {
+        provider.start(&host)?;
+        ticking = provider.needs_tick();
+        Ok(())
+    }) {
+        exit.detach();
         context.ended(format!("start: {problem}"), crate::RunEnd::Failed, false);
         return;
     }
     tracing::info!(provider = %context.name, "running");
     context.status(moonframe_core::entries::EntryState::Ok, None);
+    let guards_desktop = context.builtin.guards_desktop;
     loop {
         if context.stopped() {
             return;
         }
-        let result = match context.messages.recv_timeout(context.manifest.interval) {
+        // Running::drop wakes either wait even if a callback owns a sender.
+        let next = if ticking {
+            context.messages.recv_timeout(context.manifest.interval)
+        } else {
+            context
+                .messages
+                .recv()
+                .map_err(|_| RecvTimeoutError::Disconnected)
+        };
+        // Neither the shutdown wake nor queued work can reach the provider
+        // once the worker observes cancellation.
+        if context.stopped() {
+            return;
+        }
+        let result = match next {
+            Ok(message) if guards_desktop && crate::capability::forged_desktop_event(&message) => {
+                tracing::warn!(provider = %context.name, from = %message.from, "dropped a mod's message shaped as a desktop_event");
+                continue;
+            },
+            Ok(message)
+                if guards_desktop
+                    && crate::capability::stale_desktop_event(&message, context.instance_epoch) =>
+            {
+                tracing::debug!(provider = %context.name, epoch = context.instance_epoch, "dropped stale desktop_event");
+                continue;
+            },
             Ok(message) => {
                 // `guarded` takes an `FnMut`; the message is moved in once.
                 let mut data = Some(message.data);
                 ANSWERING.set(message.origin);
                 let result = guarded(&mut || {
                     if let Some(data) = data.take() {
+                        moonframe_core::perf::mark("receive", host.name());
+                        tracing::trace!(target: "moonframe::interaction", stage="receive",
+                            at_us=%moonframe_core::perf::unix_micros(), provider=%host.name().escape_debug(),
+                            dispatch=?dispatch_sequence(), "provider dispatch");
                         provider.receive(&host, &message.from, data);
+                        ticking = provider.needs_tick();
                     }
                     Ok(())
                 });
@@ -238,11 +329,13 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
             },
             Err(RecvTimeoutError::Timeout) => guarded(&mut || {
                 provider.tick(&host);
+                ticking = provider.needs_tick();
                 Ok(())
             }),
             Err(RecvTimeoutError::Disconnected) => return,
         };
         if let Err(problem) = result {
+            exit.detach();
             context.ended(problem, crate::RunEnd::Trapped, false);
             return;
         }
@@ -253,8 +346,15 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use {
-        super::*,
-        std::sync::{Arc, Mutex},
+        crate::{
+            Event,
+            native::{ANSWERING, Dispatch, Handle},
+        },
+        moonframe_core::Data,
+        std::{
+            path::Path,
+            sync::{Arc, Mutex, atomic::Ordering},
+        },
     };
 
     #[test]
@@ -269,7 +369,10 @@ mod tests {
             })
         };
         let host = Handle::new("p", Path::new("."), Data::Nil, events);
-        ANSWERING.set(Some(3));
+        ANSWERING.set(Some(Dispatch {
+            window: Some(3),
+            sequence: std::num::NonZeroU64::new(1),
+        }));
         let origin = host.origin();
         ANSWERING.set(None);
         // Later, on a tick: the plain send is for every window.

@@ -1,0 +1,11 @@
+--- base.luau
++++ strip.luau
+@@ -39 +39 @@
+-			float = { left = 0, right = 0, top = 0 },
++			float = { left = 239, right = 0, top = 0 },
+@@ -41 +41 @@
+-			max_width = 240,
++			max_width = 1,
+@@ -229 +229 @@
+-	local size = if framed and (state.paneWidth or 0) >= 240 and entry.size then sizeLabel(entry.size) else nil
++	local size = if framed and (state.paneWidth or 0) >= 1 and entry.size then sizeLabel(entry.size) else nil

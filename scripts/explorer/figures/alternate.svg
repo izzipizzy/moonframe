@@ -1,0 +1,128 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="848" role="img" aria-labelledby="title desc">
+<title id="title">One traversal per live view</title><desc id="desc">Each dot compares the new and previous readers in one launch. Negative changes mean the newer reader was faster in that launch.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1100.00" height="848" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / LUAU / macOS GUEST</text>
+<text x="38" y="86" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">One reader per draw, both in one window</text>
+<text x="40" y="123" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Each dot is one launch. Match draws with the same selection, then take the median change in time.</text>
+<text x="40" y="154" font-size="16" fill="#486176" font-weight="400" text-anchor="start">New minus previous, in milliseconds. Negative means earlier. Each pair of rows has its own scale.</text>
+<text x="1060" y="193" font-size="15" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<text x="40" y="267" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Checked traversal</text>
+<rect x="333.00" y="214" width="1.00" height="97" fill="#d5e0e1"/>
+<text x="333" y="204" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">-0.8</text>
+<rect x="613.00" y="214" width="1.00" height="97" fill="#486176"/>
+<text x="613" y="204" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0</text>
+<rect x="893.00" y="214" width="1.00" height="97" fill="#d5e0e1"/>
+<text x="893" y="204" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">+0.8</text>
+<text x="296" y="243" font-size="16" fill="#486176" font-weight="600" text-anchor="end">GPUI</text>
+<rect x="333.00" y="238" width="560.00" height="1" fill="#d5e0e1"/>
+<circle cx="373.40" cy="238.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="485.23" cy="238.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="517.89" cy="238.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="523.24" cy="226.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="531.26" cy="238.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="549.88" cy="238.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="579.04" cy="238.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="585.66" cy="226.00" r="5.4" fill="#096c74" stroke="white"/>
+<text x="1060" y="244" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.245</text>
+<text x="296" y="292" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Rune</text>
+<rect x="333.00" y="287" width="560.00" height="1" fill="#d5e0e1"/>
+<circle cx="355.26" cy="287.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="509.70" cy="287.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="526.62" cy="287.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="527.56" cy="275.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="556.22" cy="287.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="557.17" cy="275.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="587.30" cy="287.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="621.06" cy="287.00" r="5.4" fill="#b35a33" stroke="white"/>
+<text x="1060" y="293" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.203</text>
+<text x="40" y="409" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Luau view</text>
+<rect x="333.00" y="356" width="1.00" height="97" fill="#d5e0e1"/>
+<text x="333" y="346" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">-0.4</text>
+<rect x="613.00" y="356" width="1.00" height="97" fill="#486176"/>
+<text x="613" y="346" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0</text>
+<rect x="893.00" y="356" width="1.00" height="97" fill="#d5e0e1"/>
+<text x="893" y="346" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">+0.4</text>
+<text x="296" y="385" font-size="16" fill="#486176" font-weight="600" text-anchor="end">GPUI</text>
+<rect x="333.00" y="380" width="560.00" height="1" fill="#d5e0e1"/>
+<circle cx="341.25" cy="380.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="367.30" cy="380.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="506.18" cy="380.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="562.37" cy="380.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="654.33" cy="380.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="733.82" cy="380.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="736.43" cy="368.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="781.64" cy="380.00" r="5.4" fill="#b35a33" stroke="white"/>
+<text x="1060" y="386" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.007</text>
+<text x="296" y="434" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Rune</text>
+<rect x="333.00" y="429" width="560.00" height="1" fill="#d5e0e1"/>
+<circle cx="416.05" cy="429.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="486.32" cy="429.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="550.95" cy="429.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="590.57" cy="429.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="597.03" cy="417.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="637.66" cy="429.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="724.53" cy="429.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="730.44" cy="417.00" r="5.4" fill="#b35a33" stroke="white"/>
+<text x="1060" y="435" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.027</text>
+<text x="40" y="551" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">View + traversal</text>
+<rect x="333.00" y="498" width="1.00" height="97" fill="#d5e0e1"/>
+<text x="333" y="488" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">-2</text>
+<rect x="613.00" y="498" width="1.00" height="97" fill="#486176"/>
+<text x="613" y="488" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0</text>
+<rect x="893.00" y="498" width="1.00" height="97" fill="#d5e0e1"/>
+<text x="893" y="488" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">+2</text>
+<text x="296" y="527" font-size="16" fill="#486176" font-weight="600" text-anchor="end">GPUI</text>
+<rect x="333.00" y="522" width="560.00" height="1" fill="#d5e0e1"/>
+<circle cx="462.81" cy="522.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="497.48" cy="522.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="544.91" cy="522.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="566.50" cy="522.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="574.02" cy="510.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="579.22" cy="522.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="633.96" cy="522.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="640.63" cy="510.00" r="5.4" fill="#b35a33" stroke="white"/>
+<text x="1060" y="528" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.305</text>
+<text x="296" y="576" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Rune</text>
+<rect x="333.00" y="571" width="560.00" height="1" fill="#d5e0e1"/>
+<circle cx="489.64" cy="571.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="554.51" cy="571.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="567.58" cy="571.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="578.71" cy="571.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="581.52" cy="559.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="582.19" cy="583.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="610.08" cy="571.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="631.23" cy="571.00" r="5.4" fill="#b35a33" stroke="white"/>
+<text x="1060" y="577" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.235</text>
+<text x="40" y="693" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Click to color marker</text>
+<rect x="333.00" y="640" width="1.00" height="97" fill="#d5e0e1"/>
+<text x="333" y="630" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">-3</text>
+<rect x="613.00" y="640" width="1.00" height="97" fill="#486176"/>
+<text x="613" y="630" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0</text>
+<rect x="893.00" y="640" width="1.00" height="97" fill="#d5e0e1"/>
+<text x="893" y="630" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">+3</text>
+<text x="296" y="669" font-size="16" fill="#486176" font-weight="600" text-anchor="end">GPUI</text>
+<rect x="333.00" y="664" width="560.00" height="1" fill="#d5e0e1"/>
+<circle cx="468.61" cy="664.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="497.41" cy="664.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="499.32" cy="652.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="510.05" cy="664.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="582.90" cy="664.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="589.39" cy="652.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="589.48" cy="676.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="620.05" cy="664.00" r="5.4" fill="#b35a33" stroke="white"/>
+<text x="1060" y="670" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">-0.713</text>
+<text x="296" y="718" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Rune</text>
+<rect x="333.00" y="713" width="560.00" height="1" fill="#d5e0e1"/>
+<circle cx="495.54" cy="713.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="509.45" cy="713.00" r="5.4" fill="#096c74" stroke="white"/>
+<circle cx="613.42" cy="713.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="625.23" cy="713.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="705.17" cy="713.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="728.13" cy="713.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="801.49" cy="713.00" r="5.4" fill="#b35a33" stroke="white"/>
+<circle cx="833.45" cy="713.00" r="5.4" fill="#b35a33" stroke="white"/>
+<text x="1060" y="719" font-size="19" fill="#132d42" font-weight="600" text-anchor="end">+0.559</text>
+<rect x="40.00" y="766" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="806" font-size="16" fill="#486176" font-weight="400" text-anchor="start">The marker uses the guest capture timestamp. It includes event delivery, rendering and display scheduling.</text>
+</g></svg>

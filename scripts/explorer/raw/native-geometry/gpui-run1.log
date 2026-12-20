@@ -1,0 +1,70 @@
+fb9e4ae4cdb2f3318f753d144e7ce369aa43801ca3cd76fca8873944c9124831  $STUDY/gpui.test
+ARM original
+
+running 1 test
+test e2e::geometry::geometry_activation ... GEOM Target 20 14 0 0 320 56 true
+DELIVERY Target 20 14 "N" "T"
+GEOM Target 80 14 0 0 320 56 false
+DELIVERY Target 80 14 "N" "N"
+GEOM Second 20 70 0 128 320 192 true
+DELIVERY Second 20 70 "" "S"
+GEOM Second 20 88 0 128 320 192 true
+DELIVERY Second 20 88 "" ""
+GEOM First 20 14 0 -32 320 32 true
+DELIVERY First 20 14 "N" "T"
+GEOM Second 20 38 0 32 320 96 true
+DELIVERY Second 20 38 "S" "S"
+GEOM Second 20 22 0 32 320 96 true
+DELIVERY Second 20 22 "S" "T"
+GEOM Third 20 64 0 96 320 160 true
+DELIVERY Third 20 64 "D" "D"
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 766 filtered out; finished in 0.48s
+
+ARM prior
+
+running 1 test
+test e2e::geometry::geometry_activation ... GEOM Target 20 14 0 0 96 56 true
+DELIVERY Target 20 14 "N" "T"
+GEOM Target 80 14 0 0 96 56 false
+DELIVERY Target 80 14 "N" "N"
+GEOM Second 20 70 0 128 320 160 true
+DELIVERY Second 20 70 "" "S"
+GEOM Second 20 88 0 128 320 160 false
+DELIVERY Second 20 88 "" ""
+GEOM First 20 14 0 64 320 64 false
+DELIVERY First 20 14 "N" "T"
+GEOM Second 20 38 0 64 320 96 true
+DELIVERY Second 20 38 "S" "S"
+GEOM Second 20 22 0 64 320 96 false
+DELIVERY Second 20 22 "S" "T"
+GEOM Third 20 64 0 96 320 160 true
+DELIVERY Third 20 64 "D" "D"
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 766 filtered out; finished in 0.48s
+
+ARM refined
+
+running 1 test
+test e2e::geometry::geometry_activation ... GEOM Target 20 14 0 0 96 56 true
+DELIVERY Target 20 14 "T" "T"
+GEOM Target 80 14 0 0 96 56 false
+DELIVERY Target 80 14 "T" "N"
+GEOM Second 20 70 0 128 320 160 true
+DELIVERY Second 20 70 "S" "S"
+GEOM Second 20 88 0 128 320 160 false
+DELIVERY Second 20 88 "S" ""
+GEOM First 20 14 0 64 320 64 false
+DELIVERY First 20 14 "" "T"
+GEOM Second 20 38 0 64 320 96 true
+DELIVERY Second 20 38 "S" "S"
+GEOM Second 20 22 0 64 320 96 false
+DELIVERY Second 20 22 "S" "T"
+GEOM Third 20 64 0 96 320 160 true
+DELIVERY Third 20 64 "D" "D"
+ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 766 filtered out; finished in 0.49s
+

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="792" role="img" aria-labelledby="title desc">
+<title id="title">Press ownership across redraws</title><desc id="desc">Passing headless GPUI tests per group. Each test checks the callbacks that ran when a press overlapped a change to the control.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1100.00" height="792" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / GPUI / HEADLESS TESTS</text>
+<text x="38" y="84" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Which action owns the release?</text>
+<text x="40" y="122" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">A control keeps its identity while its handlers change. Each cell counts tests with the expected callbacks.</text>
+<text x="40" y="181" font-size="17" fill="#486176" font-weight="600" text-anchor="start">What happened while held</text>
+<text x="531" y="181" font-size="17" fill="#132d42" font-weight="600" text-anchor="middle">Stock 0.3.0</text>
+<text x="742" y="181" font-size="17" fill="#132d42" font-weight="600" text-anchor="middle">First patch</text>
+<text x="953" y="181" font-size="17" fill="#132d42" font-weight="600" text-anchor="middle">Revised patch</text>
+<text x="40" y="232" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Redraw or replace a handler</text>
+<rect x="434.00" y="202" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="531" y="232" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">8 / 8</text>
+<rect x="645.00" y="202" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="742" y="232" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">8 / 8</text>
+<rect x="856.00" y="202" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="953" y="232" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">8 / 8</text>
+<text x="40" y="290" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Remove all handlers</text>
+<rect x="434.00" y="260" width="194.00" height="48" fill="#fbe5d7"/>
+<text x="531" y="290" font-size="18" fill="#a14620" font-weight="600" text-anchor="middle">0 / 4</text>
+<rect x="645.00" y="260" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="742" y="290" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">4 / 4</text>
+<rect x="856.00" y="260" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="953" y="290" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">4 / 4</text>
+<text x="40" y="348" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Remove one handler, keep others</text>
+<rect x="434.00" y="318" width="194.00" height="48" fill="#fbe5d7"/>
+<text x="531" y="348" font-size="18" fill="#a14620" font-weight="600" text-anchor="middle">0 / 8</text>
+<rect x="645.00" y="318" width="194.00" height="48" fill="#fbe5d7"/>
+<text x="742" y="348" font-size="18" fill="#a14620" font-weight="600" text-anchor="middle">0 / 8</text>
+<rect x="856.00" y="318" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="953" y="348" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">8 / 8</text>
+<text x="40" y="406" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Switch to a different action</text>
+<rect x="434.00" y="376" width="194.00" height="48" fill="#fbe5d7"/>
+<text x="531" y="406" font-size="18" fill="#a14620" font-weight="600" text-anchor="middle">1 / 7</text>
+<rect x="645.00" y="376" width="194.00" height="48" fill="#fbe5d7"/>
+<text x="742" y="406" font-size="18" fill="#a14620" font-weight="600" text-anchor="middle">1 / 7</text>
+<rect x="856.00" y="376" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="953" y="406" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">7 / 7</text>
+<text x="40" y="464" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Keep the original action</text>
+<rect x="434.00" y="434" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="531" y="464" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">4 / 4</text>
+<rect x="645.00" y="434" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="742" y="464" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">4 / 4</text>
+<rect x="856.00" y="434" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="953" y="464" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">4 / 4</text>
+<text x="40" y="522" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Continue an active drag</text>
+<rect x="434.00" y="492" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="531" y="522" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">4 / 4</text>
+<rect x="645.00" y="492" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="742" y="522" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">4 / 4</text>
+<rect x="856.00" y="492" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="953" y="522" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">4 / 4</text>
+<text x="40" y="580" font-size="18" fill="#132d42" font-weight="400" text-anchor="start">Focus, repeats and release keys</text>
+<rect x="434.00" y="550" width="194.00" height="48" fill="#fbe5d7"/>
+<text x="531" y="580" font-size="18" fill="#a14620" font-weight="600" text-anchor="middle">4 / 11</text>
+<rect x="645.00" y="550" width="194.00" height="48" fill="#fbe5d7"/>
+<text x="742" y="580" font-size="18" fill="#a14620" font-weight="600" text-anchor="middle">4 / 11</text>
+<rect x="856.00" y="550" width="194.00" height="48" fill="#e2f1ed"/>
+<text x="953" y="580" font-size="18" fill="#096c74" font-weight="600" text-anchor="middle">11 / 11</text>
+<rect x="40.00" y="621" width="1020.00" height="1" fill="#d5e0e1"/>
+<text x="40" y="664" font-size="21" fill="#132d42" font-weight="600" text-anchor="start">All cases</text>
+<text x="531" y="664" font-size="22" fill="#132d42" font-weight="700" text-anchor="middle">21 / 46</text>
+<text x="742" y="664" font-size="22" fill="#132d42" font-weight="700" text-anchor="middle">25 / 46</text>
+<text x="953" y="664" font-size="22" fill="#132d42" font-weight="700" text-anchor="middle">46 / 46</text>
+<text x="40" y="721" font-size="17" fill="#486176" font-weight="400" text-anchor="start">The first patch cancels a press when all handlers disappear. The revision tracks each input separately.</text>
+<text x="40" y="752" font-size="17" fill="#486176" font-weight="400" text-anchor="start">A handler that stays available can change. An active drag keeps the payload it started with.</text>
+</g></svg>

@@ -1566,6 +1566,20 @@ A row or column hears more than clicks:
   way to do the same.
 - `drop = <msg>` gets files dropped from other apps (`paths`); the mod's
   `ui.image` may show them from then on.
+- In the trusted Player root, gate a WAV target on
+  `app.desktop.features.drop_playback == true`. Use
+  `drop = { desktop_command = "audio.play-object" }` without `to` or other
+  fields. The native drop starts the operation. Track `msg.desktop` by
+  request, operation and sequence. Never send a path to `app:desktop`.
+  See `examples/player` for cancellation and handling a second drop.
+- A trusted Rust host can review a layout edit of one component and undo it
+  later (`docs/desktop-commands.md`). Luau has no undo call. Return `previous`
+  from `init` so that typing and selection survive the reload.
+- Only a trusted file manager configured as the `fs.file_exchange` writer
+  may offer native file copies with
+  `carry = { file_drag = true, move_path = path, directory = isDir }`.
+  Use regular `carry` and `accept` for local data. See `docs/desktop-commands.md`
+  for platform support.
 - `cursor = "crosshair"` (`grab`, `grabbing`, `ew-resize`, `move`, ...).
 - `area = { left, top, width, height }` places any row, column or panel at
   fractions of its parent: handles, markers, a crop frame. In a
@@ -1854,8 +1868,8 @@ Text-like elements take their main value positionally:
 | `ui.row { ... }`, `ui.column { ... }` | frame keys, `align`, `justify`, `wrap`, `drag`, `selected`, `key`, `outside` (a message sent when a click begins and ends outside it and the popovers inside it; the click still goes through: a floating panel that minimizes on a click elsewhere. GPUI window only; Rune does not send it yet), extras, and `msg`/`to`, `command` or `window` (a mod to open in a window of its own, as the title bar's layout button opens `mods/looks`; give the mod no `region` and a `title`, which titles the window, and a `window = { size, min_size }` to size it; `window` takes no `msg`, so to open it on a page send `app:window` instead) | flex containers; with `msg` or `command` the whole stack is clickable (style it with `.class:hover`). `drag = true` makes it a title bar: dragging it moves the window, a double click zooms it, and buttons and clickable stacks inside still take their clicks (see "Window and title bar"). Defaults: `gap = "normal"`, `padding = "none"` |
 | `ui.panel { ... }` | frame keys, `title`, `actions = { elements }` | header (title plus right-aligned actions) over a column body. Defaults: `gap` and `padding` `"normal"` |
 | `ui.hsplit { ... }`, `ui.vsplit { ... }` | `id`, `divider`, `resize`, `to` | user-resizable; children must be `ui.pane`. Always grows to fill. `divider = false` drops the hairline between panes (cards on a background), showing a handle only on hover. A clicked divider takes the keyboard: the arrows along the split move it 16 px (64 with Shift), Home and End take the pane before it to its `min` and `max`, and a double-click puts back the `reset` size of a pane beside it (the one before, else after), else a starting `size` the same way. The user's sizes last the session; `resize` keeps them across launches (see "Pane sizes that outlive the app") |
-| `ui.pane { ... }` | `size`, `reset`, `min`, `max`, `fixed`, `visible`, `lazy`, `gap`, `padding`, `surface`, `scroll` | only inside a split; content is a column. `fixed = true` keeps its size on window resize and needs `size`. `reset` is the size a double-click on its divider puts it back to, apart from `size` (default: the size it started with). `lazy = true` starts what it mounts only once it first shows and keeps it asleep (neither run nor drawn, state kept) while hidden: a heavy side panel or tab |
-| `ui.list { count = #rows, row_height = 24, row = function(i) ... end }` | `id`, `count`, `row_height`, `row`, `range`, `scroll_to`, frame keys, `class`, `style` | rows of which only those that show are built and drawn: use it for anything that can grow long (files, logs, search results, history). `row(i)` builds row `i` (from 1) and is called again as the list scrolls, so build the data in the view and keep `row` cheap. It scrolls itself and takes the space it is given (or its `height`). Two lists in one mod need two `id`s. See "Long lists" |
+| `ui.pane { ... }` | `size`, `reset`, `min`, `max`, `fixed`, `visible`, `lazy`, `gap`, `padding`, `surface`, `scroll`, `reach_end`, `reach_end_within`, `to` | only inside a split; content is a column. `reach_end`, with `scroll`, asks for more as its end comes near, as on a column (see Frame keys). `fixed = true` keeps its size on window resize and needs `size`. `reset` is the size a double-click on its divider puts it back to, apart from `size` (default: the size it started with). `lazy = true` starts what it mounts only once it first shows and keeps it asleep (neither run nor drawn, state kept) while hidden: a heavy side panel or tab |
+| `ui.list { count = #rows, row_height = 24, row = function(i) ... end }` | `id`, `count`, `row_height`, `row`, `range`, `scroll_to`, `follow`, `at_end`, `scroll_end`, `reach_end`, `reach_end_within`, `to`, frame keys, `class`, `style` | rows of which only those that show are built and drawn: use it for anything that can grow long (files, logs, search results, history). `row(i)` builds row `i` (from 1) and is called again as the list scrolls, so build the data in the view and keep `row` cheap. It scrolls itself and takes the space it is given (or its `height`). Two lists in one mod need two `id`s. See "Long lists" |
 | `ui.text "..."` | `text`, `tone`, `size`, `weight`, `truncate`, `lines`, `wrap`, `strike`, `syntax`, `marks`, extras | a bare string child is plain text. `size` is a step or pixels (`size = 15`; see "Tokens"). `marks = { { start, end }, ... }` draws spans marked (the `text-mark` part), as a search's hit in a row's title or an excerpt: character positions, 1-based and inclusive as `string.sub` takes them (`string.find` gives the same for plain ASCII), up to 256, joined where they overlap, cut at the text's end; a `case` from the stylesheet keeps them on their words |
 | `ui.button { "Label", ... }` | `label`, `icon` (alone: icon-only), `variant`, `small`, `disabled`, extras, and `msg`/`to` or `command` | |
 | `ui.item { "Label", ... }` | `label`, `detail`, `badge`, `selected`, extras, and `msg`/`to` or `command` | clickable list row for sidebars |
@@ -1866,7 +1880,7 @@ Text-like elements take their main value positionally:
 | `ui.view { name = "editor", id = "main", props = {...} }` | `name`, `id`, `props`, `class`, `style` | a view the app writes in Rust (apps on the library only; the starter registers none), kept by mod and `id`, told when `props` change; its messages reach this mod's `update`. See "Extending the host" |
 | `ui.browser { id = "docs", url = "https://example.com" }` | `id`, `url`, `zoom`, `navigate`, `loading`, `class`, `style` | a web page in a native view that fills the space it gets; see "Browsers" |
 | `ui.document { html = state.html }` | `id`, `html` or `src`, `link`, `scroll`, `scroll_to`, `select`, `editable`, `change`, `done`, `app_keys`, `find`, `find_index`, `found`, `class`, `style` | HTML shown sealed (no script, no network, light or dark as the app), or edited in place; see "Documents" |
-| `ui.markdown "# Notes"` | `text`, `size`, `link`, `tooltips`, `to`, `grow`, `scroll`, `width`, `height`, `max_width`, `class`, `style` | markdown the host renders (headings, emphasis, lists, task lists, tables, quotes, highlighted code), up to 1 MiB; `size` (a step or pixels, else the inherited size) is the body's, and headings, code and the gaps between blocks scale from it; a `line_height` style spaces the body's lines; a link click sends `link` with `url` added, nothing opens by itself; pictures load only with `images` (from files a `ui.image` could show), except a picture titled `emoji` (`![:party:](~/.cache/moonframe/images/emoji/party.png "emoji")`), drawn inline at the line's height from the image cache alone, its alt text standing in until it loads. A link shows its title (`[text](url "title")`) on hover while every link to that address has the same one, or what `tooltips = { [url] = text }` gives for its address: where a wrapped (scanned) address really leads |
+| `ui.markdown "# Notes"` | `text`, `size`, `tone`, `link`, `tooltips`, `to`, `grow`, `scroll`, `width`, `height`, `max_width`, `class`, `style` | markdown the host renders (headings, emphasis, lists, task lists, tables, quotes, highlighted code), up to 1 MiB; `size` (a step or pixels, else the inherited size) is the body's, and headings, code and the gaps between blocks scale from it; a `line_height` style spaces the body's lines; its body text takes the color around it, as a `ui.text` does (a `color` from its rules or `style`, an ancestor's, or `tone`, which outranks them), while code, quotes and alerts keep their parts' colors and links the `markdown-link` part's; a link click sends `link` with `url` added, nothing opens by itself; pictures load only with `images` (from files a `ui.image` could show), except a picture titled `emoji` (`![:party:](~/.cache/moonframe/images/emoji/party.png "emoji")`), drawn inline at the line's height from the image cache alone, its alt text standing in until it loads. A link shows its title (`[text](url "title")`) on hover while every link to that address has the same one, or what `tooltips = { [url] = text }` gives for its address: where a wrapped (scanned) address really leads |
 | `ui.input { id = "q", value = state.q, change = "q" }` | `id`, `value`, `placeholder`, `change`, `submit`, `keys`, `to`, `multiline`, `rows`, `disabled`, `focus`, `mono`, `secret`, `paste`, `width`, `grow`, `browser`, `class`, `style` | a text field the host edits (caret, selection, IME, undo); see "Text input" |
 | `ui.icon "cpu"` | `name`, `tone`, `size`, `spin`, extras | a bundled icon at the text's size and color: Lucide glyphs (`git-branch`, `git-pull-request`, `circle-dot`, `terminal`, `pin`, `trash-2`, ...), agent logos `agent-claude` `agent-codex` `agent-gemini` `agent-cursor` `agent-copilot` `agent-opencode` `agent-amp` `agent-droid` `agent-kiro` `agent-qwen` `agent-grok`, and brands `brand-anthropic` `brand-openai` `brand-mistral` `brand-ollama` `brand-github` `brand-gitlab` `brand-linkedin` `brand-x` `brand-slack` `brand-wikipedia` `brand-google-scholar`. An unknown name is an error that lists them all (also in `types/moonframe.d.luau` as `IconName`). An app's own icon is `app-NAME`: the file `icons/app-NAME.svg` beside its Luau (in the app's folder, a package's, or the user's, a higher one winning) or in a host app's assets, a single-colour 24x24 SVG with `stroke="currentColor"` (or `fill`) so it takes the text's color; one nothing ships draws a dashed placeholder, and `--check` names it. `spin = true` turns it, for loaders |
 | `ui.image "avatar.png"` | `src`, `width`, `height`, `fit` (`contain` `cover` `fill` `scale-down` `none`), extras, `class`, `style` | a picture from a file: `src` is relative to the drawing mod's folder, `~/...`, or absolute, but must be inside the app's folders (`app/`, `~/.config/moonframe`) or the image cache `$XDG_CACHE_HOME/Moonframe/images` (default `~/.cache/moonframe/images`), at most 16 MB. Not a URL (the host has no HTTP client and views must not fetch): have a provider download into the image cache and pass the path. A missing or disallowed file draws an empty box of `width` x `height`, not an error. A `radius` rule rounds it (avatars); `fit = "cover"` fills a square |
@@ -1906,6 +1920,27 @@ Text-like elements take their main value positionally:
   `scroll_end = value` scrolls to its end each time the value changes. A
   chat's "latest message" button shows while `at_end` is false and sets
   `state.jump = { seq = state.seq + 1 }` for `scroll_end = state.jump`.
+- `reach_end = msg`, with `scroll` (and on `ui.pane` with `scroll`, and
+  `ui.list`), sends `msg` (to `to`, else the drawing mod) once its end
+  comes within `reach_end_within` pixels (default: its own height, or
+  width for a row, a screenful): a notes page that loads older notes as
+  the reader scrolls down, with no "Load more" button. It asks once, and
+  again only once its content grew (the page arrived) or the reader
+  scrolled out of reach and came back; never on every frame or scroll.
+  Content shorter than the box is at its end, so a first page that does
+  not fill it asks for the next, and so on until one does. It only reads
+  where the box scrolled: a page arriving below what is read moves
+  nothing, and with `follow` the reader stays at the end, so each page
+  asks for the next until the mod has no more. Ignore it while a page is
+  on its way (keep a `loading` flag) and once there is no more. The GPUI
+  window only; Rune does not send it yet.
+
+  ```lua
+  ui.column { grow = true, scroll = true, reach_end = "more", reach_end_within = 400,
+  	table.unpack(rows) }
+  -- update: if msg == "more" and not state.loading and not state.done then
+  --   state.loading = true; return state, { send "acme:notes" { older = state.oldest } }
+  ```
 - `scroll_to`, with `scroll`, reveals what it names when it changes,
   scrolling only as far as needed, once the stack is laid out (an
   overlay's content as it opens): `12` the twelfth direct child, `"row-7"`
@@ -2071,11 +2106,30 @@ Picking a font for the user:
 
 **Selectors.**
 - An element type: `row` `column` `panel` `panel-header` `pane` `text`
-  `button` `item` `badge` `icon` `image` `line` `hatch` `revision-timeline` `terminal` `browser` `input` `markdown` `markdown-code` `markdown-quote` `divider` `popover` `tooltip`
+  `button` `item` `badge` `icon` `image` `line` `hatch` `revision-timeline` `terminal` `browser` `input` `markdown` `markdown-code` `markdown-quote` `markdown-link` `divider` `popover` `tooltip`
   `overlay` `overlay-backdrop`. `panel-header` is a panel's title bar;
   `tooltip` is every tooltip's box; `overlay-backdrop` is what dims the
   window behind an overlay with `backdrop = true` (its `background` and
   `opacity`; default black at 35%).
+- `markdown-link`: the links in a `ui.markdown`. `color` is their text
+  (the theme's link color by default on GPUI, the text's own on Rune),
+  `border_color` their underline (their color by default) and
+  `border = "none"` drops it; `markdown-link:hover` changes `color`,
+  `background` and `border_color` under the pointer, and its `border_color`
+  underlines a link that has none at rest. A quiet line with links in the
+  text color and a light underline:
+
+  ```lua
+  [".note-meta"] = { color = "muted-foreground" },  -- ui.markdown { class = "note-meta", ... }
+  ["markdown-link"] = { color = "foreground", border_color = "foreground/30" },
+  ["markdown-link:hover"] = { background = "muted", border_color = "foreground" },
+  ```
+
+  Like `markdown-code`, it styles every `ui.markdown` its mod draws (or the
+  whole app, from `style.luau`). GPUI takes only its `color` (its underline
+  stays that color at 40%, with no hover look), and colors a checked task
+  box with it; Rune takes all of it. The underline's thickness is the
+  renderer's own on both.
 - `text-mark`: the spans a `ui.text`'s `marks` draws marked (a search's
   hit in a row's title): its `background` (the warning color at 30% by
   default), `color` and `weight` (`weight` in GPUI only).
@@ -2563,6 +2617,12 @@ ui.list { id = "people", count = app.people.total, row_height = 40, range = "row
 	row = function(i) local person = app.people.rows[i] ... end }
 ```
 
+A history that loads older pages as the reader scrolls down, with no
+"Load more" button, gives the list (or a scrolling column or pane)
+`reach_end = msg`: it is sent once as the end comes within
+`reach_end_within` pixels (default a screenful), and again only after
+`count` grew or the reader scrolled away and came back (see Frame keys).
+
 `scroll_to` moves a list when it changes: `scroll_to = 120` or `{ row =
 120, seq = n }` reveals row 120, scrolling only as far as needed, and `{ y
 = state.y, seq = n }` goes back to a `y` that `range` told (a page opened
@@ -2771,8 +2831,13 @@ terminal log. There are four kinds:
     `clear`), `"secrets"` (its own sign-in secrets in the system's keyring:
     `get`, `set`, `delete`, `names`), `"files"` (reads files the user
     picked, once a mod its `[files] grants` names hands them over with
-    `app:allow-files`: `read`, `list`), and namespaced APIs the embedding host
-    registers with `Moonframe::capability` (or `capability_async`, on `.tokio`).
+    `app:allow-files`: `read`, `list`), namespaced APIs the embedding host
+    registers with `Moonframe::capability` (or `capability_async`, on `.tokio`),
+    and optional `desktop.objects` / `desktop.actions`
+    (`Moonframe::desktop_capabilities` with the `desktop` feature on GPUI and
+    Rune; typed wrappers in `moonframe_provider::desktop`, strict 64 KiB JSON
+    v1 envelopes, per-load epoch bindings, host-only `desktop_event` queue
+    notifications, no WIT change).
     Installing a package asks the user about each capability but `system`,
     `storage` and `secrets` (again when its reach changes), and `on = false`
     in the profile's `capabilities.toml` takes it away: its calls answer that
@@ -2788,8 +2853,8 @@ terminal log. There are four kinds:
     dependencies minimal. Something from elsewhere should come as
     `provider.wasm` alone.
     The host refuses to build a folder with a `build.rs` or a `.cargo/`.
-  - `examples/portable` (both builds), `app/providers/system` and
-    `examples/capability-provider` and `examples/http-provider` are examples. For a complete walkthrough,
+  - `examples/portable` (both builds), `app/providers/system`,
+    `examples/capability-provider`, `examples/desktop-provider` and `examples/http-provider` are examples. For a complete walkthrough,
     read [Building WebAssembly (WASM) providers](https://docs.moonframe.dev/wasm-providers/)
     ([Markdown for agents](https://raw.githubusercontent.com/moonframehq/moonframe/main/docs/wasm-providers.md)):
     crate setup, the WIT interface, JSON messages, a Luau view, checks and packaging.
@@ -3219,8 +3284,10 @@ engines, state ("idle" "recording" "transcribing"), owner?, level, seconds
 remote, ready, reason? }`; what was said goes only to the mod that asked. Engines are
 `[settings.engines.<name>]`: `kind = "apple"` (macOS, on device, the bundled
 app only), `"command"` (`command = { ..., "{file}" }`, run without a shell,
-its output is the text), `"remote"` (`url`, `model`, `key_env`: OpenAI's
-`audio/transcriptions` request, https or http on this machine). `prefer`
+its output is the text), `"remote"` (`provider`: openai, groq, deepgram,
+elevenlabs, mistral or google, with its own address and default `model`; or
+without it `url` and `model`, a server with OpenAI's `audio/transcriptions`
+request, https or http on this machine; `key_env`, `language`, `prompt`). `prefer`
 lists those picked by themselves, best first; a remote one is used by default
 only if the user lists it there. An app on the library adds its own engine
 in Rust (`Moonframe::speech_engine`, kind `host`, see docs/library.md): a
@@ -3450,6 +3517,34 @@ For that:
 
 ## Extending the host
 
+**Desktop commands.** In Rust hosts using `moonframe-desktop`, keep registrations
+alive across redraws and grant one selected revision to one receiver. Call
+`DesktopClient` methods on a worker. Keep grants through transfer. Never put
+clients, permits or paths into Luau messages as proof of authorization. Reuse
+the request ID on retries and inspect unknown outcomes before starting new work.
+For multi-app discovery and staging, use host-scoped `AppDirectory` (explicit
+choice when multiple players match, authenticated identity policy, atomic
+reloads), `Shelf` (ordered display references only, independent `ShelfOwner`
+leases, explicit offline/expired/revoked states and relink), and `ExportRegistry`
+(deliberate standard representations with sanitized basenames for foreign
+consumers). Keep Cabinet's local path shelf and #465 native file handoff intact.
+For editable files use `Documents` (two revisions: `saved` for `save`, `edit`
+for typing and undo; conflicts keep the draft; `recover` before `open`). For
+restoring after a restart use `SessionFile` with a `SessionPolicy` naming every
+provider and view schema, or `DesktopSessionHost::provider(mod)` to give one mod
+both as `app.desktop_session`. From Luau, send `restore` when `epoch` changes,
+then `checkpoint` opaque IDs, flags, numbers and declared words only. Never put
+paths, labels, text, grants or operations in a checkpoint, and never start
+playback or ask for access while restoring: show a placeholder with a button
+that sends `authorize`. See `examples/desktop-session`.
+
+To list another app's collection, grant a `CollectionScope` to one
+`CollectionClient` and show it with `CollectionProvider` (docs/desktop-commands.md,
+"Collections from another app"). Rows are nil until loaded: send `show` for the
+visible range with the list's own `revision`. Page only at the current revision.
+Keep a selection by item ID, read its row from each snapshot, and select nothing
+when it is lost. Only `CollectionAnchor` may be persisted, and it grants nothing.
+
 **Cargo features: keep every default.** An app on the library (a Rust
 crate depending on `moonframe`) keeps Moonframe's default features: they
 are how its users change it, with Developer Mode (`studio`), Make it yours
@@ -3609,3 +3704,15 @@ instead.
 | `just bundle` | builds `target/bundle/Moonframe.app` (binary, staged app, icon) |
 | `just install` | builds the app and installs it in `/Applications`; use it to try mods in `~/.config/moonframe` against the app as users get it |
 | `just ci` | format check, lint, tests, types, providers, check |
+
+For optional Player integration see `docs/desktop-commands.md`. Gate UI
+on `app.desktop.available` and the playback flag (`playback`, `drop_playback`,
+`transport`). Use a local selection ticket, never a path. Route each new user
+action through a checked control. When `app.desktop.features.transport` is true,
+use the bundled `player-transport` component for inline and detached mod-window
+controls (`mount`, `control`, `visibility`, `unmount`), keeping unknown schema
+versions in a safe unavailable state.
+
+The paired [Player example](../../../examples/player/README.md) exercises
+the same command on GPUI and Rune. Keep the ordinary Open route available
+when there is no bound player. Never choose a helper executable in Luau.

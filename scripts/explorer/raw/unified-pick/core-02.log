@@ -1,0 +1,15 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+    Finished `test` profile [unoptimized] target(s) in 37.10s
+     Running unittests src/lib.rs (target/debug/build/moonframe-core/3016eed688c4b5db/out/moonframe_core-3016eed688c4b5db)
+
+running 6 tests
+test pick_report::tests::a_click_says_what_it_sends_on_one_line ... ok
+test pick_report::tests::an_input_says_the_message_update_gets ... ok
+test pick_report::tests::layout_reply_is_exact_local_current_and_only_for_its_asker ... ok
+test pick_report::tests::native_inspection_explains_only_a_current_public_decision ... ok
+test pick_report::tests::what_a_click_sends_to_another_mod_is_read_as_that_mods_values ... ok
+test tests::topics::the_apps_own_topics_reach_only_their_mod_and_no_mod_forges_them ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 815 filtered out; finished in 0.02s
+

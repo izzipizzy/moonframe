@@ -84,3 +84,54 @@ fn a_fill_types_in_the_field_and_a_key_sends_what_it_holds(cx: &mut TestAppConte
     window.act(&clear, ViewAct::Click);
     assert_eq!(window.log(), "|typed:pears|go:pears|clear");
 }
+
+#[gpui_kit::test]
+fn a_named_click_follows_its_control_after_a_layout_change(cx: &mut TestAppContext) {
+    let mut window = open(
+        cx,
+        r#"
+        return mod {
+            init = function() return {log=""} end,
+            update = function(state,msg) logged(state,msg) end,
+            view = function(state)
+                return shell(state,ui.column {
+                    ui.button {"Insert",msg="insert"},
+                    if state.log ~= "" then ui.button {"Other",msg="wrong"} else nil,
+                    ui.row {semantic={id="src/main.rs",action="file.pick"},msg="picked",ui.text "main.rs"},
+                })
+            end,
+        }
+    "#,
+    );
+    let file = window.reference("button", "main.rs");
+    let insert = window.reference("button", "Insert");
+    window.act(&insert, ViewAct::Click);
+    assert_eq!(window.reference("button", "main.rs"), file);
+    window.act(&file, ViewAct::Click);
+    assert_eq!(window.log(), "|insert|picked");
+}
+
+#[gpui_kit::test]
+fn reads_list_coverage_without_drawing_more_rows(cx: &mut TestAppContext) {
+    let window = open(
+        cx,
+        r#"
+        return mod { view=function()
+            return ui.list {id="rows",count=10000,row_height=24,
+                row=function(i) return ui.text(tostring(i)) end}
+        end }
+    "#,
+    );
+    window.cx.read_entity(&window.app, |app, cx| {
+        let before = app.workspace.views_run();
+        let view = app.read_view(SHELL, &|_| true, cx).unwrap();
+        let rows = view
+            .nodes
+            .iter()
+            .find_map(|node| node.list.as_deref())
+            .unwrap();
+        assert_eq!(rows.count, 10000);
+        assert!(rows.built.len > 0 && rows.built.len < rows.count);
+        assert_eq!(app.workspace.views_run(), before);
+    });
+}

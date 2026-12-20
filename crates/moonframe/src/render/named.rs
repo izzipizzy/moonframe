@@ -1,6 +1,5 @@
-//! Clickable rows, columns and items as named buttons in the accessibility
-//! tree, so VoiceOver and automated UI checks find and press them by name,
-//! and icon-only buttons named too.
+//! Names for controls in the accessibility tree, including icon-only buttons
+//! and declared rows that currently have no click action.
 
 use {
     gpui_kit::{component::button::Button as GpuiButton, *},
@@ -18,10 +17,10 @@ pub(super) fn button(element: GpuiButton, button: &Button) -> GpuiButton {
     }
 }
 
-/// A row or column that takes a click, as a button named by
-/// [`Stack::accessible_name`]; any other stays out of the tree.
+/// Keep a declared row named while disabled. GPUI advertises Click only
+/// when the renderer attaches a click listener.
 pub(super) fn stack<E: StatefulInteractiveElement>(element: E, stack: &Stack) -> E {
-    if stack.clickable() {
+    if stack.clickable() || stack.extras.declaration.is_some() {
         named_button(element, stack.accessible_name())
     } else {
         element

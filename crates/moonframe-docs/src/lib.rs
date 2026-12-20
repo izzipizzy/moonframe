@@ -37,6 +37,8 @@
 //! Anyone may read; only the mods in provider.toml's `writers` (and the
 //! components they draw) may write.
 
+pub mod explorer;
+
 use {
     moonframe_core::{Data, MAX_DOCUMENT},
     moonframe_providers::{Handle, Mods, Native},
@@ -710,13 +712,11 @@ fn save(file: &Path, text: &str, over: &Over) -> Result<(), Saved> {
     written
 }
 
-/// The project: `MOONFRAME_FILES`, else the repository of `project` (the
-/// one the user works in), else the git repository the app was started
-/// in, else the one holding the app's folder (two above the provider's),
-/// else home. Found as the `files` provider finds it (git's own answer,
-/// so a repository git refuses is skipped by both), so a path the explorer
-/// gives names the same file here.
-fn root(dir: &Path, project: Option<&Path>) -> Option<PathBuf> {
+/// The active project folder without falling back to home: `MOONFRAME_FILES`,
+/// else the repository of `project`, else the git repository the app was
+/// started in, else the one holding the app's folder. Used by the broadcast
+/// `files` provider so home listings never reach untrusted mods.
+fn project_root(dir: &Path, project: Option<&Path>) -> Option<PathBuf> {
     if let Some(folder) = std::env::var_os("MOONFRAME_FILES") {
         return PathBuf::from(folder).canonicalize().ok();
     }
@@ -724,7 +724,14 @@ fn root(dir: &Path, project: Option<&Path>) -> Option<PathBuf> {
         .and_then(repository)
         .or_else(|| moonframe_providers::launch_dir().and_then(repository))
         .or_else(|| repository(&dir.join("..").join("..")))
-        .or_else(home)
+}
+
+/// The project: [`project_root`], else home (where [`Docs::may_read`] restricts
+/// reads to `writers`). Found as the `files` provider finds it (git's own
+/// answer, so a repository git refuses is skipped by both), so a path the
+/// explorer gives names the same file here.
+fn root(dir: &Path, project: Option<&Path>) -> Option<PathBuf> {
+    project_root(dir, project).or_else(home)
 }
 
 fn home() -> Option<PathBuf> {

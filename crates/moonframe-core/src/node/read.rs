@@ -10,11 +10,13 @@ mod document;
 mod embed;
 mod ends;
 mod hosts;
+mod immutable;
 mod input;
 mod layout;
 mod list_scroll;
 mod map;
 mod pointer;
+mod reuse;
 mod revision_timeline;
 mod scroll_to;
 mod scrolled;
@@ -22,11 +24,13 @@ mod strict;
 mod video;
 // keep-sorted end
 
+pub(crate) use reuse::CheckedRows;
+
 use {
-    super::*,
     crate::{
         Error, Stylesheet,
         data::proxy::DataProxy,
+        node::*,
         read::{Cx, Fields, Read, SavedCx},
     },
     common::PIXELS,
@@ -62,9 +66,17 @@ const FRAME: &[&str] = &[
 ];
 const LOOK: &[&str] = &["class", "style", "state"];
 const ACTION: &[&str] = &["msg", "to", "command", "browser", "window"];
-const EXTRAS: &[&str] = &["tooltip", "context", "copy", "accessibility_label", "held"];
+const EXTRAS: &[&str] = &[
+    "tooltip",
+    "context",
+    "copy",
+    "accessibility_label",
+    "held",
+    "semantic",
+    "layout",
+];
 /// What elements without a click take of [`EXTRAS`]: all but the
-/// `accessibility_label`, and the `to` a `context` message goes to.
+/// `accessibility_label`, `semantic`, `layout` and `held`, plus the `to` a `context` message goes to.
 const ATTACHED: &[&str] = &["tooltip", "context", "copy", "to"];
 
 /// A `ui.list`'s row builder captured during a full view read so scrolling
@@ -81,6 +93,7 @@ pub(crate) struct CapturedList {
 
 /// The full result of reading a module's view tree.
 pub(crate) struct ReadView {
+    pub(crate) checked: CheckedRows,
     pub(crate) node: Node,
     /// Non-fatal problems outside any retained `ui.list`.
     pub(crate) base_problems: Vec<Error>,
@@ -98,8 +111,10 @@ pub(crate) fn read_view(
     windows: &BTreeMap<String, ListWindow>,
     strict: bool,
     scratch: bool,
+    previous: Option<(&mut Node, CheckedRows)>,
 ) -> Result<ReadView, Error> {
     let mut tree = Tree {
+        reuse: (!strict).then(|| reuse::Pass::new(previous)),
         nodes: 0,
         problems: Vec::new(),
         halted: false,
@@ -110,9 +125,14 @@ pub(crate) fn read_view(
         in_list_row: false,
         captured_lists: BTreeMap::new(),
     };
-    let node = tree.node(value, &Cx::root(sheet.names()))?;
+    let mut node = tree.node(value, &Cx::root(sheet.names()))?;
     tree.unstyled();
     Ok(ReadView {
+        checked: tree
+            .reuse
+            .map(|pass| pass.commit(&mut node))
+            .transpose()?
+            .unwrap_or_default(),
         node,
         base_problems: tree.problems,
         lists: tree.captured_lists,
@@ -137,6 +157,7 @@ pub(crate) fn read_list_row(
         .call::<Value>(index + 1)
         .map_err(|error| Error::from(error).context(format!("row({})", index + 1)))?;
     let mut tree = Tree {
+        reuse: None,
         nodes: *nodes_used,
         problems: Vec::new(),
         halted: false,
@@ -174,7 +195,7 @@ pub(crate) fn read(
     strict: bool,
     scratch: bool,
 ) -> Result<(Node, Vec<Error>), Error> {
-    let view = read_view(value, sheet, windows, strict, scratch)?;
+    let view = read_view(value, sheet, windows, strict, scratch, None)?;
     let mut problems = view.base_problems;
     for list in view.lists.into_values() {
         for row_problems in list.row_problems.into_values() {
@@ -243,6 +264,7 @@ trait Build: Sized {
 /// The reader's state across a tree: how many elements it has read, and
 /// the children it could not.
 struct Tree<'w> {
+    reuse: Option<reuse::Pass<'w>>,
     nodes: usize,
     problems: Vec<Error>,
     /// Past a limit: the whole view fails rather than marking a spot.
@@ -251,8 +273,8 @@ struct Tree<'w> {
     windows: &'w BTreeMap<String, ListWindow>,
     /// The ids of the lists read so far, which must differ.
     lists: BTreeSet<String>,
-    /// In a strict read, the stylesheet, and each class and state used.
-    strict: Option<(&'w Stylesheet, Vec<strict::Used>)>,
+    /// Strict notes follow broken elements, both in the view and within each row.
+    strict: Option<(&'w Stylesheet, Vec<Error>)>,
     /// Reading a scratch mod (or an instance owned by one): plain mounts and
     /// regions would draw and mutate the app's own saved slots.
     scratch: bool,
@@ -267,9 +289,6 @@ impl Tree<'_> {
         self.count(cx)?;
         if matches!(value, Value::String(_)) {
             return Ok(Node::Text(Text::plain(String::read(value, cx)?)));
-        }
-        if !crate::read::is_table_like(value) {
-            return Err(cx.fail("expected an element from `ui`, or a string"));
         }
         let kind = kind(value, cx)?;
         let cx = cx.element(kind.name());
@@ -344,16 +363,22 @@ impl Tree<'_> {
 
     /// A list key of elements, such as a panel's `actions`.
     fn list(&mut self, fields: &Fields, key: &str) -> Result<Vec<Node>, Error> {
-        let items = fields.get::<Vec<Value>>(key)?.unwrap_or_default();
-        self.nodes(&items, &fields.cx().key(key))
+        match fields.get::<Vec<Value>>(key)? {
+            Some(items) => self.nodes(&items, &fields.cx().key(key)),
+            None => Ok(Vec::new()),
+        }
     }
 
     fn nodes(&mut self, items: &[Value], cx: &Cx) -> Result<Vec<Node>, Error> {
-        let mut nodes = items
-            .iter()
-            .enumerate()
-            .map(|(index, item)| self.child(item, &cx.index(index + 1)))
-            .collect::<Result<Vec<_>, _>>()?;
+        // Reserve small sibling groups exactly. A wide, deeply nested input
+        // must not reserve its full width at every level before we count it.
+        let mut nodes = Vec::with_capacity(items.len().min(32));
+        for (index, item) in items.iter().enumerate() {
+            nodes.push(self.child(item, &cx.index(index + 1))?);
+        }
+        if nodes.len() < 2 {
+            return Ok(nodes);
+        }
         // A key names one child among its siblings: two with the same one
         // would share a place, and so its size and animations.
         let mut keys = BTreeSet::new();
@@ -404,10 +429,19 @@ fn kind(value: &Value, cx: &Cx) -> Result<Element, Error> {
     let raw = match value {
         Value::Table(table) => table.raw_get::<Value>("type")?,
         Value::UserData(ud) if ud.is::<DataProxy>() => ud.get::<Value>("type")?,
-        _ => Value::Nil,
+        _ => return Err(cx.fail("expected an element from `ui`, or a string")),
     };
+    // Only malformed tags need the diagnostic path and suggestions.
+    if let Value::String(name) = &raw
+        && let Some(kind) = name.to_str().ok().and_then(|name| Element::parse(&name))
+    {
+        return Ok(kind);
+    }
     match raw {
         Value::Nil => Err(cx.fail("a table without `type`; build elements with `ui`")),
         kind => Element::read(&kind, &cx.key("type")),
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,133 @@
+gpui base
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+GPUI 239 first ["12 KB", "0 B"], settled [], views 2
+GPUI 238 first [], settled [], views 2
+GPUI 239 first [], settled [], views 2
+GPUI 240 first [], settled ["12 KB", "0 B"], views 2
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+GPUI 239 first ["12 KB", "0 B"], settled [], views 2
+GPUI 241 first [], settled ["12 KB", "0 B"], views 2
+
+gpui strip
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+GPUI 239 first ["12 KB", "0 B"], settled [], views 2
+GPUI 238 first [], settled [], views 1
+GPUI 225 first [], settled [], views 1
+GPUI 218 first [], settled [], views 1
+GPUI 239 first [], settled [], views 1
+GPUI 240 first [], settled ["12 KB", "0 B"], views 2
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+GPUI 239 first ["12 KB", "0 B"], settled [], views 2
+GPUI 241 first [], settled ["12 KB", "0 B"], views 2
+
+gpui wrap
+boxes 241 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 161px × 20px } } Bounds { origin: Point { x: 175px, y: 89.5px }, size: Size { 56px × 20px } }
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 239 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 219px × 20px } } Bounds { origin: Point { x: 10px, y: 113.5px }, size: Size { 56px × 20px } }
+GPUI 239 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 238 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 218px × 20px } } Bounds { origin: Point { x: 10px, y: 113.5px }, size: Size { 56px × 20px } }
+GPUI 238 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 239 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 219px × 20px } } Bounds { origin: Point { x: 10px, y: 113.5px }, size: Size { 56px × 20px } }
+GPUI 239 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 240 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 160px × 20px } } Bounds { origin: Point { x: 174px, y: 89.5px }, size: Size { 56px × 20px } }
+GPUI 240 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 241 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 161px × 20px } } Bounds { origin: Point { x: 175px, y: 89.5px }, size: Size { 56px × 20px } }
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 239 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 219px × 20px } } Bounds { origin: Point { x: 10px, y: 113.5px }, size: Size { 56px × 20px } }
+GPUI 239 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 241 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 161px × 20px } } Bounds { origin: Point { x: 175px, y: 89.5px }, size: Size { 56px × 20px } }
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+
+gpui fixed
+boxes 241 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 156px × 20px } } Bounds { origin: Point { x: 175px, y: 89.5px }, size: Size { 56px × 20px } }
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 239 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 156px × 20px } } Bounds { origin: Point { x: 10px, y: 113.5px }, size: Size { 56px × 20px } }
+GPUI 239 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 238 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 156px × 20px } } Bounds { origin: Point { x: 10px, y: 113.5px }, size: Size { 56px × 20px } }
+GPUI 238 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 239 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 156px × 20px } } Bounds { origin: Point { x: 10px, y: 113.5px }, size: Size { 56px × 20px } }
+GPUI 239 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 240 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 156px × 20px } } Bounds { origin: Point { x: 174px, y: 89.5px }, size: Size { 56px × 20px } }
+GPUI 240 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 241 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 156px × 20px } } Bounds { origin: Point { x: 175px, y: 89.5px }, size: Size { 56px × 20px } }
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 239 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 156px × 20px } } Bounds { origin: Point { x: 10px, y: 113.5px }, size: Size { 56px × 20px } }
+GPUI 239 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+boxes 241 Bounds { origin: Point { x: 10px, y: 89.5px }, size: Size { 156px × 20px } } Bounds { origin: Point { x: 175px, y: 89.5px }, size: Size { 56px × 20px } }
+GPUI 241 first ["12 KB", "0 B"], settled ["12 KB", "0 B"], views 1
+
+rune base
+boxes 241 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.40625, 87.75, 31.5, 19.5]), (Some("0 B"), [211.90625, 111.75, 19.0, 19.5])]
+Rune 239 first true, settled false, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 238 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 238 first false, settled false, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 239 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 239 first false, settled false, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 240 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 240 first false, settled true, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [198.5, 87.75, 31.5, 19.5]), (Some("0 B"), [211.0, 111.75, 19.0, 19.5])]
+boxes 241 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [198.54688, 87.75, 31.5, 19.5]), (Some("0 B"), [211.04688, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.40625, 87.75, 31.5, 19.5]), (Some("0 B"), [211.90625, 111.75, 19.0, 19.5])]
+Rune 239 first true, settled false, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 241 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 241 first false, settled true, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+
+rune strip
+boxes 241 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.40625, 87.75, 31.5, 19.5]), (Some("0 B"), [211.90625, 111.75, 19.0, 19.5])]
+Rune 239 first true, settled false, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 238 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 238 first false, settled false, views 1, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 225 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 225 first false, settled false, views 1, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 218 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 218 first false, settled false, views 1, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 239 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 239 first false, settled false, views 1, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 240 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 240 first false, settled true, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [198.5, 87.75, 31.5, 19.5]), (Some("0 B"), [211.0, 111.75, 19.0, 19.5])]
+boxes 241 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [198.54688, 87.75, 31.5, 19.5]), (Some("0 B"), [211.04688, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.40625, 87.75, 31.5, 19.5]), (Some("0 B"), [211.90625, 111.75, 19.0, 19.5])]
+Rune 239 first true, settled false, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+boxes 241 [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0])]
+Rune 241 first false, settled true, views 2, settled rects [(Some("main.rs"), [62.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+
+rune wrap
+boxes 241 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.40625, 87.75, 31.5, 19.5]), (Some("0 B"), [211.90625, 111.75, 19.0, 19.5])]
+Rune 239 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [197.5, 87.75, 31.5, 19.5]), (Some("0 B"), [210.0, 111.75, 19.0, 19.5])]
+boxes 238 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [197.45313, 87.75, 31.5, 19.5]), (Some("0 B"), [209.95313, 111.75, 19.0, 19.5])]
+Rune 238 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [196.5, 87.75, 31.5, 19.5]), (Some("0 B"), [209.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [196.54688, 87.75, 31.5, 19.5]), (Some("0 B"), [209.04688, 111.75, 19.0, 19.5])]
+Rune 239 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [197.5, 87.75, 31.5, 19.5]), (Some("0 B"), [210.0, 111.75, 19.0, 19.5])]
+boxes 240 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [197.54688, 87.75, 31.5, 19.5]), (Some("0 B"), [210.04688, 111.75, 19.0, 19.5])]
+Rune 240 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [198.5, 87.75, 31.5, 19.5]), (Some("0 B"), [211.0, 111.75, 19.0, 19.5])]
+boxes 241 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [198.54688, 87.75, 31.5, 19.5]), (Some("0 B"), [211.04688, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.40625, 87.75, 31.5, 19.5]), (Some("0 B"), [211.90625, 111.75, 19.0, 19.5])]
+Rune 239 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [197.5, 87.75, 31.5, 19.5]), (Some("0 B"), [210.0, 111.75, 19.0, 19.5])]
+boxes 241 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [197.59375, 87.75, 31.5, 19.5]), (Some("0 B"), [210.09375, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+
+rune fixed
+boxes 241 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [191.50781, 88.91406, 31.5, 19.5]), (Some("0 B"), [204.00781, 112.91406, 19.0, 19.5])]
+Rune 239 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [34.539063, 111.74219, 31.5, 19.5]), (Some("0 B"), [47.039063, 135.74219, 19.0, 19.5])]
+boxes 238 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [34.5, 111.75, 31.5, 19.5]), (Some("0 B"), [47.0, 135.75, 19.0, 19.5])]
+Rune 238 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [34.5, 111.75, 31.5, 19.5]), (Some("0 B"), [47.0, 135.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [34.5, 111.75, 31.5, 19.5]), (Some("0 B"), [47.0, 135.75, 19.0, 19.5])]
+Rune 239 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [34.5, 111.75, 31.5, 19.5]), (Some("0 B"), [47.0, 135.75, 19.0, 19.5])]
+boxes 240 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [42.445313, 110.58594, 31.5, 19.5]), (Some("0 B"), [54.945313, 134.58594, 19.0, 19.5])]
+Rune 240 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [198.46094, 87.75781, 31.5, 19.5]), (Some("0 B"), [210.96094, 111.75781, 19.0, 19.5])]
+boxes 241 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [198.54688, 87.75, 31.5, 19.5]), (Some("0 B"), [211.04688, 111.75, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.5, 87.75, 31.5, 19.5]), (Some("0 B"), [212.0, 111.75, 19.0, 19.5])]
+boxes 239 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [191.50781, 88.91406, 31.5, 19.5]), (Some("0 B"), [204.00781, 112.91406, 19.0, 19.5])]
+Rune 239 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [34.539063, 111.74219, 31.5, 19.5]), (Some("0 B"), [47.039063, 135.74219, 19.0, 19.5])]
+boxes 241 [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [42.492188, 110.58594, 31.5, 19.5]), (Some("0 B"), [54.992188, 134.58594, 19.0, 19.5])]
+Rune 241 first true, settled true, views 1, settled rects [(Some("main.rs"), [74.0, 86.0, 48.5, 23.0]), (Some("12 KB"), [199.46094, 87.75781, 31.5, 19.5]), (Some("0 B"), [211.96094, 111.75781, 19.0, 19.5])]

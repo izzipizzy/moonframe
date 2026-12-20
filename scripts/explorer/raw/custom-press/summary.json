@@ -1,0 +1,65 @@
+{
+  "stock": {
+    "passed": 2,
+    "failed": 18,
+    "failures": [
+      "button_fallback",
+      "button_listener",
+      "custom_fallback_respects_clip",
+      "custom_hook_visibility",
+      "disabled_button",
+      "disabled_link",
+      "hidden_link_retains_focus_action",
+      "late_ancestor_revokes_descendants",
+      "late_parent_changes",
+      "link_fallback",
+      "link_listener",
+      "missing_bounds",
+      "moved_to_neighbor",
+      "stale_listener_without_advertised_click",
+      "synthetic_no_pointer_or_stale_dispatch",
+      "synthetic_visibility",
+      "translated_and_skewed_leaf",
+      "withdrawn_click_does_not_fall_through"
+    ]
+  },
+  "visible": {
+    "passed": 6,
+    "failed": 14,
+    "failures": [
+      "custom_fallback_respects_clip",
+      "custom_hook_visibility",
+      "disabled_link",
+      "hidden_link_retains_focus_action",
+      "late_ancestor_revokes_descendants",
+      "late_parent_changes",
+      "link_fallback",
+      "link_listener",
+      "missing_bounds",
+      "stale_listener_without_advertised_click",
+      "synthetic_no_pointer_or_stale_dispatch",
+      "synthetic_visibility",
+      "translated_and_skewed_leaf",
+      "withdrawn_click_does_not_fall_through"
+    ]
+  },
+  "listener": {
+    "passed": 12,
+    "failed": 8,
+    "failures": [
+      "custom_fallback_respects_clip",
+      "custom_hook_reads_layout_and_overrides",
+      "custom_hook_visibility",
+      "late_ancestor_revokes_descendants",
+      "late_parent_changes",
+      "synthetic_no_pointer_or_stale_dispatch",
+      "synthetic_visibility",
+      "translated_and_skewed_leaf"
+    ]
+  },
+  "revised": {
+    "passed": 20,
+    "failed": 0,
+    "failures": []
+  }
+}

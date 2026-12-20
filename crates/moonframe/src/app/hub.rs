@@ -19,6 +19,8 @@
 //! shells that end with it, as two windows keeping the same state would
 //! overwrite each other's.
 
+mod files;
+
 use {
     super::*,
     crate::{
@@ -52,6 +54,8 @@ pub(crate) struct Launch {
     pub(crate) windows: Windows,
 }
 
+type Publication = (Data, Option<moonframe_core::perf::ProviderInput>);
+
 pub(crate) struct Hub {
     /// The app's providers, which publish data as `app.<name>`.
     providers: Providers,
@@ -60,7 +64,7 @@ pub(crate) struct Hub {
     /// How each provider's run stands: `app.providers`.
     run_states: BTreeMap<String, Data>,
     /// The last of each `app.<key>` shared app-wide.
-    latest: BTreeMap<String, Data>,
+    latest: BTreeMap<String, Publication>,
     /// The main windows, the one active last first.
     windows: Vec<Member>,
     /// The number the next window joining takes.
@@ -80,6 +84,7 @@ pub(crate) struct Hub {
 #[derive(Clone)]
 struct Member {
     id: u64,
+    local_files: bool,
     window: WindowId,
     app: WeakEntity<MoonframeApp>,
 }
@@ -96,7 +101,7 @@ pub(super) struct Joined {
     /// The first window, which keeps state and terminals across launches.
     pub(super) first: bool,
     /// What was shared app-wide before it opened.
-    pub(super) latest: BTreeMap<String, Data>,
+    pub(super) latest: BTreeMap<String, Publication>,
     pub(super) history: Option<Arc<Kept>>,
     pub(super) activity: Option<Arc<moonframe_activity::ActivityLog>>,
     /// How the windows open already look.
@@ -105,13 +110,18 @@ pub(super) struct Joined {
 
 /// What a provider event does in one window.
 pub(super) enum Delivery {
-    Share(String, Data),
+    Share(String, Data, Option<moonframe_core::perf::ProviderInput>),
     Failed(String, Error),
     Send { from: String, to: String, msg: Data },
 }
 
 impl Hub {
     /// The miniapps outside the app's layers, a scratch window's among them.
+    #[cfg(feature = "desktop")]
+    pub(super) fn desktop(&self) -> Option<&moonframe_providers::desktop::DesktopHost> {
+        self.launch.providers.desktop.as_ref()
+    }
+
     pub(super) fn entries(&self) -> &moonframe_core::entries::Entries {
         &self.launch.entries
     }
@@ -233,7 +243,7 @@ impl Hub {
                 let Ok(windows) = hub.update(cx, |hub: &mut Self, _| {
                     hub.tailor = Some(opened);
                     for provider in ["acp", "usage"] {
-                        if let Some(data) = hub.latest.get(provider).cloned() {
+                        if let Some((data, _)) = hub.latest.get(provider).cloned() {
                             hub.observe_tailor_published(provider, &data);
                         }
                     }
@@ -255,7 +265,10 @@ impl Hub {
                 providers,
                 links: BTreeMap::new(),
                 run_states: BTreeMap::new(),
-                latest: last_crash().into_iter().collect(),
+                latest: last_crash()
+                    .map(|(key, data)| (key, (data, None)))
+                    .into_iter()
+                    .collect(),
                 windows: Vec::new(),
                 next: 0,
                 launch,
@@ -273,6 +286,21 @@ impl Hub {
         cx.on_window_closed(|cx, id| {
             if let Some(hub) = hub_of(cx) {
                 hub.update(cx, |hub, _| {
+                    if let Some(member) = hub.windows.iter().find(|m| m.window == id) {
+                        if member.local_files {
+                            let _ =
+                                hub.providers
+                                    .send_for("fs", "@window", member.id, "close".into());
+                        }
+                        if hub.latest.contains_key("files") {
+                            let _ = hub.providers.send_for(
+                                "files",
+                                "",
+                                member.id,
+                                Data::map([("closed", Data::Bool(true))]),
+                            );
+                        }
+                    }
                     hub.windows.retain(|member| member.window != id)
                 });
             }
@@ -307,12 +335,27 @@ impl Hub {
         hub.update(cx, |this, _| {
             let id = this.next;
             this.next += 1;
-            this.windows.push(Member { id, window, app });
+            this.windows.push(Member {
+                id,
+                window,
+                app,
+                local_files: false,
+            });
+            let mut latest = this.latest.clone();
+            if let Some((data, _)) = latest.get_mut("files") {
+                *data = files::for_window(data, id);
+            }
+            if id != 0
+                && let Some((data, _)) = latest.get("fs")
+                && this.local_files(data)
+            {
+                latest.remove("fs");
+            }
             Joined {
                 hub: hub.clone(),
                 id,
                 first: id == 0,
-                latest: this.latest.clone(),
+                latest,
                 history: this.history.clone(),
                 activity: this.tailor.as_ref().map(|t| t.log.clone()),
                 look,
@@ -430,6 +473,16 @@ impl Hub {
         self.providers.tell_project();
     }
 
+    /// Let a headless test choose when to drain a real provider wake.
+    #[cfg(all(test, unix, feature = "markdown", feature = "messaging"))]
+    pub(crate) fn drain_event(event: Event, cx: &mut App) {
+        let Some(hub) = hub_of(cx) else {
+            panic!("missing test hub")
+        };
+        let deliveries = hub.update(cx, |hub, _| hub.route(event));
+        deliver(deliveries, cx);
+    }
+
     /// What `event` does in each window it is for.
     fn route(&mut self, event: Event) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
         match event {
@@ -439,10 +492,10 @@ impl Hub {
             },
             // The newest there is by now, not what was first sent.
             Event::Newest { provider, newest } => newest
-                .take()
-                .map(|data| {
+                .take_with_input()
+                .map(|(data, input)| {
                     self.observe_tailor_published(&provider, &data);
-                    self.share(provider, data)
+                    self.share_input(provider, data, input)
                 })
                 .unwrap_or_default(),
             Event::Link { provider, link } => {
@@ -457,6 +510,11 @@ impl Hub {
                 let found = self.providers.discovered().any(|name| name == provider);
                 if !found || self.run_states.get(&provider) == Some(&data) {
                     return Vec::new();
+                }
+                if provider == "fs" && state.state == moonframe_providers::RunStage::Starting {
+                    for member in &mut self.windows {
+                        member.local_files = false;
+                    }
                 }
                 self.run_states.insert(provider, data);
                 self.share("providers".to_owned(), Data::Map(self.run_states.clone()))
@@ -475,6 +533,19 @@ impl Hub {
                 msg,
                 origin,
             } => {
+                if provider == "fs" && to == "@window" {
+                    return self
+                        .windows
+                        .iter()
+                        .filter(|member| member.local_files && Some(member.id) == origin)
+                        .map(|member| {
+                            (
+                                member.app.clone(),
+                                Delivery::Share(provider.clone(), msg.clone(), None),
+                            )
+                        })
+                        .collect();
+                }
                 if provider == "acp" && self.handle_tailor_acp_reply(&to, &msg) {
                     return Vec::new();
                 }
@@ -497,11 +568,61 @@ impl Hub {
         }
     }
 
+    fn local_files(&mut self, data: &Data) -> bool {
+        if data.get("file_exchange").and_then(Data::as_str).is_none() {
+            return false;
+        }
+        for member in &mut self.windows {
+            if member.id != 0 && !member.local_files {
+                let path = data.get("path").cloned().unwrap_or_default();
+                member.local_files = self
+                    .providers
+                    .send_for("fs", "@window", member.id, path)
+                    .is_ok();
+            }
+        }
+        true
+    }
+
     /// Shares `data` as `app.<key>` with every window, and with those that
     /// open later.
     fn share(&mut self, key: String, data: Data) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
-        self.latest.insert(key.clone(), data.clone());
-        self.to_each(|| Delivery::Share(key.clone(), data.clone()))
+        self.share_input(key, data, None)
+    }
+
+    fn share_input(
+        &mut self,
+        key: String,
+        data: Data,
+        input: Option<moonframe_core::perf::ProviderInput>,
+    ) -> Vec<(WeakEntity<MoonframeApp>, Delivery)> {
+        self.latest.insert(key.clone(), (data.clone(), input));
+        if key == "fs" && self.local_files(&data) {
+            return self
+                .windows
+                .iter()
+                .filter(|member| !member.local_files)
+                .map(|member| {
+                    (
+                        member.app.clone(),
+                        Delivery::Share(key.clone(), data.clone(), input),
+                    )
+                })
+                .collect();
+        }
+        if key == "files" {
+            return self
+                .windows
+                .iter()
+                .map(|member| {
+                    (
+                        member.app.clone(),
+                        Delivery::Share(key.clone(), files::for_window(&data, member.id), input),
+                    )
+                })
+                .collect();
+        }
+        self.to_each(|| Delivery::Share(key.clone(), data.clone(), input))
     }
 
     fn to_each(
@@ -520,7 +641,7 @@ impl Hub {
 pub(super) fn deliver(deliveries: Vec<(WeakEntity<MoonframeApp>, Delivery)>, cx: &mut App) {
     for (app, delivery) in deliveries {
         let _ = app.update(cx, |app, cx| match delivery {
-            Delivery::Share(key, data) => app.published(&key, data, cx),
+            Delivery::Share(key, data, input) => app.published_input(&key, data, input, cx),
             Delivery::Failed(provider, problem) => {
                 app.workspace.clear_host(&provider, Some(problem));
                 // The views drawn without it may have run mods: pass on
@@ -590,6 +711,11 @@ fn on_every(cx: &mut App, f: impl Fn(&mut MoonframeApp, &mut Context<MoonframeAp
 /// state across launches (only the first window does). Does nothing
 /// before the app has started.
 pub fn open_main_window(cx: &mut App) {
+    // After any window still opening, which this one cascades from.
+    crate::opening::settled(open_settled, cx);
+}
+
+fn open_settled(cx: &mut App) {
     let Some(hub) = hub_of(cx) else {
         tracing::warn!("no window opened: the app has not started");
         return;
@@ -614,27 +740,31 @@ pub fn open_main_window(cx: &mut App) {
         app_id: Some(crate::app_id()),
         ..crate::cli::framed(launch.chrome)
     };
-    let opened = cx.open_window(options, |window, cx| {
-        let app = cx.new(|cx| {
-            MoonframeApp::new(
-                workspace,
-                launch.chrome,
-                launch.folders,
-                launch.backends,
-                launch.views,
-                window,
-                cx,
-            )
-        });
-        // It cascades rather than reopening where it was: only the first
-        // window's place is kept.
-        let view = cx.new(|cx| MainWindow::new(app, None, window, cx));
-        cx.new(|cx| Root::new(view, window, cx))
-    });
-    match opened {
-        Ok(_) => cx.activate(true),
-        Err(error) => tracing::warn!("cannot open another window: {error}"),
-    }
+    crate::opening::window(
+        options,
+        move |window, cx| {
+            let app = cx.new(|cx| {
+                MoonframeApp::new(
+                    workspace,
+                    launch.chrome,
+                    launch.folders,
+                    launch.backends,
+                    launch.views,
+                    window,
+                    cx,
+                )
+            });
+            // It cascades rather than reopening where it was: only the first
+            // window's place is kept.
+            let view = cx.new(|cx| MainWindow::new(app, None, window, cx));
+            cx.new(|cx| Root::new(view, window, cx))
+        },
+        |opened, cx| match opened {
+            Ok(_) => cx.activate(true),
+            Err(error) => tracing::warn!("cannot open another window: {error}"),
+        },
+        cx,
+    );
 }
 
 /// Where another window opens: below and right of the front main window,

@@ -247,6 +247,30 @@ fn wheel_and_drop_messages_say_what_happened() {
 }
 
 #[test]
+fn a_pinch_only_wheel_ignores_scrolls() {
+    let pointer = Pointer {
+        wheel: Some(Data::Map(BTreeMap::from([
+            ("pinch_only".to_owned(), Data::Bool(true)),
+            ("zoom_tiles".to_owned(), Data::Bool(true)),
+        ]))),
+        ..Pointer::default()
+    };
+    assert!(
+        pointer
+            .wheel_message(&travel(0.5, -3.0), 0.0, Held::default())
+            .is_none()
+    );
+    let pinch = fields(
+        pointer
+            .wheel_message(&travel(0.5, 0.0), 0.1, Held::default())
+            .unwrap(),
+    );
+    assert_eq!(pinch["zoom"], Data::Number(0.1));
+    assert_eq!(pinch["zoom_tiles"], Data::Bool(true));
+    assert!(!pinch.contains_key("pinch_only"));
+}
+
+#[test]
 fn an_image_zooms_and_carries_an_overlay() {
     let source = r#"return mod { view = function()
         return ui.image { src = "scan.jpg", zoom = 1.5, center = { 0.25, 0.75 },
@@ -433,4 +457,24 @@ fn app_modifiers_redraws_only_views_that_read_it() {
         panic!("expected text");
     };
     assert_eq!(text.text, "cmd-on");
+}
+
+#[test]
+fn desktop_drops_never_serialize_native_paths_even_when_malformed() {
+    let paths = [std::env::temp_dir().join("secret.wav")];
+    let at = travel(0.5, 0.);
+    for drop in [
+        Data::map([("desktop_command", "audio.play-object".into())]),
+        Data::map([("desktop_command", Data::Bool(true))]),
+        Data::map([
+            ("desktop_command", "unknown".into()),
+            ("other", Data::Bool(true)),
+        ]),
+    ] {
+        let pointer = Pointer {
+            drop: Some(drop),
+            ..Pointer::default()
+        };
+        assert_eq!(pointer.drop_message(&paths, &at), None);
+    }
 }

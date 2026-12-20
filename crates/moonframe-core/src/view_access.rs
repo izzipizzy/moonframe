@@ -4,6 +4,15 @@
 //! regions are read through, so the tree is what shows; each element has a
 //! `ref`, its place in that tree, to act on.
 
+// keep-sorted start
+pub(crate) mod actions;
+mod projection;
+pub(crate) mod query;
+// keep-sorted end
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;
+
 use {
     crate::{Action, Data, KeyChord, Node, Workspace},
     std::{cell::Cell, collections::BTreeSet},
@@ -21,10 +30,38 @@ const MAX_VISITS: usize = 50_000;
 /// Most bytes of names and values a tree carries; past it, `truncated`.
 const MAX_TREE_TEXT: usize = 128 * 1024;
 
+/// What the host asked the mod to build and what is in the current tree.
+/// Both windows are zero-based. Neither describes the physical viewport.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ViewList {
+    pub count: usize,
+    pub requested: crate::ListWindow,
+    pub built: crate::ListWindow,
+}
+
+impl ViewList {
+    /// Stable list metadata shared by the view capability and offline tools.
+    pub fn data(self) -> Data {
+        let size = |n| Data::Integer(i64::try_from(n).unwrap_or(i64::MAX));
+        let window =
+            |w: crate::ListWindow| Data::map([("start", size(w.start)), ("len", size(w.len))]);
+        Data::map([
+            ("count", size(self.count)),
+            ("requested", window(self.requested)),
+            ("built", window(self.built)),
+        ])
+    }
+}
+
 /// One element as a person would describe it.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ViewNode {
-    /// Where it is, to act on: `e0.2.1`.
+    /// Whether clicking sends just a message to the drawing owner.
+    pub local_message: bool,
+    pub list: Option<Box<ViewList>>,
+    /// Named clicks stay addressable through reorder within the same owner.
+    pub semantic: Option<crate::SemanticAction>,
+    /// Opaque reference for acting on this element.
     pub reference: String,
     /// `button`, `textbox`, `item`, `text`, `dialog`, ...
     pub role: &'static str,
@@ -165,6 +202,21 @@ struct Visited<'w> {
     owner: &'w str,
 }
 
+impl crate::SemanticAction {
+    /// The same opaque reference returned by the view tree. Dispatch always
+    /// resolves against the current, reachable controls of this instance.
+    pub fn reference(&self, owner: &str) -> String {
+        // Quote variable parts so even tabs and delimiters are unambiguous.
+        format!("@{owner:?}:{}:{:?}", self.action, self.id)
+    }
+}
+
+impl Visited<'_> {
+    fn named_ref(self) -> Option<String> {
+        Some(self.node.semantic_action()?.reference(self.owner))
+    }
+}
+
 impl Workspace {
     /// The mod `name`'s view as it shows, as roles and names: only what
     /// mods `reaches` allows draw is read, and `live` gives the text a
@@ -207,14 +259,37 @@ impl Workspace {
                     };
                     let name = self.name(&reading, at);
                     text += name.len() + value.as_ref().map_or(0, String::len);
+                    let named = at.named_ref();
+                    if let Some(target) = &named {
+                        text += 2 * target.len();
+                    }
+                    let list = match at.node {
+                        Node::List(list) => self.slot(at.owner).map(|slot| {
+                            Box::new(ViewList {
+                                count: list.count,
+                                requested: slot.requested_rows(&list.id),
+                                built: crate::ListWindow {
+                                    start: list.start,
+                                    len: list.rows.len(),
+                                },
+                            })
+                        }),
+                        _ => None,
+                    };
                     tree.nodes.push(ViewNode {
-                        reference: reference(path),
+                        local_message: matches!(
+                            action(at.node),
+                            Some(Action::Send { to: None, .. })
+                        ) && copied(at.node).is_none(),
+                        list,
+                        semantic: at.node.semantic_action().cloned(),
+                        reference: named.unwrap_or_else(|| reference(path)),
                         role: listed,
                         name,
                         value,
                         selected: matches!(at.node, Node::Item(item) if item.selected)
                             || matches!(at.node, Node::Stack(stack) if stack.selected),
-                        disabled: matches!(at.node, Node::Button(button) if button.disabled)
+                        disabled: disabled_control(at.node)
                             || matches!(at.node, Node::Input(input) if input.disabled),
                         depth: around
                             .iter()
@@ -241,7 +316,13 @@ impl Workspace {
     ) -> Result<Acting, String> {
         let reading = Reading::new(reaches);
         let root = self.view_root(name, &reading)?;
-        let wanted = parse_reference(reference)?;
+        let named = reference.starts_with('@');
+        let wanted = if named {
+            Vec::new()
+        } else {
+            parse_reference(reference)?
+        };
+        let mut ambiguous = false;
         let mut found = None;
         let mut path = Vec::new();
         let mut around = Vec::new();
@@ -251,7 +332,16 @@ impl Workspace {
             &mut path,
             &mut around,
             &mut |path, at, around| {
-                if path == wanted.as_slice() {
+                if named {
+                    if at.named_ref().as_deref() == Some(reference) {
+                        if found.is_some() {
+                            ambiguous = true;
+                            return Flow::Stop;
+                        }
+                        found = Some((at, around.to_vec()));
+                    }
+                    Flow::Into
+                } else if path == wanted.as_slice() {
                     found = Some((at, around.to_vec()));
                     Flow::Stop
                 } else if wanted.starts_with(path) {
@@ -261,6 +351,9 @@ impl Workspace {
                 }
             },
         );
+        if named && (ambiguous || reading.spent()) {
+            return Err("cannot uniquely resolve the named control".to_owned());
+        }
         let (at, around) = found.ok_or_else(|| {
             format!("no element `{reference}` in `{name}`'s view; read the tree again")
         })?;
@@ -271,9 +364,53 @@ impl Workspace {
         match act {
             ViewAct::Click => click(&chain),
             ViewAct::Fill(text) => fill(at, text),
+            // Do not turn activation of a disabled row into an enclosing
+            // dialog's default action. Other keys, including Escape, bubble.
+            ViewAct::Press(key)
+                if matches!(key.as_str(), "enter" | "space")
+                    && matches!(at.node, Node::Stack(_))
+                    && disabled_control(at.node) =>
+            {
+                Err("it is disabled".to_owned())
+            },
             ViewAct::Press(key) => self.press(&reading, &chain, key),
             ViewAct::Select(option) => self.select(&reading, at, option),
         }
+    }
+
+    /// Locate the unique node matching `target` inside `owner`'s own built
+    /// view (never crossing mounts), returning the node and its same-owner
+    /// ancestors outermost first. Used on demand by causal introspection.
+    pub(crate) fn semantic_node_with_ancestors<'w>(
+        &'w self,
+        owner: &'w str,
+        target: &crate::SemanticAction,
+    ) -> Option<(&'w Node, Vec<&'w Node>)> {
+        let reaches = |name: &str| name == owner;
+        let reading = Reading::new(&reaches);
+        let root = self.view_root(owner, &reading).ok()?;
+        let mut found: Option<(&'w Node, Vec<&'w Node>)> = None;
+        let mut ambiguous = false;
+        let mut path = Vec::new();
+        let mut around = Vec::new();
+        self.walk(
+            &reading,
+            root,
+            &mut path,
+            &mut around,
+            &mut |_, at, around| {
+                if at.node.semantic_action() == Some(target) {
+                    if found.is_some() {
+                        ambiguous = true;
+                        return Flow::Stop;
+                    }
+                    let ancestors = around.iter().map(|visited| visited.node).collect();
+                    found = Some((at.node, ancestors));
+                }
+                Flow::Into
+            },
+        );
+        (!ambiguous && !reading.spent()).then_some(found).flatten()
     }
 
     /// The view of the mod `name` (or a mounted copy, or the shell).
@@ -562,7 +699,7 @@ impl Workspace {
                 if options.len() >= MAX_VIEW_NODES {
                     return Flow::Stop;
                 }
-                if !path.is_empty() && takes_clicks(inside.node) {
+                if !path.is_empty() && is_option(inside.node) {
                     options.push((self.name(reading, inside), inside));
                     return Flow::Over;
                 }
@@ -597,13 +734,13 @@ impl Workspace {
 /// inside, outermost first. Text inside something clickable names it, so
 /// is not listed again.
 fn role(node: &Node, around: &[Visited<'_>]) -> Option<&'static str> {
-    let in_clickable = || around.iter().any(|at| clickable(at.node));
+    let in_control = || around.iter().any(|at| is_control(at.node));
     Some(match node {
-        Node::Text(text) if !text.text.trim().is_empty() && !in_clickable() => "text",
-        Node::Badge(_) if !in_clickable() => "badge",
+        Node::Text(text) if !text.text.trim().is_empty() && !in_control() => "text",
+        Node::Badge(_) if !in_control() => "badge",
         Node::Button(_) => "button",
         Node::Item(_) => "item",
-        Node::Stack(_) if takes_clicks(node) => "button",
+        Node::Stack(_) if is_control(node) => "button",
         Node::Panel(_) => "panel",
         Node::Input(_) => "textbox",
         Node::Markdown(_) | Node::Document(_) => "document",
@@ -621,14 +758,20 @@ fn role(node: &Node, around: &[Visited<'_>]) -> Option<&'static str> {
     })
 }
 
-/// Whether a click on it does something of its own.
-fn clickable(node: &Node) -> bool {
-    matches!(node, Node::Button(_) | Node::Item(_)) || takes_clicks(node)
+/// A declared row keeps its role and label when its click is absent.
+fn is_control(node: &Node) -> bool {
+    matches!(node, Node::Button(_) | Node::Item(_)) || is_option(node)
 }
 
-/// Whether a click on it sends something or copies something.
-fn takes_clicks(node: &Node) -> bool {
-    action(node).is_some() || copied(node).is_some()
+fn is_option(node: &Node) -> bool {
+    action(node).is_some()
+        || copied(node).is_some()
+        || matches!(node, Node::Stack(stack) if stack.extras.declaration.is_some())
+}
+
+fn disabled_control(node: &Node) -> bool {
+    matches!(node, Node::Button(button) if button.disabled)
+        || matches!(node, Node::Stack(stack) if stack.extras.declaration.as_ref().is_some_and(|action| !action.enabled))
 }
 
 /// What a click on it puts on the clipboard.
@@ -654,9 +797,7 @@ fn action(node: &Node) -> Option<&Action> {
 /// A click on the first of `chain` that takes one.
 fn click(chain: &[Visited<'_>]) -> Result<Acting, String> {
     for at in chain {
-        if let Node::Button(button) = at.node
-            && button.disabled
-        {
+        if disabled_control(at.node) {
             return Err("it is disabled".to_owned());
         }
         let owner = at.owner.to_owned();

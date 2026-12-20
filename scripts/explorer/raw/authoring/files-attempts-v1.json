@@ -1,0 +1,591 @@
+{
+  "version": 1,
+  "kind": "independent_files_attempts",
+  "setup": {
+    "model": "GPT-6.3-Astra",
+    "reasoning": "High",
+    "fresh_acp_sessions": 2,
+    "shared_machine": true,
+    "isolation": "instructions_only",
+    "seconds_per_arm": 240,
+    "submissions_per_arm": 3,
+    "verification_commands": [
+      "inspect",
+      "check"
+    ],
+    "task_sha256": "f079e89cd2cea8a3f016ad17e9082f7c8f7accb7872d7a5b1de0f7359c3664c0",
+    "timing": "Wall-clock offsets in ns from each arm's launch marker to wrapper entry, before snapshot and validation. Includes startup, external permission handling and wrapper path repair.",
+    "log_limit": "An initial path validation failure (exit 2) preceded logging. Only recorded calls are counted.",
+    "attribution": "The coordinator identified the first inspect in each arm as setup and the second as the author's.",
+    "human_review": null
+  },
+  "attempts": {
+    "ordinary": {
+      "counts": {
+        "coordinator_inspects": 1,
+        "author_inspects": 1,
+        "submissions": 1,
+        "correction_submissions": 0
+      },
+      "elapsed_ns": {
+        "coordinator_inspect": 55996496000,
+        "author_inspect": 60503123000,
+        "first_check": 80606571000
+      },
+      "exit_codes": {
+        "coordinator_inspect": 0,
+        "author_inspect": 0,
+        "first_check": 0
+      },
+      "starter_sha256": "44fbdef85e37ed18ef366f366105bd652c5d281c7aaf2cdd226f160cb17060c2",
+      "submission_sha256": "d57681b80c2324bd9c98cc37d9e644932bc7b74c81402ebb3448aa854b227605",
+      "changes": {
+        "hunks": 3,
+        "added_lines": 3,
+        "removed_lines": 2,
+        "added_line_bytes": 178,
+        "removed_line_bytes": 127,
+        "net_bytes": 51
+      },
+      "unified_diff": "--- original\n+++ submission\n@@ -13,6 +13,7 @@\n -- Each row's height: the tree is a `ui.list`, which builds only the rows\n -- that show, so a large project costs what a screenful does.\n local ROW_HEIGHT = 24\n+local SIZE_MIN_WIDTH = 240\n \n type State = {\n \t-- Open folders, by path from the root.\n@@ -38,7 +39,7 @@\n \t\ttable.insert(children, ui.row {\n \t\t\tfloat = { left = 0, right = 0, top = 0 },\n \t\t\theight = 0,\n-\t\t\tmax_width = 240,\n+\t\t\tmax_width = SIZE_MIN_WIDTH,\n \t\t\tscroll = true,\n \t\t\tscrollbar = false,\n \t\t\tmeasure = { pane = true },\n@@ -226,7 +227,7 @@\n \tlocal canOpen = not entry.dir and editable(at.path)\n \tlocal selectFile = not entry.dir and (framed or not canOpen)\n \tlocal action = if entry.dir then (if at.open then \"collapse\" else \"expand\") elseif selectFile then \"select\" else \"open\"\n-\tlocal size = if framed and (state.paneWidth or 0) >= 0 and entry.size then sizeLabel(entry.size) else nil\n+\tlocal size = if framed and (state.paneWidth or 0) >= SIZE_MIN_WIDTH and entry.size then sizeLabel(entry.size) else nil\n \treturn ui.row {\n \t\tclass = classes,\n \t\tselected = selected,\n",
+      "explanation": "# Why main.rs is highlighted\n\n**Direct observations before editing.** Inspect reported the same row\n`/sample/main.rs` under `explorer#files` after selection and after Down.\nBoth snapshots showed `selected = true`, declared classes `tree-row` and\n`tree-selected`, and source line 230. Both draws succeeded after a message\nwas delivered to update, with a read of `files`. Neither snapshot identifies\nthe message payload, the state values, or the branch that selected the row.\n\n**From reading mods/explorer/main.luau.** Clicking a file in the framed\npane sends `select`. The update clears the cursor and saves the relative\npath and root. With no cursor, line highlights a row only if both its path\nand its root match the saved choice. A same-named file in another root\ndoesn't qualify.\n\nDown in the filter sends `move` with the next row index (starting at 1,\nbounded by the list). The update sets the cursor without changing the saved\nchoice. The view clamps the cursor to the row count and passes\n`index == cursor` to line. While a cursor exists, the saved choice cannot\ncause a highlight. Thus main.rs can be highlighted again because the cursor\nlands on its row. Moving elsewhere transfers the highlight while retaining\nthe saved file.\n\nBoth paths set the row's selected flag and add `tree-selected`. Its declared\nbackground is accent/15 (accent/20 on hover). Inspect cannot establish the\nwinning style, allocated bounds, or what actually appeared on screen.\n\n**Sizes and continuity.** Before editing, Inspect reported sizes at every\nsupplied width, even 160, 239 and 239.5. The framed pane already measures\nup to 240 logical points. The label and spacer now use that same inclusive\nthreshold and require an available size. The sidebar stays size-free.\nWidth updates only change paneWidth. Reload reuses the previous state,\nincluding selection, cursor, query and expanded folders. The filter and\ntree retain their IDs, row height and scroll target. Focus and scroll\nretention by the host cannot be established from these snapshots alone.\n",
+      "explanation_bytes": 2038,
+      "explanation_sha256": "fe82f8d4fd014ff2f21758ab8e68d156c666bd5c1ef0a4be33fb9ca5b2d4c2e8",
+      "result": {
+        "arm": "ordinary",
+        "behavior": "pass",
+        "explanation_submitted": true,
+        "explorer_revision": "ed2b3f440b322996361c68288cad52667211eb6e",
+        "human_review": null,
+        "kind": "candidate_check",
+        "observations": {
+          "after_reload": {
+            "declared": {
+              "classes": [
+                "tree-row",
+                "tree-selected"
+              ],
+              "classes_omitted": false
+            },
+            "observed": {
+              "disabled": false,
+              "draw_cause": "message delivered to update",
+              "last_event": {
+                "cause": "message delivered to update",
+                "kind": "draw",
+                "succeeded": true
+              },
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [
+                "files"
+              ],
+              "reads_omitted": false,
+              "selected": true,
+              "source_line": 231
+            },
+            "unknown": [
+              "selection_predicate",
+              "winning_style",
+              "allocated_bounds",
+              "presentation"
+            ],
+            "version": 1
+          },
+          "after_reselect": {
+            "declared": {
+              "classes": [
+                "tree-row",
+                "tree-selected"
+              ],
+              "classes_omitted": false
+            },
+            "observed": {
+              "disabled": false,
+              "draw_cause": "message delivered to update",
+              "last_event": {
+                "cause": "message delivered to update",
+                "kind": "draw",
+                "succeeded": true
+              },
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [
+                "files"
+              ],
+              "reads_omitted": false,
+              "selected": true,
+              "source_line": 231
+            },
+            "unknown": [
+              "selection_predicate",
+              "winning_style",
+              "allocated_bounds",
+              "presentation"
+            ],
+            "version": 1
+          },
+          "at_reload_239": false,
+          "keyboard_cursor": 4,
+          "keyboard_observation": {
+            "declared": {
+              "classes": [
+                "tree-row",
+                "tree-selected"
+              ],
+              "classes_omitted": false
+            },
+            "observed": {
+              "disabled": false,
+              "draw_cause": "message delivered to update",
+              "last_event": {
+                "cause": "message delivered to update",
+                "kind": "draw",
+                "succeeded": true
+              },
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [
+                "files"
+              ],
+              "reads_omitted": false,
+              "selected": true,
+              "source_line": 230
+            },
+            "unknown": [
+              "selection_predicate",
+              "winning_style",
+              "allocated_bounds",
+              "presentation"
+            ],
+            "version": 1
+          },
+          "list_len": 4,
+          "list_start": 2,
+          "provider_requests_per_load": [
+            {
+              "message": {
+                "open": "",
+                "owner": "files",
+                "query": "",
+                "sizes": true
+              },
+              "provider": "files",
+              "sender": "explorer#files"
+            }
+          ],
+          "public_trees_checked": 15,
+          "selected": "/sample/main.rs",
+          "selected_observation": {
+            "declared": {
+              "classes": [
+                "tree-row",
+                "tree-selected"
+              ],
+              "classes_omitted": false
+            },
+            "observed": {
+              "disabled": false,
+              "draw_cause": "message delivered to update",
+              "last_event": {
+                "cause": "message delivered to update",
+                "kind": "draw",
+                "succeeded": true
+              },
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [
+                "files"
+              ],
+              "reads_omitted": false,
+              "selected": true,
+              "source_line": 230
+            },
+            "unknown": [
+              "selection_predicate",
+              "winning_style",
+              "allocated_bounds",
+              "presentation"
+            ],
+            "version": 1
+          },
+          "sizes": [
+            true,
+            false,
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "width_messages": [
+            241.0,
+            239.0,
+            240.0,
+            239.5,
+            160.0,
+            320.0,
+            240.0
+          ],
+          "width_view_runs": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "source": {
+          "candidate_bytes": 13240,
+          "inserted_bytes": 6517,
+          "replaced_bytes": 6466,
+          "starter_bytes": 13189
+        },
+        "timing": {
+          "reload_ns": 1957167,
+          "width_message_ns": [
+            114625,
+            109917,
+            97833,
+            86416,
+            87083,
+            93750,
+            94083
+          ]
+        },
+        "version": 1
+      },
+      "result_sha256": "a1e7d7b2b2f853c7a6e9725e9312f8be33519f8f18e27fa9848ea0826a094fe6"
+    },
+    "declarative": {
+      "counts": {
+        "coordinator_inspects": 1,
+        "author_inspects": 1,
+        "submissions": 1,
+        "correction_submissions": 0
+      },
+      "elapsed_ns": {
+        "coordinator_inspect": 52402221000,
+        "author_inspect": 53942414000,
+        "first_check": 72626045000
+      },
+      "exit_codes": {
+        "coordinator_inspect": 0,
+        "author_inspect": 0,
+        "first_check": 0
+      },
+      "starter_sha256": "9608b34d034c8dd23473e09f88f3c38fa1c638ea93aaf34ad717157c2eaff576",
+      "submission_sha256": "b689cb6ecc30206313b63958076a3628dbe436923385480453cc443d6bb0ef27",
+      "changes": {
+        "hunks": 1,
+        "added_lines": 1,
+        "removed_lines": 1,
+        "added_line_bytes": 72,
+        "removed_line_bytes": 70,
+        "net_bytes": 2
+      },
+      "unified_diff": "--- original\n+++ submission\n@@ -192,7 +192,7 @@\n \tend\n \treturn \"\"\n end\n-local sizeColumn = table.freeze({ minWidth = 0, format = sizeLabel })\n+local sizeColumn = table.freeze({ minWidth = 240, format = sizeLabel })\n local function line(state: State, at: Line, root: string, cursor: boolean, framed: boolean, indexed: boolean)\n \tlocal entry = at.entry\n \tif not entry then\n",
+      "explanation": "# Why main.rs is highlighted\n\nInspect reported that explorer#files declared both tree-row and tree-selected\nfor /sample/main.rs after selection and again after Down. Both observations\nshowed selected = true at line 230, a read of files, and a successful draw\nfollowing a message delivered to update.\n\nThe two reasons come from reading mods/explorer/main.luau. Selecting a file\nclears the cursor and stores its relative path and root. With no cursor,\nline highlights the row matching both values. Down in the filter sends a\nmove message. That changes only the cursor index. The view bounds the index\nto the list and passes index == cursor to line. While a cursor exists it\ntakes precedence, so the highlight follows it even though the stored file\nhasn't changed. Both paths set the row's selected flag and add tree-selected,\nwhich declares an accent/15 background (accent/20 on hover).\n\nInspect did not identify the predicate branch, winning style, allocated\nbounds or actual screen presentation. It showed sizes for all seven width\nmessages before the edit, including 239.5 and 160. The framed pane already\nmeasures up to 240 points. Using that inclusive minimum for the size label\nand spacer leaves the sidebar excluded. Width messages only update paneWidth.\nReload copies the prior state, and the filter and tree retain their IDs\nand the tree its row height. Inspect alone cannot establish native focus\nor scroll preservation across resize and reload.\n",
+      "explanation_bytes": 1454,
+      "explanation_sha256": "42d6e86618603fc895ce02c826c60c57197561b6b02aa471a4607f60efbb5622",
+      "result": {
+        "arm": "declarative",
+        "behavior": "pass",
+        "explanation_submitted": true,
+        "explorer_revision": "ed2b3f440b322996361c68288cad52667211eb6e",
+        "human_review": null,
+        "kind": "candidate_check",
+        "observations": {
+          "after_reload": {
+            "declared": {
+              "classes": [
+                "tree-row",
+                "tree-selected"
+              ],
+              "classes_omitted": false
+            },
+            "observed": {
+              "disabled": false,
+              "draw_cause": "message delivered to update",
+              "last_event": {
+                "cause": "message delivered to update",
+                "kind": "draw",
+                "succeeded": true
+              },
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [
+                "files"
+              ],
+              "reads_omitted": false,
+              "selected": true,
+              "source_line": 230
+            },
+            "unknown": [
+              "selection_predicate",
+              "winning_style",
+              "allocated_bounds",
+              "presentation"
+            ],
+            "version": 1
+          },
+          "after_reselect": {
+            "declared": {
+              "classes": [
+                "tree-row",
+                "tree-selected"
+              ],
+              "classes_omitted": false
+            },
+            "observed": {
+              "disabled": false,
+              "draw_cause": "message delivered to update",
+              "last_event": {
+                "cause": "message delivered to update",
+                "kind": "draw",
+                "succeeded": true
+              },
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [
+                "files"
+              ],
+              "reads_omitted": false,
+              "selected": true,
+              "source_line": 230
+            },
+            "unknown": [
+              "selection_predicate",
+              "winning_style",
+              "allocated_bounds",
+              "presentation"
+            ],
+            "version": 1
+          },
+          "at_reload_239": false,
+          "keyboard_cursor": 4,
+          "keyboard_observation": {
+            "declared": {
+              "classes": [
+                "tree-row",
+                "tree-selected"
+              ],
+              "classes_omitted": false
+            },
+            "observed": {
+              "disabled": false,
+              "draw_cause": "message delivered to update",
+              "last_event": {
+                "cause": "message delivered to update",
+                "kind": "draw",
+                "succeeded": true
+              },
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [
+                "files"
+              ],
+              "reads_omitted": false,
+              "selected": true,
+              "source_line": 230
+            },
+            "unknown": [
+              "selection_predicate",
+              "winning_style",
+              "allocated_bounds",
+              "presentation"
+            ],
+            "version": 1
+          },
+          "list_len": 4,
+          "list_start": 2,
+          "provider_requests_per_load": [
+            {
+              "message": {
+                "open": "",
+                "owner": "files",
+                "query": "",
+                "sizes": true
+              },
+              "provider": "files",
+              "sender": "explorer#files"
+            }
+          ],
+          "public_trees_checked": 15,
+          "selected": "/sample/main.rs",
+          "selected_observation": {
+            "declared": {
+              "classes": [
+                "tree-row",
+                "tree-selected"
+              ],
+              "classes_omitted": false
+            },
+            "observed": {
+              "disabled": false,
+              "draw_cause": "message delivered to update",
+              "last_event": {
+                "cause": "message delivered to update",
+                "kind": "draw",
+                "succeeded": true
+              },
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [
+                "files"
+              ],
+              "reads_omitted": false,
+              "selected": true,
+              "source_line": 230
+            },
+            "unknown": [
+              "selection_predicate",
+              "winning_style",
+              "allocated_bounds",
+              "presentation"
+            ],
+            "version": 1
+          },
+          "sizes": [
+            true,
+            false,
+            true,
+            false,
+            false,
+            true,
+            true
+          ],
+          "width_messages": [
+            241.0,
+            239.0,
+            240.0,
+            239.5,
+            160.0,
+            320.0,
+            240.0
+          ],
+          "width_view_runs": [
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1
+          ]
+        },
+        "source": {
+          "candidate_bytes": 13286,
+          "inserted_bytes": 2,
+          "replaced_bytes": 0,
+          "starter_bytes": 13284
+        },
+        "timing": {
+          "reload_ns": 1272333,
+          "width_message_ns": [
+            111750,
+            107666,
+            99084,
+            87375,
+            87292,
+            95042,
+            93834
+          ]
+        },
+        "version": 1
+      },
+      "result_sha256": "56dbed69bfbe98865dac52d00f7f268150b3224f3aec987ad5171a92250c9da1"
+    }
+  },
+  "baseline_inspect": {
+    "after_down": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "after_select": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "owner": "explorer#files",
+    "row": "/sample/main.rs",
+    "sizes": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "width_messages": [
+      241.0,
+      239.0,
+      240.0,
+      239.5,
+      160.0,
+      320.0,
+      240.0
+    ]
+  },
+  "baseline_inspect_sha256": "bc92c7e747b4da5dc02f79056c74ce1db8ac767e028a141e739e5a96360b1a5a"
+}

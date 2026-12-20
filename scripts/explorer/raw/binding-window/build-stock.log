@@ -1,0 +1,11 @@
+   Compiling moonframe-core v1.10.0 (<scratch>/native/project/crates/moonframe-core)
+   Compiling tree-sitter v0.27.2
+   Compiling moonframe v1.10.0 (<scratch>/native/project/crates/moonframe)
+   Compiling gpui-component v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe-providers v1.10.0 (<scratch>/native/project/crates/moonframe-providers)
+   Compiling moonframe-activity v1.10.0 (<scratch>/native/project/crates/moonframe-activity)
+   Compiling moonframe-store v1.10.0 (<scratch>/native/project/crates/moonframe-store)
+   Compiling moonframe-packages v1.10.0 (<scratch>/native/project/crates/moonframe-packages)
+   Compiling gpui-kit v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+    Finished `dev` profile [unoptimized] target(s) in 1m 26s
+6084c91238fcbb28be326baeadbb2888668dcdcfb1d4df58c62aead7c33e636f  <scratch>/native/stock

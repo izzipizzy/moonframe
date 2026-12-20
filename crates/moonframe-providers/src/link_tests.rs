@@ -111,6 +111,33 @@ fn output_is_published_before_reading_the_next_line() {
 }
 
 #[test]
+fn replacing_a_latest_provider_retires_its_undrained_notification() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    write(
+        root,
+        "providers/meter/provider.toml",
+        "kind = 'process'\ncommand = ['sh', '-c', 'cat value.json; cat >/dev/null']\npublish = 'latest'\n",
+    );
+    write(root, "providers/meter/value.json", "1\n");
+    let (events, received) = events();
+    let mut providers = Providers::start(root.into(), root.join("build"), events);
+    let next = || loop {
+        match received.recv_timeout(LONG).unwrap() {
+            Event::Newest { newest, .. } => break newest,
+            Event::Link { .. } => continue,
+            event => panic!("expected a latest publication, got {event:?}"),
+        }
+    };
+    let first = next();
+    write(root, "providers/meter/value.json", "2\n");
+    providers.restart("meter").unwrap();
+    let second = next();
+    assert_eq!(second.take(), Some(Data::Integer(2)));
+    assert_eq!(first.take(), None);
+}
+
+#[test]
 fn a_latest_provider_leaves_the_app_only_the_newest() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
@@ -401,8 +428,14 @@ fn stopping_reaches_what_the_process_started() {
     providers.shutdown();
     // SAFETY: `kill` with signal 0 only asks whether the process exists.
     #[allow(unsafe_code)]
-    let alive = unsafe { libc::kill(engine, 0) } == 0;
-    assert!(!alive, "the engine outlived its launcher");
+    let alive = || unsafe { libc::kill(engine, 0) } == 0;
+    // Nobody here can wait for the launcher's child: once signalled, the
+    // system ends and reaps it when it gets to it. Left alone it runs 60 s.
+    let until = Instant::now() + Duration::from_secs(5);
+    while alive() && Instant::now() < until {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!alive(), "the engine outlived its launcher");
 }
 
 #[cfg(unix)]

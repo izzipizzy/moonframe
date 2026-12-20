@@ -1,0 +1,29 @@
+examples/live-studio/components/studio-data.luau(70,55): TypeError: Type function instance concat<string, T> depends on generic function parameters but does not appear in the function signature; this construct cannot be type-checked at this time
+examples/live-studio/components/studio-data.luau(70,39): TypeError: Type function instance concat<string, T> depends on generic function parameters but does not appear in the function signature; this construct cannot be type-checked at this time
+examples/live-studio/components/studio-data.luau(96,39): TypeError: No valid instantiation could be inferred for generic type parameter . It was expected to be at least:
+	boolean | nil
+and at most:
+	boolean
+but these types are not compatible with one another.
+examples/live-studio/components/studio-data.luau(96,39): TypeError: No valid instantiation could be inferred for generic type parameter . It was expected to be at least:
+	nil | string
+and at most:
+	string
+but these types are not compatible with one another.
+examples/live-studio/components/studio-data.luau(96,39): TypeError: No valid instantiation could be inferred for generic type parameter . It was expected to be at least:
+	nil | string
+and at most:
+	string
+but these types are not compatible with one another.
+examples/live-studio/components/studio-data.luau(96,39): TypeError: No valid instantiation could be inferred for generic type parameter . It was expected to be at least:
+	string? | string
+and at most:
+	string? & string
+but these types are not compatible with one another.
+examples/live-studio/main.luau(294,24): TypeError: Operator '..' could not be applied to operands of types string and unknown; there is no corresponding overload for __concat
+examples/live-studio/main.luau(298,13): TypeError: Operator '..' could not be applied to operands of types string and unknown; there is no corresponding overload for __concat
+examples/live-studio/main.luau(298,15): TypeError: Operator '..' could not be applied to operands of types string and unknown; there is no corresponding overload for __concat
+examples/live-studio/main.luau(299,30): TypeError: Operator '..' could not be applied to operands of types string and unknown; there is no corresponding overload for __concat
+examples/live-studio/main.luau(299,13): TypeError: Operator '..' could not be applied to operands of types string and unknown; there is no corresponding overload for __concat
+examples/live-studio/main.luau(299,15): TypeError: Operator '..' could not be applied to operands of types string and unknown; there is no corresponding overload for __concat
+error: recipe `types` failed with exit code 1

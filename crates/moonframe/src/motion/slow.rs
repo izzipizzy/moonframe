@@ -6,7 +6,10 @@
 //!
 //! The switch is process-wide, like the menu bar that holds it.
 
-use std::{sync::Mutex, time::Instant};
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 
 /// How many times slower animations run while the switch is on.
 const FACTOR: u32 = 10;
@@ -28,6 +31,19 @@ pub(crate) fn set_slow(slow: bool) {
 /// Whether animations run slowly.
 pub(crate) fn is_slow() -> bool {
     since().is_some()
+}
+
+/// Scales `duration` by [`FACTOR`] while slow motion is on.
+pub(crate) fn scale(duration: Duration) -> Duration {
+    scale_when(duration, is_slow())
+}
+
+fn scale_when(duration: Duration, slow: bool) -> Duration {
+    if slow {
+        duration.saturating_mul(FACTOR)
+    } else {
+        duration
+    }
 }
 
 /// The time animations read: the real time, or while slow motion is on,
@@ -57,5 +73,12 @@ mod tests {
         // Time read before the switch stays where it was.
         let earlier = on.checked_sub(Duration::from_secs(1)).unwrap_or(on);
         assert_eq!(at(earlier, Some(on)), on);
+    }
+
+    #[test]
+    fn slow_motion_scales_durations_by_factor() {
+        let base = Duration::from_secs(1);
+        assert_eq!(scale_when(base, false), base);
+        assert_eq!(scale_when(base, true), Duration::from_secs(10));
     }
 }

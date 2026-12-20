@@ -1,0 +1,3 @@
+crates/moonframe/src/e2e/guard_visibility.rs 0c257a653be6e359724769ee1bb02b3d0d56fee0537bcd71fe248a16aaa330a0
+crates/moonframe-rune/src/tests/guard_visibility.rs 17d189e79d6526afe335e685537140eb60e406413340c8e45649bef8fe309362
+scratch <scratch>/native-study

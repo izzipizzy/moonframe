@@ -1,0 +1,139 @@
+
+running 20 tests
+test button_fallback ... ok
+test button_listener ... ok
+test custom_fallback_respects_clip ... FAILED
+test custom_hook_reads_layout_and_overrides ... ok
+test custom_hook_visibility ... FAILED
+test disabled_button ... ok
+test disabled_link ... FAILED
+test hidden_link_retains_focus_action ... FAILED
+test late_ancestor_revokes_descendants ... FAILED
+test late_parent_changes ... FAILED
+test link_fallback ... FAILED
+test link_listener ... FAILED
+test missing_bounds ... FAILED
+test moved_to_neighbor ... ok
+test stale_id_at_reused_position ... ok
+test stale_listener_without_advertised_click ... FAILED
+test synthetic_no_pointer_or_stale_dispatch ... FAILED
+test synthetic_visibility ... FAILED
+test translated_and_skewed_leaf ... FAILED
+test withdrawn_click_does_not_fall_through ... FAILED
+
+failures:
+
+---- custom_fallback_respects_clip stdout ----
+
+thread 'custom_fallback_respects_clip' (540240327) panicked at <scratch>/listener_press.rs:600:5:
+assertion `left == right` failed
+  left: ["neighbor"]
+ right: ["owner"]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- custom_hook_visibility stdout ----
+
+thread 'custom_hook_visibility' (540240348) panicked at <scratch>/listener_press.rs:623:5:
+assertion `left == right` failed
+  left: [["listener"], ["listener"], ["listener"], ["listener"], ["listener"], ["listener"], ["listener"]]
+ right: [["listener"], [], [], [], [], [], ["listener"]]
+
+---- disabled_link stdout ----
+
+thread 'disabled_link' (540240359) panicked at <scratch>/listener_press.rs:281:9:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+
+---- hidden_link_retains_focus_action stdout ----
+
+thread 'hidden_link_retains_focus_action' (540240360) panicked at <scratch>/listener_press.rs:329:5:
+assertion `left == right` failed
+  left: ["explicit"]
+ right: []
+
+---- late_ancestor_revokes_descendants stdout ----
+
+thread 'late_ancestor_revokes_descendants' (540240362) panicked at <scratch>/listener_press.rs:677:9:
+assertion failed: t.click(true).is_empty()
+
+---- late_parent_changes stdout ----
+
+thread 'late_parent_changes' (540240368) panicked at <scratch>/listener_press.rs:623:5:
+assertion `left == right` failed
+  left: [["listener"], ["listener"], ["listener"], ["listener"], ["listener"], ["listener"], ["listener"]]
+ right: [["listener"], [], [], [], [], [], ["listener"]]
+
+---- link_fallback stdout ----
+
+thread 'link_fallback' (540240376) panicked at <scratch>/listener_press.rs:241:5:
+assertion `left == right` failed
+  left: [(96.0, ["pointer"]), (96.0, ["neighbor"]), (96.0, ["neighbor"]), (96.0, ["pointer"])]
+ right: [(96.0, ["pointer"]), (16.0, ["pointer"]), (0.0, []), (96.0, ["pointer"])]
+
+---- link_listener stdout ----
+
+thread 'link_listener' (540240382) panicked at <scratch>/listener_press.rs:241:5:
+assertion `left == right` failed
+  left: [(96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"]), (96.0, ["explicit"])]
+ right: [(96.0, ["explicit"]), (16.0, ["explicit"]), (0.0, []), (96.0, ["explicit"])]
+
+---- missing_bounds stdout ----
+
+thread 'missing_bounds' (540240383) panicked at <scratch>/listener_press.rs:317:5:
+assertion `left == right` failed
+  left: ["orphan"]
+ right: []
+
+---- stale_listener_without_advertised_click stdout ----
+
+thread 'stale_listener_without_advertised_click' (540240390) panicked at <scratch>/listener_press.rs:402:5:
+assertion `left == right` failed
+  left: ["stale"]
+ right: []
+
+---- synthetic_no_pointer_or_stale_dispatch stdout ----
+
+thread 'synthetic_no_pointer_or_stale_dispatch' (540240394) panicked at <scratch>/listener_press.rs:659:5:
+assertion failed: t.click(true).is_empty()
+
+---- synthetic_visibility stdout ----
+
+thread 'synthetic_visibility' (540240404) panicked at <scratch>/listener_press.rs:623:5:
+assertion `left == right` failed
+  left: [["listener"], ["listener"], ["listener"], ["listener"], ["listener"], ["listener"], ["listener"]]
+ right: [["listener"], [], [], [], [], [], ["listener"]]
+
+---- translated_and_skewed_leaf stdout ----
+
+thread 'translated_and_skewed_leaf' (540240407) panicked at <scratch>/listener_press.rs:666:5:
+assertion `left == right` failed
+  left: Some(Rect { x0: 0.0, y0: 0.0, x1: 128.0, y1: 64.0 })
+ right: Some(Rect { x0: 0.0, y0: 0.0, x1: 32.0, y1: 64.0 })
+
+---- withdrawn_click_does_not_fall_through stdout ----
+
+thread 'withdrawn_click_does_not_fall_through' (540240409) panicked at <scratch>/listener_press.rs:352:5:
+assertion `left == right` failed
+  left: ["neighbor"]
+ right: []
+
+
+failures:
+    custom_fallback_respects_clip
+    custom_hook_visibility
+    disabled_link
+    hidden_link_retains_focus_action
+    late_ancestor_revokes_descendants
+    late_parent_changes
+    link_fallback
+    link_listener
+    missing_bounds
+    stale_listener_without_advertised_click
+    synthetic_no_pointer_or_stale_dispatch
+    synthetic_visibility
+    translated_and_skewed_leaf
+    withdrawn_click_does_not_fall_through
+
+test result: FAILED. 6 passed; 14 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+

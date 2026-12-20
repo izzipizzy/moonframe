@@ -9,7 +9,7 @@ set -euo pipefail
 
 app=(-p moonframe-app --no-default-features --features rune)
 
-cargo clippy --locked "${app[@]}" --all-targets -- -D warnings
+cargo clippy --locked -p moonframe-rune -p moonframe-app --no-default-features --features moonframe-app/rune --all-targets -- -D warnings
 
 # Linking no GPUI is what this build is for.
 gpui=$(cargo tree --locked "${app[@]}" -e normal --prefix none | awk '{print $1}' | grep -c '^gpui' || true)
@@ -20,7 +20,9 @@ cargo test --locked -p moonframe-rune -p moonframe-app \
 
 cargo run --locked "${app[@]}" -- --check --no-user
 
-cargo build --locked "${app[@]}"
+# Studio uses subscribe_where. Enable Moondata for the examples only,
+# keeping the standalone Rune checks above independent of optional features.
+cargo build --locked "${app[@]}" --features moonframe-rune/moondata
 case "$(uname -s)" in
     MINGW* | MSYS* | CYGWIN*) exe=.exe ;;
     *) exe= ;;

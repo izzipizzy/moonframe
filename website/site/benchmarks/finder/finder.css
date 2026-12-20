@@ -1,0 +1,49 @@
+/* The masthead, type and paper palette come from the home page. */
+.intro { padding: 64px 0 46px; text-align: center }
+h1 { font-size: clamp(46px, 7vw, 86px) }
+h1 i, h2 i { color: var(--acc) }
+h1 i { white-space: nowrap }
+.deck { max-width: 750px }
+main a { color: var(--acc); text-decoration: underline; text-underline-offset: .2em }
+main a:hover { color: var(--ink) }
+.comparison, .split { display: grid; gap: 5%; grid-template-columns: repeat(2,minmax(0,1fr)) }
+.comparison { grid-template-columns: minmax(0,1.55fr) minmax(335px,1fr); align-items: center; margin-bottom: 60px }
+figure img { display: block; width: 100%; height: auto; border-radius: 14px; box-shadow: 0 10px 26px #2a1a1026 }
+figcaption { text-align: center }
+.results { font-size: 17px }
+.results > a { font: 600 14px var(--sans) }
+.results p:not(.kicker) { margin: 18px 0 12px }
+section { padding: 56px 0 }
+h2 { margin-bottom: 30px }
+h3 { font: 600 16px/1.4 var(--sans); margin-bottom: 12px }
+p + p, pre + p { margin-top: 16px }
+pre { font: 14px/1.6 var(--mono); background: var(--ink); color: var(--paper); padding: 20px 24px; border-radius: 6px; overflow: auto }
+p + pre { margin-top: 20px }
+pre code { padding: 0; font: inherit; background: none }
+aside { background: var(--paper2); border-left: 3px solid var(--acc); padding: 18px 22px; margin-top: 26px }
+table { width: 100%; font: 16px/1.5 var(--sans); font-variant-numeric: tabular-nums; border-collapse: collapse; text-align: right }
+caption { caption-side: bottom; text-align: left; color: var(--dim); font-size: 14px; padding-top: 10px }
+th, td { border-bottom: 1px solid var(--rule); padding: 10px 0 10px 10px }
+th:first-child { text-align: left; padding-left: 0 }
+thead th { font-size: 14px; color: var(--dim); border-color: var(--ink) }
+.results td { font: 23px var(--mono) }
+.results .kicker { margin-bottom: 0 }
+.scale { margin-top: 20px }
+@media (max-width: 800px) {
+  .comparison, .split { grid-template-columns: minmax(0,1fr); gap: 28px }
+  .comparison { margin-bottom: 36px }
+  .results { grid-row: 1 }
+  .intro { padding: 44px 0 30px }
+  .deck { margin-top: 18px; font-size: 19px }
+  section { padding: 36px 0 }
+  .scale { font-size: clamp(11px, 3.25vw, 16px) }
+  .scale th, .scale td { padding-left: 4px }
+  .scale th:first-child { padding-left: 0 }
+  .scale thead th { font-size: inherit; line-height: 1.2 }
+  pre { font-size: 12px; padding: 16px }
+}
+@media (max-width: 480px) {
+  .mast nav a:last-child { display: none }
+  .results td { font-size: 19px }
+  .results th { font-size: 14px }
+}

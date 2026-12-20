@@ -1,0 +1,18 @@
+{
+  "host": "gpui",
+  "binary": "3033a119a5b116783476d38faf75aa2027a2bdd78d4edb733135d24b43e278e7",
+  "observer": "cbeaad853ec4688ed81c216b6b031f2efaab5304acf2a82bf02b23089964e9f0",
+  "driver": "77fbd17a6d28fc4b3871b3961899d0a9398284f2e4240a61ce9fbc40e61407e1",
+  "events": [
+    {
+      "kind": "reply",
+      "value": "connected | disposable Inbox | component-wide draft prefix | click a conversation, then enter preview",
+      "us": 1379488
+    },
+    {
+      "failed": "click",
+      "code": -5
+    }
+  ],
+  "complete": false
+}

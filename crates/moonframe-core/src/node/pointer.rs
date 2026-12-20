@@ -333,16 +333,47 @@ impl Pointer {
     /// `dx` and `dy` the pixels scrolled, `zoom` a pinch's change (0.1 is
     /// 10 % larger), 0 for a scroll.
     pub fn wheel_message(&self, at: &Travel, zoom: f32, held: Held) -> Option<Data> {
-        let msg = self.wheel.as_ref()?;
+        let mut msg = self.wheel.as_ref()?.clone();
+        // `pinch_only = true` asks for pinches alone: scrolls send nothing,
+        // so a view that only zooms is not woken on every scroll.
+        if let Data::Map(entries) = &mut msg
+            && matches!(entries.remove("pinch_only"), Some(Data::Bool(true)))
+            && zoom == 0.0
+        {
+            return None;
+        }
+        let msg = &msg;
         let mut fields = travel_fields(at);
         fields.insert("zoom".to_owned(), number(zoom));
         held.fields(&mut fields);
         Some(with_fields(msg, fields))
     }
 
-    /// What `drop` sends: `{ paths = { ... }, x, y }`.
+    /// Bind a native drop target to the module that actually drew it.
+    /// A normal message, a forwarding target or a stale view cannot submit paths.
+    pub fn desktop_drop_target(
+        &self,
+        workspace: &crate::Workspace,
+        owner: &str,
+    ) -> Option<(u64, String)> {
+        let Data::Map(fields) = self.drop.as_ref()? else {
+            return None;
+        };
+        let command = fields.get("desktop_command")?.as_str()?;
+        if fields.len() != 1 || self.to.is_some() || owner != crate::SHELL {
+            return None;
+        }
+        let generation = workspace.desktop_generation(owner)?;
+        Some((generation, command.to_owned()))
+    }
+
+    /// What an ordinary `drop` sends: `{ paths = { ... }, x, y }`.
+    /// Reserve desktop targets even when malformed or the host is disabled.
     pub fn drop_message(&self, paths: &[PathBuf], at: &Travel) -> Option<Data> {
         let msg = self.drop.as_ref()?;
+        if msg.get("desktop_command").is_some() {
+            return None;
+        }
         let mut fields = BTreeMap::new();
         fields.insert("x".to_owned(), number(at.x));
         fields.insert("y".to_owned(), number(at.y));

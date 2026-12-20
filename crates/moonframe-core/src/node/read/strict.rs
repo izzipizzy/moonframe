@@ -1,17 +1,7 @@
 //! What a view's reader notes without refusing: deprecated keys always,
 //! and in a strict read, classes and states no rule styles.
 
-use {
-    super::*,
-    crate::{ViewLevel, diagnostic},
-};
-
-/// A class or state an element used, where.
-pub(super) struct Used {
-    cx_at: Error,
-    class: Vec<String>,
-    state: Option<String>,
-}
+use crate::{ViewLevel, diagnostic, node::read::*};
 
 impl Tree<'_> {
     /// Notes each deprecated key the element still takes.
@@ -31,111 +21,73 @@ impl Tree<'_> {
         }
     }
 
-    /// In a strict read, keeps the element's classes and state to check.
+    /// Check raw names even on malformed nodes. Only missing rules need
+    /// an owned name and a rendered path. Keep notes after broken children.
     pub(super) fn used(&mut self, fields: &Fields) {
-        let Some((_, used)) = &mut self.strict else {
+        let Some((sheet, notes)) = &mut self.strict else {
             return;
         };
-        let class: Vec<String> = match fields.raw("class") {
-            Some(Value::String(names)) => names
-                .to_string_lossy()
-                .split_whitespace()
-                .map(str::to_owned)
-                .collect(),
-            Some(names) if crate::read::is_table_like(names) => {
-                let mut out = Vec::new();
-                let _ = crate::read::visit_sequence(names, |_, item| {
-                    if let Value::String(name) = item {
-                        out.push(name.to_string_lossy());
-                    }
-                    Ok(())
-                });
-                out
-            },
-            _ => Vec::new(),
-        };
-        let state = match fields.raw("state") {
-            Some(Value::String(state)) => Some(state.to_string_lossy()),
-            _ => None,
-        };
-        if class.is_empty() && state.is_none() {
-            return;
-        }
-        let cx_at = fields
-            .cx()
-            .fail("")
-            .with(|detail| detail.line = fields.line());
-        used.push(Used {
-            cx_at,
-            class,
-            state,
-        });
-    }
-
-    /// In a strict read, notes each class and state no rule styles.
-    pub(super) fn unstyled(&mut self) {
-        let Some((sheet, used)) = self.strict.take() else {
-            return;
-        };
-        collect_unstyled(sheet, used, &mut self.problems);
-    }
-
-    /// Drains problems and strict notes recorded since `problems_start` /
-    /// `used_start`, for one row of a `ui.list`.
-    pub(super) fn drain_row_problems(
-        &mut self,
-        problems_start: usize,
-        used_start: usize,
-    ) -> Vec<Error> {
-        let mut problems: Vec<Error> = self.problems.drain(problems_start..).collect();
-        if let Some((sheet, used)) = &mut self.strict {
-            let drained: Vec<Used> = used.drain(used_start..).collect();
-            collect_unstyled(sheet, drained, &mut problems);
-        }
-        problems
-    }
-}
-
-fn collect_unstyled(sheet: &Stylesheet, used: Vec<Used>, out: &mut Vec<Error>) {
-    let rules = [&sheet.rules, &sheet.components];
-    for Used {
-        cx_at,
-        class,
-        state,
-    } in used
-    {
-        let unknown_class = class
-            .iter()
-            .filter(|class| !rules.iter().any(|rules| rules.styles_class(class)))
-            .map(|class| {
-                (
-                    "class",
-                    class.clone(),
-                    format!("no rule styles the class `{class}`"),
-                )
-            });
-        let unknown_state = state
-            .filter(|state| !rules.iter().any(|rules| rules.styles_state(state)))
-            .map(|state| {
-                (
-                    "state",
-                    state.clone(),
-                    format!("no rule styles the state `{state}`"),
-                )
-            });
-        for (key, value, problem) in unknown_class.chain(unknown_state) {
-            let note = cx_at.clone().with(|detail| {
+        let rules = [&sheet.rules, &sheet.components];
+        let mut missing = |key: &str, value: &str| {
+            notes.push(fields.cx().fail("").with(|detail| {
+                detail.line = fields.line();
                 detail.at = format!("{}.{key}", detail.at);
-                detail.problem = problem;
+                detail.problem = format!("no rule styles the {key} `{value}`");
                 detail.key = Some(key.to_owned());
-                detail.value = Some(value);
+                detail.value = Some(value.to_owned());
                 detail.level = ViewLevel::Strict;
                 detail.suggestion = Some(
                     "add a rule for it in style.luau (or the mod's `styles`), or drop it"
                         .to_owned(),
                 );
-            });
-            out.push(note);
+            }));
+        };
+        let mut class = |name: &str| {
+            if !rules.iter().any(|rules| rules.styles_class(name)) {
+                missing("class", name);
+            }
+        };
+        match fields.raw("class") {
+            Some(Value::String(names)) => {
+                for name in String::from_utf8_lossy(&names.as_bytes()).split_whitespace() {
+                    class(name);
+                }
+            },
+            Some(names) if crate::read::is_table_like(names) => {
+                let _ = crate::read::visit_sequence(names, |_, item| {
+                    if let Value::String(name) = item {
+                        class(&String::from_utf8_lossy(&name.as_bytes()));
+                    }
+                    Ok(())
+                });
+            },
+            _ => {},
         }
+        if let Some(Value::String(state)) = fields.raw("state") {
+            let bytes = state.as_bytes();
+            let name = String::from_utf8_lossy(&bytes);
+            if !rules.iter().any(|rules| rules.styles_state(&name)) {
+                missing("state", &name);
+            }
+        }
+    }
+
+    pub(super) fn unstyled(&mut self) {
+        if let Some((_, mut notes)) = self.strict.take() {
+            self.problems.append(&mut notes);
+        }
+    }
+
+    /// Keep each captured row's strict notes with its other diagnostics.
+    pub(super) fn drain_row_problems(
+        &mut self,
+        problems_start: usize,
+        notes_start: usize,
+    ) -> Vec<Error> {
+        let mut problems = self.problems.split_off(problems_start);
+        if let Some((_, notes)) = &mut self.strict {
+            problems.extend(notes.drain(notes_start..));
+        }
+        problems
     }
 }

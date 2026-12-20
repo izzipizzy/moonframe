@@ -1,8 +1,25 @@
 //! Loading a module into its [`Slot`] and drawing its view.
 
-use {super::*, std::fs};
+use {
+    crate::workspace::*,
+    std::{fs, hash::BuildHasher},
+};
 
 impl Slot {
+    /// Stable across draws. A new slot has a fresh key even for the same owner.
+    pub(crate) fn action_lifetime(&self, owner: &str) -> u64 {
+        self.action_key.hash_one((owner, "lifetime"))
+    }
+
+    pub(crate) fn action_revision(&self, owner: &str) -> String {
+        let stamp = self.action_key.hash_one((owner, self.loads, self.draws));
+        format!("{stamp:016x}")
+    }
+
+    pub(crate) fn requested_rows(&self, id: &str) -> ListWindow {
+        self.lists.get(id).copied().unwrap_or(ListWindow::FIRST)
+    }
+
     pub fn view(&self) -> Option<&Node> {
         self.view.as_ref()
     }
@@ -56,6 +73,21 @@ impl Slot {
     /// The file the module comes from.
     pub fn source(&self) -> Option<&Path> {
         self.source.as_deref()
+    }
+
+    /// Component names loaded in this Luau state since its creation, including
+    /// nested uses. Child instances have separate states. No views are run.
+    pub fn loaded_components(&self) -> Result<Vec<String>, Error> {
+        self.module
+            .as_ref()
+            .ok_or_else(|| Error::new("module has not loaded"))?
+            .loaded_components()
+    }
+
+    /// A single plain state field for a host interaction such as dragging a
+    /// selection. Avoids materializing unrelated state on the input path.
+    pub fn state_field(&self, key: &str) -> Option<Data> {
+        self.module.as_ref()?.state_field(key)
     }
 
     /// Its state as data, for the Developer tools; none before it loads,
@@ -165,9 +197,18 @@ impl Slot {
                 self.restored = None;
                 self.loads += 1;
                 self.fresh = true;
-                self.dirty = true;
+                self.dirty = Some(if self.cause.is_none() {
+                    ViewCause::First
+                } else {
+                    ViewCause::Load
+                });
                 self.load_error = None;
                 self.update_error = lost;
+                if let Some(history) = &mut self.history
+                    && let Some(Ok(state)) = self.module.as_ref().map(Module::state)
+                {
+                    history.seed_state(&state);
+                }
             },
             Err(error) => {
                 if self.module.is_none() {
@@ -184,28 +225,12 @@ impl Slot {
             return;
         }
         self.props = props.clone();
-        self.dirty = true;
+        self.dirty.get_or_insert(ViewCause::Props);
         if let Some(module) = &mut self.module
             && let Err(error) = module.set_props(props)
         {
             self.view_error = Some(error);
         }
-    }
-
-    /// Whether this slot's cached view is still current with `style`,
-    /// `versions` and `window`.
-    pub(super) fn is_current(
-        &self,
-        style: u64,
-        versions: &Versions,
-        window: Option<WindowState>,
-    ) -> bool {
-        !self.dirty
-            && self.drawn.as_ref().is_some_and(|drawn| {
-                drawn.style_generation == style
-                    && versions.current(&drawn.stamp)
-                    && (drawn.window == window || !drawn.stamp.reads("window"))
-            })
     }
 
     /// Splits non-fatal view problems into `broken` and filtered `notes`.
@@ -252,7 +277,7 @@ impl Slot {
     ) -> Option<Result<crate::module::ListRefresh, Error>> {
         if self.view_error.is_some()
             || self.strict != strict
-            || !self.is_current(style, versions, mod_window)
+            || self.invalidation(style, versions, mod_window).is_some()
         {
             return None;
         }
@@ -268,8 +293,19 @@ impl Slot {
         } else {
             app
         };
+        let started = self.history.as_ref().map(|_| Instant::now());
         let result =
             module.update_list_window(id, window, &self.lists, list, app, sheet, strict)?;
+        if let (Some(history), Some(started)) = (&mut self.history, started)
+            && !matches!(&result, Ok((crate::module::ListRefresh::Unchanged, _)))
+        {
+            history.record(
+                started,
+                ViewWork::Draw(ViewCause::Rows),
+                result.is_ok(),
+                None,
+            );
+        }
         match result {
             Ok((refresh, reads)) => {
                 if let crate::module::ListRefresh::Updated {
@@ -278,6 +314,7 @@ impl Slot {
                     ..
                 } = &refresh
                 {
+                    self.cause = Some(ViewCause::Rows);
                     self.draws += 1;
                     if *evaluated_lua && reads != self.reads {
                         self.reads = reads.clone();
@@ -293,6 +330,7 @@ impl Slot {
                 Some(Ok(refresh))
             },
             Err(error) => {
+                self.cause = Some(ViewCause::Rows);
                 self.draws += 1;
                 self.view_error = Some(error.clone());
                 self.drawn = None;
@@ -311,10 +349,20 @@ impl Slot {
         style: u64,
         window: Option<WindowState>,
     ) -> bool {
-        if self.module.is_none() || self.is_current(style, versions, window) {
+        if self.module.is_none() {
             return false;
         }
-        self.dirty = false;
+        let Some(cause) = self.invalidation(style, versions, window) else {
+            return false;
+        };
+        if let Some(history) = &mut self.history
+            && history.has_pending_updates()
+            && let Some(Ok(state)) = self.module.as_ref().map(Module::state)
+        {
+            history.observe_state(&state);
+        }
+        let started = self.history.as_ref().map(|_| Instant::now());
+        self.dirty = None;
         let scoped;
         let app = if let Some(window) = window {
             let mut data = (**app).clone();
@@ -327,14 +375,24 @@ impl Slot {
         let Some(module) = &mut self.module else {
             return false;
         };
+        // A dirty message can mask a simultaneous style reload in the
+        // reported cause. Check the generation directly before reusing rows.
+        let previous = self
+            .drawn
+            .as_ref()
+            .filter(|drawn| drawn.style_generation == style)
+            .and(self.view.as_mut());
         match module.rules(sheet).and_then(|rules| {
             Ok((
                 rules,
-                module.render_view(app, sheet, &self.lists, self.strict)?,
+                module.render_view(app, sheet, &self.lists, self.strict, previous)?,
             ))
         }) {
             Ok((rules, (view, problems, reads))) => {
-                self.rollback = None;
+                if self.rollback.take().is_some() || self.desktop_preview.load == 0 {
+                    self.stop_desktop_preview();
+                    self.desktop_preview.load = self.loads;
+                }
                 self.draws += 1;
                 self.reads = reads.clone();
                 self.rules = self.scoped.clone();
@@ -347,6 +405,9 @@ impl Slot {
                     stamp: versions.stamp(&reads),
                     window,
                 });
+                if let Some(history) = &mut self.history {
+                    history.built(&reads, versions);
+                }
             },
             Err(error) => {
                 if let Some((mut previous, previous_source)) = self.rollback.take() {
@@ -363,6 +424,20 @@ impl Slot {
                 self.drawn = None;
             },
         }
+        if let (Some(history), Some(started)) = (&mut self.history, started) {
+            history.record(
+                started,
+                ViewWork::Draw(cause.clone()),
+                self.view_error.is_none(),
+                match &cause {
+                    ViewCause::App { key, .. } => {
+                        versions.sources.get(key).map(|input| input.revision)
+                    },
+                    _ => None,
+                },
+            );
+        }
+        self.cause = Some(cause);
         true
     }
 }

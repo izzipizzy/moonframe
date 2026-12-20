@@ -1,0 +1,5 @@
+[app]
+keep     = ["feedback"]
+name     = "moonwave"
+requires = []
+title    = "Moonwave"

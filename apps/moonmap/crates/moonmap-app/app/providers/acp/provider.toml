@@ -1,0 +1,9 @@
+# The agent behind the sparkles (Moonframe's built-in `feedback` mod). The
+# host supplies Moonmap's working folder. Ask before each change.
+interval = 0.25
+kind     = "native"
+
+[settings]
+agent    = "claude"
+allow    = { feedback = "read" }
+starters = ["feedback"]

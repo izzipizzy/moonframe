@@ -1,0 +1,981 @@
+{
+  "version": 1,
+  "kind": "palette_mechanical_controls",
+  "base_sha256": "7caa4cc8f72d976399cac7c82dd59c03606da33051fd9f27a956471397db390b",
+  "common_sha256": "ff542f4e6f16ca671b629ff74acd395dd0e5c1b2f704f555e193a10563bc8256",
+  "runner_sha256": "95540212cf81e3c99ba9132aace09eacd34bc3ba5975e7013293a61b8fca8bd4",
+  "files": {
+    "trial.py": "767878271cb15cd8ad29f20d801dce5d846eb0b39b740572abbe436b183399f2",
+    "task.md": "1816d514853f83ed5c77ad58049d573ef2b1a627d32521614ccfc0eda17f7810",
+    "actions.patch": "0429cd6b01b2425e3b2974d631ecc09f1eeb9a34367389bbbff64cdda421bcfc",
+    "parent.luau": "ed454dfd4fa6f79f5ca5d269137bc8da93507a8b78b2188cede0f693fbdf59cb",
+    "kbd.luau": "3c654512516076407ef0604b94b750944738a9f37e1c2a00095163d672dd7c2e",
+    "key-hints.luau": "b9d7377135ad6ec695cb13fc362d9f51403dfdfe7383b17dd4597eb193e238f0",
+    "palette_authoring.rs": "6294986326203fd62926c0f54e19896c0751bc941fdf79a7967ccba48146a51d"
+  },
+  "platform": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+  "arms": {
+    "ordinary": {
+      "starter_bytes": 19100,
+      "starter_sha256": "ff542f4e6f16ca671b629ff74acd395dd0e5c1b2f704f555e193a10563bc8256",
+      "submission_bytes": 19246,
+      "submission_sha256": "15d2d7653ab0cef2bb3865111e3aa5a4b03e05aa47a6b31cf1d09b0f5eaa4bf4",
+      "diff": "--- before\n+++ after\n@@ -378,7 +378,12 @@\n \t\t\t\t\tcommand.icon and ui.icon { name = command.icon :: any },\n \t\t\t\t}\n \t\t\tend\n-\t\t\tlocal detail = (command.disabled and command.disabled_reason ~= \"\" and command.disabled_reason) or command.detail\n+\t\t\tlocal detail = command.detail\n+\t\t\tlocal reason = command.disabled and command.disabled_reason\n+\t\t\tif reason and reason ~= \"\" then\n+\t\t\t\tlocal prefix = if detail and detail ~= \"\" then detail .. \" · \" else \"\"\n+\t\t\t\tdetail = prefix .. \"Unavailable: \" .. reason\n+\t\t\tend\n \t\t\tlocal label: any\n \t\t\tif shape.tiles then\n \t\t\t\tlabel = ui.column {\n",
+      "unchanged": "Error: \"spotlight: expected rows [[\\\"Run A\\\", \\\"Ready\\\"], [\\\"Run B\\\", \\\"Local · Unavailable: Save first\\\"], [\\\"Run C\\\", \\\"Unavailable: Hors ligne\\\"], [\\\"Run D\\\", \\\"Legacy\\\"], [\\\"Run F\\\", \\\"Fallback\\\"]], got [[\\\"Run A\\\", \\\"Ready\\\"], [\\\"Run B\\\", \\\"Save first\\\"], [\\\"Run C\\\", \\\"Hors ligne\\\"], [\\\"Run D\\\", \\\"Legacy\\\"], [\\\"Run F\\\", \\\"Fallback\\\"]]\"",
+      "disabled_guard_removed": "Error: \"spotlight: expected rows [[\\\"Run A\\\", \\\"Ready\\\"], [\\\"Run B\\\", \\\"Local · Unavailable: Save first\\\"], [\\\"Run C\\\", \\\"Unavailable: Hors ligne\\\"], [\\\"Run D\\\", \\\"Legacy\\\"], [\\\"Run F\\\", \\\"Fallback\\\"]], got [[\\\"Run A\\\", \\\"Ready · Unavailable: Ignore me\\\"], [\\\"Run B\\\", \\\"Local · Unavailable: Save first\\\"], [\\\"Run C\\\", \\\"Unavailable: Hors ligne\\\"], [\\\"Run D\\\", \\\"Legacy\\\"], [\\\"Run F\\\", \\\"Fallback\\\"]]\"",
+      "warmup": [
+        {
+          "apply_ns": 6250708,
+          "disabled_explanation": {
+            "declared": {
+              "action": {
+                "effects": [
+                  "send"
+                ],
+                "enabled": false,
+                "reason": "unavailable",
+                "source_line": 166
+              },
+              "classes": [],
+              "classes_omitted": true,
+              "selection": {
+                "predicate": "keyboard_cursor",
+                "selected": false
+              }
+            },
+            "observed": {
+              "disabled": true,
+              "draw_cause": "module reloaded",
+              "last_event": null,
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [],
+              "reads_omitted": false,
+              "selected": false,
+              "source_line": 414
+            },
+            "unknown": [
+              "winning_style",
+              "allocated_bounds",
+              "presentation",
+              "availability_inputs",
+              "effect_outcome"
+            ],
+            "version": 1
+          },
+          "look": "spotlight",
+          "parent": {
+            "count": 3,
+            "flipped": true,
+            "last": "e",
+            "look": "spotlight"
+          },
+          "undo_ns": 4818541
+        },
+        {
+          "apply_ns": 4545666,
+          "disabled_explanation": {
+            "declared": {
+              "action": {
+                "effects": [
+                  "send"
+                ],
+                "enabled": false,
+                "reason": "unavailable",
+                "source_line": 166
+              },
+              "classes": [],
+              "classes_omitted": true,
+              "selection": {
+                "predicate": "keyboard_cursor",
+                "selected": false
+              }
+            },
+            "observed": {
+              "disabled": true,
+              "draw_cause": "module reloaded",
+              "last_event": null,
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [],
+              "reads_omitted": false,
+              "selected": false,
+              "source_line": 414
+            },
+            "unknown": [
+              "winning_style",
+              "allocated_bounds",
+              "presentation",
+              "availability_inputs",
+              "effect_outcome"
+            ],
+            "version": 1
+          },
+          "look": "classic",
+          "parent": {
+            "count": 3,
+            "flipped": true,
+            "last": "e",
+            "look": "classic"
+          },
+          "undo_ns": 4828833
+        },
+        {
+          "apply_ns": 4795375,
+          "disabled_explanation": {
+            "declared": {
+              "action": {
+                "effects": [
+                  "send"
+                ],
+                "enabled": false,
+                "reason": "unavailable",
+                "source_line": 166
+              },
+              "classes": [],
+              "classes_omitted": true,
+              "selection": {
+                "predicate": "keyboard_cursor",
+                "selected": false
+              }
+            },
+            "observed": {
+              "disabled": true,
+              "draw_cause": "module reloaded",
+              "last_event": null,
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [],
+              "reads_omitted": false,
+              "selected": false,
+              "source_line": 414
+            },
+            "unknown": [
+              "winning_style",
+              "allocated_bounds",
+              "presentation",
+              "availability_inputs",
+              "effect_outcome"
+            ],
+            "version": 1
+          },
+          "look": "compact",
+          "parent": {
+            "count": 3,
+            "flipped": true,
+            "last": "e",
+            "look": "compact"
+          },
+          "undo_ns": 5451542
+        },
+        {
+          "apply_ns": 5145667,
+          "disabled_explanation": {
+            "declared": {
+              "action": {
+                "effects": [
+                  "send"
+                ],
+                "enabled": false,
+                "reason": "unavailable",
+                "source_line": 166
+              },
+              "classes": [],
+              "classes_omitted": true,
+              "selection": {
+                "predicate": "keyboard_cursor",
+                "selected": false
+              }
+            },
+            "observed": {
+              "disabled": true,
+              "draw_cause": "module reloaded",
+              "last_event": null,
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [],
+              "reads_omitted": false,
+              "selected": false,
+              "source_line": 414
+            },
+            "unknown": [
+              "winning_style",
+              "allocated_bounds",
+              "presentation",
+              "availability_inputs",
+              "effect_outcome"
+            ],
+            "version": 1
+          },
+          "look": "cards",
+          "parent": {
+            "count": 3,
+            "flipped": true,
+            "last": "e",
+            "look": "cards"
+          },
+          "undo_ns": 5314125
+        }
+      ]
+    },
+    "declarative": {
+      "starter_bytes": 19347,
+      "starter_sha256": "fd77bcc7ea7d1dda993308babe0fbdffc4be6776d1e185cbd47d7ac6beb94718",
+      "submission_bytes": 19359,
+      "submission_sha256": "545b5de6d876b5742e0ba2a14fc47f03a7f3cd3b358daf76d3c7852cef54112c",
+      "diff": "--- before\n+++ after\n@@ -173,7 +173,7 @@\n \t}\n end\n \n-local UNAVAILABLE = table.freeze({ prefix = \"\", keepDetail = false })\n+local UNAVAILABLE = table.freeze({ prefix = \"Unavailable: \", keepDetail = true })\n \n local EXAMPLE: { any } = {\n \t{ id = \"new-tab\", label = \"New terminal tab\", icon = \"terminal\", shortcut = \"cmd-t\", group = \"Terminal\" },\n",
+      "unchanged": "Error: \"spotlight: expected rows [[\\\"Run A\\\", \\\"Ready\\\"], [\\\"Run B\\\", \\\"Local · Unavailable: Save first\\\"], [\\\"Run C\\\", \\\"Unavailable: Hors ligne\\\"], [\\\"Run D\\\", \\\"Legacy\\\"], [\\\"Run F\\\", \\\"Fallback\\\"]], got [[\\\"Run A\\\", \\\"Ready\\\"], [\\\"Run B\\\", \\\"Save first\\\"], [\\\"Run C\\\", \\\"Hors ligne\\\"], [\\\"Run D\\\", \\\"Legacy\\\"], [\\\"Run F\\\", \\\"Fallback\\\"]]\"",
+      "disabled_guard_removed": "Error: \"spotlight: expected rows [[\\\"Run A\\\", \\\"Ready\\\"], [\\\"Run B\\\", \\\"Local · Unavailable: Save first\\\"], [\\\"Run C\\\", \\\"Unavailable: Hors ligne\\\"], [\\\"Run D\\\", \\\"Legacy\\\"], [\\\"Run F\\\", \\\"Fallback\\\"]], got [[\\\"Run A\\\", \\\"Ready · Unavailable: Ignore me\\\"], [\\\"Run B\\\", \\\"Local · Unavailable: Save first\\\"], [\\\"Run C\\\", \\\"Unavailable: Hors ligne\\\"], [\\\"Run D\\\", \\\"Legacy\\\"], [\\\"Run F\\\", \\\"Fallback\\\"]]\"",
+      "warmup": [
+        {
+          "apply_ns": 6667333,
+          "disabled_explanation": {
+            "declared": {
+              "action": {
+                "effects": [
+                  "send"
+                ],
+                "enabled": false,
+                "reason": "unavailable",
+                "source_line": 166
+              },
+              "classes": [],
+              "classes_omitted": true,
+              "selection": {
+                "predicate": "keyboard_cursor",
+                "selected": false
+              }
+            },
+            "observed": {
+              "disabled": true,
+              "draw_cause": "module reloaded",
+              "last_event": null,
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [],
+              "reads_omitted": false,
+              "selected": false,
+              "source_line": 416
+            },
+            "unknown": [
+              "winning_style",
+              "allocated_bounds",
+              "presentation",
+              "availability_inputs",
+              "effect_outcome"
+            ],
+            "version": 1
+          },
+          "look": "spotlight",
+          "parent": {
+            "count": 3,
+            "flipped": true,
+            "last": "e",
+            "look": "spotlight"
+          },
+          "undo_ns": 5543792
+        },
+        {
+          "apply_ns": 5488917,
+          "disabled_explanation": {
+            "declared": {
+              "action": {
+                "effects": [
+                  "send"
+                ],
+                "enabled": false,
+                "reason": "unavailable",
+                "source_line": 166
+              },
+              "classes": [],
+              "classes_omitted": true,
+              "selection": {
+                "predicate": "keyboard_cursor",
+                "selected": false
+              }
+            },
+            "observed": {
+              "disabled": true,
+              "draw_cause": "module reloaded",
+              "last_event": null,
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [],
+              "reads_omitted": false,
+              "selected": false,
+              "source_line": 416
+            },
+            "unknown": [
+              "winning_style",
+              "allocated_bounds",
+              "presentation",
+              "availability_inputs",
+              "effect_outcome"
+            ],
+            "version": 1
+          },
+          "look": "classic",
+          "parent": {
+            "count": 3,
+            "flipped": true,
+            "last": "e",
+            "look": "classic"
+          },
+          "undo_ns": 5346209
+        },
+        {
+          "apply_ns": 4793083,
+          "disabled_explanation": {
+            "declared": {
+              "action": {
+                "effects": [
+                  "send"
+                ],
+                "enabled": false,
+                "reason": "unavailable",
+                "source_line": 166
+              },
+              "classes": [],
+              "classes_omitted": true,
+              "selection": {
+                "predicate": "keyboard_cursor",
+                "selected": false
+              }
+            },
+            "observed": {
+              "disabled": true,
+              "draw_cause": "module reloaded",
+              "last_event": null,
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [],
+              "reads_omitted": false,
+              "selected": false,
+              "source_line": 416
+            },
+            "unknown": [
+              "winning_style",
+              "allocated_bounds",
+              "presentation",
+              "availability_inputs",
+              "effect_outcome"
+            ],
+            "version": 1
+          },
+          "look": "compact",
+          "parent": {
+            "count": 3,
+            "flipped": true,
+            "last": "e",
+            "look": "compact"
+          },
+          "undo_ns": 4854208
+        },
+        {
+          "apply_ns": 5315542,
+          "disabled_explanation": {
+            "declared": {
+              "action": {
+                "effects": [
+                  "send"
+                ],
+                "enabled": false,
+                "reason": "unavailable",
+                "source_line": 166
+              },
+              "classes": [],
+              "classes_omitted": true,
+              "selection": {
+                "predicate": "keyboard_cursor",
+                "selected": false
+              }
+            },
+            "observed": {
+              "disabled": true,
+              "draw_cause": "module reloaded",
+              "last_event": null,
+              "module_path": null,
+              "owner_has_error": false,
+              "reads": [],
+              "reads_omitted": false,
+              "selected": false,
+              "source_line": 416
+            },
+            "unknown": [
+              "winning_style",
+              "allocated_bounds",
+              "presentation",
+              "availability_inputs",
+              "effect_outcome"
+            ],
+            "version": 1
+          },
+          "look": "cards",
+          "parent": {
+            "count": 3,
+            "flipped": true,
+            "last": "e",
+            "look": "cards"
+          },
+          "undo_ns": 5986584
+        }
+      ]
+    }
+  },
+  "pairs": [
+    [
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          7436417,
+          5161375,
+          5793208,
+          5715875
+        ],
+        "undo_ns": [
+          5895792,
+          5620375,
+          5923458,
+          5524291
+        ]
+      },
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          8329500,
+          6208000,
+          6807958,
+          7581208
+        ],
+        "undo_ns": [
+          8551958,
+          7105250,
+          6556709,
+          21550250
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          9601417,
+          8508000,
+          9255041,
+          10534000
+        ],
+        "undo_ns": [
+          9226500,
+          8715833,
+          10160167,
+          9978416
+        ]
+      },
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          14068416,
+          10030625,
+          10888667,
+          20748708
+        ],
+        "undo_ns": [
+          11056541,
+          10372500,
+          13380167,
+          17129750
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          29347000,
+          21292083,
+          14507000,
+          10844541
+        ],
+        "undo_ns": [
+          18122000,
+          16252291,
+          16065417,
+          13925541
+        ]
+      },
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          12285584,
+          14681958,
+          12754959,
+          14765125
+        ],
+        "undo_ns": [
+          12620708,
+          17000583,
+          15231584,
+          16009833
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          15531166,
+          22688458,
+          13062416,
+          14145583
+        ],
+        "undo_ns": [
+          16492333,
+          23787875,
+          14291000,
+          17507750
+        ]
+      },
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          26578042,
+          14042375,
+          22505042,
+          20854167
+        ],
+        "undo_ns": [
+          13796541,
+          21219416,
+          16346583,
+          10732083
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          15050959,
+          12909084,
+          10058625,
+          9979792
+        ],
+        "undo_ns": [
+          10162875,
+          12213875,
+          10317667,
+          10018583
+        ]
+      },
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          16640000,
+          19556125,
+          25154375,
+          11195625
+        ],
+        "undo_ns": [
+          10997541,
+          23181750,
+          14565500,
+          11318375
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          11150125,
+          9560042,
+          9294208,
+          10695292
+        ],
+        "undo_ns": [
+          11195459,
+          9473500,
+          9957917,
+          10059834
+        ]
+      },
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          13406375,
+          25903250,
+          10342167,
+          11535667
+        ],
+        "undo_ns": [
+          10628458,
+          9983500,
+          9038208,
+          10827541
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          12173708,
+          9085959,
+          10119791,
+          10636083
+        ],
+        "undo_ns": [
+          10768042,
+          8445875,
+          10159042,
+          10807292
+        ]
+      },
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          12706959,
+          10015958,
+          9285917,
+          11074375
+        ],
+        "undo_ns": [
+          11391916,
+          10679708,
+          10285542,
+          10391334
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          11603792,
+          9802708,
+          10421209,
+          9731750
+        ],
+        "undo_ns": [
+          10584125,
+          12062375,
+          11439000,
+          12009667
+        ]
+      },
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          12207583,
+          9380875,
+          9664500,
+          9633500
+        ],
+        "undo_ns": [
+          10656917,
+          9435584,
+          8879000,
+          10730792
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          11790250,
+          9505125,
+          9089584,
+          10130541
+        ],
+        "undo_ns": [
+          10139625,
+          8526208,
+          9791625,
+          10227792
+        ]
+      },
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          12766333,
+          9816875,
+          9801334,
+          9965750
+        ],
+        "undo_ns": [
+          10230333,
+          10421917,
+          10242167,
+          10880875
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          11649291,
+          9588834,
+          10044125,
+          9799209
+        ],
+        "undo_ns": [
+          10712500,
+          8767250,
+          9949042,
+          10196584
+        ]
+      },
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          12443292,
+          10125333,
+          9807458,
+          10757792
+        ],
+        "undo_ns": [
+          10688583,
+          9759083,
+          9373417,
+          10002042
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          12316583,
+          9022250,
+          9644000,
+          9494375
+        ],
+        "undo_ns": [
+          10355167,
+          9399750,
+          10063250,
+          10386500
+        ]
+      },
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          11978375,
+          8892750,
+          8026084,
+          8774417
+        ],
+        "undo_ns": [
+          10118708,
+          8424541,
+          8454083,
+          8987292
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          11183542,
+          8789125,
+          8378042,
+          9256916
+        ],
+        "undo_ns": [
+          8715709,
+          8941292,
+          8057500,
+          8257792
+        ]
+      },
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          10630125,
+          7915167,
+          7065917,
+          7018458
+        ],
+        "undo_ns": [
+          8135709,
+          7959625,
+          8192083,
+          7398541
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          9294084,
+          6876792,
+          7577667,
+          7792875
+        ],
+        "undo_ns": [
+          7648166,
+          7589875,
+          7050125,
+          8796042
+        ]
+      },
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          9145500,
+          7632208,
+          7842708,
+          8106750
+        ],
+        "undo_ns": [
+          7344666,
+          7177958,
+          7134791,
+          7809583
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          9197167,
+          7626125,
+          7701542,
+          7642916
+        ],
+        "undo_ns": [
+          7772500,
+          7261250,
+          7963916,
+          7591583
+        ]
+      },
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          9183459,
+          7805000,
+          6635250,
+          8121875
+        ],
+        "undo_ns": [
+          7590167,
+          7615041,
+          7666459,
+          7753042
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          9378916,
+          5844000,
+          6584750,
+          6662750
+        ],
+        "undo_ns": [
+          7258709,
+          7031958,
+          6806500,
+          7617833
+        ]
+      },
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          8357541,
+          6972375,
+          6655250,
+          8353333
+        ],
+        "undo_ns": [
+          7616417,
+          6834834,
+          7456708,
+          7838625
+        ]
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "apply_ns": [
+          9223959,
+          7388625,
+          6778375,
+          8145167
+        ],
+        "undo_ns": [
+          8158958,
+          7667875,
+          7699250,
+          7526458
+        ]
+      },
+      {
+        "arm": "ordinary",
+        "apply_ns": [
+          9544417,
+          7593542,
+          7116167,
+          7777458
+        ],
+        "undo_ns": [
+          7606000,
+          7198834,
+          7505625,
+          7394375
+        ]
+      }
+    ]
+  ],
+  "summary": {
+    "apply_ns": {
+      "ordinary": {
+        "n": 64,
+        "median": 9735979.0,
+        "p95": 22505042
+      },
+      "declarative": {
+        "n": 64,
+        "median": 9595125.5,
+        "p95": 16640000
+      },
+      "paired_median_delta": 42104.0
+    },
+    "undo_ns": {
+      "ordinary": {
+        "n": 64,
+        "median": 9775354.0,
+        "p95": 16346583
+      },
+      "declarative": {
+        "n": 64,
+        "median": 9968166.5,
+        "p95": 17507750
+      },
+      "paired_median_delta": 259124.5
+    }
+  },
+  "strict": {
+    "lsp_sha256": "b390bb619d3a9a5196ddf5c085116ec256e42a49d351478d06b0b5f5b2ef84f6",
+    "definitions_sha256": "4b0114ccd33d52f3fcfb494f4937691e250b74a50c57c7770dbd879da55bd99d",
+    "config_sha256": "cbcbe6350dd75e3349ada6f40640945bcd7309552d1d74c663bbd2fae257d474",
+    "sources": [
+      "ordinary-starter",
+      "declarative-starter",
+      "ordinary-edit",
+      "declarative-edit",
+      "parent"
+    ],
+    "status": 0,
+    "diagnostics": []
+  }
+}

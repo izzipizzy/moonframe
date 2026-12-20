@@ -1,0 +1,13 @@
+core split 1 0 0.05836525000631809
+rune baseline 1 0 0.5118695419514552
+rune optimized 1 0 0.5409018750069663
+rune optimized 2 0 0.5826154169626534
+rune baseline 2 0 0.5877717910334468
+gpui baseline 1 0 2.0096910840366036
+gpui optimized 1 0 1.7949182079173625
+gpui optimized 2 0 1.9099950839299709
+gpui baseline 2 0 1.8922952499706298
+samples.csv 24 rows verified
+summary.csv 24 rows verified
+core.csv 36 rows verified
+processes.csv 9 rows verified

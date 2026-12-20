@@ -1,0 +1,743 @@
+[
+  {
+    "code": 0,
+    "engine": "gpui",
+    "first": {
+      "after-press": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "after-second": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "locked": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "manual-reveal": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "moved": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "removed": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "reused": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "scan": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "scrolled": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "scrolled-again": [
+        20,
+        160,
+        160,
+        0
+      ]
+    },
+    "hit": {
+      "feed-hit": "Third",
+      "locked-hit": "Third",
+      "outside-hit": "Lock",
+      "partial-hit": "Second",
+      "post-hit": "Third"
+    },
+    "mode": "ax",
+    "policy": "before",
+    "receipt": {
+      "after-move": [
+        "Alpha"
+      ],
+      "after-remove": [],
+      "after-reuse": [],
+      "confirm": [],
+      "hidden-second": [],
+      "last-pointer": [
+        "Target"
+      ],
+      "lock": [
+        "Lock"
+      ],
+      "locked-hidden": [],
+      "locked-visible": [],
+      "move": [
+        "Move"
+      ],
+      "neighbor-pointer": [
+        "Neighbor"
+      ],
+      "partial-press": [
+        "Second"
+      ],
+      "remove": [
+        "Remove"
+      ],
+      "retained-press": [],
+      "reuse": [
+        "Reuse"
+      ],
+      "target-pointer": [
+        "Target"
+      ],
+      "target-press": [
+        "Target"
+      ],
+      "unlock": [
+        "Lock"
+      ],
+      "visible-again": [
+        "First"
+      ]
+    },
+    "same": {
+      "moved-id": true,
+      "reused-id": false
+    },
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "code": 0,
+    "engine": "rune",
+    "first": {
+      "after-press": null,
+      "after-second": null,
+      "locked": null,
+      "manual-reveal": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "moved": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "removed": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "reused": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "scan": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "scrolled": null,
+      "scrolled-again": null
+    },
+    "hit": {
+      "feed-hit": "Third",
+      "locked-hit": "Third",
+      "outside-hit": "Lock",
+      "partial-hit": "Second",
+      "post-hit": "Third"
+    },
+    "mode": "ax",
+    "policy": "before",
+    "receipt": {
+      "after-move": [
+        "Alpha"
+      ],
+      "after-remove": [],
+      "after-reuse": [],
+      "confirm": [
+        "First"
+      ],
+      "hidden-second": [
+        "Second"
+      ],
+      "last-pointer": [
+        "Target"
+      ],
+      "lock": [
+        "Lock"
+      ],
+      "locked-hidden": [],
+      "locked-visible": [],
+      "move": [
+        "Move"
+      ],
+      "neighbor-pointer": [
+        "Neighbor"
+      ],
+      "partial-press": [
+        "Second"
+      ],
+      "remove": [
+        "Remove"
+      ],
+      "retained-press": [
+        "First"
+      ],
+      "reuse": [
+        "Reuse"
+      ],
+      "target-pointer": [
+        "Target"
+      ],
+      "target-press": [
+        "Target"
+      ],
+      "unlock": [
+        "Lock"
+      ],
+      "visible-again": []
+    },
+    "same": {
+      "moved-id": true,
+      "reused-id": false
+    },
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "code": 0,
+    "engine": "gpui",
+    "first": {
+      "after-press": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "after-second": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "locked": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "manual-reveal": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "moved": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "removed": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "reused": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "scan": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "scrolled": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "scrolled-again": [
+        20,
+        160,
+        160,
+        0
+      ]
+    },
+    "hit": {
+      "feed-hit": "Third",
+      "locked-hit": "Third",
+      "outside-hit": "Lock",
+      "partial-hit": "Second",
+      "post-hit": "Third"
+    },
+    "mode": "ax",
+    "policy": "after",
+    "receipt": {
+      "after-move": [
+        "Alpha"
+      ],
+      "after-remove": [],
+      "after-reuse": [],
+      "confirm": [],
+      "hidden-second": [],
+      "last-pointer": [
+        "Target"
+      ],
+      "lock": [
+        "Lock"
+      ],
+      "locked-hidden": [],
+      "locked-visible": [],
+      "move": [
+        "Move"
+      ],
+      "neighbor-pointer": [
+        "Neighbor"
+      ],
+      "partial-press": [
+        "Second"
+      ],
+      "remove": [
+        "Remove"
+      ],
+      "retained-press": [],
+      "reuse": [
+        "Reuse"
+      ],
+      "target-pointer": [
+        "Target"
+      ],
+      "target-press": [
+        "Target"
+      ],
+      "unlock": [
+        "Lock"
+      ],
+      "visible-again": [
+        "First"
+      ]
+    },
+    "same": {
+      "moved-id": true,
+      "reused-id": false
+    },
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "code": 0,
+    "engine": "rune",
+    "first": {
+      "after-press": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "after-second": [
+        40,
+        96,
+        160,
+        32
+      ],
+      "locked": null,
+      "manual-reveal": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "moved": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "removed": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "reused": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "scan": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "scrolled": null,
+      "scrolled-again": null
+    },
+    "hit": {
+      "feed-hit": "Third",
+      "locked-hit": "Third",
+      "outside-hit": "Lock",
+      "partial-hit": "Second",
+      "post-hit": "First"
+    },
+    "mode": "ax",
+    "policy": "after",
+    "receipt": {
+      "after-move": [
+        "Alpha"
+      ],
+      "after-remove": [],
+      "after-reuse": [],
+      "confirm": [
+        "First"
+      ],
+      "hidden-second": [],
+      "last-pointer": [
+        "Target"
+      ],
+      "lock": [
+        "Lock"
+      ],
+      "locked-hidden": [],
+      "locked-visible": [],
+      "move": [
+        "Move"
+      ],
+      "neighbor-pointer": [
+        "Neighbor"
+      ],
+      "partial-press": [
+        "Second"
+      ],
+      "remove": [
+        "Remove"
+      ],
+      "retained-press": [],
+      "reuse": [
+        "Reuse"
+      ],
+      "target-pointer": [
+        "Target"
+      ],
+      "target-press": [
+        "Target"
+      ],
+      "unlock": [
+        "Lock"
+      ],
+      "visible-again": []
+    },
+    "same": {
+      "moved-id": true,
+      "reused-id": false
+    },
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "code": 0,
+    "engine": "rune",
+    "first": {
+      "after-stationary": null,
+      "scan": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "scrolled": null,
+      "scrolled-again": null
+    },
+    "hit": {
+      "after-hit": "Third",
+      "again-hit": "Third",
+      "feed-hit": "Third"
+    },
+    "mode": "vo",
+    "policy": "before",
+    "receipt": {
+      "confirm-space": [
+        "First"
+      ],
+      "first-route": [],
+      "first-space": [
+        "First"
+      ],
+      "neighbor-route": [],
+      "neighbor-space": [
+        "Neighbor"
+      ],
+      "next": [
+        "Fourth"
+      ],
+      "off-route": [],
+      "off-space": [],
+      "restore-vo": [],
+      "right": [],
+      "routed-route": [],
+      "routed-space": [
+        "Third"
+      ],
+      "start-vo": [],
+      "stationary-space": [
+        "First"
+      ],
+      "target-route": [],
+      "target-space": [
+        "Target"
+      ],
+      "welcome-return": []
+    },
+    "same": {},
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "code": 0,
+    "engine": "gpui",
+    "first": {
+      "after-stationary": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "scan": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "scrolled": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "scrolled-again": [
+        20,
+        160,
+        160,
+        0
+      ]
+    },
+    "hit": {
+      "after-hit": "Third",
+      "again-hit": "Third",
+      "feed-hit": "Third"
+    },
+    "mode": "vo",
+    "policy": "before",
+    "receipt": {
+      "confirm-space": [],
+      "first-route": [],
+      "first-space": [
+        "First"
+      ],
+      "neighbor-route": [],
+      "neighbor-space": [
+        "Neighbor"
+      ],
+      "next": [
+        "Fourth"
+      ],
+      "off-route": [],
+      "off-space": [],
+      "restore-vo": [],
+      "right": [],
+      "routed-route": [],
+      "routed-space": [
+        "Third"
+      ],
+      "start-vo": [],
+      "stationary-space": [],
+      "target-route": [],
+      "target-space": [
+        "Target"
+      ],
+      "welcome-return": []
+    },
+    "same": {},
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "code": 0,
+    "engine": "gpui",
+    "first": {
+      "after-stationary": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "scan": [
+        20,
+        160,
+        160,
+        32
+      ],
+      "scrolled": [
+        20,
+        160,
+        160,
+        0
+      ],
+      "scrolled-again": [
+        20,
+        160,
+        160,
+        0
+      ]
+    },
+    "hit": {
+      "after-hit": "Third",
+      "again-hit": "Third",
+      "feed-hit": "Third"
+    },
+    "mode": "vo",
+    "policy": "after",
+    "receipt": {
+      "confirm-space": [],
+      "first-route": [],
+      "first-space": [
+        "First"
+      ],
+      "neighbor-route": [],
+      "neighbor-space": [
+        "Neighbor"
+      ],
+      "next": [
+        "Fourth"
+      ],
+      "off-route": [],
+      "off-space": [],
+      "restore-vo": [],
+      "right": [],
+      "routed-route": [],
+      "routed-space": [
+        "Third"
+      ],
+      "start-vo": [],
+      "stationary-space": [],
+      "target-route": [],
+      "target-space": [
+        "Target"
+      ],
+      "welcome-return": []
+    },
+    "same": {},
+    "vo": [
+      false,
+      false
+    ]
+  },
+  {
+    "code": 0,
+    "engine": "rune",
+    "first": {
+      "after-stationary": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "scan": [
+        40,
+        128,
+        160,
+        32
+      ],
+      "scrolled": null,
+      "scrolled-again": null
+    },
+    "hit": {
+      "after-hit": "First",
+      "again-hit": "Third",
+      "feed-hit": "Third"
+    },
+    "mode": "vo",
+    "policy": "after",
+    "receipt": {
+      "confirm-space": [
+        "First"
+      ],
+      "first-route": [],
+      "first-space": [
+        "First"
+      ],
+      "neighbor-route": [],
+      "neighbor-space": [
+        "Neighbor"
+      ],
+      "next": [
+        "Fourth"
+      ],
+      "off-route": [],
+      "off-space": [],
+      "restore-vo": [],
+      "right": [],
+      "routed-route": [],
+      "routed-space": [
+        "Third"
+      ],
+      "start-vo": [],
+      "stationary-space": [],
+      "target-route": [],
+      "target-space": [
+        "Target"
+      ],
+      "welcome-return": []
+    },
+    "same": {},
+    "vo": [
+      false,
+      false
+    ]
+  }
+]

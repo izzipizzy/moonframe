@@ -1,0 +1,14 @@
+{"host": "gpui", "pair": 0, "start": 3018313462, "visible": 3018750500, "x": 640, "y": 52, "pid": 21517, "sha256": "12a437f2df8c61d6828d1164eb23da549862ea2b70ead47afcab5f04d3f2b60f"}
+{"host": "rune", "pair": 0, "start": 3019193368, "visible": 3019733833, "x": 640, "y": 28, "pid": 21519, "sha256": "53d62c3075c06b3f1440b364babd45cf4109fe92c3f269f13df2f25332256989"}
+{"host": "rune", "pair": 1, "start": 3020176456, "visible": 3020667166, "x": 640, "y": 28, "pid": 21521, "sha256": "53d62c3075c06b3f1440b364babd45cf4109fe92c3f269f13df2f25332256989"}
+{"host": "gpui", "pair": 1, "start": 3021109292, "visible": 3021517166, "x": 640, "y": 52, "pid": 21523, "sha256": "12a437f2df8c61d6828d1164eb23da549862ea2b70ead47afcab5f04d3f2b60f"}
+{"host": "gpui", "pair": 2, "start": 3021942833, "visible": 3022350500, "x": 640, "y": 60, "pid": 21525, "sha256": "12a437f2df8c61d6828d1164eb23da549862ea2b70ead47afcab5f04d3f2b60f"}
+{"host": "rune", "pair": 2, "start": 3022809076, "visible": 3023333833, "x": 640, "y": 28, "pid": 21527, "sha256": "53d62c3075c06b3f1440b364babd45cf4109fe92c3f269f13df2f25332256989"}
+{"host": "rune", "pair": 3, "start": 3023792731, "visible": 3024267166, "x": 640, "y": 28, "pid": 21529, "sha256": "53d62c3075c06b3f1440b364babd45cf4109fe92c3f269f13df2f25332256989"}
+{"host": "gpui", "pair": 3, "start": 3024709374, "visible": 3025133833, "x": 640, "y": 52, "pid": 21531, "sha256": "12a437f2df8c61d6828d1164eb23da549862ea2b70ead47afcab5f04d3f2b60f"}
+{"host": "gpui", "pair": 4, "start": 3025563889, "visible": 3026083833, "x": 640, "y": 52, "pid": 21534, "sha256": "12a437f2df8c61d6828d1164eb23da549862ea2b70ead47afcab5f04d3f2b60f"}
+{"host": "rune", "pair": 4, "start": 3026599265, "visible": 3027367166, "x": 640, "y": 28, "pid": 21536, "sha256": "53d62c3075c06b3f1440b364babd45cf4109fe92c3f269f13df2f25332256989"}
+{"host": "rune", "pair": 5, "start": 3027862586, "visible": 3028483833, "x": 640, "y": 28, "pid": 21539, "sha256": "53d62c3075c06b3f1440b364babd45cf4109fe92c3f269f13df2f25332256989"}
+{"host": "gpui", "pair": 5, "start": 3028960962, "visible": 3029450500, "x": 640, "y": 52, "pid": 21541, "sha256": "12a437f2df8c61d6828d1164eb23da549862ea2b70ead47afcab5f04d3f2b60f"}
+{"host": "gpui", "native": ["no-labelled-button", "focused-element true", "com.apple.keylayout.US"], "events": ["ascii", "accent"], "pid": 21542, "sha256": "12a437f2df8c61d6828d1164eb23da549862ea2b70ead47afcab5f04d3f2b60f"}
+{"host": "rune", "native": ["no-labelled-button", "focused-element true", "com.apple.keylayout.US"], "events": ["ascii", "accent"], "pid": 21550, "sha256": "53d62c3075c06b3f1440b364babd45cf4109fe92c3f269f13df2f25332256989"}

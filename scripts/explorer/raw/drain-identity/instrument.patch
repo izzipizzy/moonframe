@@ -1,0 +1,83 @@
+--- a/input/action.rs
++++ b/input/action.rs
+@@ -250,6 +250,8 @@
+ impl<S: 'static> Runtime<S> {
+     /// Runs `action`'s handlers; debug builds warn when they block the main thread.
+     pub(super) fn run_action(&mut self, action: Action, tx: &mut Tx) -> bool {
++        let _ = std::io::Write::write_all(&mut std::io::stderr(),
++            format!("action {} {}\n", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), action.probe_name()).as_bytes());
+         #[cfg(debug_assertions)]
+         let (name, path, at) = (handler_name(&action), stall_path(&action).map(str::to_owned), self.handler_location(&action));
+         let stall = crate::tooling::perf_warn::Stall::start();
+@@ -513,3 +515,59 @@
+         ran
+     }
+ }
++
++impl Action {
++    fn probe_name(&self) -> &'static str {
++        match self {
++            Action::WindowFocus(..) => "WindowFocus",
++            Action::Physical(..) => "Physical",
++            Action::FocusControl(..) => "FocusControl",
++            Action::HoverFocus(..) => "HoverFocus",
++            Action::Dismiss(..) => "Dismiss",
++            Action::PointerMove(..) => "PointerMove",
++            Action::Hover(..) => "Hover",
++            Action::HoverChange(_, true) => "HoverEnter",
++            Action::HoverChange(_, false) => "HoverLeave",
++            Action::SelectionChange(..) => "SelectionChange",
++            Action::AtBottom(..) => "AtBottom",
++            Action::FarFromBottom(..) => "FarFromBottom",
++            Action::VisibleRows(..) => "VisibleRows",
++            Action::Layout(..) => "Layout",
++            Action::ScreenLayout(..) => "ScreenLayout",
++            Action::DrawnLayout(..) => "DrawnLayout",
++            Action::Visible(..) => "Visible",
++            Action::Press(_, crate::PointerButton::Primary) => "PressPrimary",
++            Action::Press(..) => "Press",
++            Action::DoublePress(..) => "DoublePress",
++            Action::Link(..) => "Link",
++            Action::LinkSecondary(..) => "LinkSecondary",
++            Action::SecondaryPress(..) => "SecondaryPress",
++            Action::Drag(..) => "Drag",
++            Action::DragRepeat(..) => "DragRepeat",
++            Action::DragStart(..) => "DragStart",
++            Action::DragEnd(..) => "DragEnd",
++            Action::Files(..) => "Files",
++            Action::Key { .. } => "Key",
++            Action::KeyUp(..) => "KeyUp",
++            Action::Wheel(..) => "Wheel",
++            Action::Gesture(..) => "Gesture",
++            Action::Ime(..) => "Ime",
++            Action::Paste(..) => "Paste",
++            Action::ClipboardRead(..) => "ClipboardRead",
++            Action::FileDialog(..) => "FileDialog",
++            Action::Focus(..) => "Focus",
++            Action::Blur => "Blur",
++            Action::A11y(..) => "A11y",
++        }
++    }
++}
++
++impl ActionQueue {
++    pub(super) fn probe_order(&self) -> String {
++        let first = self.0.first().and_then(|entry| entry.at);
++        self.0.iter().map(|entry| {
++            let stamp = if entry.at.is_none() { 'N' } else if entry.at == first { 'S' } else { 'D' };
++            format!("{}:{stamp}", entry.action.probe_name())
++        }).collect::<Vec<_>>().join(",")
++    }
++}
+--- a/frame.rs
++++ b/frame.rs
+@@ -300,7 +300,8 @@
+     /// a timer, a hot handler swap or motion catch-up stays with frame_step.
+     #[cfg(target_os = "macos")]
+     pub(crate) fn drain_restart_press(&mut self) {
+-        eprintln!("drain {} guard {}", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), self.queue.len() * 65536 + (self.tracing()) as usize * 1 + (crate::tooling::interaction::on()) as usize * 2 + (self.animating) as usize * 4 + (!self.can_advance_poll()) as usize * 8 + (self.needs_commit()) as usize * 16 + (self.relayout) as usize * 32 + (self.pointer_captured()) as usize * 64 + (self.playground.is_some()) as usize * 128 + (self.live_pending()) as usize * 256 + (!matches!(self.queue.iter().next(), Some(Action::Press(_, crate::PointerButton::Primary)))) as usize * 512 + (!self.surfaces.is_empty()) as usize * 1024 + (self.loop_wake.is_some()) as usize * 2048 + (!self.hover_pending.is_empty()) as usize * 4096 + (self.tooltip_waiting()) as usize * 8192 + (self.settle) as usize * 16384 + (self.window_frame.is_some()) as usize * 32768);
++        let _ = std::io::Write::write_all(&mut std::io::stderr(),
++            format!("drain {} guard {} order [{}]\n", std::time::UNIX_EPOCH.elapsed().unwrap_or_default().as_micros(), self.queue.len() * 65536 + (self.tracing()) as usize * 1 + (crate::tooling::interaction::on()) as usize * 2 + (self.animating) as usize * 4 + (!self.can_advance_poll()) as usize * 8 + (self.needs_commit()) as usize * 16 + (self.relayout) as usize * 32 + (self.pointer_captured()) as usize * 64 + (self.playground.is_some()) as usize * 128 + (self.live_pending()) as usize * 256 + (!matches!(self.queue.iter().next(), Some(Action::Press(_, crate::PointerButton::Primary)))) as usize * 512 + (!self.surfaces.is_empty()) as usize * 1024 + (self.loop_wake.is_some()) as usize * 2048 + (!self.hover_pending.is_empty()) as usize * 4096 + (self.tooltip_waiting()) as usize * 8192 + (self.settle) as usize * 16384 + (self.window_frame.is_some()) as usize * 32768, self.queue.probe_order()).as_bytes());
+         if self.queue.len() != 1 || !matches!(self.queue.iter().next(), Some(Action::Press(_, crate::PointerButton::Primary)))
+             || self.pointer_captured() || self.playground.is_some() || !self.can_advance_poll()
+             || self.commits == 0 || self.tracing() || crate::tooling::interaction::on() { return; }

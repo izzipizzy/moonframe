@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="580" role="img" aria-labelledby="title desc"><title id="title">After the last click</title><desc id="desc">Each bar adds the Metal commits observed after the final color change across four launches. The numbers show each launch.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="900.00" height="580" fill="#f9faf8"/>
+<text x="38" y="46" font-size="17" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / MOTION</text>
+<text x="36" y="96" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">What kept drawing after the last click?</text>
+<text x="38" y="134" font-size="20" fill="#132d42" font-weight="400" text-anchor="start">Metal commits after the observer verified the new color, summed over four windows.</text>
+<rect x="38.00" y="163" width="824.00" height="1" fill="#d7e0e1"/>
+<text x="38" y="207" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Rune · off</text>
+<text x="188" y="192" font-size="19" fill="#486176" font-weight="600" text-anchor="start">Before</text>
+<rect x="267.00" y="176" width="330.00" height="17" fill="#e5ecec"/>
+<rect x="267.00" y="176" width="311.25" height="17" fill="#486176"/>
+<text x="647" y="192" font-size="22" fill="#486176" font-weight="700" text-anchor="end">83</text>
+<text x="858" y="192" font-size="19" fill="#486176" font-weight="400" text-anchor="end">20  /  21  /  21  /  21</text>
+<text x="188" y="224" font-size="19" fill="#096c74" font-weight="600" text-anchor="start">After</text>
+<rect x="267.00" y="208" width="330.00" height="17" fill="#e5ecec"/>
+<rect x="267.00" y="208" width="30.00" height="17" fill="#096c74"/>
+<text x="647" y="224" font-size="22" fill="#096c74" font-weight="700" text-anchor="end">8</text>
+<text x="858" y="224" font-size="19" fill="#486176" font-weight="400" text-anchor="end">2  /  2  /  2  /  2</text>
+<rect x="38.00" y="247" width="824.00" height="1" fill="#d7e0e1"/>
+<text x="38" y="291" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">Rune · on</text>
+<text x="188" y="276" font-size="19" fill="#486176" font-weight="600" text-anchor="start">Before</text>
+<rect x="267.00" y="260" width="330.00" height="17" fill="#e5ecec"/>
+<rect x="267.00" y="260" width="311.25" height="17" fill="#486176"/>
+<text x="647" y="276" font-size="22" fill="#486176" font-weight="700" text-anchor="end">83</text>
+<text x="858" y="276" font-size="19" fill="#486176" font-weight="400" text-anchor="end">21  /  20  /  21  /  21</text>
+<text x="188" y="308" font-size="19" fill="#096c74" font-weight="600" text-anchor="start">After</text>
+<rect x="267.00" y="292" width="330.00" height="17" fill="#e5ecec"/>
+<rect x="267.00" y="292" width="300.00" height="17" fill="#096c74"/>
+<text x="647" y="308" font-size="22" fill="#096c74" font-weight="700" text-anchor="end">80</text>
+<text x="858" y="308" font-size="19" fill="#486176" font-weight="400" text-anchor="end">20  /  18  /  21  /  21</text>
+<rect x="38.00" y="331" width="824.00" height="1" fill="#d7e0e1"/>
+<text x="38" y="375" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">GPUI · off</text>
+<text x="188" y="360" font-size="19" fill="#486176" font-weight="600" text-anchor="start">Before</text>
+<rect x="267.00" y="344" width="330.00" height="17" fill="#e5ecec"/>
+<rect x="267.00" y="344" width="0.00" height="17" fill="#486176"/>
+<text x="647" y="360" font-size="22" fill="#486176" font-weight="700" text-anchor="end">0</text>
+<text x="858" y="360" font-size="19" fill="#486176" font-weight="400" text-anchor="end">0  /  0  /  0  /  0</text>
+<text x="188" y="392" font-size="19" fill="#096c74" font-weight="600" text-anchor="start">After</text>
+<rect x="267.00" y="376" width="330.00" height="17" fill="#e5ecec"/>
+<rect x="267.00" y="376" width="0.00" height="17" fill="#096c74"/>
+<text x="647" y="392" font-size="22" fill="#096c74" font-weight="700" text-anchor="end">0</text>
+<text x="858" y="392" font-size="19" fill="#486176" font-weight="400" text-anchor="end">0  /  0  /  0  /  0</text>
+<rect x="38.00" y="415" width="824.00" height="1" fill="#d7e0e1"/>
+<text x="38" y="459" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">GPUI · on</text>
+<text x="188" y="444" font-size="19" fill="#486176" font-weight="600" text-anchor="start">Before</text>
+<rect x="267.00" y="428" width="330.00" height="17" fill="#e5ecec"/>
+<rect x="267.00" y="428" width="0.00" height="17" fill="#486176"/>
+<text x="647" y="444" font-size="22" fill="#486176" font-weight="700" text-anchor="end">0</text>
+<text x="858" y="444" font-size="19" fill="#486176" font-weight="400" text-anchor="end">0  /  0  /  0  /  0</text>
+<text x="188" y="476" font-size="19" fill="#096c74" font-weight="600" text-anchor="start">After</text>
+<rect x="267.00" y="460" width="330.00" height="17" fill="#e5ecec"/>
+<rect x="267.00" y="460" width="0.00" height="17" fill="#096c74"/>
+<text x="647" y="476" font-size="22" fill="#096c74" font-weight="700" text-anchor="end">0</text>
+<text x="858" y="476" font-size="19" fill="#486176" font-weight="400" text-anchor="end">0  /  0  /  0  /  0</text>
+<rect x="38.00" y="499" width="824.00" height="1" fill="#d7e0e1"/>
+<text x="38" y="532" font-size="19" fill="#132d42" font-weight="400" text-anchor="start">Only the Rune binary changed. The guest paused for at least 1.2 seconds.</text>
+<text x="38" y="560" font-size="19" fill="#486176" font-weight="400" text-anchor="start">Off and on use Luau animation speeds 0 and 1. Counts measure submissions.</text>
+</g></svg>

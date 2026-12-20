@@ -1,0 +1,12 @@
+# Maintain six owners
+
+Each file is a separate Moonframe shell. Keep the current components, field names, message shapes, public IDs, matching style and controls. The host supplies the components. Change only the six owners. For each, preserve its existing action style (ordinary ui.action or ui.declare_action), use one availability rule, and recheck it in update for queued messages. Use "unavailable" for new denied states except where specified. Treat messages as tables. Use strict Luau. Do not add effects or dependencies.
+
+1. settings.luau. A policy message with policy=true must disable the Sync row and its Change button, show "Managed by organization" via the row, and prevent toggles or write counts from the shortcut, queued targets and clients. Restore on policy=false.
+2. grid.luau. Size is now read-only. Disable the Size header and Sort by size button and ignore size and unknown sort messages. Name must still toggle the descending indicator. Retain the checked row IDs through regrouping even with duplicate labels.
+3. search.luau. Cancel with text clears query and result, increments generation once and keeps focus and the field open. Cancel while empty dismisses once. Disable Cancel when closed. A change invalidates old results. Accept a reply only for the current generation of a nonempty open search (reply contains text, generation contains its number).
+4. dialog.luau. While submitting, disable Dismiss and block Escape, backdrop and close, including queued dismiss events. Failed completion (done=false) restores dismissal. Success (done=true) closes automatically. Both success and normal dismissal restore launcher focus and increment dismissals exactly once. Ignore stray completions, submissions when closed and repeated closes.
+5. tree.luau. Keep selection by leaf ID through collapse and reversal, even for duplicate names. Ignore selection for missing or hidden leaves. The root can be selected while visible but never opened. Open only visible selected leaves. Record the opened ID and increment opens once per accepted action.
+6. editor.luau. Keep one pending snapshot. Save is unavailable while pending (reason "saving" even if clean). Allow typing. On done=true save only the pending text. On done=false retain the prior baseline and permit retry if dirty. Ignore stray replies. Preserve later edits and derive dirty from text vs saved in all cases.
+
+Write NOTES.md covering the reasoning, what could be observed from each public control and what still needs a real renderer. No other edits.

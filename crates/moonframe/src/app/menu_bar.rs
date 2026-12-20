@@ -9,8 +9,8 @@
 //! loads.
 
 use {
-    super::{corners, *},
     crate::{
+        app::{corners, *},
         hotkeys,
         status_item::{self, Icon, Line, Look},
     },
@@ -115,15 +115,13 @@ impl MoonframeApp {
         }
     }
 
-    /// Takes away the items and hotkeys of mods no main window has. After
-    /// a reload (`reloaded`, what the mods asked as they loaded again),
-    /// also those a mod here that loaded cleanly did not ask for again:
-    /// one whose keys changed gives the old ones back, and one that no
-    /// longer asks for an item loses it. What it asks again stays, so an
-    /// item keeps its place in the menu bar.
+    /// Remove the claims of mods no main window has. A successfully
+    /// reloaded owner also gives back claims its new `init` didn't renew.
+    /// Unchanged mods keep their claims across a shell edit.
     pub(super) fn sweep_menu_bar(
         &mut self,
-        reloaded: Option<&[(String, Request)]>,
+        reloaded: Option<watch::ReloadScope<'_>>,
+        requests: &[(String, Request)],
         cx: &mut Context<Self>,
     ) {
         let items = status_item::owners();
@@ -134,9 +132,9 @@ impl MoonframeApp {
         }
         let sweep = Sweep {
             gone: self.gone(items.iter().chain(&holders).chain(&corners), cx),
-            reloaded: reloaded.map(|requests| Reloaded {
-                // Loaded again here without a problem, so its `init` ran.
-                renewed: items
+            reloaded: reloaded.map(|scope| Reloaded {
+                scope,
+                clean: items
                     .iter()
                     .chain(&holders)
                     .chain(&corners)
@@ -200,8 +198,9 @@ struct Sweep<'a> {
 
 /// A reload in this window.
 struct Reloaded<'a> {
-    /// The mods that loaded again cleanly, so their `init` ran.
-    renewed: BTreeSet<&'a str>,
+    scope: watch::ReloadScope<'a>,
+    /// Owners with a working module in this window.
+    clean: BTreeSet<&'a str>,
     /// What the mods asked as they loaded again.
     requests: &'a [(String, Request)],
 }
@@ -231,7 +230,8 @@ impl Sweep<'_> {
     /// Whether `owner` loaded again without asking for what `asks` is.
     fn not_asked_again(&self, owner: &str, asks: impl Fn(&Request) -> bool) -> bool {
         self.reloaded.as_ref().is_some_and(|reloaded| {
-            reloaded.renewed.contains(owner)
+            reloaded.scope.includes(owner)
+                && reloaded.clean.contains(owner)
                 && !reloaded
                     .requests
                     .iter()
@@ -306,8 +306,11 @@ fn deliver(from: &str, to: &str, msg: Data, cx: &mut App) {
 #[allow(clippy::unwrap_used)]
 mod tests {
     use {
-        super::{Reloaded, Sweep},
-        moonframe_core::{Chord, Data, Hotkey, Request, StatusItem, StatusLook},
+        crate::app::{
+            menu_bar::{Reloaded, Sweep},
+            watch::ReloadScope,
+        },
+        moonframe_core::{Chord, Data, Hotkey, Request, SHELL, StatusItem, StatusLook},
         std::collections::BTreeSet,
     };
 
@@ -343,7 +346,8 @@ mod tests {
         let sweep = Sweep {
             gone: BTreeSet::from(["removed".to_owned()]),
             reloaded: Some(Reloaded {
-                renewed: BTreeSet::from(["capture", "lantern", "quiet"]),
+                scope: ReloadScope::All,
+                clean: BTreeSet::from(["capture", "lantern", "quiet"]),
                 requests: &requests,
             }),
         };
@@ -358,6 +362,39 @@ mod tests {
         assert!(sweep.takes_item("removed"));
         assert!(!sweep.takes_item("broken"));
         assert!(!sweep.takes_hotkey("broken", "f5"));
+    }
+
+    #[test]
+    fn shell_reload_only_retires_the_shells_claims() {
+        let sweep = Sweep {
+            gone: BTreeSet::new(),
+            reloaded: Some(Reloaded {
+                scope: ReloadScope::Shell,
+                clean: BTreeSet::from([SHELL, "lantern"]),
+                requests: &[],
+            }),
+        };
+        assert!(sweep.takes_item(SHELL));
+        assert!(!sweep.takes_item("lantern"));
+        assert!(!sweep.takes_hotkey("lantern", "f5"));
+        assert!(!sweep.takes_corner("lantern"));
+    }
+
+    #[test]
+    fn partial_reload_only_retires_claims_of_reinitialized_owners() {
+        let changed = [String::from("edit"), String::from("edit#left")];
+        let sweep = Sweep {
+            gone: BTreeSet::new(),
+            reloaded: Some(Reloaded {
+                scope: ReloadScope::Owners(&changed),
+                clean: BTreeSet::from([SHELL, "edit", "edit#left", "edit#right"]),
+                requests: &[],
+            }),
+        };
+        assert!(sweep.takes_item("edit"));
+        assert!(sweep.takes_hotkey("edit#left", "f5"));
+        assert!(!sweep.takes_item("edit#right"));
+        assert!(!sweep.takes_corner(SHELL));
     }
 
     #[test]

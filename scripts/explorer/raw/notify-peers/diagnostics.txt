@@ -1,0 +1,35 @@
+Collection notes (guest local synthetic fixture only)
+
+attempt1 failed the 580pt focus guard at 1200pt before issuing a click.
+attempt2 added AX resize, named styles and ANSI-tolerant tracing. Main stayed
+white, tagged click received, no peer opened. Guest diagnostic:
+$ ./after --check --no-user 2>&1 | head -25
+checked_view 5 0 0 1 0 0 2528451412 105352142625 2528451991 2528452290 2528452294 2528453102 105352212625 2528453104
+shell: window: unknown key `min_size`; it takes titlebar, traffic_lights, size, remember
+
+attempt3 removed min_size. Guest diagnostic:
+$ ./after --check --no-user 2>&1 | head -12
+checked_view 5 0 0 1 0 0 2763510077 115146253333 2763510694 2763511197 2763511217 2763512645 115146360292 2763512648
+shell: window.size.width: expected 640 to 4000
+
+Temporary change for a guest-only --check with the shell set to 660 x 500:
+$ sed "s/width = 580, height = 340/width = 660, height = 500/" app/main.luau > probe.luau; cp app/main.luau original; cp probe.luau app/main.luau; ./after --check --no-user 2>&1 |head -8; mv original app/main.luau
+checked_view 5 0 0 1 0 0 2885889286 120245387375 2885889447 2885889709 2885889713 2885890444 120245435208 2885890446
+checked_view 5 0 1 0 0 0 2885891216 120245467375 2885891218 2885891385 2885891388 2885891753 120245489750 2885891754
+ok: shell + 1 mods: inbox
+
+Final pilot and first block batch used 660 x 500 and 420 x 500. The AX
+size override was removed. An initial host pilot read raced the transfer
+(FileNotFoundError for pilot.jsonl). Reread after the copy completed.
+The last guest command in each attempt checked payload and tool digests
+before run.py. On failure the returned JSONL and load stream were retained.
+The different fixture inputs in attemptN override the corresponding *.txt
+files one directory up. deploy.log describes attempt1. Each deltaN.log
+describes the transfer after attemptN (final build in delta3.log):
+  tar -xf delta.tar  # guest payload.sha256, app, run.py, driver.swift
+  shasum -a 256 -c payload.sha256
+  swiftc -O driver.swift -o driver
+  shasum -a 256 driver session Watch.dylib > compiled.sha256
+Each retry kept the same saved session, binaries, worker, style and hook.
+The probe records parsed fields. Unfiltered app stderr, guest restore state
+and desktop contents are excluded. Private host and VM paths are masked.

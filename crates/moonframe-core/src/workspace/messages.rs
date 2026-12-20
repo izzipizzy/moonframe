@@ -59,7 +59,7 @@ impl Workspace {
             // The app runs these on the browser it keeps, and opens windows.
             Action::Browser { .. } | Action::Window(_) => None,
             Action::Send { to, msg } => {
-                self.send(from, to.as_deref().unwrap_or(from), msg.clone());
+                self.dispatch_message(from, to.as_deref().unwrap_or(from), msg.clone(), Some(from));
                 None
             },
         }
@@ -68,11 +68,21 @@ impl Workspace {
     /// Delivers `msg` to the module `to`, then whatever it sends on, and
     /// draws every module again.
     pub fn send(&mut self, from: &str, to: &str, msg: Data) {
+        self.dispatch_message(from, to, msg, None);
+    }
+
+    fn dispatch_message(&mut self, from: &str, to: &str, msg: Data, actor: Option<&str>) {
+        crate::perf::mark("send", to);
         let (started, before) = (Instant::now(), self.views_run);
-        self.process(VecDeque::from([(from.to_owned(), to.to_owned(), msg)]));
+        self.process_from(
+            VecDeque::from([(from.to_owned(), to.to_owned(), msg)]),
+            actor,
+        );
         let updated = started.elapsed();
+        crate::perf::mark("updated", to);
         self.settle();
         let elapsed = started.elapsed();
+        crate::perf::mark("settled", to);
         crate::perf!(
             elapsed,
             "message to {to}: updated in {updated:.1?}, {} views ran in {:.1?}",
@@ -81,13 +91,13 @@ impl Workspace {
         );
     }
 
-    /// Runs the component demos only while the Components window shows them.
+    /// Runs component previews and live demos only while the Components window shows them.
     pub fn show_demos(&mut self, shown: bool) {
         if shown != self.demos_shown {
             self.demos_shown = shown;
             if shown {
                 if std::mem::take(&mut self.demos_stale) {
-                    self.load_demos();
+                    self.load_catalogue_and_demos();
                 }
                 self.redraw();
             }
@@ -95,7 +105,14 @@ impl Workspace {
     }
 
     /// Delivers each message in `queue`, and what the modules send on.
-    pub(super) fn process(&mut self, mut queue: VecDeque<(String, String, Data)>) {
+    pub(super) fn process(&mut self, queue: VecDeque<(String, String, Data)>) {
+        self.process_from(queue, None);
+    }
+
+    // A local control or a checked view action enters with a real actor.
+    // Initialization, provider updates, topics and host replies do not.
+    fn process_from(&mut self, mut queue: VecDeque<(String, String, Data)>, actor: Option<&str>) {
+        let mut menu_target = None;
         let (mut delivered, mut sent) = (0, 0);
         while let Some((from, to, msg)) = queue.pop_front() {
             sent += 1;
@@ -121,7 +138,19 @@ impl Workspace {
                     continue;
                 }
                 match Request::parse(what, &msg) {
-                    Ok(request) => {
+                    Ok(mut request) => {
+                        if let Request::Desktop(desktop) = &mut request {
+                            if desktop.requires_gesture()
+                                && actor != Some(from.as_str())
+                                && menu_target.as_deref() != Some(from.as_str())
+                            {
+                                continue;
+                            }
+                            let Some(generation) = self.desktop_generation(&from) else {
+                                continue;
+                            };
+                            desktop.bind(generation);
+                        }
                         // What a window opens with reaches its mod now, in
                         // this cascade, so its first frame shows it.
                         if let Request::Window(WindowRequest::Open {
@@ -155,6 +184,40 @@ impl Workspace {
                 }
                 continue;
             }
+            // A desktop action must come directly from its own control, or
+            // from the shell forwarding a menu choice to a single owner.
+            if let Some(Data::String(action)) = msg.get("action")
+                && action.starts_with("desktop.")
+            {
+                if actor != Some(from.as_str()) || (from != to && from != SHELL) {
+                    continue;
+                }
+                if from == SHELL && from != to {
+                    if menu_target.is_some() {
+                        continue;
+                    }
+                    menu_target = Some(to.clone());
+                }
+            }
+            // Only reply_desktop addresses progress or transport snapshots to a module.
+            // Keep Cabinet's existing desktop.id file chooser messages intact.
+            if from != "app:desktop"
+                && let Some(desktop) = msg.get("desktop")
+                && ["request", "op", "seq", "state", "code", "transport"]
+                    .iter()
+                    .any(|key| desktop.get(key).is_some())
+            {
+                continue;
+            }
+            // Only the editor's own controls, host replies and subscribed
+            // topics may drive it. Another mod cannot act through its writer.
+            if to == DEVTOOLS && from != DEVTOOLS && !from.starts_with(TOPIC) {
+                if let Some(slot) = self.slot_mut(&from) {
+                    slot.update_error =
+                        Some(Error::new("only Developer tools can drive its editor"));
+                }
+                continue;
+            }
             // Only `devtools-activity` itself (its own UI controls / host
             // replies) or `devtools` sending `"refresh"` may message
             // `devtools-activity`: prevents arbitrary loaded mods from driving
@@ -167,6 +230,20 @@ impl Workspace {
                     slot.update_error = Some(Error::new(format!(
                         "`{to}` only accepts messages from itself or `{DEVTOOLS}`"
                     )));
+                }
+                continue;
+            }
+            // Only an explorer instance's own controls (or host provider
+            // replies) may drive it: another mod cannot send `{ toggle = ... }`
+            // or `{ filter = ... }` to force `provider:files` to list or size
+            // arbitrary subfolders.
+            if (to == crate::EXPLORER || to.starts_with("explorer#"))
+                && from != to
+                && !from.starts_with(PROVIDER)
+            {
+                if let Some(slot) = self.slot_mut(&from) {
+                    slot.update_error =
+                        Some(Error::new(format!("only `{to}` can drive its file view")));
                 }
                 continue;
             }
@@ -189,10 +266,25 @@ impl Workspace {
                 }
                 break;
             }
+            if self.activate(&to) {
+                let catch_up = self.take_catch_up(&to);
+                if !catch_up.is_empty() {
+                    // Keep replay in this cascade, under the same limits.
+                    // Count the triggering message only when it runs.
+                    sent -= 1;
+                    delivered -= 1;
+                    queue.push_front((from, to, msg));
+                    for delivery in catch_up.into_iter().rev() {
+                        queue.push_front(delivery);
+                    }
+                    continue;
+                }
+            }
             let Some(Slot {
                 module: Some(module),
                 update_error,
                 dirty,
+                history,
                 ..
             }) = self.slot_mut(&to)
             else {
@@ -202,7 +294,8 @@ impl Workspace {
                 continue;
             };
             // `update` may change the state in place, so the view runs again.
-            *dirty = true;
+            dirty.get_or_insert(ViewCause::Update);
+            let started = history.as_ref().map(|_| Instant::now());
             match module.update(&msg) {
                 Ok(sends) if sends.len() > MAX_SENDS_PER_UPDATE => {
                     *update_error = Some(Error::new(format!(
@@ -219,6 +312,9 @@ impl Workspace {
                     );
                 },
                 Err(error) => *update_error = Some(error),
+            }
+            if let (Some(history), Some(started)) = (history, started) {
+                history.record(started, ViewWork::Update, update_error.is_none(), None);
             }
         }
     }
@@ -251,6 +347,21 @@ impl Workspace {
         Ok(deliveries)
     }
 
+    /// Subscribers hear every event, but an equal snapshot can keep its
+    /// shared backing and cached size estimate even when someone listens.
+    pub(super) fn apply_publication(&mut self, key: &str, value: Data) {
+        let deliveries = self.deliveries(&format!("{PROVIDER_TOPIC}{key}"), &value);
+        let changed = self.host_value(key) != Some(&value);
+        if changed {
+            self.host.insert(key.to_owned(), SharedData::new(value));
+            self.host_problems.remove(key);
+        }
+        if changed || !deliveries.is_empty() {
+            self.process(deliveries.into());
+            self.settle();
+        }
+    }
+
     /// A message for each module subscribed to the topic `name`, carrying
     /// `value`. Previews hear nothing: they keep to themselves.
     pub(super) fn deliveries(&self, name: &str, value: &Data) -> Vec<(String, String, Data)> {
@@ -258,7 +369,7 @@ impl Workspace {
             .filter(|(_, slot)| {
                 slot.module
                     .as_ref()
-                    .is_some_and(|module| module.subscribes(name))
+                    .is_some_and(|module| module.accepts_topic(name, value))
             })
             .map(|(key, _)| {
                 (

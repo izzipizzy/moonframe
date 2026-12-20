@@ -1,0 +1,5 @@
+   Compiling gpui-component v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui-kit v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe v1.10.0 (<scratch>/native/project/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 55.11s
+  Executable unittests src/lib.rs (<scratch>/native/project/target/debug/build/moonframe/0115d8131e4dbfcb/out/moonframe-0115d8131e4dbfcb)

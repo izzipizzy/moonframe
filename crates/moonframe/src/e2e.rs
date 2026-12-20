@@ -14,13 +14,25 @@ mod carry_modifiers;
 mod chat_toolbar;
 mod click_held;
 mod click_held_bench;
+mod command_palette;
+mod component_capture;
 mod composer_field;
+#[cfg(feature = "desktop")]
+mod desktop_transport;
+#[cfg(all(feature = "desktop", feature = "wasm"))]
+mod desktop_wasm;
+#[cfg(feature = "studio")]
+pub(crate) mod devtools_save;
 mod divider_keys;
 mod edit_menu;
+mod explorer;
 mod field_frames;
 mod focus_keys;
+mod guard_visibility;
 mod host_views;
 mod hover_reveal;
+#[cfg(feature = "messaging")]
+mod inbox;
 mod input_caret;
 mod input_marks;
 mod input_placeholders;
@@ -31,6 +43,7 @@ mod list_range;
 mod list_rows;
 mod list_scroll;
 mod list_scrollbar;
+mod markdown_frame_bench;
 mod markdown_link_held;
 mod markdown_scroll;
 mod markdown_tooltips;
@@ -47,7 +60,15 @@ mod page_width_bench;
 mod panel_window;
 mod paste;
 mod pick_block;
+mod reach_end;
+mod reach_end_bench;
 mod regressions;
+#[cfg(all(
+    feature = "messaging",
+    feature = "studio",
+    any(target_os = "macos", target_os = "linux")
+))]
+mod relay;
 mod revision_timeline;
 mod scratch_window;
 mod scroll_end;
@@ -62,10 +83,13 @@ mod stack_anchor;
 mod stack_anchor_bench;
 mod stack_anchor_steps;
 mod stack_measure;
+mod tab_actions;
 mod terminal_links;
 mod text_sizes;
 mod text_sizes_bench;
 mod view_access;
+#[cfg(feature = "messaging")]
+mod window_agent;
 mod window_closed;
 mod window_size;
 mod windows;
@@ -149,11 +173,28 @@ fn open_with_natives(
     views: Registry,
     natives: Natives,
 ) -> Window<'_> {
+    let workspace = Workspace::open(dir.path(), false);
+    let mut window = open_with_root(cx, workspace, dir, views, natives, Root::new);
+    window.settle();
+    window
+}
+
+fn open_with_root(
+    cx: &mut TestAppContext,
+    workspace: Workspace,
+    dir: TempDir,
+    views: Registry,
+    natives: Natives,
+    root: impl FnOnce(
+        Entity<crate::app::MainWindow>,
+        &mut gpui_kit::Window,
+        &mut gpui_kit::Context<Root>,
+    ) -> Root,
+) -> Window<'_> {
     cx.update(|cx| {
         gpui_kit::init(cx);
         crate::actions::bind_keys(cx);
     });
-    let workspace = Workspace::open(dir.path(), false);
     let chrome = workspace.chrome();
     let folders = Folders {
         builtin: dir.path().to_owned(),
@@ -187,16 +228,14 @@ fn open_with_natives(
             cx.new(|cx| MoonframeApp::new(workspace, chrome, folders, backends, views, window, cx));
         app = Some(view.clone());
         let view = cx.new(|cx| crate::app::MainWindow::new(view, None, window, cx));
-        Root::new(view, window, cx)
+        root(view, window, cx)
     });
-    let mut window = Window {
+    Window {
         cx,
         app: app.unwrap(),
         _shutdown: shutdown,
         _folder: dir,
-    };
-    window.settle();
-    window
+    }
 }
 
 #[gpui_kit::test]

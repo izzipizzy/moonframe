@@ -1,7 +1,7 @@
 //! Containers and placement: stacks, panels, splits and their panes,
 //! regions, popovers, overlays, lists, mounts and instances.
 
-use super::*;
+use crate::node::read::*;
 
 impl Build for Stack {
     const CHILDREN: bool = true;
@@ -17,6 +17,8 @@ impl Build for Stack {
             "wrap",
             "spread",
             "selected",
+            "selection",
+            "declaration",
             "drag",
             "key",
             "keys",
@@ -60,30 +62,68 @@ impl Build for Stack {
             justify: fields.get("justify")?.unwrap_or(Justify::Start),
             wrap: fields.get("wrap")?.unwrap_or(false),
             spread: fields.get("spread")?.unwrap_or(false),
-            selected: fields.get("selected")?.unwrap_or(false),
+            selected: false,
             scroll_to: fields.get("scroll_to")?,
             measure,
-            outside: fields
-                .get::<Data>("outside")?
-                .map(|msg| -> Result<_, Error> {
-                    Ok(Action::Send {
-                        to: fields.get("to")?,
-                        msg,
-                    })
-                })
-                .transpose()?,
-            action: Action::from_fields(fields)?,
-            extras: Extras::from_fields(fields)?,
-            drag: fields.get("drag")?.unwrap_or(false),
-            key: fields.get::<PlainId>("key")?.map(|key| key.0),
-            keys: crate::keys::Keys::from_fields(fields, false)?,
-            pointer: Some(Pointer::from_fields(fields)?)
-                .filter(|pointer| !pointer.is_empty())
-                .map(Box::new),
-            children: tree.children(fields)?,
+            outside: None,
+            action: None,
+            extras: Extras::default(),
+            drag: false,
+            key: None,
+            keys: crate::keys::Keys::default(),
+            pointer: None,
+            children: Vec::new(),
             slots: fields.slots().to_vec(),
-            ends: Ends::from_fields(fields)?,
+            ends: None,
         };
+        // Fields has already validated every key. Plain layout stacks can
+        // skip the action, keyboard, pointer and scroll-end readers together.
+        let layout_only = fields.keys().all(|key| {
+            matches!(
+                key,
+                "type"
+                    | "class"
+                    | "style"
+                    | "state"
+                    | "align"
+                    | "justify"
+                    | "gap"
+                    | "padding"
+                    | "grow"
+                    | "shrink"
+                    | "width"
+                    | "height"
+                    | "hug"
+                    | "wrap"
+            )
+        });
+        if !layout_only {
+            stack.outside = match fields.get::<Data>("outside")? {
+                Some(msg) => Some(Action::Send {
+                    to: fields.get("to")?,
+                    msg,
+                }),
+                None => None,
+            };
+            stack.action = Action::from_fields(fields)?;
+            let declaration = ActionDeclaration::from_fields(fields)?;
+            stack.extras = Extras::with_declaration(fields, declaration)?;
+            stack.selected = stack.extras.selected(fields)?;
+            stack.drag = fields.get("drag")?.unwrap_or(false);
+            stack.key = fields.get::<PlainId>("key")?.map(|key| key.0);
+            stack.keys = crate::keys::Keys::from_fields(fields, false)?;
+            if let Some(declaration) = &stack.extras.declaration {
+                validate_row_action(&stack, fields, declaration)?;
+            }
+            let pointer = Pointer::from_fields(fields)?;
+            if !pointer.is_empty() {
+                stack.pointer = Some(Box::new(pointer));
+            }
+        }
+        stack.children = tree.children(fields)?;
+        if !layout_only {
+            stack.ends = Ends::from_fields(fields)?;
+        }
         scrolled::hold_along(
             &stack.frame,
             stack.direction,
@@ -92,6 +132,52 @@ impl Build for Stack {
         );
         Ok(stack)
     }
+}
+
+/// Luau tables may be changed after binding. Check the final click against
+/// the public target without restricting ordinary rows' private messages.
+fn validate_row_action(
+    stack: &Stack,
+    fields: &Fields,
+    declaration: &ActionDeclaration,
+) -> Result<(), Error> {
+    let invalid = |message| fields.cx().key("declaration").fail(message);
+    let (Direction::Row, Some(target)) = (stack.direction, stack.extras.semantic.as_deref()) else {
+        return Err(invalid("expected a semantic row"));
+    };
+    if !stack.keys.is_empty() {
+        return Err(invalid("bind shortcuts outside the declared row"));
+    }
+    if stack.drag
+        || stack.extras.copy.is_some()
+        || stack.extras.held
+        || stack.extras.context.is_some()
+        || fields.raw("pointer").is_some()
+        || fields.raw("to").is_some()
+    {
+        return Err(invalid(
+            "a declared row cannot have another click or destination",
+        ));
+    }
+    if !declaration.enabled {
+        return match stack.action {
+            None => Ok(()),
+            Some(_) => Err(invalid("a disabled row cannot have a click")),
+        };
+    }
+    if let Some(Action::Send {
+        to: None,
+        msg: Data::Map(msg),
+    }) = &stack.action
+        && msg.len() == 2
+        && msg.get("action").and_then(Data::as_str) == Some(target.action.as_str())
+        && msg.get("id").and_then(Data::as_str) == Some(target.id.as_str())
+    {
+        return Ok(());
+    }
+    Err(invalid(
+        "an enabled row must send its semantic target locally",
+    ))
 }
 
 impl Build for Panel {
@@ -177,16 +263,32 @@ fn kind_of(value: &Value) -> Option<Element> {
 
 impl Build for Pane {
     const CHILDREN: bool = true;
-    const KEYS: &'static [&'static [&'static str]] = &[TYPE, LOOK, &[
-        "size", "reset", "min", "max", "fixed", "visible", "lazy", "gap", "padding", "surface",
-        "scroll",
-    ]];
+    const KEYS: &'static [&'static [&'static str]] = &[
+        TYPE,
+        LOOK,
+        &[
+            "size", "reset", "min", "max", "fixed", "visible", "lazy", "gap", "padding", "surface",
+            "scroll",
+        ],
+        ends::REACH_END,
+    ];
 
     fn build(_: Element, fields: &Fields, tree: &mut Tree<'_>) -> Result<Self, Error> {
         let size = fields.number("size", PIXELS)?;
         let fixed = fields.get("fixed")?.unwrap_or(false);
         if fixed && size.is_none() {
             return Err(fields.cx().key("fixed").fail("a fixed pane needs a `size`"));
+        }
+        let frame = Frame::from_fields(fields)?;
+        let reach_end = ReachEnd::from_fields(fields)?.map(Box::new);
+        if reach_end.is_some() && frame.scroll == Scroll::No {
+            return Err(fields
+                .cx()
+                .key("reach_end")
+                .fail("`reach_end` is a scrolling pane's end; give it `scroll`"));
+        }
+        if reach_end.is_none() && fields.raw("to").is_some() {
+            return Err(fields.cx().key("to").fail("`to` goes with a `reach_end`"));
         }
         Ok(Self {
             look: Look::from_fields(fields)?,
@@ -197,7 +299,8 @@ impl Build for Pane {
             fixed,
             visible: fields.get("visible")?.unwrap_or(true),
             lazy: fields.get("lazy")?.unwrap_or(false),
-            frame: Frame::from_fields(fields)?,
+            frame,
+            reach_end,
             children: tree.children(fields)?,
         })
     }
@@ -314,14 +417,22 @@ impl Build for List {
         let row_height = row_heights(fields, count)?;
         let row: mlua::Function = fields.need("row")?;
         let to: Option<String> = fields.get("to")?;
-        if to.is_some() && fields.raw("range").is_none() {
-            return Err(fields.cx().key("to").fail("`to` goes with a `range`"));
+        if to.is_some() && fields.raw("range").is_none() && fields.raw("reach_end").is_none() {
+            return Err(fields
+                .cx()
+                .key("to")
+                .fail("`to` goes with a `range` or `reach_end`"));
         }
         let window = tree.windows.get(&id).copied().unwrap_or(ListWindow::FIRST);
         let range = window.range(count);
         let cx = fields.cx().key("row");
         let mut rows = Vec::with_capacity(range.len());
         let capture = !tree.in_list_row;
+        let mut batch = if capture {
+            tree.reuse.as_mut().map(|pass| pass.begin(&id, cx.depth()))
+        } else {
+            None
+        };
         let mut row_nodes = Vec::with_capacity(if capture {
             range.len()
         } else {
@@ -339,7 +450,25 @@ impl Build for List {
                 let value = row
                     .call::<Value>(index + 1)
                     .map_err(|error| Error::from(error).context(format!("row({})", index + 1)))?;
-                let child = tree.child(&value, &cx.index(index + 1))?;
+                // Always invoke the current closure. Only its immutable
+                // result may skip a second conversion and validation.
+                let child = match batch
+                    .as_mut()
+                    .and_then(|rows| rows.hit(&value, index, &mut tree.nodes))
+                {
+                    Some(child) => child,
+                    None => {
+                        let candidate = batch.as_ref().is_some_and(|rows| rows.candidate(&value));
+                        let child = tree.child(&value, &cx.index(index + 1))?;
+                        if candidate
+                            && tree.problems.len() == problems_before
+                            && let Some(rows) = &mut batch
+                        {
+                            rows.remember(&value, index, tree.nodes - nodes_before);
+                        }
+                        child
+                    },
+                };
                 if capture {
                     row_nodes.push((index, tree.nodes.saturating_sub(nodes_before)));
                     let problems = tree.drain_row_problems(problems_before, used_before);
@@ -353,6 +482,9 @@ impl Build for List {
         })();
         tree.in_list_row = prev_in_list_row;
         result?;
+        if let (Some(pass), Some(batch)) = (&mut tree.reuse, batch) {
+            pass.finish(&id, batch);
+        }
         if capture {
             tree.captured_lists.insert(id.clone(), CapturedList {
                 count,

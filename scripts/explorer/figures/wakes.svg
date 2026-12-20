@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="642" role="img" aria-labelledby="title desc"><title id="title">Rune with motion disabled</title><desc id="desc">Metal commits between clicks for four pairs of fresh windows.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="840.00" height="642" fill="#f9faf8"/>
+<text x="34" y="42" font-size="16" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   RUNE   /   MOTION OFF</text>
+<text x="34" y="96" font-size="36" fill="#132d42" font-weight="700" text-anchor="start">51% fewer submissions between clicks</text>
+<text x="34" y="134" font-size="21" fill="#132d42" font-weight="400" text-anchor="start">189 before, 92 after. The main window skips one redundant wake.</text>
+<rect x="161.00" y="168" width="22.00" height="14" fill="#687992"/>
+<text x="192" y="182" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Original</text>
+<rect x="323.00" y="168" width="22.00" height="14" fill="#096c74"/>
+<text x="354" y="182" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Revised</text>
+<rect x="34.00" y="202" width="772.00" height="1" fill="#d0dadb"/>
+<text x="34" y="244" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Pair 1</text>
+<rect x="161.00" y="211" width="564.00" height="22" fill="#687992"/>
+<text x="736" y="229" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">47</text>
+<rect x="161.00" y="241" width="276.00" height="22" fill="#096c74"/>
+<text x="448" y="259" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">23</text>
+<rect x="34.00" y="285" width="772.00" height="1" fill="#d0dadb"/>
+<text x="34" y="327" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Pair 2</text>
+<rect x="161.00" y="294" width="564.00" height="22" fill="#687992"/>
+<text x="736" y="312" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">47</text>
+<rect x="161.00" y="324" width="288.00" height="22" fill="#096c74"/>
+<text x="460" y="342" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">24</text>
+<rect x="34.00" y="368" width="772.00" height="1" fill="#d0dadb"/>
+<text x="34" y="410" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Pair 3</text>
+<rect x="161.00" y="377" width="564.00" height="22" fill="#687992"/>
+<text x="736" y="395" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">47</text>
+<rect x="161.00" y="407" width="276.00" height="22" fill="#096c74"/>
+<text x="448" y="425" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">23</text>
+<rect x="34.00" y="451" width="772.00" height="1" fill="#d0dadb"/>
+<text x="34" y="493" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Pair 4</text>
+<rect x="161.00" y="460" width="576.00" height="22" fill="#687992"/>
+<text x="748" y="478" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">48</text>
+<rect x="161.00" y="490" width="264.00" height="22" fill="#096c74"/>
+<text x="436" y="508" font-size="19" fill="#132d42" font-weight="600" text-anchor="start">22</text>
+<rect x="34.00" y="535" width="772.00" height="1" fill="#d0dadb"/>
+<text x="34" y="571" font-size="20" fill="#132d42" font-weight="400" text-anchor="start">24 intervals per window, from a witnessed color change to the next click.</text>
+<text x="34" y="606" font-size="18" fill="#486176" font-weight="400" text-anchor="start">macOS VM  /  Metal commits only. Visible latency remains unmeasured.</text>
+</g></svg>

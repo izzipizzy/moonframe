@@ -1,0 +1,65 @@
+shape settled Draft: Private left rect=[52.0, 33.0, 112.0, 23.0] glyphs=17/17 line=17
+shape settled You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape settled Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape settled Draft: Private right rect=[412.0, 97.0, 121.0, 23.0] glyphs=18/18 line=18
+inbox_native,Rune,declarative,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[17, 11, 10, 18]
+shape first Unsent draft rect=[52.0, 33.0, 110.59375, 23.0] glyphs=11/11 line=11
+shape first You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape first Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape first Unsent draft rect=[412.0, 97.0, 119.15625, 23.0] glyphs=11/11 line=11
+inbox_native,Rune,declarative,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[11, 11, 10, 11]
+shape settled Unsent draft rect=[52.0, 33.0, 83.0, 23.0] glyphs=11/11 line=11
+shape settled You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape settled Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape settled Unsent draft rect=[412.0, 97.0, 83.0, 23.0] glyphs=11/11 line=11
+inbox_native,Rune,declarative,Applied,settled,7,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[11, 11, 10, 11]
+inbox_native_us,Rune,declarative,Apply,29575,137023,141524,160014,229854
+shape settled Unsent draft rect=[52.0, 33.0, 83.0, 23.0] glyphs=11/11 line=11
+shape settled You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape settled Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape settled Unsent draft rect=[412.0, 97.0, 83.0, 23.0] glyphs=11/11 line=11
+inbox_native,Rune,declarative,Newer,settled,8,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[11, 11, 10, 11]
+shape first Draft: Newer left rect=[52.0, 33.0, 84.265625, 23.0] glyphs=11/15 line=15
+shape first You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape first Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape first Draft: Private right rect=[412.0, 97.0, 84.84375, 23.0] glyphs=13/18 line=18
+inbox_native,Rune,declarative,Undone,first,9,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[11, 11, 10, 13]
+shape settled Draft: Newer left rect=[52.0, 33.0, 109.0, 23.0] glyphs=15/15 line=15
+shape settled You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape settled Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape settled Draft: Private right rect=[412.0, 97.0, 121.0, 23.0] glyphs=18/18 line=18
+inbox_native,Rune,declarative,Undone,settled,9,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[15, 11, 10, 18]
+inbox_native_us,Rune,declarative,Undo,44224,147307,150973,171633,181456
+shape settled Draft: Private left rect=[52.0, 33.0, 112.0, 23.0] glyphs=17/17 line=17
+shape settled You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape settled Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape settled Draft: Private right rect=[412.0, 97.0, 121.0, 23.0] glyphs=18/18 line=18
+inbox_native,Rune,ordinary,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[17, 11, 10, 18]
+shape first Unsent draft rect=[52.0, 33.0, 110.59375, 23.0] glyphs=11/11 line=11
+shape first You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape first Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape first Unsent draft rect=[412.0, 97.0, 119.15625, 23.0] glyphs=11/11 line=11
+inbox_native,Rune,ordinary,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[11, 11, 10, 11]
+shape settled Unsent draft rect=[52.0, 33.0, 83.0, 23.0] glyphs=11/11 line=11
+shape settled You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape settled Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape settled Unsent draft rect=[412.0, 97.0, 83.0, 23.0] glyphs=11/11 line=11
+inbox_native,Rune,ordinary,Applied,settled,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[11, 11, 10, 11]
+inbox_native_us,Rune,ordinary,Apply,45249,136529,136897,149234,154848
+shape settled Unsent draft rect=[52.0, 33.0, 83.0, 23.0] glyphs=11/11 line=11
+shape settled You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape settled Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape settled Unsent draft rect=[412.0, 97.0, 83.0, 23.0] glyphs=11/11 line=11
+inbox_native,Rune,ordinary,Newer,settled,7,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[11, 11, 10, 11]
+shape first Draft: Newer left rect=[52.0, 33.0, 84.265625, 23.0] glyphs=11/15 line=15
+shape first You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape first Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape first Draft: Private right rect=[412.0, 97.0, 84.84375, 23.0] glyphs=13/18 line=18
+inbox_native,Rune,ordinary,Undone,first,8,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[11, 11, 10, 13]
+shape settled Draft: Newer left rect=[52.0, 33.0, 109.0, 23.0] glyphs=15/15 line=15
+shape settled You: On my way rect=[52.0, 97.0, 107.0, 23.0] glyphs=11/11 line=11
+shape settled Bring lunch rect=[412.0, 33.0, 75.0, 23.0] glyphs=10/10 line=10
+shape settled Draft: Private right rect=[412.0, 97.0, 121.0, 23.0] glyphs=18/18 line=18
+inbox_native,Rune,ordinary,Undone,settled,8,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[15, 11, 10, 18]
+inbox_native_us,Rune,ordinary,Undo,23853,134009,142741,180457,206385
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 222 filtered out; finished in 1.13s

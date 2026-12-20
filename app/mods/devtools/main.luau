@@ -28,7 +28,7 @@ local CRUMBS = 4
 
 type Source = {
 	path: string,
-	-- The text as read or last saved, passed to the editor when it changes.
+	-- The disk baseline for dirty checks. A save can finish after more typing.
 	loaded: string?,
 	-- The text in the editor.
 	text: string?,
@@ -38,9 +38,27 @@ type Source = {
 	dirty: boolean,
 	status: string?,
 	error: string?,
+	ticket: number?,
+}
+
+local save = ui.declare_action {
+	action = "devtools.save",
+	id = "source",
+	effects = { "write", "reload" },
+	available = function(file: Source): (boolean, "no_text" | "saving" | "clean" | "dirty")
+		if file.text == nil then
+			return false, "no_text"
+		elseif file.saving ~= nil then
+			return false, "saving"
+		elseif not file.dirty then
+			return false, "clean"
+		end
+		return true, "dirty"
+	end,
 }
 
 type State = {
+	sourceRequest: number?,
 	place: string,
 	-- Room for the sessions beside the open one: a window, or a dock
 	-- dragged wide enough. The app says.
@@ -133,13 +151,26 @@ local function conversations(runs: { any }): { { any } }
 	return order
 end
 
+-- The user can revisit a path before its previous read or save finishes.
+local function ticket(state: State, file: Source): number
+	local nextRequest = (state.sourceRequest or 0) + 1
+	state.sourceRequest = nextRequest
+	file.ticket = nextRequest
+	return nextRequest
+end
+
+local function read_source(state: State, file: Source)
+	return { to = APP, msg = { read = file.path, reply = { source = file.path, ticket = ticket(state, file) } } }
+end
+
 -- Asks for the picked mod's source and state.
 local function load(state: State): { any }
 	local pick = state.pick
 	local sends: { any } = {}
 	if pick and pick.file and (state.source == nil or state.source.path ~= pick.file) then
-		state.source = { path = pick.file, dirty = false }
-		table.insert(sends, { to = APP, msg = { read = pick.file, reply = { source = pick.file } } })
+		local file: Source = { path = pick.file, dirty = false }
+		state.source = file
+		table.insert(sends, read_source(state, file))
 	end
 	if pick and pick.mod then
 		table.insert(sends, { to = APP, msg = { state = pick.mod, reply = { inspected = pick.mod } } })
@@ -334,10 +365,11 @@ local function source(state: State): any
 		gap = "small",
 		grow = true,
 		file_head("file-text", short(file.path), file.path, line and ui.badge { `line {line}` }, status),
-		-- Drawn while it reads, so the text read is a new value it takes.
+		-- A new or restored editor must see the latest draft, even during a save.
 		ui.input {
 			id = "devtools-source",
-			value = file.loaded,
+			value = file.text or "",
+			disabled = file.loaded == nil,
 			placeholder = "Reading…",
 			multiline = true,
 			code = "luau",
@@ -345,7 +377,7 @@ local function source(state: State): any
 			grow = true,
 			class = "devtools-editor",
 			change = "edit",
-			keys = { ["secondary-s"] = "save" },
+			keys = { ["secondary-s"] = save.target },
 		},
 		ui.row {
 			align = "center",
@@ -353,8 +385,8 @@ local function source(state: State): any
 			kbd { keys = "cmd-s", small = true },
 			ui.text { "saves, and the window reloads", class = "devtools-muted" },
 			ui.spacer(),
-			ui.button { "Revert", small = true, variant = "ghost", msg = "revert", disabled = not file.dirty },
-			ui.button { "Save", small = true, variant = "primary", msg = "save", disabled = not file.dirty },
+			ui.button { "Revert", small = true, variant = "ghost", msg = "revert", disabled = not save.available(file) },
+			save.button(file, ui.button { "Save", small = true, variant = "primary" }),
 		},
 	}
 end
@@ -611,6 +643,7 @@ end
 return mod {
 	title = "Developer",
 	subscribe = { "app/selection", "app/devtools", "provider/acp" },
+	keys = { ["secondary-s"] = save.target },
 	window = { size = { width = 1080, height = 720 }, min_size = { width = 560, height = 400 } },
 
 	init = function(previous: State?): State
@@ -637,21 +670,20 @@ return mod {
 			-- Back to the list, or a new session beside it.
 			state.session = nil
 			return state
-		elseif msg == "save" then
+		elseif msg == "save" or save.matches(msg) then
 			local file = state.source
-			if file == nil or not file.dirty or file.text == nil then
+			if file == nil or not save.available(file) then
 				return nil
 			end
 			file.saving = file.text
 			file.status = "Saving…"
-			return state, { { to = APP, msg = { save = file.path, text = file.text, reply = { saved = file.path } } } }
+			local reply = { saved = file.path, ticket = ticket(state, file) }
+			return state, { { to = APP, msg = { save = file.path, text = file.text, reply = reply } } }
 		elseif msg == "revert" then
 			local file = state.source
-			if file then
-				-- Read again: the editor takes the text as a new value.
-				file.loaded = nil
-				file.dirty = false
-				return state, { { to = APP, msg = { read = file.path, reply = { source = file.path } } } }
+			if file and save.available(file) and not file.ticket then
+				-- Keep the draft until the requested read succeeds.
+				return state, { read_source(state, file) }
 			end
 			return nil
 		elseif msg == "refresh-state" then
@@ -726,9 +758,25 @@ return mod {
 				state.steps[msg.steps] = true
 			end
 			return state
+		elseif msg.cancel_source then
+			local file = state.source
+			if not file or not file.ticket then
+				return nil
+			end
+			if file.loaded == nil then
+				state.source = nil
+			else
+				file.ticket = nil
+				file.saving = nil
+				file.status = nil
+			end
+			return state
 		elseif msg.msg == "edit" then
 			local file = state.source
-			if file then
+			if file and file.loaded ~= nil then
+				if file.saving == nil then
+					file.ticket = nil
+				end
 				file.text = msg.value
 				file.dirty = msg.value ~= file.loaded
 				file.error = nil
@@ -741,9 +789,10 @@ return mod {
 			return ask(state, msg.value)
 		elseif msg.source then
 			local file = state.source
-			if file == nil or file.path ~= msg.source then
+			if file == nil or file.path ~= msg.source or not file.ticket or file.ticket ~= msg.ticket then
 				return nil
 			end
+			file.ticket = nil
 			if msg.text then
 				file.loaded = msg.text
 				file.text = msg.text
@@ -756,18 +805,19 @@ return mod {
 			return state
 		elseif msg.saved then
 			local file = state.source
-			if file == nil or file.path ~= msg.saved then
+			if file == nil or file.path ~= msg.saved or file.saving == nil or file.ticket ~= msg.ticket then
 				return nil
 			end
-			local saved_text = file.saving or file.text
+			local saved_text = file.saving
+			file.ticket = nil
 			file.saving = nil
 			if msg.ok then
 				file.loaded = saved_text
 				file.dirty = file.text ~= saved_text
 				file.error = nil
 				file.status = if msg.written and msg.written ~= file.path
-					then `Saved to {short(msg.written)}; reloaded`
-					else "Saved · the window reloaded"
+					then `Saved to {short(msg.written)}`
+					else "Saved"
 				if state.pick then
 					return state, { { to = APP, msg = { state = state.pick.mod, reply = { inspected = state.pick.mod } } } }
 				end

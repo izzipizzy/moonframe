@@ -1,0 +1,207 @@
+provider revision at_us=1797316945909904 worker=Some(ThreadId(4)) dispatch=None request=1 generation=1 stage="started" scope=files
+provider revision at_us=1797316945911084 worker=Some(ThreadId(4)) dispatch=None request=1 generation=1 stage="ready" scope=files
+provider revision at_us=1797316945911097 worker=Some(ThreadId(4)) dispatch=None request=1 generation=1 stage="published" scope=files
+provider revision at_us=1797316945917477 worker=Some(ThreadId(4)) dispatch=None request=1 generation=1 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316945973584 scope=files worker=Some(ThreadId(4)) dispatch=None request=1 generation=1 drawn=1
+at_us=1797316945976780 renderer="gpui" stage="build_entry" window=4294967297
+at_us=1797316946052434 renderer="gpui" stage="build_entry" window=4294967297
+at_us=1797316946238415 renderer="gpui" stage="build_entry" window=4294967297
+at_us=1797316946261722 renderer="gpui" stage="build_entry" window=4294967297
+at_us=1797316946795271 renderer="gpui" stage="build_entry" window=4294967297
+at_us=1797316947095334 renderer="gpui" stage="build_entry" window=4294967297
+at_us=1797316948746433 renderer="gpui" stage="build_entry" window=4294967297
+at_us=1797316949978209 renderer="gpui" stage="build_entry" window=4294967297
+provider dispatch stage="enqueue" at_us=1797316951417261 provider=files owner=explorer window=Some(0) dispatch=Some(1)
+provider dispatch stage="receive" at_us=1797316951417322 provider=files dispatch=Some(1)
+provider revision at_us=1797316951417339 worker=Some(ThreadId(4)) dispatch=Some(1) request=2 generation=2 stage="requested" scope=files
+provider revision at_us=1797316951417357 worker=Some(ThreadId(4)) dispatch=Some(1) request=2 generation=2 stage="started" scope=files
+provider revision at_us=1797316951422730 worker=Some(ThreadId(4)) dispatch=Some(1) request=2 generation=2 stage="ready" scope=files
+provider revision at_us=1797316951422745 worker=Some(ThreadId(4)) dispatch=Some(1) request=2 generation=2 stage="published" scope=files
+provider revision at_us=1797316951422776 worker=Some(ThreadId(4)) dispatch=Some(1) request=2 generation=2 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316951424582 scope=files worker=Some(ThreadId(4)) dispatch=Some(1) request=2 generation=2 drawn=1
+at_us=1797316951424597 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(4)) dispatch=Some(1) request=2 generation=2
+at_us=1797316951429993 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316951435469 built_us=1797316951430840 rows=10001 worker=Some(ThreadId(4)) dispatch=Some(1) request=2 generation=2
+provider dispatch stage="enqueue" at_us=1797316952263272 provider=files owner=explorer window=Some(0) dispatch=Some(2)
+provider dispatch stage="receive" at_us=1797316952263322 provider=files dispatch=Some(2)
+provider revision at_us=1797316952263340 worker=Some(ThreadId(4)) dispatch=Some(2) request=3 generation=3 stage="requested" scope=files
+provider revision at_us=1797316952263360 worker=Some(ThreadId(4)) dispatch=Some(2) request=3 generation=3 stage="started" scope=files
+provider revision at_us=1797316952264264 worker=Some(ThreadId(4)) dispatch=Some(2) request=3 generation=3 stage="ready" scope=files
+provider revision at_us=1797316952264299 worker=Some(ThreadId(4)) dispatch=Some(2) request=3 generation=3 stage="published" scope=files
+provider revision at_us=1797316952264324 worker=Some(ThreadId(4)) dispatch=Some(2) request=3 generation=3 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316952264556 scope=files worker=Some(ThreadId(4)) dispatch=Some(2) request=3 generation=3 drawn=1
+at_us=1797316952264578 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(4)) dispatch=Some(2) request=3 generation=3
+at_us=1797316952279086 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316952279875 built_us=1797316952279203 rows=1 worker=Some(ThreadId(4)) dispatch=Some(2) request=3 generation=3
+provider dispatch stage="enqueue" at_us=1797316953784655 provider=files owner=explorer window=Some(0) dispatch=Some(3)
+provider dispatch stage="receive" at_us=1797316953784698 provider=files dispatch=Some(3)
+provider revision at_us=1797316953784714 worker=Some(ThreadId(4)) dispatch=Some(3) request=4 generation=4 stage="requested" scope=files
+provider revision at_us=1797316953784727 worker=Some(ThreadId(4)) dispatch=Some(3) request=4 generation=4 stage="started" scope=files
+provider revision at_us=1797316953790628 worker=Some(ThreadId(4)) dispatch=Some(3) request=4 generation=4 stage="ready" scope=files
+provider revision at_us=1797316953790652 worker=Some(ThreadId(4)) dispatch=Some(3) request=4 generation=4 stage="published" scope=files
+provider revision at_us=1797316953790675 worker=Some(ThreadId(4)) dispatch=Some(3) request=4 generation=4 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316953792835 scope=files worker=Some(ThreadId(4)) dispatch=Some(3) request=4 generation=4 drawn=1
+at_us=1797316953792851 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(4)) dispatch=Some(3) request=4 generation=4
+at_us=1797316953794936 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316953797647 built_us=1797316953795447 rows=10001 worker=Some(ThreadId(4)) dispatch=Some(3) request=4 generation=4
+provider dispatch stage="enqueue" at_us=1797316954629954 provider=files owner=explorer window=Some(0) dispatch=Some(4)
+provider dispatch stage="receive" at_us=1797316954630005 provider=files dispatch=Some(4)
+provider revision at_us=1797316954630022 worker=Some(ThreadId(4)) dispatch=Some(4) request=5 generation=5 stage="requested" scope=files
+provider revision at_us=1797316954630045 worker=Some(ThreadId(4)) dispatch=Some(4) request=5 generation=5 stage="started" scope=files
+provider revision at_us=1797316954630718 worker=Some(ThreadId(4)) dispatch=Some(4) request=5 generation=5 stage="ready" scope=files
+provider revision at_us=1797316954630730 worker=Some(ThreadId(4)) dispatch=Some(4) request=5 generation=5 stage="published" scope=files
+provider revision at_us=1797316954630745 worker=Some(ThreadId(4)) dispatch=Some(4) request=5 generation=5 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316954630917 scope=files worker=Some(ThreadId(4)) dispatch=Some(4) request=5 generation=5 drawn=1
+at_us=1797316954630924 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(4)) dispatch=Some(4) request=5 generation=5
+at_us=1797316954644870 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316954645447 built_us=1797316954644953 rows=1 worker=Some(ThreadId(4)) dispatch=Some(4) request=5 generation=5
+provider dispatch stage="enqueue" at_us=1797316956838383 provider=files owner=explorer window=Some(0) dispatch=Some(5)
+provider dispatch stage="receive" at_us=1797316956838436 provider=files dispatch=Some(5)
+provider revision at_us=1797316956838455 worker=Some(ThreadId(4)) dispatch=Some(5) request=6 generation=6 stage="requested" scope=files
+provider revision at_us=1797316956838470 worker=Some(ThreadId(4)) dispatch=Some(5) request=6 generation=6 stage="started" scope=files
+provider revision at_us=1797316956843621 worker=Some(ThreadId(4)) dispatch=Some(5) request=6 generation=6 stage="ready" scope=files
+provider revision at_us=1797316956843636 worker=Some(ThreadId(4)) dispatch=Some(5) request=6 generation=6 stage="published" scope=files
+provider revision at_us=1797316956843666 worker=Some(ThreadId(4)) dispatch=Some(5) request=6 generation=6 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316956845573 scope=files worker=Some(ThreadId(4)) dispatch=Some(5) request=6 generation=6 drawn=1
+at_us=1797316956845588 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(4)) dispatch=Some(5) request=6 generation=6
+at_us=1797316956845720 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316956848232 built_us=1797316956846139 rows=10001 worker=Some(ThreadId(4)) dispatch=Some(5) request=6 generation=6
+provider dispatch stage="enqueue" at_us=1797316958825951 provider=files owner=explorer window=Some(0) dispatch=Some(6)
+provider dispatch stage="receive" at_us=1797316958825998 provider=files dispatch=Some(6)
+provider revision at_us=1797316958826017 worker=Some(ThreadId(4)) dispatch=Some(6) request=7 generation=7 stage="requested" scope=files
+provider revision at_us=1797316958826032 worker=Some(ThreadId(4)) dispatch=Some(6) request=7 generation=7 stage="started" scope=files
+provider revision at_us=1797316958826710 worker=Some(ThreadId(4)) dispatch=Some(6) request=7 generation=7 stage="ready" scope=files
+provider revision at_us=1797316958826721 worker=Some(ThreadId(4)) dispatch=Some(6) request=7 generation=7 stage="published" scope=files
+provider revision at_us=1797316958826739 worker=Some(ThreadId(4)) dispatch=Some(6) request=7 generation=7 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316958826903 scope=files worker=Some(ThreadId(4)) dispatch=Some(6) request=7 generation=7 drawn=1
+at_us=1797316958826911 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(4)) dispatch=Some(6) request=7 generation=7
+at_us=1797316958828228 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316958828898 built_us=1797316958828320 rows=1 worker=Some(ThreadId(4)) dispatch=Some(6) request=7 generation=7
+provider dispatch stage="enqueue" at_us=1797316960780868 provider=files owner=explorer window=Some(0) dispatch=Some(7)
+provider dispatch stage="receive" at_us=1797316960780913 provider=files dispatch=Some(7)
+provider revision at_us=1797316960780932 worker=Some(ThreadId(4)) dispatch=Some(7) request=8 generation=8 stage="requested" scope=files
+provider revision at_us=1797316960780947 worker=Some(ThreadId(4)) dispatch=Some(7) request=8 generation=8 stage="started" scope=files
+provider revision at_us=1797316960785760 worker=Some(ThreadId(4)) dispatch=Some(7) request=8 generation=8 stage="ready" scope=files
+provider revision at_us=1797316960785775 worker=Some(ThreadId(4)) dispatch=Some(7) request=8 generation=8 stage="published" scope=files
+provider revision at_us=1797316960785796 worker=Some(ThreadId(4)) dispatch=Some(7) request=8 generation=8 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316960787580 scope=files worker=Some(ThreadId(4)) dispatch=Some(7) request=8 generation=8 drawn=1
+at_us=1797316960787593 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(4)) dispatch=Some(7) request=8 generation=8
+at_us=1797316960796146 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316960798504 built_us=1797316960796576 rows=10001 worker=Some(ThreadId(4)) dispatch=Some(7) request=8 generation=8
+provider dispatch stage="enqueue" at_us=1797316962815387 provider=files owner=explorer window=Some(0) dispatch=Some(8)
+provider dispatch stage="receive" at_us=1797316962815458 provider=files dispatch=Some(8)
+provider revision at_us=1797316962815474 worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9 stage="requested" scope=files
+provider revision at_us=1797316962815487 worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9 stage="started" scope=files
+provider revision at_us=1797316962816234 worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9 stage="ready" scope=files
+provider revision at_us=1797316962816245 worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9 stage="published" scope=files
+provider revision at_us=1797316962816264 worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316962816469 scope=files worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9 drawn=1
+at_us=1797316962816478 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9
+at_us=1797316962828386 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316962829115 built_us=1797316962828520 rows=1 worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9
+at_us=1797316964296311 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316964297171 built_us=1797316964296447 rows=1 worker=Some(ThreadId(4)) dispatch=Some(8) request=9 generation=9
+provider revision at_us=1797316972678033 worker=Some(ThreadId(21)) dispatch=None request=1 generation=1 stage="started" scope=files
+provider revision at_us=1797316972678974 worker=Some(ThreadId(21)) dispatch=None request=1 generation=1 stage="ready" scope=files
+provider revision at_us=1797316972678991 worker=Some(ThreadId(21)) dispatch=None request=1 generation=1 stage="published" scope=files
+provider revision at_us=1797316972679075 worker=Some(ThreadId(21)) dispatch=None request=1 generation=1 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316972679498 scope=files worker=Some(ThreadId(21)) dispatch=None request=1 generation=1 drawn=1
+at_us=1797316972679524 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=None request=1 generation=1
+at_us=1797316972696550 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316972697394 built_us=1797316972696691 rows=1 worker=Some(ThreadId(21)) dispatch=None request=1 generation=1
+at_us=1797316974151891 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316974152846 built_us=1797316974152009 rows=1 worker=Some(ThreadId(21)) dispatch=None request=1 generation=1
+provider dispatch stage="enqueue" at_us=1797316975559261 provider=files owner=explorer window=Some(0) dispatch=Some(9)
+provider dispatch stage="receive" at_us=1797316975559336 provider=files dispatch=Some(9)
+provider revision at_us=1797316975559357 worker=Some(ThreadId(21)) dispatch=Some(9) request=2 generation=2 stage="requested" scope=files
+provider revision at_us=1797316975559375 worker=Some(ThreadId(21)) dispatch=Some(9) request=2 generation=2 stage="started" scope=files
+at_us=1797316975562644 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316975563249 built_us=1797316975562767 rows=1 worker=Some(ThreadId(21)) dispatch=None request=1 generation=1
+provider revision at_us=1797316975565530 worker=Some(ThreadId(21)) dispatch=Some(9) request=2 generation=2 stage="ready" scope=files
+provider revision at_us=1797316975565546 worker=Some(ThreadId(21)) dispatch=Some(9) request=2 generation=2 stage="published" scope=files
+provider revision at_us=1797316975565582 worker=Some(ThreadId(21)) dispatch=Some(9) request=2 generation=2 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316975567937 scope=files worker=Some(ThreadId(21)) dispatch=Some(9) request=2 generation=2 drawn=1
+at_us=1797316975567964 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=Some(9) request=2 generation=2
+at_us=1797316975578720 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316975582309 built_us=1797316975579405 rows=10001 worker=Some(ThreadId(21)) dispatch=Some(9) request=2 generation=2
+provider dispatch stage="enqueue" at_us=1797316976367302 provider=files owner=explorer window=Some(0) dispatch=Some(10)
+provider dispatch stage="receive" at_us=1797316976367346 provider=files dispatch=Some(10)
+provider revision at_us=1797316976367364 worker=Some(ThreadId(21)) dispatch=Some(10) request=3 generation=3 stage="requested" scope=files
+provider revision at_us=1797316976367380 worker=Some(ThreadId(21)) dispatch=Some(10) request=3 generation=3 stage="started" scope=files
+provider revision at_us=1797316976368143 worker=Some(ThreadId(21)) dispatch=Some(10) request=3 generation=3 stage="ready" scope=files
+provider revision at_us=1797316976368161 worker=Some(ThreadId(21)) dispatch=Some(10) request=3 generation=3 stage="published" scope=files
+provider revision at_us=1797316976368186 worker=Some(ThreadId(21)) dispatch=Some(10) request=3 generation=3 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316976368435 scope=files worker=Some(ThreadId(21)) dispatch=Some(10) request=3 generation=3 drawn=1
+at_us=1797316976368460 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=Some(10) request=3 generation=3
+at_us=1797316976378769 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316976379586 built_us=1797316976378919 rows=1 worker=Some(ThreadId(21)) dispatch=Some(10) request=3 generation=3
+provider dispatch stage="enqueue" at_us=1797316977781779 provider=files owner=explorer window=Some(0) dispatch=Some(11)
+provider dispatch stage="receive" at_us=1797316977781832 provider=files dispatch=Some(11)
+provider revision at_us=1797316977781849 worker=Some(ThreadId(21)) dispatch=Some(11) request=4 generation=4 stage="requested" scope=files
+provider revision at_us=1797316977781898 worker=Some(ThreadId(21)) dispatch=Some(11) request=4 generation=4 stage="started" scope=files
+provider revision at_us=1797316977788538 worker=Some(ThreadId(21)) dispatch=Some(11) request=4 generation=4 stage="ready" scope=files
+provider revision at_us=1797316977788569 worker=Some(ThreadId(21)) dispatch=Some(11) request=4 generation=4 stage="published" scope=files
+provider revision at_us=1797316977788612 worker=Some(ThreadId(21)) dispatch=Some(11) request=4 generation=4 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316977791118 scope=files worker=Some(ThreadId(21)) dispatch=Some(11) request=4 generation=4 drawn=1
+at_us=1797316977791144 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=Some(11) request=4 generation=4
+at_us=1797316977794995 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316977797786 built_us=1797316977795593 rows=10001 worker=Some(ThreadId(21)) dispatch=Some(11) request=4 generation=4
+provider dispatch stage="enqueue" at_us=1797316978595763 provider=files owner=explorer window=Some(0) dispatch=Some(12)
+provider dispatch stage="receive" at_us=1797316978595816 provider=files dispatch=Some(12)
+provider revision at_us=1797316978595837 worker=Some(ThreadId(21)) dispatch=Some(12) request=5 generation=5 stage="requested" scope=files
+provider revision at_us=1797316978595854 worker=Some(ThreadId(21)) dispatch=Some(12) request=5 generation=5 stage="started" scope=files
+provider revision at_us=1797316978596692 worker=Some(ThreadId(21)) dispatch=Some(12) request=5 generation=5 stage="ready" scope=files
+provider revision at_us=1797316978596712 worker=Some(ThreadId(21)) dispatch=Some(12) request=5 generation=5 stage="published" scope=files
+provider revision at_us=1797316978596740 worker=Some(ThreadId(21)) dispatch=Some(12) request=5 generation=5 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316978596981 scope=files worker=Some(ThreadId(21)) dispatch=Some(12) request=5 generation=5 drawn=1
+at_us=1797316978596992 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=Some(12) request=5 generation=5
+at_us=1797316978611645 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316978612429 built_us=1797316978611793 rows=1 worker=Some(ThreadId(21)) dispatch=Some(12) request=5 generation=5
+provider dispatch stage="enqueue" at_us=1797316980838266 provider=files owner=explorer window=Some(0) dispatch=Some(13)
+provider dispatch stage="receive" at_us=1797316980838314 provider=files dispatch=Some(13)
+provider revision at_us=1797316980838334 worker=Some(ThreadId(21)) dispatch=Some(13) request=6 generation=6 stage="requested" scope=files
+provider revision at_us=1797316980838354 worker=Some(ThreadId(21)) dispatch=Some(13) request=6 generation=6 stage="started" scope=files
+provider revision at_us=1797316980843591 worker=Some(ThreadId(21)) dispatch=Some(13) request=6 generation=6 stage="ready" scope=files
+provider revision at_us=1797316980843610 worker=Some(ThreadId(21)) dispatch=Some(13) request=6 generation=6 stage="published" scope=files
+provider revision at_us=1797316980843646 worker=Some(ThreadId(21)) dispatch=Some(13) request=6 generation=6 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316980845554 scope=files worker=Some(ThreadId(21)) dispatch=Some(13) request=6 generation=6 drawn=1
+at_us=1797316980845569 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=Some(13) request=6 generation=6
+at_us=1797316980845672 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316980848121 built_us=1797316980846067 rows=10001 worker=Some(ThreadId(21)) dispatch=Some(13) request=6 generation=6
+provider dispatch stage="enqueue" at_us=1797316982818069 provider=files owner=explorer window=Some(0) dispatch=Some(14)
+provider dispatch stage="receive" at_us=1797316982818122 provider=files dispatch=Some(14)
+provider revision at_us=1797316982818144 worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7 stage="requested" scope=files
+provider revision at_us=1797316982818160 worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7 stage="started" scope=files
+provider revision at_us=1797316982818834 worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7 stage="ready" scope=files
+provider revision at_us=1797316982818845 worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7 stage="published" scope=files
+provider revision at_us=1797316982818865 worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316982819076 scope=files worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7 drawn=1
+at_us=1797316982819086 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7
+at_us=1797316982828307 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316982828974 built_us=1797316982828426 rows=1 worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7
+provider dispatch stage="enqueue" at_us=1797316984825466 provider=files owner=explorer window=Some(0) dispatch=Some(15)
+provider dispatch stage="receive" at_us=1797316984825547 provider=files dispatch=Some(15)
+provider revision at_us=1797316984825611 worker=Some(ThreadId(21)) dispatch=Some(15) request=8 generation=8 stage="requested" scope=files
+provider revision at_us=1797316984825632 worker=Some(ThreadId(21)) dispatch=Some(15) request=8 generation=8 stage="started" scope=files
+at_us=1797316984828425 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316984829124 built_us=1797316984828567 rows=1 worker=Some(ThreadId(21)) dispatch=Some(14) request=7 generation=7
+provider revision at_us=1797316984830904 worker=Some(ThreadId(21)) dispatch=Some(15) request=8 generation=8 stage="ready" scope=files
+provider revision at_us=1797316984830920 worker=Some(ThreadId(21)) dispatch=Some(15) request=8 generation=8 stage="published" scope=files
+provider revision at_us=1797316984830949 worker=Some(ThreadId(21)) dispatch=Some(15) request=8 generation=8 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316984832818 scope=files worker=Some(ThreadId(21)) dispatch=Some(15) request=8 generation=8 drawn=1
+at_us=1797316984832842 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=Some(15) request=8 generation=8
+at_us=1797316984845058 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316984848150 built_us=1797316984845550 rows=10001 worker=Some(ThreadId(21)) dispatch=Some(15) request=8 generation=8
+provider dispatch stage="enqueue" at_us=1797316985648681 provider=files owner=explorer window=Some(0) dispatch=Some(16)
+provider dispatch stage="receive" at_us=1797316985648771 provider=files dispatch=Some(16)
+provider revision at_us=1797316985648802 worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9 stage="requested" scope=files
+provider revision at_us=1797316985648825 worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9 stage="started" scope=files
+provider revision at_us=1797316985650268 worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9 stage="ready" scope=files
+provider revision at_us=1797316985650296 worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9 stage="published" scope=files
+provider revision at_us=1797316985650337 worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9 stage="accepted" scope=files
+applied revision stage="applied" at_us=1797316985650742 scope=files worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9 drawn=1
+at_us=1797316985650766 renderer="gpui" stage="delivery_done" window=4294967297 scope=files drawn=1 worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9
+at_us=1797316985661745 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316985663580 built_us=1797316985662054 rows=1 worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9
+at_us=1797316989512215 renderer="gpui" stage="build_entry" window=4294967297
+renderer="gpui" window=4294967297 stage="observed_draw" at_us=1797316989515237 built_us=1797316989513390 rows=1 worker=Some(ThreadId(21)) dispatch=Some(16) request=9 generation=9

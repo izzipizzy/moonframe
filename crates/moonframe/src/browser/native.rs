@@ -1,9 +1,9 @@
 //! The platform's web view for a page: built as a child of the window, then
 //! moved and shown where the element laid out.
 //!
-//! - **macOS:** a WKWebView inside a view of its own that clips it, so a
-//!   page in a scrolled box or a sliding pane shows only what the layout
-//!   shows of it. Both lie above GPUI's view, which cannot draw over them.
+//! - **macOS:** a `WKWebView` attached through GPUI's `NativeView`, which
+//!   composites it beneath the window's drawing and clips it to the layout,
+//!   so popovers, toasts and dialogs paint over the page.
 //! - **Windows:** a WebView2 child window. WebView2 builds through callbacks
 //!   that wry waits for in a nested message pump, which must not run while
 //!   GPUI holds the App, so the page is built in a foreground task.
@@ -20,7 +20,7 @@ pub(crate) use unsupported::*;
 mod platform {
     use {
         super::super::{Build, Control, Event, Outbox, Page, Serve, folder, sealed},
-        gpui_kit::{App, Bounds, Pixels, Window},
+        gpui_kit::{App, Bounds, NativeView, Pixels, Window},
         moonframe_core::is_web_url,
         std::{
             borrow::Cow,
@@ -32,22 +32,22 @@ mod platform {
                 mpsc::{self, TrySendError},
             },
         },
-        wry::{
-            NewWindowResponse, PageLoadEvent, Rect, RequestAsyncResponder, WebViewBuilder,
-            dpi::{LogicalPosition, LogicalSize},
-        },
+        wry::{NewWindowResponse, PageLoadEvent, Rect, RequestAsyncResponder, WebViewBuilder},
     };
 
     /// This platform shows pages.
     pub(crate) const SUPPORTED: bool = true;
 
     pub(crate) struct Native {
-        view: wry::WebView,
-        /// The view that clips the page to what the layout shows of it.
+        /// Dropped before `view` so GPUI detaches its container and returns
+        /// first responder before wry tears the WKWebView down.
         #[cfg(target_os = "macos")]
-        clip: objc2::rc::Retained<objc2_app_kit::NSView>,
+        native_view: NativeView,
+        view: wry::WebView,
+        #[cfg(windows)]
         shown: Cell<bool>,
         /// Where it was last put, whole and as much as shows.
+        #[cfg(windows)]
         placed: Cell<Option<(Bounds<Pixels>, Bounds<Pixels>)>>,
         zoom: Cell<f32>,
     }
@@ -347,8 +347,8 @@ mod platform {
                     restored.await;
                 }
                 #[cfg(target_os = "macos")]
-                let _ = cx.update(|window, _| {
-                    page.built(macos::build(builder, window));
+                let _ = cx.update(|window, cx| {
+                    page.built(macos::build(builder, window, cx));
                     if sealed {
                         macos::seal(page.clone());
                     }
@@ -390,6 +390,14 @@ mod platform {
     }
 
     impl Native {
+        /// The GPUI `NativeView` hosting this page, on macOS.
+        pub(crate) fn native_view(&self) -> Option<NativeView> {
+            #[cfg(target_os = "macos")]
+            return Some(self.native_view.clone());
+            #[cfg(not(target_os = "macos"))]
+            None
+        }
+
         /// The page's WebKit view.
         #[cfg(target_os = "macos")]
         pub(crate) fn web_view(&self) -> objc2::rc::Retained<objc2_web_kit::WKWebView> {
@@ -479,21 +487,19 @@ mod platform {
         }
 
         pub(crate) fn show(&self) {
+            #[cfg(windows)]
             if !self.shown.replace(true) {
                 let _ = self.view.set_visible(true);
-                #[cfg(target_os = "macos")]
-                self.clip.setHidden(false);
             }
         }
 
         /// Hides the page, first taking the keyboard back from it: a hidden
         /// view would go on taking keys.
         pub(crate) fn hide(&self) {
+            #[cfg(windows)]
             if self.shown.replace(false) {
                 self.blur();
                 let _ = self.view.set_visible(false);
-                #[cfg(target_os = "macos")]
-                macos::park(&self.clip);
                 self.placed.set(None);
             }
         }
@@ -516,59 +522,59 @@ mod platform {
         /// Puts the page at `bounds`, showing only `visible` of it, both in
         /// the window's points.
         pub(crate) fn place(&self, bounds: Bounds<Pixels>, visible: Bounds<Pixels>) {
-            if self.placed.replace(Some((bounds, visible))) == Some((bounds, visible)) {
-                return;
-            }
-            #[cfg(target_os = "macos")]
-            let bounds = {
-                macos::frame(&self.clip, visible);
-                // Inside the clip, from its top left.
-                Bounds::new(bounds.origin - visible.origin, bounds.size)
-            };
-            let _ = self.view.set_bounds(Rect {
-                position: LogicalPosition::new(
-                    f32::from(bounds.origin.x),
-                    f32::from(bounds.origin.y),
-                )
-                .into(),
-                size: LogicalSize::new(f32::from(bounds.size.width), f32::from(bounds.size.height))
+            #[cfg(windows)]
+            {
+                use wry::dpi::{LogicalPosition, LogicalSize};
+                if self.placed.replace(Some((bounds, visible))) == Some((bounds, visible)) {
+                    return;
+                }
+                let _ = self.view.set_bounds(Rect {
+                    position: LogicalPosition::new(
+                        f32::from(bounds.origin.x),
+                        f32::from(bounds.origin.y),
+                    )
                     .into(),
-            });
+                    size: LogicalSize::new(
+                        f32::from(bounds.size.width),
+                        f32::from(bounds.size.height),
+                    )
+                    .into(),
+                });
+            }
+            #[cfg(not(windows))]
+            let _ = (bounds, visible);
         }
     }
 
     impl Drop for Native {
         fn drop(&mut self) {
             self.hide();
-            // wry takes the page's own view out as it drops.
-            #[cfg(target_os = "macos")]
-            self.clip.removeFromSuperview();
         }
     }
 
     #[cfg(target_os = "macos")]
-    #[allow(unsafe_code, reason = "reading a view's superview; see SAFETY")]
+    #[allow(
+        unsafe_code,
+        reason = "attaching WKWebView to GPUI NativeView; see SAFETY"
+    )]
     mod macos {
         use {
             super::Native,
-            gpui_kit::{Bounds, Pixels, Window},
-            objc2::{MainThreadMarker, MainThreadOnly as _, rc::Retained},
-            objc2_app_kit::{
-                NSApplication, NSAutoresizingMaskOptions, NSModalResponseOK, NSSavePanel, NSView,
-            },
-            objc2_foundation::{NSPoint, NSRect, NSSize, NSString, NSURL},
-            std::{cell::Cell, path::PathBuf},
+            gpui_kit::{App, NativeView, Window, component::ActiveTheme as _},
+            objc2::{MainThreadMarker, rc::Retained},
+            objc2_app_kit::{NSApplication, NSModalResponseOK, NSSavePanel, NSView},
+            objc2_foundation::{NSString, NSURL},
+            std::{cell::Cell, path::PathBuf, ptr::NonNull},
             wry::{WebViewExtMacOS as _, raw_window_handle::HasWindowHandle},
         };
 
-        /// Far outside any window, where a hidden page takes no drags.
-        const AWAY: NSPoint = NSPoint::new(-100_000., -100_000.);
-
-        /// Builds the page as a child of GPUI's view, then moves it into a
-        /// clipping view of its own there.
+        /// Builds the page and attaches its `WKWebView` through GPUI's
+        /// `NativeView` so GPUI composites it beneath overlays and clips it to
+        /// the layout.
         pub(super) fn build(
             builder: wry::WebViewBuilder<'static>,
-            window: &Window,
+            window: &mut Window,
+            cx: &mut App,
         ) -> Result<Native, String> {
             let mtm = MainThreadMarker::new().ok_or("not on the main thread")?;
             // Window has an inherent `window_handle` of its own.
@@ -583,55 +589,23 @@ mod platform {
                 app.deactivate();
             }
             let view = built.map_err(|error| error.to_string())?;
+            // GPUI's NativeView hides and shows its own container view, so the
+            // WKWebView inside it stays unhidden.
+            let _ = view.set_visible(true);
             let page: Retained<NSView> = Retained::into_super(Retained::into_super(view.webview()));
-            // SAFETY: a property read on a view wry just added to GPUI's, on
-            // the main thread.
-            let gpui = unsafe { page.superview() }.ok_or("the page has no parent view")?;
-            let clip = NSView::initWithFrame(NSView::alloc(mtm), NSRect::ZERO);
-            clip.setClipsToBounds(true);
-            clip.setHidden(true);
-            // Pinned to the window's top as it resizes, as wry pins pages.
-            clip.setAutoresizingMask(NSAutoresizingMaskOptions::ViewMinYMargin);
-            gpui.addSubview(&clip);
             page.removeFromSuperview();
-            clip.addSubview(&page);
+            let ptr = NonNull::from(&*page).cast();
+            // SAFETY: `page` is a live `NSView` detached from its superview
+            // above, retained by GPUI until `native_view` drops before `view`.
+            let native_view =
+                unsafe { NativeView::new(ptr, window, cx) }.map_err(|error| error.to_string())?;
+            native_view.set_background(cx.theme().background, cx);
             super::super::super::keys::install();
             Ok(Native {
+                native_view,
                 view,
-                clip,
-                shown: Cell::new(false),
-                placed: Cell::new(None),
                 zoom: Cell::new(1.0),
             })
-        }
-
-        /// Puts `clip` at `visible`, in the window's points from its top left.
-        pub(super) fn frame(clip: &NSView, visible: Bounds<Pixels>) {
-            // SAFETY: a property read on this view, on the main thread.
-            let Some(parent) = (unsafe { clip.superview() }) else {
-                return;
-            };
-            let top = f64::from(visible.origin.y);
-            let size = NSSize::new(
-                f64::from(visible.size.width),
-                f64::from(visible.size.height),
-            );
-            let y = if parent.isFlipped() {
-                top
-            } else {
-                parent.bounds().size.height - top - size.height
-            };
-            let frame = NSRect::new(NSPoint::new(f64::from(visible.origin.x), y), size);
-            if clip.frame() != frame {
-                clip.setFrame(frame);
-            }
-        }
-
-        /// Hides `clip` and moves it out of the window: AppKit goes on
-        /// finding a hidden view under the pointer during a drag.
-        pub(super) fn park(clip: &NSView) {
-            clip.setHidden(true);
-            clip.setFrameOrigin(AWAY);
         }
 
         /// Gives `page`'s view WebKit's content rules for a document, which
@@ -806,6 +780,10 @@ mod unsupported {
     }
 
     impl Native {
+        pub(crate) fn native_view(&self) -> Option<gpui_kit::NativeView> {
+            None
+        }
+
         pub(crate) fn load(&self, _: &str) {}
 
         pub(crate) fn reload(&self) {}

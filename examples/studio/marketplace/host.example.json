@@ -1,0 +1,11 @@
+{
+  "sessions": {
+    "cameras": {
+      "account": "Personal",
+      "url": "https://www.facebook.com/marketplace/search/?query=camera",
+      "row": "a[href*='/marketplace/item/']",
+      "columns": {"listing": "", "url": "@href"},
+      "resources": ["https://static.xx.fbcdn.net"]
+    }
+  }
+}

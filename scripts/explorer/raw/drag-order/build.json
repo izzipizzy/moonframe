@@ -1,0 +1,16 @@
+{
+  "toolchain": "rustc 1.100.1 (20ddd0171 2026-11-25)\nbinary: rustc\ncommit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf\ncommit-date: 2026-11-25\nhost: aarch64-apple-darwin\nrelease: 1.100.1\nLLVM version: 23.1.5\n",
+  "pin": "a8ca769b944598e179f33cc6843629b90e6ca831",
+  "base": {
+    "Cargo.lock": "a563b4559c680a41a1352e3c893403140c67d0227e549c5ea4b428e6d1728bb0",
+    "crates/rune/src/runtime/drag_order.rs": "aa18de2b24a44de0f7fd374332518aa46bbf0ad61cf4e80e77c37b07d65a42f4",
+    "crates/rune/src/window/draw.rs": "6fee57355381ebe3f1152ea887f73dfb0829ad7335993154d67426496b8897fb",
+    "crates/rune/src/runtime/frame.rs": "fd3e90b126787dae18530bd3767cc2b70605891a7a70bbcde34d6aa9480cac6f"
+  },
+  "candidate": {
+    "Cargo.lock": "a563b4559c680a41a1352e3c893403140c67d0227e549c5ea4b428e6d1728bb0",
+    "crates/rune/src/runtime/drag_order.rs": "d07bc31528cf9784ae92b3c51bbe6fb81be96d357b2da31045f15ce157d071db",
+    "crates/rune/src/window/draw.rs": "a6d761b88d7afe77e64240f722cceb0f2df4d555962fd3dc5eb0197d485794ac",
+    "crates/rune/src/runtime/frame.rs": "fc94514508b8eeb5d1645c4dc2935dc41a6479db8af79c8a8791704bf1a350ca"
+  }
+}

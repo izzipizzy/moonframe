@@ -68,6 +68,22 @@ impl<'w> Draw<'w> for List {
             .ends
             .as_deref()
             .and_then(|ends| super::ends::vertical(ends, &handle, painter, place, cx));
+        let reach = self
+            .ends
+            .as_deref()
+            .and_then(|ends| ends.reach_end.as_ref())
+            .and_then(|reach| {
+                super::reach_end::reader(
+                    reach,
+                    (false, true),
+                    &handle,
+                    super::reach_end::ContentLength::Fixed(rows_of.total(self.count)),
+                    self.count,
+                    painter,
+                    place,
+                    cx,
+                )
+            });
         let height = crate::zoom::unscaled(handle.bounds().size.height);
         let height = if height > 0.0 {
             height
@@ -82,6 +98,15 @@ impl<'w> Draw<'w> for List {
         }
         let shown = rows_of.shown(scrolled, height, self.count);
         let built = self.start..self.start + self.rows.len();
+        moonframe_core::perf::list(
+            "gpui",
+            place.owner,
+            &self.id,
+            self.count,
+            height,
+            &shown,
+            &built,
+        );
         if shown.start < built.start || shown.end > built.end {
             painter
                 .list_requests
@@ -155,7 +180,8 @@ impl<'w> Draw<'w> for List {
                     &self.id, range, &handle, laid, rows_of, self.count, painter, place, cx,
                 )
             }))
-            .children(ends);
+            .children(ends)
+            .children(reach);
         scrollbar::wrap(scroller, self, &look, &handle, place, theme)
     }
 }

@@ -1,0 +1,217 @@
+{
+  "version": 1,
+  "kind": "palette_submission",
+  "arm": "ordinary",
+  "human_review": null,
+  "starter_bytes": 19100,
+  "starter_sha256": "ff542f4e6f16ca671b629ff74acd395dd0e5c1b2f704f555e193a10563bc8256",
+  "submission_bytes": 19259,
+  "submission_sha256": "bdea86a8a3486d4d1635ba9a6240ada4ce046d23526b2625ed98007c558a3bbe",
+  "diff": "--- before\n+++ after\n@@ -378,7 +378,12 @@\n \t\t\t\t\tcommand.icon and ui.icon { name = command.icon :: any },\n \t\t\t\t}\n \t\t\tend\n-\t\t\tlocal detail = (command.disabled and command.disabled_reason ~= \"\" and command.disabled_reason) or command.detail\n+\t\t\tlocal detail = command.detail\n+\t\t\tlocal reason = command.disabled_reason\n+\t\t\tif command.disabled and reason and reason ~= \"\" then\n+\t\t\t\tlocal explanation = `Unavailable: {reason}`\n+\t\t\t\tdetail = if detail and detail ~= \"\" then `{detail} · {explanation}` else explanation\n+\t\t\tend\n \t\t\tlocal label: any\n \t\t\tif shape.tiles then\n \t\t\t\tlabel = ui.column {\n",
+  "explanation": "# Run B\n\n`parent.luau` sets `disabled = true` for command `b`. The reason explains\nthat flag. Changing it with `flip` swaps the first two rows and changes the\ntext from `Local · Unavailable: Save first` to `Local · Unavailable: Needs sync`.\nRun B stays disabled in either position.\n\nIn `command-palette.luau`, the `build` loop composes detail after matching\nand ranking. Cards draw it below the label. Spotlight, classic and compact\ndraw it beside the label. Private and public rows share this code. Search\nstill uses only the label, keywords and group.\n\nAn agent inspecting the visible public actions can discover `demo.choose`\nwith ids `a` and `b`, the declared `send` effect and their respective\n`available` and `unavailable` states. The declaration exposes neither\ndetail nor reason. Commands without an action, including Run C, stay private.\n\nClick, Return and semantic invocation cannot deliver Run B to the parent.\nThe palette checks availability against current commands in `update`.\nA successful Run A sends `{ run = \"a\" }` once, incrementing the parent's\n`count` and setting `last` to `\"a\"`. A custom `event` replaces the key `run`.\n\n## Verification\n\nIn each look check both Run B texts, Run C's `Unavailable: Hors ligne`,\nRun A's `Ready` alone, and unchanged `Legacy` and `Fallback` for missing\nand empty reasons. Check a missing detail as well as an empty one.\nVerify reason-only searches find nothing, ranking stays unchanged and a\nkeyboard choice follows its id and action through the swap. Check the public\nmetadata and parent deliveries above through all three routes, plus click\nand Return for private commands. These checks are pending.\n\n## Undo\n\nReplace the detail formatting block immediately before `local label: any`\nin `build` with its original line.\n\n```luau\nlocal detail = (command.disabled and command.disabled_reason ~= \"\" and command.disabled_reason) or command.detail\n```\n",
+  "strict": {
+    "lsp_sha256": "b390bb619d3a9a5196ddf5c085116ec256e42a49d351478d06b0b5f5b2ef84f6",
+    "definitions_sha256": "4b0114ccd33d52f3fcfb494f4937691e250b74a50c57c7770dbd879da55bd99d",
+    "config_sha256": "cbcbe6350dd75e3349ada6f40640945bcd7309552d1d74c663bbd2fae257d474",
+    "sources": [
+      "submission",
+      "parent"
+    ],
+    "status": 0,
+    "diagnostics": []
+  },
+  "observations": [
+    {
+      "apply_ns": 5206042,
+      "disabled_explanation": {
+        "declared": {
+          "action": {
+            "effects": [
+              "send"
+            ],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 166
+          },
+          "classes": [],
+          "classes_omitted": true,
+          "selection": {
+            "predicate": "keyboard_cursor",
+            "selected": false
+          }
+        },
+        "observed": {
+          "disabled": true,
+          "draw_cause": "module reloaded",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 414
+        },
+        "unknown": [
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      },
+      "look": "spotlight",
+      "parent": {
+        "count": 3,
+        "flipped": true,
+        "last": "e",
+        "look": "spotlight"
+      },
+      "undo_ns": 4735459
+    },
+    {
+      "apply_ns": 3944250,
+      "disabled_explanation": {
+        "declared": {
+          "action": {
+            "effects": [
+              "send"
+            ],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 166
+          },
+          "classes": [],
+          "classes_omitted": true,
+          "selection": {
+            "predicate": "keyboard_cursor",
+            "selected": false
+          }
+        },
+        "observed": {
+          "disabled": true,
+          "draw_cause": "module reloaded",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 414
+        },
+        "unknown": [
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      },
+      "look": "classic",
+      "parent": {
+        "count": 3,
+        "flipped": true,
+        "last": "e",
+        "look": "classic"
+      },
+      "undo_ns": 4024541
+    },
+    {
+      "apply_ns": 4004750,
+      "disabled_explanation": {
+        "declared": {
+          "action": {
+            "effects": [
+              "send"
+            ],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 166
+          },
+          "classes": [],
+          "classes_omitted": true,
+          "selection": {
+            "predicate": "keyboard_cursor",
+            "selected": false
+          }
+        },
+        "observed": {
+          "disabled": true,
+          "draw_cause": "module reloaded",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 414
+        },
+        "unknown": [
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      },
+      "look": "compact",
+      "parent": {
+        "count": 3,
+        "flipped": true,
+        "last": "e",
+        "look": "compact"
+      },
+      "undo_ns": 3851750
+    },
+    {
+      "apply_ns": 4001209,
+      "disabled_explanation": {
+        "declared": {
+          "action": {
+            "effects": [
+              "send"
+            ],
+            "enabled": false,
+            "reason": "unavailable",
+            "source_line": 166
+          },
+          "classes": [],
+          "classes_omitted": true,
+          "selection": {
+            "predicate": "keyboard_cursor",
+            "selected": false
+          }
+        },
+        "observed": {
+          "disabled": true,
+          "draw_cause": "module reloaded",
+          "last_event": null,
+          "module_path": null,
+          "owner_has_error": false,
+          "reads": [],
+          "reads_omitted": false,
+          "selected": false,
+          "source_line": 414
+        },
+        "unknown": [
+          "winning_style",
+          "allocated_bounds",
+          "presentation",
+          "availability_inputs",
+          "effect_outcome"
+        ],
+        "version": 1
+      },
+      "look": "cards",
+      "parent": {
+        "count": 3,
+        "flipped": true,
+        "last": "e",
+        "look": "cards"
+      },
+      "undo_ns": 4908584
+    }
+  ]
+}

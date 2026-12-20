@@ -1,0 +1,16 @@
+08:33:38 moonframe-cast claimed
+08:33:38 resumed without a tab
+08:33:39 agent handshake retry CalledProcessError
+08:33:40 agent handshake retry CalledProcessError
+08:33:42 agent handshake retry CalledProcessError
+08:33:43 agent handshake retry CalledProcessError
+08:33:45 agent handshake retry CalledProcessError
+08:33:47 agent handshake retry CalledProcessError
+08:33:48 agent handshake retry CalledProcessError
+08:33:51 guest agent ready
+08:34:04 manifest checked, probe built
+08:34:41 guest runner exit 0
+08:34:41 stock pointer and keyboard restored, VoiceOver off
+08:34:41 revised pointer and keyboard restored, VoiceOver off
+08:34:44 moonframe-cast suspended
+08:34:50 moonframe-cast released

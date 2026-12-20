@@ -1,0 +1,5 @@
+variant,frame,idle,pending_refill
+eager,84,true,true
+keyed,84,true,true
+stock,84,true,true
+tight,84,true,true

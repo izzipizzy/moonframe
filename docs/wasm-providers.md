@@ -588,6 +588,66 @@ may finish later. Until it finishes that instance cannot start another host
 call, and it still counts toward the outstanding-call limit. Host APIs should
 account for this when implementing writes.
 
+### Desktop objects and actions
+
+With the optional `desktop` Cargo feature, a GPUI or Rune host can opt into
+two namespaced capabilities over the unchanged WIT `host-call` import:
+
+- `desktop.objects`: `describe` (returns permitted `kind`, `label` and `representations`);
+- `desktop.actions`: `discover`, `invoke`, `status`, `cancel`, `watch` and `unwatch`.
+
+```rust
+// Host setup (GPUI or Rune, with the `desktop` feature enabled)
+let desktop = moonframe::DesktopCapabilities::new(move |caller| {
+    // Issue a private, per-loaded-instance binding only for authorized callers.
+    if caller.provider != "acme:inspector" {
+        return None;
+    }
+    let client = registry.client();
+    let mut binding = moonframe::DesktopBinding::new(client.clone());
+    binding.bind_object("obj-1", &registry, object.clone(), source.clone()).ok()?;
+    let grant = registry.offer(&client, &registration, object.clone(), source.clone()).ok()?;
+    binding.keep_grant(grant);
+    Some(binding)
+});
+
+Moonframe::new("acme").desktop_capabilities(desktop)
+```
+
+In the guest, declare `capabilities = ["desktop.objects", "desktop.actions"]`
+and use the typed wrappers in `moonframe_provider::desktop`:
+
+```rust
+use moonframe_provider::desktop;
+
+let info = desktop::describe("obj-1")?;
+let offers = desktop::discover("obj-1")?;
+let snap = desktop::invoke("req-7", &offers[0].offer, "obj-1")?;
+let sub = desktop::watch(&snap.op, snap.seq)?;
+```
+
+- **Strict v1 wire contract.** Every call sends `v = 1` and returns
+  `{"v":1,"ok":true,"value":...}` or `{"v":1,"ok":false,"code":"..."}` within
+  the 64 KiB control limit. Duplicate JSON keys, unknown fields, unsupported
+  versions and over-limit payloads are rejected. Loader denials (undeclared or
+  unregistered capability) and transport/size failures remain WIT errors.
+- **Scoped per loaded instance.** Each load receives a fresh private epoch and
+  binding. Object, offer, operation and subscription aliases are opaque,
+  never contain paths, raw permits or host identities, and expire immediately
+  on unload, reload or `DesktopCapabilities::revoke_all()`. Manifest permission
+  alone confers no object or action rights; there is no ambient enumeration.
+- **Host-only `desktop_event` notifications.** Active `watch` subscriptions
+  deliver versioned `{ "desktop_event": { "v": 1, "subscription", "op", "seq", "state", ... } }`
+  messages to `receive` through the worker queue with epoch checks before
+  enqueue and delivery. For providers declaring `desktop.actions`, lookalike
+  `desktop_event` messages from mods are dropped before delivery; unrelated
+  providers are unaffected. Parse events with `desktop::parse_event` as hints
+  and call `desktop::status` for authoritative state.
+- **Absence and rollback.** Omit `.desktop_capabilities(...)` to reject desktop
+  manifests completely, or pass `DesktopCapabilities::unavailable()` when the
+  desktop service is absent so valid v1 calls answer `unavailable`.
+  `examples/desktop-provider` is a runnable guest using `moonframe_provider::desktop`.
+
 ## Draw it and send messages
 
 Write `mods/wasm-counter/main.luau`:
@@ -1067,13 +1127,30 @@ let after: serde_json::Value = moonframe_provider::host_call(
 `tree` takes `mod` and answers `tree`, one line per element indented by
 depth (`button "Save" [e0.3]`), the same as `nodes` (`ref`, `role`, `name`,
 `value`, `selected`, `disabled`, `depth`), `truncated` past 2,000 elements
-or 128 KiB of names and values (each cut at 4,000 characters), and
+or 128 KiB of names, field values and named targets, and
 `problems`, what the mods it read report wrong. Components and mounted
 mods are read through, a mod that mounts itself once; text inside a
 clickable row names the row, and a field's `value` is the text it holds. Roles are `button` (a button or a clickable row),
 `item`, `textbox`, `text`, `badge`, `panel`, `document` (markdown),
 `image`, `list`, `popover`, `dialog`, `terminal`, `browser`, `map`,
 `video`, `view` and `problem`.
+
+For a virtual list the node also includes `list.count`, `list.requested`
+and `list.built`. Both windows contain a zero-based `start` and a `len`.
+The request includes overscan and defaults to the initial build window
+until the host requests another range. The built window can be shorter,
+for example near the end. Reading the tree never requests more rows.
+These ranges describe the view model. They cannot tell which pixels the
+window is showing.
+
+A clickable row, column, item or button can declare
+`semantic = { id = "src/main.rs", action = "file.pick" }` alongside its click.
+The node then exposes `id` and `action` as public metadata. Treat `ref` as opaque.
+For a named click the reference follows the same owner, action and logical id
+through reorder. A missing or ambiguous target fails. Keep that combination
+unique and leave secrets out of it. Unnamed controls still use positions.
+Read a fresh tree after changes. Pass `"click"` as the operation even when the
+node advertises another name such as `"file.pick"`.
 
 `act` takes `mod`, `ref` (from the last tree), `action` and its `value`,
 and answers the tree again, from the window it acted in. It sends what the element itself sends, as a

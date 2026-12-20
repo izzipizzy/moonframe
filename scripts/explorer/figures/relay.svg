@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="580" role="img" aria-labelledby="title desc"><title id="title">Relay preview and live rows</title><desc id="desc">Both hosts stacked the time at 260 points and kept it inline at 280 and 320. Boxes show label bounds after aligning each row on the name.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1080.00" height="580" fill="#f9faf8"/>
+<text x="40" y="42" font-size="16" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME    /    RELAY    /    HEADLESS</text>
+<text x="40" y="93" font-size="40" fill="#132d42" font-weight="700" text-anchor="start">Where does the timestamp go?</text>
+<text x="40" y="131" font-size="20" fill="#132d42" font-weight="400" text-anchor="start">Preview and applied bounds coincide when aligned to the name. Only the narrow pane wraps.</text>
+<rect x="40.00" y="155" width="18.00" height="14" fill="#132d42"/>
+<text x="66" y="169" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Name</text>
+<rect x="155.00" y="155" width="18.00" height="14" fill="#096c74"/>
+<text x="181" y="169" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Timestamp</text>
+<text x="1035" y="169" font-size="17" fill="#486176" font-weight="400" text-anchor="end">Measured text boxes   /   points</text>
+<text x="124" y="222" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">260 pt</text>
+<text x="40" y="278" font-size="20" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<rect x="124.00" y="239" width="260.00" height="68" fill="#e7eeed"/>
+<rect x="182.00" y="250" width="26.00" height="22.5" fill="#132d42"/>
+<rect x="182.00" y="274.5" width="185.00" height="19.5" fill="#096c74"/>
+<text x="124" y="330" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Time starts 24.5 pt lower</text>
+<text x="438" y="222" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">280 pt</text>
+<rect x="438.00" y="239" width="280.00" height="68" fill="#e7eeed"/>
+<rect x="496.00" y="250" width="26.00" height="22.5" fill="#132d42"/>
+<rect x="672.00" y="251.5" width="29.00" height="19.5" fill="#096c74"/>
+<text x="438" y="330" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Time starts 1.5 pt lower</text>
+<text x="756" y="222" font-size="22" fill="#132d42" font-weight="700" text-anchor="start">320 pt</text>
+<rect x="756.00" y="239" width="320.00" height="68" fill="#e7eeed"/>
+<rect x="814.00" y="250" width="26.00" height="22.5" fill="#132d42"/>
+<rect x="1030.00" y="251.5" width="29.00" height="19.5" fill="#096c74"/>
+<text x="756" y="330" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Time starts 1.5 pt lower</text>
+<text x="40" y="383" font-size="20" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<rect x="124.00" y="344" width="260.00" height="68" fill="#e7eeed"/>
+<rect x="182.00" y="355" width="26.00" height="23.0" fill="#132d42"/>
+<rect x="182.00" y="380.0" width="185.00" height="20.0" fill="#096c74"/>
+<text x="124" y="435" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Time starts 25 pt lower</text>
+<rect x="438.00" y="344" width="280.00" height="68" fill="#e7eeed"/>
+<rect x="496.00" y="355" width="26.00" height="23.0" fill="#132d42"/>
+<rect x="675.00" y="356.5" width="26.00" height="20.0" fill="#096c74"/>
+<text x="438" y="435" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Time starts 1.5 pt lower</text>
+<rect x="756.00" y="344" width="320.00" height="68" fill="#e7eeed"/>
+<rect x="814.00" y="355" width="26.00" height="23.0" fill="#132d42"/>
+<rect x="1033.00" y="356.5" width="26.00" height="20.0" fill="#096c74"/>
+<text x="756" y="435" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Time starts 1.5 pt lower</text>
+<rect x="40.00" y="468" width="1000.00" height="1" fill="#c9d2d4"/>
+<text x="40" y="507" font-size="22" fill="#132d42" font-weight="600" text-anchor="start">Both hosts restored the inline layout after a new search and selection.</text>
+<text x="40" y="545" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Static search moved the preview row up 7.5 pt on GPUI and 9 pt on Rune. Tracing did not change the boxes.</text>
+</g></svg>

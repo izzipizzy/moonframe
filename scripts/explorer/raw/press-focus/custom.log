@@ -1,0 +1,60 @@
+
+running 13 tests
+test tests::blocked ... Back: before=("Front", "seedd") receipts=["click Front Front seedd"] after=("Front", "seedd")
+
+thread 'tests::blocked' (542652551) panicked at <workspace>/scripts/explorer/press-focus/tests.rs:93:9:
+assertion `left == right` failed
+  left: ("Front", "seedd", ["Front"], "Front", "seedd")
+ right: ("Draft", "seedd", [], "Draft", "seeddd")
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
+test tests::child ... Child: before=("Child", "seedd") receipts=["click Child Child seedd", "click Parent Child seedd"] after=("Child", "seedd")
+
+thread 'tests::child' (542652553) panicked at <workspace>/scripts/explorer/press-focus/tests.rs:93:9:
+assertion `left == right` failed
+  left: ("Child", "seedd", ["Child", "Parent"], "Child", "seedd")
+ right: ("Draft", "seedd", ["Child"], "Draft", "seeddd")
+FAILED
+test tests::disabled ... Disabled: before=("Draft", "seedd") receipts=[] after=("Draft", "seeddd")
+ok
+test tests::explicit_click ... Explicit: before=("Draft", "seedd") receipts=["listener Explicit Draft seedd"] after=("Draft", "seeddd")
+ok
+test tests::explicit_focus ... focus: before=("Plain", "seedd") receipts=[] after=("Plain", "seedd")
+ok
+test tests::focus_then_click ... focused: before=("Plain", "seedd") receipts=["click Plain Plain seedd"] after=("Plain", "seedd")
+ok
+test tests::opt_in ... OptIn: before=("OptIn", "seedd") receipts=["click OptIn OptIn seedd"] after=("OptIn", "seedd")
+ok
+test tests::parent ... Parent: before=("Child", "seedd") receipts=["click Child Child seedd", "click Parent Child seedd"] after=("Child", "seedd")
+
+thread 'tests::parent' (542652566) panicked at <workspace>/scripts/explorer/press-focus/tests.rs:93:9:
+assertion `left == right` failed
+  left: ("Child", "seedd", ["Child", "Parent"], "Child", "seedd")
+ right: ("Draft", "seedd", ["Parent"], "Draft", "seeddd")
+FAILED
+test tests::plain ... Plain: before=("Plain", "seedd") receipts=["click Plain Plain seedd"] after=("Plain", "seedd")
+
+thread 'tests::plain' (542652569) panicked at <workspace>/scripts/explorer/press-focus/tests.rs:93:9:
+assertion `left == right` failed
+  left: ("Plain", "seedd", ["Plain"], "Plain", "seedd")
+ right: ("Draft", "seedd", ["Plain"], "Draft", "seeddd")
+FAILED
+test tests::pointer_focus ... pointer: before=("Plain", "seedd") receipts=["click Plain Plain seedd"] after=("Plain", "seedd")
+ok
+test tests::pointer_occlusion ... pointer-back: before=("Front", "seedd") receipts=["click Front Front seedd"] after=("Front", "seedd")
+ok
+test tests::pointer_prevent_default ... pointer-keep: before=("Draft", "seedd") receipts=["click Keep Draft seedd"] after=("Draft", "seeddd")
+ok
+test tests::prevent_default ... Keep: before=("Draft", "seedd") receipts=["click Keep Draft seedd"] after=("Draft", "seeddd")
+ok
+
+failures:
+
+failures:
+    tests::blocked
+    tests::child
+    tests::parent
+    tests::plain
+
+test result: FAILED. 9 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s
+
