@@ -342,34 +342,40 @@ impl FileDrafts {
     }
 }
 
-/// IDs that differ only in case, or hold `:`, still get a file each.
+/// A file name for any ID, at most 161 bytes long. Some filesystems ignore
+/// case and some names hold no `:` or have a meaning before a `.`, so the
+/// name is lowercase and ends in a mask of the letters that were not.
 fn encode(id: &ObjectId) -> String {
-    id.as_str().bytes().fold(String::new(), |mut name, byte| {
-        match byte {
-            b'a'..=b'z' | b'0'..=b'9' | b'-' => name.push(char::from(byte)),
-            _ => {
-                name.push('%');
-                name.push(char::from(b"0123456789abcdef"[usize::from(byte >> 4)]));
-                name.push(char::from(b"0123456789abcdef"[usize::from(byte & 15)]));
-            },
+    let mut upper = 0_u128;
+    let mut name = String::new();
+    for (at, byte) in id.as_str().bytes().enumerate() {
+        if byte.is_ascii_uppercase() {
+            upper |= 1 << at;
         }
-        name
-    })
+        name.push(match byte {
+            b'.' => '+',
+            b':' => '=',
+            _ => char::from(byte.to_ascii_lowercase()),
+        });
+    }
+    format!("{name}~{upper:x}")
 }
 
 fn decode(name: &str) -> Option<ObjectId> {
-    let mut id = String::new();
-    let mut rest = name;
-    while let Some(next) = rest.chars().next() {
-        if next == '%' {
-            id.push(char::from(u8::from_str_radix(rest.get(1..3)?, 16).ok()?));
-            rest = rest.get(3..)?;
-        } else {
-            id.push(next);
-            rest = &rest[next.len_utf8()..];
-        }
-    }
-    ObjectId::new(id).ok()
+    let (letters, upper) = name.split_once('~')?;
+    let upper = u128::from_str_radix(upper, 16).ok()?;
+    let id: String = letters
+        .chars()
+        .enumerate()
+        .map(|(at, letter)| match letter {
+            '+' => '.',
+            '=' => ':',
+            _ if at < 128 && upper >> at & 1 == 1 => letter.to_ascii_uppercase(),
+            _ => letter,
+        })
+        .collect();
+    // Only the name this ID gets, not another spelling of it.
+    ObjectId::new(id).ok().filter(|id| encode(id) == name)
 }
 
 impl DraftStore for FileDrafts {
@@ -437,12 +443,37 @@ mod tests {
 
     #[test]
     fn draft_names_keep_ids_apart_and_private() {
-        for id in ["a", "A", "note:1", "a.b_c", "x-1"] {
+        let mut seen = std::collections::BTreeSet::new();
+        let long = ["A".repeat(128), ":".repeat(128), "aZ".repeat(64)];
+        let short = [
+            "a", "A", "aB", "Ab", "note:1", "note.1", "a.b_c", "x-1", "con",
+        ];
+        for id in short.map(str::to_owned).into_iter().chain(long) {
             let id = ObjectId::new(id).unwrap();
             let name = encode(&id);
-            assert_eq!(decode(&name), Some(id));
+            assert!(name.len() <= 161, "{name}");
             assert_eq!(name, name.to_lowercase());
+            assert_eq!(decode(&name), Some(id));
+            assert!(seen.insert(name));
         }
+        for name in ["a", "a~", "a~2", "a~00", "A~0", "a~1~0", "~0", "a/b~0"] {
+            assert_eq!(decode(name), None, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_longest_id_keeps_a_draft() {
+        let dir = tempfile::tempdir().unwrap();
+        let drafts = FileDrafts::open(dir.path().join("drafts")).unwrap();
+        let id = ObjectId::new("Z".repeat(128)).unwrap();
+        assert_eq!(drafts.load(&id), Ok(None));
+        let draft = Draft {
+            base: None,
+            content: b"text".to_vec(),
+        };
+        drafts.keep(&id, &draft).unwrap();
+        assert_eq!(drafts.load(&id), Ok(Some(draft)));
+        assert_eq!(drafts.waiting().unwrap(), [id]);
     }
 
     /// Filesystems without an exchange take this path.

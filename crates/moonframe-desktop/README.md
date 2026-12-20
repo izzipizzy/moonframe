@@ -211,7 +211,8 @@ assert_eq!(saved.state, DocumentState::Clean);
   and leaves its draft.
 - Drafts hold private text. `FileDrafts` makes a folder only this user can read.
   It returns `Denied` for one that is a link, is another user's or can be
-  changed by others. `private_folder` is the same check for a host's own files.
+  changed by others, or is in a folder where others can rename it.
+  `private_folder` is the same check for a host's own files.
 - `FileDocuments` compares bytes, so a rewrite that keeps the size and time is
   noticed, after a restart too: a draft privately holds the text it began from.
   An editor saving at the same moment keeps its file. If two did, the newest

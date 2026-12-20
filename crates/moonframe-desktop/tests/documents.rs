@@ -382,7 +382,7 @@ fn files_keep_their_mode_links_are_refused_and_drafts_are_private() {
     typed(&note, "two");
     note.keep_draft().unwrap();
     assert_eq!(mode(desk.dir.path().join("drafts")), 0o700);
-    assert_eq!(mode(desk.dir.path().join("drafts/note.draft")), 0o600);
+    assert_eq!(mode(desk.dir.path().join("drafts/note~0.draft")), 0o600);
     assert_eq!(save(&note), Ok(DocumentState::Clean));
     assert_eq!(mode(desk.path("note")), 0o640);
     symlink(desk.path("note"), desk.path("copy")).unwrap();

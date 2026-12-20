@@ -17,7 +17,8 @@ cargo run --locked -p moonframe-app --example desktop_session --no-default-featu
 
 The folder is printed at launch. It is `moonframe-desktop-session` in your own
 data folder. Set `MOONFRAME_SESSION_DIR` to use another one: it must be yours,
-not a link, and closed to changes by other users. The copy of the app in its
+not a link, and closed to changes by other users, as must the folders above it.
+A sticky folder such as `/tmp` may be above it. The copy of the app in its
 `apps` folder is replaced at every launch, so edit the one in `examples`.
 
 Use `--features rune,desktop` for the Rune renderer.

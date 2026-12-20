@@ -95,9 +95,10 @@ pub(crate) fn folder(path: &Path) -> Result<(), Error> {
 /// its path without links, for everything that follows.
 ///
 /// `Denied` for an existing one that is a link, belongs to another user or
-/// can be changed by others, and below a folder anyone may rename things in:
-/// its files could already be someone else's. Nothing is repaired. Windows
-/// keeps folders to their user through inherited permissions instead.
+/// can be changed by others, its group included: its files could already be
+/// someone else's. So is one below a folder where others may rename things,
+/// as they could swap it later. Nothing is repaired. Windows keeps folders to
+/// their user through inherited permissions instead.
 pub fn private_folder(path: &Path) -> Result<PathBuf, Error> {
     let path = std::path::absolute(path).map_err(code)?;
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
@@ -106,12 +107,16 @@ pub fn private_folder(path: &Path) -> Result<PathBuf, Error> {
     folder(parent)?;
     let path = parent.canonicalize().map_err(code)?.join(name);
     #[cfg(unix)]
-    for above in path.ancestors().skip(1) {
+    {
         use std::os::unix::fs::MetadataExt;
-        let mode = above.symlink_metadata().map_err(code)?.mode();
-        // A sticky folder, such as /tmp, lets only owners rename.
-        if mode & 0o002 != 0 && mode & 0o1000 == 0 {
-            return Err(Error::Denied);
+        let user = rustix::process::geteuid().as_raw();
+        // Not always 0: a sandbox can show the system's files as another's.
+        let system = Path::new("/").symlink_metadata().map_err(code)?.uid();
+        for above in path.ancestors().skip(1) {
+            let meta = above.symlink_metadata().map_err(code)?;
+            if !keeps_names(meta.uid(), meta.mode(), &[user, 0, system]) {
+                return Err(Error::Denied);
+            }
         }
     }
     match path.symlink_metadata() {
@@ -133,6 +138,13 @@ pub fn private_folder(path: &Path) -> Result<PathBuf, Error> {
         }
     }
     Ok(path)
+}
+
+/// Whether only `trusted` users can rename what others have in this folder. A
+/// sticky one, such as /tmp, lets just the owners of a name and the folder.
+#[cfg(unix)]
+fn keeps_names(owner: u32, mode: u32, trusted: &[u32]) -> bool {
+    trusted.contains(&owner) && (mode & 0o022 == 0 || mode & 0o1000 != 0)
 }
 
 /// The lock file at `path`, created when missing and never removed, so all
@@ -218,7 +230,11 @@ mod tests {
             set(&open, mode)?;
             assert_eq!(private_folder(&open), Err(Error::Denied));
         }
-        assert_eq!(private_folder(&open.join("data")), Err(Error::Denied));
+        for mode in [0o770, 0o702, 0o777] {
+            set(&open, mode)?;
+            assert_eq!(private_folder(&open.join("data")), Err(Error::Denied));
+            assert_eq!(private_folder(&open.join("a/b")), Err(Error::Denied));
+        }
         set(&open, 0o1777)?;
         assert!(private_folder(&open.join("data")).is_ok(), "sticky");
         // The system's own folder, unless the tests run as the system.
@@ -226,6 +242,14 @@ mod tests {
             assert_eq!(private_folder(Path::new("/usr")), Err(Error::Denied));
         }
         Ok(())
+    }
+
+    #[test]
+    fn a_folder_above_must_be_the_users_or_the_systems() {
+        let safe = |owner, mode| keeps_names(owner, mode, &[501, 0]);
+        assert!(safe(501, 0o755) && safe(0, 0o755) && safe(0, 0o1777));
+        assert!(!safe(501, 0o775) && !safe(0, 0o757));
+        assert!(!safe(502, 0o755) && !safe(502, 0o1777), "another user's");
     }
 
     #[test]
