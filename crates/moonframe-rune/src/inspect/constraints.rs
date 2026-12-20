@@ -333,4 +333,112 @@ mod tests {
         assert_eq!(c.clamped_by, Some("parent_bound"), "{c:?}");
         assert!(!exp.unknown.iter().any(|u| u == "layout_constraints"));
     }
+
+    #[test]
+    fn rune_interactive_pick_forwards_target_and_bounds_to_active_agent() {
+        let (_dir, mut window) = open_rune(
+            r#"return mod {
+                view = function()
+                    return ui.column {
+                        width = 400,
+                        height = 120,
+                        ui.row {
+                            width = 200,
+                            height = 28,
+                            msg = "first",
+                            semantic = { action = "row.pick", id = "first" },
+                            ui.text "First",
+                        },
+                        ui.row {
+                            width = 200,
+                            height = 28,
+                            msg = "second",
+                            semantic = { action = "row.pick", id = "second" },
+                            ui.text "Second",
+                        },
+                    }
+                end,
+            }"#,
+        );
+
+        let (mut agent, bridge) = crate::launch::agent::connect_in_process_for_test();
+        let (tx, rx) = std::sync::mpsc::channel();
+        window.update(|ui, _| {
+            agent.install(
+                &mut ui.workspace_mut(),
+                std::sync::Arc::new(move || {
+                    let _ = tx.send(());
+                }),
+            );
+            ui.inspect_for(SHELL);
+        });
+        for _ in 0..6 {
+            window.frame(FRAME);
+        }
+
+        let (x, y) = {
+            let elements = window.elements();
+            let el = elements
+                .iter()
+                .find(|e| e.text.as_deref() == Some("Second") && !e.exiting)
+                .expect("second button drawn");
+            (el.visible[0] + 6., el.visible[1] + el.visible[3] * 0.5)
+        };
+        window.pointer_down(x, y);
+        window.pointer_up(x, y);
+        for _ in 0..12 {
+            window.frame(FRAME);
+        }
+
+        let b = std::sync::Arc::clone(&bridge);
+        let (res_tx, res_rx) = std::sync::mpsc::channel();
+        let handle = std::thread::spawn(move || {
+            let picked_reply = b.handle_wire(&serde_json::json!({"method": "picked"}));
+            let rev = b.handle_wire(&serde_json::json!({"method": "status"}))["revision"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            let explain = b.handle_wire(&serde_json::json!({
+                "method": "explain",
+                "owner": "shell",
+                "action": "row.pick",
+                "id": "second",
+                "revision": rev,
+            }));
+            let _ = res_tx.send((picked_reply, explain));
+        });
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+        let (picked_reply, explain) = loop {
+            while rx.try_recv().is_ok() {
+                window.update(|ui, _| {
+                    let _ = agent.drain_live(&mut ui.workspace_mut());
+                });
+            }
+            if let Ok(pair) = res_rx.try_recv() {
+                let _ = handle.join();
+                break pair;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "agent worker timed out"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(1));
+        };
+        let last_obs = window.state.take_last_pick_observation();
+        assert!(
+            last_obs.is_some(),
+            "expected Rune interactive pick observation"
+        );
+        crate::launch::agent::clear_pick_for_test();
+
+        assert_eq!(
+            picked_reply["item"]["id"], "second",
+            "{picked_reply} last_obs={last_obs:?}"
+        );
+        assert!(
+            explain["observed"]["allocated_bounds"].is_object(),
+            "expected forwarded Rune bounds in explain: {explain}"
+        );
+        assert_eq!(explain["observed"]["allocated_bounds"]["renderer"], "rune");
+    }
 }

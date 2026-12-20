@@ -417,7 +417,7 @@ impl Default for About {
 }
 
 /// Fields allowed in a component's returned `component { ... }` table.
-const COMPONENT_FIELDS: &[&str] = &[
+pub(crate) const COMPONENT_FIELDS: &[&str] = &[
     "title",
     "description",
     "category",

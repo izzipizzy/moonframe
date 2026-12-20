@@ -24,15 +24,27 @@ const MAX_HASH_NODES: usize = 4_096;
 
 type Fingerprint = (u64, u64);
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum ObserveOutcome {
+    Changed,
+    Unchanged,
+    /// Comparison was truncated by the visit budget; equality cannot be proven.
+    Unknown,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum StateSnapshot {
     Unseeded,
     Map {
-        keys: BTreeMap<String, Fingerprint>,
+        keys: BTreeMap<String, (Fingerprint, bool)>,
         overflow: bool,
         overflow_hash: Fingerprint,
+        incomplete: bool,
     },
-    Scalar(Fingerprint),
+    Scalar {
+        fp: Fingerprint,
+        incomplete: bool,
+    },
 }
 
 /// Bounded top-level state-key change tracker for one traced slot.
@@ -49,6 +61,8 @@ pub(super) struct StateDiffTracker {
     last_changed_count: usize,
     /// Total count of non-empty state transitions observed.
     state_changing_batches: u64,
+    /// Whether any observed state snapshot hit the visit budget.
+    incomplete: bool,
 }
 
 impl Default for StateDiffTracker {
@@ -60,6 +74,7 @@ impl Default for StateDiffTracker {
             last_changed: Vec::new(),
             last_changed_count: 0,
             state_changing_batches: 0,
+            incomplete: false,
         }
     }
 }
@@ -68,24 +83,35 @@ impl StateDiffTracker {
     /// Capture an initial baseline fingerprint without counting it as a diff.
     pub(super) fn seed(&mut self, state: &Data) {
         self.snapshot = capture_snapshot(state);
+        if self.snapshot.is_incomplete() {
+            self.incomplete = true;
+        }
     }
 
     /// Compare `state` against the last captured fingerprint and update
-    /// bounded changed-key counters. Returns `true` if any top-level key
-    /// (or root scalar value) changed.
-    pub(super) fn observe(&mut self, state: &Data) -> bool {
+    /// bounded changed-key counters. Never reports `Unchanged` when either
+    /// snapshot exhausted the visit budget.
+    pub(super) fn observe(&mut self, state: &Data) -> ObserveOutcome {
         let next = capture_snapshot(state);
+        if next.is_incomplete() {
+            self.incomplete = true;
+        }
         if matches!(self.snapshot, StateSnapshot::Unseeded) {
             self.snapshot = next;
-            return false;
+            return ObserveOutcome::Unknown;
         }
-        let (changed, total_changed) = diff_snapshots(&self.snapshot, &next);
+        let (changed, total_changed, incomplete) = diff_snapshots(&self.snapshot, &next);
         self.snapshot = next;
 
         if total_changed == 0 {
             self.last_changed.clear();
             self.last_changed_count = 0;
-            return false;
+            return if incomplete {
+                self.incomplete = true;
+                ObserveOutcome::Unknown
+            } else {
+                ObserveOutcome::Unchanged
+            };
         }
 
         self.state_changing_batches += 1;
@@ -100,7 +126,7 @@ impl StateDiffTracker {
                 self.overflow_changes += 1;
             }
         }
-        true
+        ObserveOutcome::Changed
     }
 
     /// Top changed top-level state key names (sorted by count descending, then
@@ -131,10 +157,24 @@ impl StateDiffTracker {
     pub(super) fn has_state_changes(&self) -> bool {
         self.state_changing_batches > 0
     }
+
+    pub(super) fn is_incomplete(&self) -> bool {
+        self.incomplete
+    }
+}
+
+impl StateSnapshot {
+    fn is_incomplete(&self) -> bool {
+        match self {
+            Self::Unseeded => false,
+            Self::Map { incomplete, .. } | Self::Scalar { incomplete, .. } => *incomplete,
+        }
+    }
 }
 
 fn capture_snapshot(state: &Data) -> StateSnapshot {
     let mut budget = MAX_HASH_NODES;
+    let mut incomplete = false;
     match state {
         Data::Map(entries) => {
             let mut keys = BTreeMap::new();
@@ -143,14 +183,17 @@ fn capture_snapshot(state: &Data) -> StateSnapshot {
             let mut ov_b = DefaultHasher::new();
             0x9e37_79b9_7f4a_7c15_u64.hash(&mut ov_b);
             for (idx, (key, val)) in entries.iter().enumerate() {
+                let mut key_truncated = false;
+                let fp = fingerprint_data(val, &mut budget, &mut key_truncated);
+                if key_truncated {
+                    incomplete = true;
+                }
                 if idx < MAX_STATE_KEYS && key.len() <= MAX_KEY_BYTES {
-                    let fp = fingerprint_data(val, &mut budget);
-                    keys.insert(key.clone(), fp);
+                    keys.insert(key.clone(), (fp, key_truncated));
                 } else {
                     overflow = true;
                     key.hash(&mut ov_a);
                     key.hash(&mut ov_b);
-                    let fp = fingerprint_data(val, &mut budget);
                     fp.hash(&mut ov_a);
                     fp.hash(&mut ov_b);
                 }
@@ -159,30 +202,42 @@ fn capture_snapshot(state: &Data) -> StateSnapshot {
                 keys,
                 overflow,
                 overflow_hash: (ov_a.finish(), ov_b.finish()),
+                incomplete,
             }
         },
-        other => StateSnapshot::Scalar(fingerprint_data(other, &mut budget)),
+        other => {
+            let fp = fingerprint_data(other, &mut budget, &mut incomplete);
+            StateSnapshot::Scalar { fp, incomplete }
+        },
     }
 }
 
-fn diff_snapshots(prev: &StateSnapshot, next: &StateSnapshot) -> (Vec<String>, usize) {
+fn diff_snapshots(prev: &StateSnapshot, next: &StateSnapshot) -> (Vec<String>, usize, bool) {
+    let incomplete = prev.is_incomplete() || next.is_incomplete();
     match (prev, next) {
         (
             StateSnapshot::Map {
                 keys: prev_keys,
                 overflow: prev_ov,
                 overflow_hash: prev_ov_h,
+                ..
             },
             StateSnapshot::Map {
                 keys: next_keys,
                 overflow: next_ov,
                 overflow_hash: next_ov_h,
+                ..
             },
         ) => {
             let mut changed = Vec::new();
-            for (key, next_fp) in next_keys {
-                if prev_keys.get(key) != Some(next_fp) {
-                    changed.push(key.clone());
+            for (key, (next_fp, next_trunc)) in next_keys {
+                match prev_keys.get(key) {
+                    Some((prev_fp, prev_trunc)) => {
+                        if prev_fp != next_fp && (!*prev_trunc || !*next_trunc) {
+                            changed.push(key.clone());
+                        }
+                    },
+                    None => changed.push(key.clone()),
                 }
             }
             for key in prev_keys.keys() {
@@ -195,39 +250,46 @@ fn diff_snapshots(prev: &StateSnapshot, next: &StateSnapshot) -> (Vec<String>, u
             if (*prev_ov || *next_ov) && (prev_ov != next_ov || prev_ov_h != next_ov_h) {
                 total += 1;
             }
-            (changed, total)
+            (changed, total, incomplete)
         },
-        (StateSnapshot::Scalar(a), StateSnapshot::Scalar(b)) => {
+        (StateSnapshot::Scalar { fp: a, .. }, StateSnapshot::Scalar { fp: b, .. }) => {
             if a == b {
-                (Vec::new(), 0)
+                (Vec::new(), 0, incomplete)
             } else {
-                (vec!["<root>".to_owned()], 1)
+                (vec!["<root>".to_owned()], 1, incomplete)
             }
         },
         (_, StateSnapshot::Map { keys, .. }) => {
             let changed: Vec<String> = keys.keys().cloned().collect();
             let total = changed.len().max(1);
-            (changed, total)
+            (changed, total, incomplete)
         },
         (StateSnapshot::Map { keys, .. }, _) => {
             let changed: Vec<String> = keys.keys().cloned().collect();
             let total = changed.len().max(1);
-            (changed, total)
+            (changed, total, incomplete)
         },
-        (StateSnapshot::Unseeded, _) | (_, StateSnapshot::Unseeded) => (Vec::new(), 0),
+        (StateSnapshot::Unseeded, _) | (_, StateSnapshot::Unseeded) => (Vec::new(), 0, true),
     }
 }
 
-fn fingerprint_data(data: &Data, budget: &mut usize) -> Fingerprint {
+fn fingerprint_data(data: &Data, budget: &mut usize, truncated: &mut bool) -> Fingerprint {
     let mut a = DefaultHasher::new();
     let mut b = DefaultHasher::new();
     0x517c_c1b7_2722_0a95_u64.hash(&mut b);
-    hash_data(data, &mut a, &mut b, budget);
+    hash_data(data, &mut a, &mut b, budget, truncated);
     (a.finish(), b.finish())
 }
 
-fn hash_data(data: &Data, a: &mut DefaultHasher, b: &mut DefaultHasher, budget: &mut usize) {
+fn hash_data(
+    data: &Data,
+    a: &mut DefaultHasher,
+    b: &mut DefaultHasher,
+    budget: &mut usize,
+    truncated: &mut bool,
+) {
     if *budget == 0 {
+        *truncated = true;
         0xff_u8.hash(a);
         0xfe_u8.hash(b);
         return;
@@ -275,9 +337,10 @@ fn hash_data(data: &Data, a: &mut DefaultHasher, b: &mut DefaultHasher, budget: 
             items.len().hash(b);
             for item in items {
                 if *budget == 0 {
+                    *truncated = true;
                     break;
                 }
-                hash_data(item, a, b, budget);
+                hash_data(item, a, b, budget, truncated);
             }
         },
         Data::Map(entries) => {
@@ -287,11 +350,12 @@ fn hash_data(data: &Data, a: &mut DefaultHasher, b: &mut DefaultHasher, budget: 
             entries.len().hash(b);
             for (k, v) in entries {
                 if *budget == 0 {
+                    *truncated = true;
                     break;
                 }
                 k.hash(a);
                 k.hash(b);
-                hash_data(v, a, b, budget);
+                hash_data(v, a, b, budget, truncated);
             }
         },
         Data::VirtualList(list) => {

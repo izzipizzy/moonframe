@@ -30,12 +30,13 @@ pub(super) fn listen(entries: moonframe_core::entries::Entries, cx: &mut App) {
                     notice = Notice::Changed;
                 }
             }
-            let current = (notice == Notice::Initial).then(|| entries.snapshot());
+            let current = (notice == Notice::Initial).then(|| entries.state_snapshot());
             cx.update(|cx| {
                 for app in hub::every(cx) {
                     let needs_reload = match &current {
-                        Some(snapshot) => {
-                            app.read(cx).workspace.roots().external_entries() != snapshot
+                        Some((snapshot, on_mount)) => {
+                            let roots = app.read(cx).workspace.roots();
+                            roots.external_entries() != snapshot || roots.on_mount() != on_mount
                         },
                         None => true,
                     };

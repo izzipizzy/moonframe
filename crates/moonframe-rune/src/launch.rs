@@ -4,7 +4,7 @@
 //! the same providers; what it lacks are the commands (`mod`, `app`, `init`,
 //! `bundle`), which `moonframe` keeps.
 
-mod agent;
+pub(crate) mod agent;
 
 use {
     crate::{Ui, capture_delay, persist, profiles, provider_events, watch},

@@ -614,12 +614,9 @@ fn apply_property(
         .map_or(before.len(), |i| anchor_start + i);
     let line = &before[line_start..line_end];
     let rel_anchor = anchor_start - line_start;
-    let open = line[rel_anchor..]
-        .find('{')
-        .map(|i| rel_anchor + i)
-        .or_else(|| line[..rel_anchor].rfind('{'))
-        .ok_or(CaptureError::Unsupported)?;
-    let close = matching_brace(line, open).ok_or(CaptureError::Unsupported)?;
+    let rel_end = rel_anchor + anchor.len();
+    let (open, close) =
+        find_anchor_table(line, rel_anchor, rel_end).ok_or(CaptureError::Unsupported)?;
     let body = &line[open + 1..close];
     let replacement = if let Some(val_range) = find_property_value(body, property)? {
         let mut next = String::with_capacity(body.len() - val_range.len() + value.len());
@@ -637,12 +634,18 @@ fn apply_property(
     Ok(after)
 }
 
-fn matching_brace(line: &str, open: usize) -> Option<usize> {
+/// Select the table `{ ... }` targeted by `rel_anchor..rel_end` on `line`:
+/// 1. If the anchor itself contains a `{` outside quotes, pick the first one.
+/// 2. Else pick the innermost table enclosing the anchor (`open < rel_anchor && close >= rel_end`),
+///    so anchoring on `key = "target"` never jumps forward into a child table.
+/// 3. Else fall back to the first table starting at or after `rel_end`.
+fn find_anchor_table(line: &str, rel_anchor: usize, rel_end: usize) -> Option<(usize, usize)> {
     let bytes = line.as_bytes();
-    let mut depth = 0usize;
+    let mut stack: Vec<usize> = Vec::new();
+    let mut pairs: Vec<(usize, usize)> = Vec::new();
     let mut quote: Option<u8> = None;
     let mut escaped = false;
-    for (idx, &b) in bytes.iter().enumerate().skip(open) {
+    for (idx, &b) in bytes.iter().enumerate() {
         if let Some(q) = quote {
             if escaped {
                 escaped = false;
@@ -655,17 +658,34 @@ fn matching_brace(line: &str, open: usize) -> Option<usize> {
         }
         match b {
             b'"' | b'\'' => quote = Some(b),
-            b'{' => depth += 1,
+            b'{' => stack.push(idx),
             b'}' => {
-                depth = depth.checked_sub(1)?;
-                if depth == 0 {
-                    return Some(idx);
-                }
+                let open = stack.pop()?;
+                pairs.push((open, idx));
             },
             _ => {},
         }
     }
-    None
+    if let Some(pair) = pairs
+        .iter()
+        .copied()
+        .filter(|&(open, _)| open >= rel_anchor && open < rel_end)
+        .min_by_key(|&(open, _)| open)
+    {
+        return Some(pair);
+    }
+    if let Some(pair) = pairs
+        .iter()
+        .copied()
+        .filter(|&(open, close)| open < rel_anchor && close >= rel_end)
+        .max_by_key(|&(open, _)| open)
+    {
+        return Some(pair);
+    }
+    pairs
+        .into_iter()
+        .filter(|&(open, _)| open >= rel_end)
+        .min_by_key(|&(open, _)| open)
 }
 
 fn find_property_value(body: &str, property: &str) -> Result<Option<Range<usize>>, CaptureError> {
@@ -904,6 +924,36 @@ mod tests {
             PatchTarget::component("card").publish_owner(),
             "component:card"
         );
+    }
+
+    #[test]
+    fn property_op_edits_enclosing_table_not_nested_child_table() {
+        let src = r#"return mod {
+    view = function()
+        return ui.row { key = "target", gap = 4, ui.row { gap = 2 } }
+    end,
+}"#;
+        let grant = PatchGrant::new(
+            PatchTarget::module("demo"),
+            src,
+            PatchOp::Property {
+                anchor: r#"key = "target""#.into(),
+                property: "gap".into(),
+                value: "8".into(),
+            },
+            "target_gap",
+            "Widen outer row gap",
+        )
+        .unwrap();
+        assert!(
+            grant
+                .after()
+                .contains(r#"return ui.row { key = "target", gap = 8, ui.row { gap = 2 } }"#),
+            "unexpected patch:\n{}",
+            grant.after()
+        );
+        let inverse = grant.inverse().unwrap();
+        assert_eq!(inverse.after(), src);
     }
 
     #[test]

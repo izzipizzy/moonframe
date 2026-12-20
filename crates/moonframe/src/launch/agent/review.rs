@@ -5,7 +5,7 @@ use {
     super::{
         discover::{
             ActiveLayoutReview, ActiveReview, ActiveThresholdReview, Discovery, HostState,
-            discover, extract_width_constant, grant_for, layout_copy, layout_offer_for,
+            SourceMap, discover, extract_width_constant, grant_for, layout_copy, layout_offer_for,
             mounted_owners, threshold_choices, threshold_copy,
         },
         session::{SharedBridge, error_json},
@@ -36,9 +36,14 @@ enum PreparedProposal {
 
 impl SharedBridge {
     pub(super) fn handle_proposal(&self, input: &Value, is_undo: bool) -> Value {
+        let sources = if is_undo {
+            SourceMap::new()
+        } else {
+            self.preload_sources()
+        };
         let req = input.clone();
         let Ok(prepared) =
-            self.call_ws(move |ws, state| Ok(prepare_proposal(ws, state, &req, is_undo)))
+            self.call_ws(move |ws, state| Ok(prepare_proposal(ws, state, &req, is_undo, &sources)))
         else {
             return error_json("unavailable");
         };
@@ -127,30 +132,57 @@ impl SharedBridge {
                 .call_ws(|_, state| match &mut state.active {
                     Some(ActiveReview::Layout(r)) => {
                         r.controller.reject();
+                        if let Some(inv) = r.undo_backup.take() {
+                            state.layout_inverse = Some(inv);
+                        }
                         Ok(json!({"ok": true, "state": "denied"}))
                     },
                     Some(ActiveReview::Threshold(r)) => {
                         r.controller.reject();
                         r.state = "denied";
+                        if let Some(inv) = r.undo_backup.take() {
+                            state.threshold_inverse = Some(inv);
+                        }
                         Ok(json!({"ok": true, "state": "denied"}))
                     },
                     None => Ok(json!({"ok": false, "error": "no pending review"})),
                 })
                 .unwrap_or_else(|e| json!({"ok": false, "error": e})),
             Some("approve") => self.approve_pending(cmd["simulate_conflict"] == true),
-            Some("check_confirm_shell") => self
-                .call_ws(|ws, state| {
+            Some("check_confirm_shell") => {
+                let info = self.call_ws(|ws, state| {
                     let summary = match &state.active {
                         Some(ActiveReview::Layout(r)) => r.summary.clone(),
                         Some(ActiveReview::Threshold(r)) => r.summary.clone(),
                         None => None,
                     };
-                    Ok(match summary {
-                        Some(s) => verify_confirm_shell(ws, &s),
-                        None => json!({"ok": false, "error": "no pending review"}),
-                    })
-                })
-                .unwrap_or_else(|e| json!({"ok": false, "error": e})),
+                    let Some(summary) = summary else {
+                        return Ok(Err("no pending review".to_owned()));
+                    };
+                    let confirm = ws
+                        .components()
+                        .iter()
+                        .find(|c| c.name == "confirm")
+                        .map(|c| c.path.clone());
+                    let dialog = ws
+                        .components()
+                        .iter()
+                        .find(|c| c.name == "dialog")
+                        .map(|c| c.path.clone());
+                    match (confirm, dialog) {
+                        (Some(c), Some(d)) => Ok(Ok((summary, c, d))),
+                        (None, _) => Ok(Err("missing confirm".to_owned())),
+                        (_, None) => Ok(Err("missing dialog".to_owned())),
+                    }
+                });
+                match info {
+                    Ok(Ok((summary, confirm_path, dialog_path))) => {
+                        verify_confirm_shell(&confirm_path, &dialog_path, &summary)
+                    },
+                    Ok(Err(err)) => json!({"ok": false, "error": err}),
+                    Err(e) => json!({"ok": false, "error": e}),
+                }
+            },
             Some("check_state") => {
                 let (Some(owner), Some(field)) = (
                     cmd["owner"].as_str().map(str::to_owned),
@@ -171,51 +203,104 @@ impl SharedBridge {
         }
     }
 
-    fn approve_pending(&self, simulate_conflict: bool) -> Value {
-        let step = self.call_ws(move |ws, state| {
-            let path = match &state.active {
-                Some(ActiveReview::Layout(r)) => r.component_path.clone(),
-                Some(ActiveReview::Threshold(r)) => r.module_path.clone(),
-                None => return Ok(Err("no pending review".to_owned())),
-            };
-            let current = if simulate_conflict {
-                "-- external edit\n".to_owned()
-            } else {
-                fs::read_to_string(&path).map_err(|_| "unreadable baseline".to_owned())?
-            };
+    fn restore_active_undo(&self) {
+        let _ = self.call_ws(|_, state| {
             match &mut state.active {
-                Some(ActiveReview::Layout(r)) => match r.controller.approve(ws, &current) {
-                    Ok(approved) => Ok(Ok((
-                        approved,
-                        path.parent().and_then(Path::parent).map(Path::to_path_buf),
-                    ))),
-                    Err(ReviewError::Conflict) => Ok(Err("conflict".to_owned())),
-                    Err(ReviewError::Stale) => Ok(Err("stale".to_owned())),
-                    Err(_) => Ok(Err("denied".to_owned())),
+                Some(ActiveReview::Layout(r)) => {
+                    if let Some(inv) = r.undo_backup.take() {
+                        state.layout_inverse = Some(inv);
+                    }
                 },
-                Some(ActiveReview::Threshold(r)) => match r.controller.approve(ws, &current) {
+                Some(ActiveReview::Threshold(r)) => {
+                    if let Some(inv) = r.undo_backup.take() {
+                        state.threshold_inverse = Some(inv);
+                    }
+                },
+                None => {},
+            }
+            Ok(())
+        });
+    }
+
+    fn approve_pending(&self, simulate_conflict: bool) -> Value {
+        // Step 1: Read the active review path on the window thread (pure memory).
+        let path = match self.call_ws(|_, state| {
+            Ok(match &state.active {
+                Some(ActiveReview::Layout(r)) => Ok(r.component_path.clone()),
+                Some(ActiveReview::Threshold(r)) => Ok(r.module_path.clone()),
+                None => Err("no pending review".to_owned()),
+            })
+        }) {
+            Ok(Ok(p)) => p,
+            Ok(Err(code)) => return json!({"ok": false, "error": code}),
+            Err(e) => return json!({"ok": false, "error": e}),
+        };
+        // Step 2: Read the current baseline strictly off the window thread.
+        let current = if simulate_conflict {
+            "-- external edit\n".to_owned()
+        } else {
+            let Ok(src) = fs::read_to_string(&path) else {
+                return json!({"ok": false, "error": "unreadable baseline"});
+            };
+            src
+        };
+        // Step 3: Validate against live workspace state on the window thread.
+        let expected_path = path.clone();
+        let step = self.call_ws(move |ws, state| match &mut state.active {
+            Some(ActiveReview::Layout(r)) if r.component_path == expected_path => {
+                match r.controller.approve(ws, &current) {
                     Ok(approved) => Ok(Ok((
                         approved,
-                        path.parent()
+                        expected_path
+                            .parent()
+                            .and_then(Path::parent)
+                            .map(Path::to_path_buf),
+                    ))),
+                    Err(err) => {
+                        if let Some(inv) = r.undo_backup.take() {
+                            state.layout_inverse = Some(inv);
+                        }
+                        Ok(Err(match err {
+                            ReviewError::Conflict => "conflict".to_owned(),
+                            ReviewError::Stale => "stale".to_owned(),
+                            _ => "denied".to_owned(),
+                        }))
+                    },
+                }
+            },
+            Some(ActiveReview::Threshold(r)) if r.module_path == expected_path => {
+                match r.controller.approve(ws, &current) {
+                    Ok(approved) => Ok(Ok((
+                        approved,
+                        expected_path
+                            .parent()
                             .and_then(Path::parent)
                             .and_then(Path::parent)
                             .map(Path::to_path_buf),
                     ))),
-                    Err(ReviewError::Conflict) => {
-                        r.state = "conflict";
-                        Ok(Err("conflict".to_owned()))
+                    Err(err) => {
+                        if let Some(inv) = r.undo_backup.take() {
+                            state.threshold_inverse = Some(inv);
+                        }
+                        match err {
+                            ReviewError::Conflict => {
+                                r.state = "conflict";
+                                Ok(Err("conflict".to_owned()))
+                            },
+                            ReviewError::Stale => {
+                                r.state = "denied";
+                                Ok(Err("stale".to_owned()))
+                            },
+                            _ => {
+                                r.state = "denied";
+                                Ok(Err("denied".to_owned()))
+                            },
+                        }
                     },
-                    Err(ReviewError::Stale) => {
-                        r.state = "denied";
-                        Ok(Err("stale".to_owned()))
-                    },
-                    Err(_) => {
-                        r.state = "denied";
-                        Ok(Err("denied".to_owned()))
-                    },
-                },
-                None => Ok(Err("no pending review".to_owned())),
-            }
+                }
+            },
+            Some(_) => Ok(Err("stale".to_owned())),
+            None => Ok(Err("no pending review".to_owned())),
         });
         let (approved, root) = match step {
             Ok(Ok(pair)) => pair,
@@ -223,9 +308,11 @@ impl SharedBridge {
             Err(e) => return json!({"ok": false, "error": e}),
         };
         let Some(root) = root.and_then(|p| p.canonicalize().ok()) else {
+            self.restore_active_undo();
             return json!({"ok": false, "error": "denied"});
         };
         let Ok(rx) = approved.commit(root, || {}) else {
+            self.restore_active_undo();
             return json!({"ok": false, "error": "commit_failed"});
         };
         match rx.recv_timeout(Duration::from_secs(5)) {
@@ -234,19 +321,27 @@ impl SharedBridge {
                     match &mut state.active {
                         Some(ActiveReview::Layout(r)) => {
                             let _ = r.controller.written();
+                            r.undo_backup = None;
                         },
                         Some(ActiveReview::Threshold(r)) => {
                             let _ = r.controller.written();
                             r.state = "written";
                             r.written = true;
+                            r.undo_backup = None;
                         },
                         None => {},
                     }
                     Ok(json!({"ok": true, "state": "written"}))
                 })
                 .unwrap_or_else(|e| json!({"ok": false, "error": e})),
-            Ok(Err(err)) => json!({"ok": false, "error": format!("{err}")}),
-            Err(_) => json!({"ok": false, "error": "commit_timeout"}),
+            Ok(Err(err)) => {
+                self.restore_active_undo();
+                json!({"ok": false, "error": format!("{err}")})
+            },
+            Err(_) => {
+                self.restore_active_undo();
+                json!({"ok": false, "error": "commit_timeout"})
+            },
         }
     }
 }
@@ -256,14 +351,18 @@ fn prepare_proposal(
     state: &mut HostState,
     input: &Value,
     is_undo: bool,
+    sources: &SourceMap,
 ) -> PreparedProposal {
+    if !state.reviewer_attached {
+        return PreparedProposal::Reply(error_json("unsupported"));
+    }
     let Some(fields) = input.as_object() else {
         return PreparedProposal::Reply(error_json("invalid_request"));
     };
     let Some(revision) = fields.get("revision").and_then(Value::as_str) else {
         return PreparedProposal::Reply(error_json("invalid_request"));
     };
-    match discover(ws, state) {
+    match discover(ws, state, sources) {
         Discovery::Waiting => PreparedProposal::Reply(error_json("missing")),
         Discovery::PrivateLayout {
             owner,
@@ -280,15 +379,27 @@ fn prepare_proposal(
                 return PreparedProposal::Reply(error_json("stale"));
             }
             let (layout_grant, component_path, component_name, intent) = if is_undo {
-                let Some((inv, path, name)) = state.layout_inverse.take() else {
+                let undo_source = state.layout_inverse.as_ref().or(match &state.active {
+                    Some(ActiveReview::Layout(r)) => r.undo_backup.as_ref(),
+                    _ => None,
+                });
+                let Some((inv, path, name)) =
+                    undo_source.and_then(|(g, p, n)| Some((g.retry_undo()?, p.clone(), n.clone())))
+                else {
                     return PreparedProposal::Reply(error_json("denied"));
                 };
                 (inv, path, name, None)
             } else {
-                if state.layout_inverse.is_some() {
+                let has_undo = state.layout_inverse.is_some()
+                    || matches!(
+                        &state.active,
+                        Some(ActiveReview::Layout(r)) if r.undo_backup.is_some()
+                    );
+                if has_undo {
                     return PreparedProposal::Reply(error_json("denied"));
                 }
-                let Some((g, path, name, _, intent)) = layout_offer_for(ws, &owner, &rule) else {
+                let Some((g, path, name, _, intent)) = layout_offer_for(ws, &owner, &rule, sources)
+                else {
                     return PreparedProposal::Reply(error_json("denied"));
                 };
                 (g, path, name, Some(intent))
@@ -347,6 +458,7 @@ fn prepare_proposal(
                 Err(_) => return PreparedProposal::Reply(error_json("denied")),
             };
             state.archive_active("superseded");
+            let undo_backup = is_undo.then(|| state.layout_inverse.take()).flatten();
             let confirmation =
                 intent.map(|i| json!({"site": rule.feature, "change": "threshold", "intent": i}));
             state.active = Some(ActiveReview::Layout(Box::new(ActiveLayoutReview {
@@ -359,6 +471,7 @@ fn prepare_proposal(
                 client,
                 summary: None,
                 confirmation,
+                undo_backup,
             })));
             PreparedProposal::Layout(job, ack)
         },
@@ -402,12 +515,23 @@ fn prepare_proposal(
                 return PreparedProposal::Reply(error_json("denied"));
             };
             let (mode, choice_opt, module_path, feature_name, confirmation) = if is_undo {
-                let Some((inv, path, feature)) = state.threshold_inverse.take() else {
+                let undo_source = state.threshold_inverse.as_ref().or(match &state.active {
+                    Some(ActiveReview::Threshold(r)) => r.undo_backup.as_ref(),
+                    _ => None,
+                });
+                let Some((inv, path, feature)) =
+                    undo_source.and_then(|(g, p, f)| Some((g.retry_undo()?, p.clone(), f.clone())))
+                else {
                     return PreparedProposal::Reply(error_json("denied"));
                 };
                 (inv, None, path, feature, None)
             } else {
-                if state.threshold_inverse.is_some() || rule.shown {
+                let has_undo = state.threshold_inverse.is_some()
+                    || matches!(
+                        &state.active,
+                        Some(ActiveReview::Threshold(r)) if r.undo_backup.is_some()
+                    );
+                if has_undo || rule.shown {
                     return PreparedProposal::Reply(error_json("denied"));
                 }
                 let (Some(width), Some(change)) =
@@ -428,17 +552,17 @@ fn prepare_proposal(
                 else {
                     return PreparedProposal::Reply(error_json("missing"));
                 };
-                let Ok(source) = fs::read_to_string(&path) else {
+                let Some(source) = sources.get(&path) else {
                     return PreparedProposal::Reply(error_json("missing"));
                 };
-                let Some(constant) = extract_width_constant(&source, &rule.feature, rule.minimum)
+                let Some(constant) = extract_width_constant(source, &rule.feature, rule.minimum)
                 else {
                     return PreparedProposal::Reply(error_json("unsupported"));
                 };
                 let mod_name = owner.split('#').next().unwrap_or(&owner);
                 let Ok(tgrant) = ThresholdGrant::new(
                     mod_name,
-                    &source,
+                    source,
                     target,
                     &rule.feature,
                     &constant,
@@ -480,6 +604,7 @@ fn prepare_proposal(
                 Err(_) => return PreparedProposal::Reply(error_json("denied")),
             };
             state.archive_active("superseded");
+            let undo_backup = is_undo.then(|| state.threshold_inverse.take()).flatten();
             let proposal_id = format!("p{}", state.proposal_count + 1);
             let ack = json!({"proposed": true, "proposal": proposal_id, "revision": revision});
             state.active = Some(ActiveReview::Threshold(Box::new(ActiveThresholdReview {
@@ -494,13 +619,14 @@ fn prepare_proposal(
                 state: "queued",
                 written: false,
                 loaded_revision: None,
+                undo_backup,
             })));
             PreparedProposal::Threshold(job, ack)
         },
     }
 }
 
-fn verify_confirm_shell(ws: &Workspace, summary: &ReviewSummary) -> Value {
+fn verify_confirm_shell(confirm_path: &Path, dialog_path: &Path, summary: &ReviewSummary) -> Value {
     let Ok(dir) = tempfile::tempdir() else {
         return json!({"ok": false, "error": "tempdir"});
     };
@@ -508,11 +634,8 @@ fn verify_confirm_shell(ws: &Workspace, summary: &ReviewSummary) -> Value {
     if fs::create_dir(&components).is_err() {
         return json!({"ok": false, "error": "mkdir"});
     }
-    for name in ["confirm", "dialog"] {
-        let Some(comp) = ws.components().iter().find(|c| c.name == name) else {
-            return json!({"ok": false, "error": format!("missing {name}")});
-        };
-        if fs::copy(&comp.path, components.join(format!("{name}.luau"))).is_err() {
+    for (name, path) in [("confirm", confirm_path), ("dialog", dialog_path)] {
+        if fs::copy(path, components.join(format!("{name}.luau"))).is_err() {
             return json!({"ok": false, "error": format!("copy {name}")});
         }
     }

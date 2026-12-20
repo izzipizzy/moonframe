@@ -54,6 +54,7 @@ pub(super) struct History {
     draws: u64,
     row_refreshes: u64,
     unchanged_updates: u64,
+    unknown_state_updates: u64,
     pending_updates: u64,
     by_cause: BTreeMap<&'static str, u64>,
     input_counts: BTreeMap<String, u64>,
@@ -85,9 +86,14 @@ impl History {
 
     pub(super) fn observe_state(&mut self, state: &Data) {
         let pending = std::mem::take(&mut self.pending_updates);
-        let changed = self.state_diff.observe(state);
-        if !changed {
-            self.unchanged_updates += pending;
+        match self.state_diff.observe(state) {
+            state_diff::ObserveOutcome::Changed => {},
+            state_diff::ObserveOutcome::Unchanged => {
+                self.unchanged_updates += pending;
+            },
+            state_diff::ObserveOutcome::Unknown => {
+                self.unknown_state_updates += pending;
+            },
         }
     }
 
@@ -187,6 +193,8 @@ impl History {
             draws: self.draws,
             row_refreshes: self.row_refreshes,
             unchanged_updates: self.unchanged_updates,
+            unknown_state_updates: self.unknown_state_updates,
+            state_diff_incomplete: self.state_diff.is_incomplete(),
             by_cause,
             top_invalidating_inputs,
             changed_state_keys,

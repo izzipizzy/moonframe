@@ -17,7 +17,7 @@ use {
         CaptureError, CaptureGrant, ComponentCapture, Data, MAX_SOURCE, Node, Workspace,
     },
     serde_json::{Value, json},
-    std::{path::PathBuf, sync::Arc},
+    std::{path::PathBuf, rc::Rc, sync::Arc},
 };
 
 /// The native host resolves a visible hit into this exact checked row.
@@ -39,7 +39,7 @@ pub struct LayoutGrant {
     after: String,
     intent: String,
     request: Option<String>,
-    inverse: Option<(PathBuf, Box<ComponentCapture>)>,
+    inverse: Option<(PathBuf, Rc<ComponentCapture>)>,
 }
 
 impl LayoutGrant {
@@ -83,6 +83,24 @@ impl LayoutGrant {
         }
         self.request = Some(request.to_owned());
         Ok(self)
+    }
+
+    /// Clone an inverse undo grant so a host can preserve undo capability if an
+    /// undo review is rejected, stale, or fails before publication. Returns
+    /// `None` for forward apply grants.
+    pub fn retry_undo(&self) -> Option<Self> {
+        let (path, capture) = self.inverse.as_ref()?;
+        Some(Self {
+            component: self.component.clone(),
+            feature: self.feature.clone(),
+            from: self.from,
+            to: self.to,
+            before: self.before.clone(),
+            after: self.after.clone(),
+            intent: self.intent.clone(),
+            request: self.request.clone(),
+            inverse: Some((path.clone(), Rc::clone(capture))),
+        })
     }
 
     fn method(&self) -> &'static str {

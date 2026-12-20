@@ -272,8 +272,59 @@ fn bind_private_socket(path: &Path) -> Result<std::os::unix::net::UnixListener, 
 }
 
 #[cfg(unix)]
+fn verify_review_socket(path: &Path) -> Result<(), String> {
+    use std::os::unix::fs::{FileTypeExt, MetadataExt};
+    let my_uid = tempfile::tempfile()
+        .and_then(|f| f.metadata())
+        .map(|m| m.uid())
+        .map_err(|e| format!("cannot determine current user id: {e}"))?;
+    let meta = fs::symlink_metadata(path)
+        .map_err(|e| format!("cannot stat review socket {}: {e}", path.display()))?;
+    if meta.file_type().is_symlink() || !meta.file_type().is_socket() {
+        return Err(format!(
+            "refusing non-socket or symlink review socket {}",
+            path.display()
+        ));
+    }
+    if meta.uid() != my_uid {
+        return Err(format!(
+            "refusing review socket {} owned by another user",
+            path.display()
+        ));
+    }
+    if meta.mode() & 0o077 != 0 {
+        return Err(format!(
+            "refusing review socket {} with group/world permissions",
+            path.display()
+        ));
+    }
+    let parent = path
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .ok_or_else(|| format!("review socket {} has no parent directory", path.display()))?;
+    let pmeta = fs::symlink_metadata(parent)
+        .map_err(|e| format!("cannot stat review socket parent {}: {e}", parent.display()))?;
+    if pmeta.file_type().is_symlink() || !pmeta.is_dir() {
+        return Err(format!(
+            "refusing review socket under symlink or non-directory {}",
+            parent.display()
+        ));
+    }
+    let pmode = pmeta.mode();
+    let sticky = pmode & 0o1000 != 0;
+    if !sticky && ((pmode & 0o002 != 0) || (pmeta.uid() != my_uid && pmode & 0o020 != 0)) {
+        return Err(format!(
+            "refusing review socket in writable shared directory {}",
+            parent.display()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(unix)]
 fn start_review_socket(path: PathBuf, shared: Arc<SharedBridge>) -> Result<(), String> {
     use std::os::unix::net::UnixStream;
+    verify_review_socket(&path)?;
     let stream = UnixStream::connect(&path)
         .map_err(|e| format!("cannot connect review socket {}: {e}", path.display()))?;
     let mut writer = stream
@@ -309,8 +360,12 @@ pub fn attach(config: AgentConfig) -> Result<WindowAgent, String> {
     if cfg!(feature = "sealed") {
         return Err("a sealed executable does not allow --agent attachment".to_owned());
     }
+    #[cfg(unix)]
+    let reviewer_attached = config.review_socket.is_some();
+    #[cfg(not(unix))]
+    let reviewer_attached = false;
     #[cfg_attr(not(unix), allow(unused_mut))]
-    let mut state = HostState::new(config.goal);
+    let mut state = HostState::new(config.goal, reviewer_attached);
     #[cfg(unix)]
     let listener = match &config.transport {
         AgentTransport::Stdio => None,
@@ -362,7 +417,34 @@ pub fn attach(config: AgentConfig) -> Result<WindowAgent, String> {
 #[cfg(test)]
 #[allow(dead_code)]
 pub(crate) fn connect_in_process(goal: Option<String>) -> (WindowAgent, Arc<SharedBridge>) {
-    let (agent, bridge) = ReviewBridge::connect_with(HostState::new(goal));
+    connect_in_process_with_reviewer(goal, true)
+}
+
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn connect_in_process_for_test() -> (WindowAgent, Arc<SharedBridge>) {
+    ACTIVE.store(true, Ordering::Relaxed);
+    connect_in_process_with_reviewer(None, false)
+}
+
+#[cfg(test)]
+#[allow(dead_code)]
+pub(crate) fn clear_pick_for_test() {
+    ACTIVE.store(false, Ordering::Relaxed);
+    if let Some(slot) = LAST_PICK.get()
+        && let Ok(mut guard) = slot.lock()
+    {
+        *guard = None;
+    }
+}
+
+#[cfg(test)]
+#[allow(dead_code)]
+fn connect_in_process_with_reviewer(
+    goal: Option<String>,
+    reviewer_attached: bool,
+) -> (WindowAgent, Arc<SharedBridge>) {
+    let (agent, bridge) = ReviewBridge::connect_with(HostState::new(goal, reviewer_attached));
     (agent, Arc::new(SharedBridge::new(bridge)))
 }
 
@@ -605,6 +687,18 @@ mod tests {
         let sym = tmp.path().join("sym.sock");
         std::os::unix::fs::symlink(&regular, &sym).unwrap();
         assert!(bind_private_socket(&sym).is_err());
+        assert!(verify_review_socket(&regular).is_err());
+        assert!(verify_review_socket(&sym).is_err());
+
+        let review_sock = tmp.path().join("review.sock");
+        let _review_listener = std::os::unix::net::UnixListener::bind(&review_sock).unwrap();
+        fs::set_permissions(&review_sock, fs::Permissions::from_mode(0o644)).unwrap();
+        assert!(verify_review_socket(&review_sock).is_err());
+        fs::set_permissions(&review_sock, fs::Permissions::from_mode(0o600)).unwrap();
+        assert!(verify_review_socket(&review_sock).is_ok());
+        let review_sym = tmp.path().join("review-sym.sock");
+        std::os::unix::fs::symlink(&review_sock, &review_sym).unwrap();
+        assert!(verify_review_socket(&review_sym).is_err());
 
         let sock = tmp.path().join("agent.sock");
         let agent = attach(AgentConfig {
@@ -661,6 +755,38 @@ mod tests {
             fs::read_to_string(wide_dir.path().join("components/conversation-list.luau")).unwrap(),
             wide_orig
         );
+
+        // 1b. Narrow 260 pt without an attached reviewer: omits edit_site and refuses propose_site.
+        let (ro_dir, _) = stage_relay(260);
+        let mut ro_ws = Workspace::open_with_capabilities(ro_dir.path(), false, None, caps.clone());
+        seed_relay(&mut ro_ws, 260);
+        let (mut ro_agent, ro_bridge) = connect_in_process_with_reviewer(None, false);
+        let (rtx, rrx) = mpsc::channel();
+        ro_agent.install(
+            &mut ro_ws,
+            Arc::new(move || {
+                let _ = rtx.send(());
+            }),
+        );
+        let b = Arc::clone(&ro_bridge);
+        let (ro_desc, ro_refused) = run_on_worker(&mut ro_ws, &mut ro_agent, &rrx, move || {
+            let desc = b.handle_wire(&json!({"method": "describe"}));
+            let rev = b.handle_wire(&json!({"method": "status"}))["revision"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            let refused = b.handle_wire(&json!({"method": "propose_site", "revision": rev}));
+            (desc, refused)
+        });
+        assert!(ro_desc.get("edit_site").is_none());
+        assert!(
+            !ro_desc["requests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["method"] == "propose_site")
+        );
+        assert_eq!(ro_refused["error"]["code"], "unsupported");
 
         // 2. Narrow 260 pt full journey: reject -> conflict -> stale -> approve -> reload -> selective undo.
         let (dir, orig) = stage_relay(260);
@@ -797,6 +923,22 @@ mod tests {
             ws.slot("thread").unwrap().state_field("draft"),
             Some(Data::from("Unsent secret draft"))
         );
+
+        // Rejecting an undo proposal must preserve undo so a retry still succeeds.
+        let b = Arc::clone(&bridge);
+        let (rej_desc, rej_ok) = run_on_worker(&mut ws, &mut agent, &rx, move || {
+            let rev = b.handle_wire(&json!({"method": "status"}))["revision"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            let ack = b.handle_wire(&json!({"method": "propose_site_undo", "revision": rev}));
+            assert_eq!(ack["proposed"], true, "{ack}");
+            let rej = b.handle_review_command(&json!({"review": "reject"}));
+            let desc = b.handle_wire(&json!({"method": "describe"}));
+            (desc, rej)
+        });
+        assert_eq!(rej_ok["ok"], true, "{rej_ok}");
+        assert_eq!(rej_desc["edit_site"]["mode"], "undo");
 
         // Selective undo -> approve -> reload -> exact bytes restored + draft still intact.
         let b = Arc::clone(&bridge);

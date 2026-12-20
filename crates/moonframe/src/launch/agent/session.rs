@@ -4,8 +4,8 @@ use {
     super::{
         MAX_GOAL_BYTES, current_pick,
         discover::{
-            ActiveReview, Discovery, HostState, READ_SCOPE, discover, redact_private_causal,
-            threshold_choices,
+            ActiveReview, Discovery, HostState, READ_SCOPE, SourceMap, candidate_source_paths,
+            discover, read_sources_off_thread, redact_private_causal, threshold_choices,
         },
     },
     moonframe_core::{SemanticAction, Workspace},
@@ -67,6 +67,9 @@ fn has_duplicate_keys(raw: &[u8]) -> bool {
                 i += 1;
                 while i < raw.len() {
                     if raw[i] == b'\\' {
+                        if i + 1 >= raw.len() {
+                            return false;
+                        }
                         i += 2;
                     } else if raw[i] == b'"' {
                         i += 1;
@@ -135,6 +138,13 @@ impl SharedBridge {
         bridge.call(f)
     }
 
+    pub(super) fn preload_sources(&self) -> SourceMap {
+        let Ok(paths) = self.call_ws(|ws, _| Ok(candidate_source_paths(ws))) else {
+            return SourceMap::new();
+        };
+        read_sources_off_thread(&paths)
+    }
+
     pub(crate) fn handle_wire(&self, input: &Value) -> Value {
         let Some(method) = input.get("method").and_then(Value::as_str) else {
             return error_json("invalid_request");
@@ -142,8 +152,13 @@ impl SharedBridge {
         if matches!(method, "propose_site" | "propose_site_undo") {
             return self.handle_proposal(input, method == "propose_site_undo");
         }
+        let sources = if method == "describe" {
+            self.preload_sources()
+        } else {
+            SourceMap::new()
+        };
         let req = input.clone();
-        self.call_ws(move |ws, state| Ok(handle_sync(ws, state, &req)))
+        self.call_ws(move |ws, state| Ok(handle_sync(ws, state, &req, &sources)))
             .unwrap_or_else(|_| error_json("unavailable"))
     }
 
@@ -168,16 +183,17 @@ impl SharedBridge {
     }
 }
 
-fn handle_sync(ws: &Workspace, state: &mut HostState, input: &Value) -> Value {
+fn handle_sync(ws: &Workspace, state: &mut HostState, input: &Value, sources: &SourceMap) -> Value {
     let Some(fields) = input.as_object() else {
         return error_json("invalid_request");
     };
     let Some(method) = fields.get("method").and_then(Value::as_str) else {
         return error_json("invalid_request");
     };
+    let empty = SourceMap::new();
     match (method, fields.len()) {
-        ("describe", 1) => handle_describe(ws, state),
-        ("status", 1) => match discover(ws, state) {
+        ("describe", 1) => handle_describe(ws, state, sources),
+        ("status", 1) => match discover(ws, state, &empty) {
             Discovery::Waiting => {
                 json!({"state": "waiting", "proposal_count": state.proposal_count})
             },
@@ -193,14 +209,14 @@ fn handle_sync(ws: &Workspace, state: &mut HostState, input: &Value) -> Value {
                 reply
             },
         },
-        ("picked", 1) => match discover(ws, state) {
+        ("picked", 1) => match discover(ws, state, &empty) {
             Discovery::Waiting => error_json("missing"),
             Discovery::PrivateLayout { revision, .. } => {
                 json!({"scope": "picked_layout", "permission": "none", "revision": revision})
             },
             Discovery::PublicAction { snapshot, .. } => snapshot,
         },
-        ("actions", 1) => match discover(ws, state) {
+        ("actions", 1) => match discover(ws, state, &empty) {
             Discovery::PublicAction { owner, .. } => ws
                 .view_actions(&owner, READ_SCOPE)
                 .map(|c| to_json(&c.data()))
@@ -208,7 +224,7 @@ fn handle_sync(ws: &Workspace, state: &mut HostState, input: &Value) -> Value {
             Discovery::PrivateLayout { .. } => error_json("unauthorized"),
             Discovery::Waiting => error_json("missing"),
         },
-        ("query", 1) => match discover(ws, state) {
+        ("query", 1) => match discover(ws, state, &empty) {
             Discovery::PrivateLayout { revision, .. } => {
                 json!({"scope": "picked_layout", "permission": "none", "revision": revision})
             },
@@ -224,9 +240,9 @@ fn handle_sync(ws: &Workspace, state: &mut HostState, input: &Value) -> Value {
     }
 }
 
-fn handle_describe(ws: &Workspace, state: &HostState) -> Value {
+fn handle_describe(ws: &Workspace, state: &HostState, sources: &SourceMap) -> Value {
     let has_receipt = state.active.is_some() || !state.archived.is_empty();
-    match discover(ws, state) {
+    match discover(ws, state, sources) {
         Discovery::PrivateLayout { rule, offer, .. } => {
             let mut requests = vec![
                 json!({"method":"describe"}),
@@ -241,29 +257,31 @@ fn handle_describe(ws: &Workspace, state: &HostState) -> Value {
                 "inspection_enabled": true, "causal_inspection": true,
             });
             let mut include_outcome = has_receipt;
-            if state.layout_inverse.is_some() {
-                requests.push(json!({"method":"propose_site_undo","revision":"string"}));
-                include_outcome = true;
-                reply["edit_site"] = json!({
-                    "method": "propose_site_undo", "mode": "undo",
-                    "field": "threshold", "site": rule.feature, "next": 0,
-                });
-            } else if let Some((next, intent, req_text)) = offer {
-                requests.push(json!({"method":"propose_site","revision":"string"}));
-                include_outcome = true;
-                let mut site = json!({
-                    "method": "propose_site", "mode": "apply", "field": "threshold",
-                    "site": rule.feature, "next": next,
-                    "choices": ["threshold"], "intents": { "threshold": intent },
-                });
-                if let Some(r) = req_text {
-                    site["request"] = json!(r);
+            if state.reviewer_attached {
+                if state.layout_inverse.is_some() {
+                    requests.push(json!({"method":"propose_site_undo","revision":"string"}));
+                    include_outcome = true;
+                    reply["edit_site"] = json!({
+                        "method": "propose_site_undo", "mode": "undo",
+                        "field": "threshold", "site": rule.feature, "next": 0,
+                    });
+                } else if let Some((next, intent, req_text)) = offer {
+                    requests.push(json!({"method":"propose_site","revision":"string"}));
+                    include_outcome = true;
+                    let mut site = json!({
+                        "method": "propose_site", "mode": "apply", "field": "threshold",
+                        "site": rule.feature, "next": next,
+                        "choices": ["threshold"], "intents": { "threshold": intent },
+                    });
+                    if let Some(r) = req_text {
+                        site["request"] = json!(r);
+                    }
+                    reply["edit_site"] = site;
+                    reply["outcome"] = json!({
+                        "states": OUTCOME_STATES,
+                        "confirmation": "Verify site, choice and intent after reload.",
+                    });
                 }
-                reply["edit_site"] = site;
-                reply["outcome"] = json!({
-                    "states": OUTCOME_STATES,
-                    "confirmation": "Verify site, choice and intent after reload.",
-                });
             }
             if include_outcome {
                 requests.push(json!({"method":"outcome","proposal":"string","revision":"string"}));
@@ -293,39 +311,41 @@ fn handle_describe(ws: &Workspace, state: &HostState) -> Value {
                 "inspection_enabled": true, "causal_inspection": true,
             });
             let mut include_outcome = has_receipt;
-            if let Some((_, _, feature)) = &state.threshold_inverse {
-                requests.push(json!({
-                    "method":"propose_site_undo",
-                    "owner":"string","action":"string","id":"string","revision":"string"
-                }));
-                include_outcome = true;
-                reply["edit_site"] = json!({
-                    "method": "propose_site_undo", "mode": "undo",
-                    "field": "threshold", "site": feature,
-                });
-            } else if has_apply_offer
-                && let Some(rule) = layout
-                && let Some(width) = rule.width
-            {
-                let choices = threshold_choices(&rule.feature, width);
-                let keys: Vec<_> = choices.iter().map(|(k, ..)| k.clone()).collect();
-                let intents: Map<_, _> = choices
-                    .into_iter()
-                    .map(|(k, _, i)| (k, Value::String(i)))
-                    .collect();
-                requests.push(json!({
-                    "method":"propose_site",
-                    "owner":"string","action":"string","id":"string","revision":"string","change":"string"
-                }));
-                include_outcome = true;
-                reply["edit_site"] = json!({
-                    "method": "propose_site", "mode": "apply", "field": "threshold",
-                    "site": rule.feature, "choices": keys, "intents": intents,
-                });
-                reply["outcome"] = json!({
-                    "states": OUTCOME_STATES,
-                    "confirmation": "Verify site, choice and intent after reload.",
-                });
+            if state.reviewer_attached {
+                if let Some((_, _, feature)) = &state.threshold_inverse {
+                    requests.push(json!({
+                        "method":"propose_site_undo",
+                        "owner":"string","action":"string","id":"string","revision":"string"
+                    }));
+                    include_outcome = true;
+                    reply["edit_site"] = json!({
+                        "method": "propose_site_undo", "mode": "undo",
+                        "field": "threshold", "site": feature,
+                    });
+                } else if has_apply_offer
+                    && let Some(rule) = layout
+                    && let Some(width) = rule.width
+                {
+                    let choices = threshold_choices(&rule.feature, width);
+                    let keys: Vec<_> = choices.iter().map(|(k, ..)| k.clone()).collect();
+                    let intents: Map<_, _> = choices
+                        .into_iter()
+                        .map(|(k, _, i)| (k, Value::String(i)))
+                        .collect();
+                    requests.push(json!({
+                        "method":"propose_site",
+                        "owner":"string","action":"string","id":"string","revision":"string","change":"string"
+                    }));
+                    include_outcome = true;
+                    reply["edit_site"] = json!({
+                        "method": "propose_site", "mode": "apply", "field": "threshold",
+                        "site": rule.feature, "choices": keys, "intents": intents,
+                    });
+                    reply["outcome"] = json!({
+                        "states": OUTCOME_STATES,
+                        "confirmation": "Verify site, choice and intent after reload.",
+                    });
+                }
             }
             if include_outcome {
                 requests.push(json!({"method":"outcome","proposal":"string","revision":"string"}));
@@ -345,7 +365,8 @@ fn handle_describe(ws: &Workspace, state: &HostState) -> Value {
 }
 
 fn handle_public_query(ws: &Workspace, state: &HostState, fields: &Map<String, Value>) -> Value {
-    let Discovery::PublicAction { owner, .. } = discover(ws, state) else {
+    let empty = SourceMap::new();
+    let Discovery::PublicAction { owner, .. } = discover(ws, state, &empty) else {
         return error_json("unauthorized");
     };
     let (Some(req_owner), Some(action), Some(id)) = (
@@ -370,15 +391,16 @@ fn handle_private_explain(ws: &Workspace, state: &HostState, fields: &Map<String
     let Some(revision) = fields.get("revision").and_then(Value::as_str) else {
         return error_json("invalid_request");
     };
+    let empty = SourceMap::new();
     let Discovery::PrivateLayout {
         owner,
         grant,
         revision: live_rev,
         rule,
         hit,
-        component,
+        loaded_components,
         ..
-    } = discover(ws, state)
+    } = discover(ws, state, &empty)
     else {
         return error_json("missing");
     };
@@ -389,12 +411,13 @@ fn handle_private_explain(ws: &Workspace, state: &HostState, fields: &Map<String
         .filter(|p| p.owner == owner)
         .and_then(|p| p.layout);
     ws.explain_causal_hit(&hit, grant, false, obs.as_ref())
-        .map(|exp| redact_private_causal(&exp, &rule, component.as_deref(), &owner))
+        .map(|exp| redact_private_causal(&exp, &rule, &loaded_components, &owner))
         .unwrap_or_else(|e| error_json(e.code()))
 }
 
 fn handle_public_explain(ws: &Workspace, state: &HostState, fields: &Map<String, Value>) -> Value {
-    let Discovery::PublicAction { owner, .. } = discover(ws, state) else {
+    let empty = SourceMap::new();
+    let Discovery::PublicAction { owner, .. } = discover(ws, state, &empty) else {
         return error_json("unauthorized");
     };
     let (Some(req_owner), Some(action), Some(id), Some(revision)) = (
@@ -534,7 +557,8 @@ fn handle_publish_explanation(
     {
         return error_json("invalid_request");
     }
-    let live_rev = match discover(ws, state) {
+    let empty = SourceMap::new();
+    let live_rev = match discover(ws, state, &empty) {
         Discovery::Waiting => return error_json("missing"),
         Discovery::PrivateLayout { revision, .. } | Discovery::PublicAction { revision, .. } => {
             revision
@@ -575,4 +599,26 @@ pub(super) fn serve_ndjson(shared: &SharedBridge, mut input: impl BufRead, mut o
         }
     }
     shared.disconnect_peer();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_wire_request_handles_trailing_backslash_without_panicking() {
+        for bad in [
+            b"{\"\\".as_slice(),
+            b"{\"a\\".as_slice(),
+            b"{\"a\":\"b\\".as_slice(),
+            b"{\"\\\"".as_slice(),
+        ] {
+            assert_eq!(parse_wire_request(bad), Err("invalid_request"));
+        }
+        assert_eq!(
+            parse_wire_request(br#"{"method":"status","method":"describe"}"#),
+            Err("invalid_request")
+        );
+        assert!(parse_wire_request(br#"{"method":"status"}"#).is_ok());
+    }
 }

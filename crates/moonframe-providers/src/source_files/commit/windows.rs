@@ -31,7 +31,15 @@ const PREVIOUS: &str = "previous";
 #[cfg(windows)]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
 #[cfg(windows)]
+const FILE_READ_ATTRIBUTES: u32 = 0x0080;
+#[cfg(windows)]
 const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+#[cfg(windows)]
+const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+#[cfg(windows)]
+const FILE_SHARE_READ: u32 = 0x0000_0001;
+#[cfg(windows)]
+const FILE_SHARE_WRITE: u32 = 0x0000_0002;
 
 pub(in crate::source_files) fn run(
     app: &Path,
@@ -41,7 +49,7 @@ pub(in crate::source_files) fn run(
     if owner != patch.owner() {
         return Err(CommitError::Denied);
     }
-    let folder = destination(app, owner)?;
+    let (folder, dir_locks) = destination(app, owner)?;
     let (name, target_dir) = match owner.strip_prefix("component:") {
         Some(component) => {
             if patch.source().is_none() {
@@ -58,7 +66,7 @@ pub(in crate::source_files) fn run(
     }
     let before = read_regular_file(&folder.join(&name))?;
     let after = patch.apply_to(&before).map_err(|_| CommitError::Conflict)?;
-    Pending::stage(folder, name, before, after)?.publish(app, owner)
+    Pending::stage(folder, dir_locks, name, before, after)?.publish(app, owner)
 }
 
 fn is_reparse_or_link(meta: &Metadata) -> bool {
@@ -71,6 +79,33 @@ fn is_reparse_or_link(meta: &Metadata) -> bool {
     #[cfg(not(windows))]
     {
         meta.file_type().is_symlink()
+    }
+}
+
+/// Verify `path` is a real non-reparse directory. On Windows, opens and retains
+/// a directory handle without `FILE_SHARE_DELETE` so no other process can
+/// rename, delete, or replace the directory (or swap it for a junction) while
+/// the handle stays alive.
+fn lock_dir_node(path: &Path) -> Result<Option<File>, CommitError> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        let dir = OpenOptions::new()
+            .access_mode(FILE_READ_ATTRIBUTES)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+            .share_mode(FILE_SHARE_READ | FILE_SHARE_WRITE)
+            .open(path)
+            .map_err(|_| CommitError::Denied)?;
+        let meta = dir.metadata().map_err(|_| CommitError::Denied)?;
+        if is_reparse_or_link(&meta) || !meta.is_dir() {
+            return Err(CommitError::Denied);
+        }
+        Ok(Some(dir))
+    }
+    #[cfg(not(windows))]
+    {
+        verify_dir_node(path)?;
+        Ok(None)
     }
 }
 
@@ -121,7 +156,7 @@ fn read_regular_file(path: &Path) -> Result<String, CommitError> {
     files::read_text(file).map_err(|_| CommitError::Conflict)
 }
 
-fn destination(app: &Path, owner: &str) -> Result<PathBuf, CommitError> {
+fn destination(app: &Path, owner: &str) -> Result<(PathBuf, Vec<File>), CommitError> {
     let temp = std::env::temp_dir()
         .canonicalize()
         .map_err(|_| CommitError::Denied)?;
@@ -138,6 +173,7 @@ fn destination(app: &Path, owner: &str) -> Result<PathBuf, CommitError> {
         return Err(CommitError::Denied);
     }
     let mut cursor = PathBuf::new();
+    let mut locks = Vec::new();
     let mut saw_root = false;
     for part in app.components() {
         match part {
@@ -158,8 +194,8 @@ fn destination(app: &Path, owner: &str) -> Result<PathBuf, CommitError> {
                     return Err(CommitError::Denied);
                 }
                 cursor.push(segment);
-                if saw_root {
-                    verify_dir_node(&cursor)?;
+                if saw_root && let Some(lock) = lock_dir_node(&cursor)? {
+                    locks.push(lock);
                 }
             },
             Component::CurDir | Component::ParentDir => return Err(CommitError::Denied),
@@ -170,14 +206,20 @@ fn destination(app: &Path, owner: &str) -> Result<PathBuf, CommitError> {
     }
     if component.is_some() {
         cursor.push("components");
-        verify_dir_node(&cursor)?;
-        return Ok(cursor);
+        if let Some(lock) = lock_dir_node(&cursor)? {
+            locks.push(lock);
+        }
+        return Ok((cursor, locks));
     }
     cursor.push("mods");
-    verify_dir_node(&cursor)?;
+    if let Some(lock) = lock_dir_node(&cursor)? {
+        locks.push(lock);
+    }
     cursor.push(owner);
-    verify_dir_node(&cursor)?;
-    Ok(cursor)
+    if let Some(lock) = lock_dir_node(&cursor)? {
+        locks.push(lock);
+    }
+    Ok((cursor, locks))
 }
 
 fn map_exclusive_error(error: &io::Error) -> CommitError {
@@ -212,6 +254,10 @@ struct Pending {
     target: String,
     folder: PathBuf,
     private: PathBuf,
+    /// Non-delete-shared Windows directory handles pinning every walked
+    /// directory from root through `folder` and `private` against concurrent
+    /// rename, deletion, or junction replacement during publication.
+    _dir_locks: Vec<File>,
     before: String,
     after: String,
 }
@@ -219,6 +265,7 @@ struct Pending {
 impl Pending {
     fn stage(
         folder: PathBuf,
+        mut dir_locks: Vec<File>,
         target: String,
         before: String,
         after: String,
@@ -229,6 +276,9 @@ impl Pending {
         let name = files::temporary_name(OsStr::new(&target));
         let private = folder.join(&name);
         fs::create_dir(&private).map_err(|_| CommitError::Io)?;
+        if let Some(lock) = lock_dir_node(&private)? {
+            dir_locks.push(lock);
+        }
         let candidate = private.join(CANDIDATE);
         let mut file = OpenOptions::new()
             .write(true)
@@ -242,6 +292,7 @@ impl Pending {
             target,
             folder,
             private,
+            _dir_locks: dir_locks,
             before,
             after,
         })
@@ -249,7 +300,7 @@ impl Pending {
 
     fn publish(self, app: &Path, owner: &str) -> Result<(), CommitError> {
         // Re-walk the full path to detect symlink/reparse swaps or replaced directories.
-        let current = destination(app, owner)?;
+        let (current, _recheck_locks) = destination(app, owner)?;
         if current != self.folder {
             return Err(CommitError::Conflict);
         }
@@ -320,9 +371,9 @@ mod tests {
         }
 
         fn stage(&self, after: &str) -> Pending {
-            let folder = destination(&self.root, OWNER).unwrap();
+            let (folder, dir_locks) = destination(&self.root, OWNER).unwrap();
             let before = read_regular_file(&folder.join(MODULE)).unwrap();
-            Pending::stage(folder, MODULE.into(), before, after.into()).unwrap()
+            Pending::stage(folder, dir_locks, MODULE.into(), before, after.into()).unwrap()
         }
 
         fn private(&self) -> PathBuf {
@@ -455,15 +506,26 @@ mod tests {
         let pending = app.stage(UPDATED);
         let folder = app.target.parent().unwrap();
         let moved = folder.with_file_name("moved");
-        fs::rename(folder, &moved).unwrap();
-        fs::create_dir(folder).unwrap();
-        fs::write(&app.target, SOURCE).unwrap();
-        assert_eq!(
-            pending.publish(&app.root, OWNER),
-            Err(CommitError::Conflict)
-        );
-        assert_eq!(fs::read_to_string(moved.join(MODULE)).unwrap(), SOURCE);
-        assert_eq!(fs::read_to_string(&app.target).unwrap(), SOURCE);
+        #[cfg(windows)]
+        {
+            // Held non-delete-shared directory handles prevent renaming or
+            // replacing `folder` while `pending` is alive.
+            assert!(fs::rename(folder, &moved).is_err());
+            drop(pending);
+            assert_eq!(fs::read_to_string(&app.target).unwrap(), SOURCE);
+        }
+        #[cfg(not(windows))]
+        {
+            fs::rename(folder, &moved).unwrap();
+            fs::create_dir(folder).unwrap();
+            fs::write(&app.target, SOURCE).unwrap();
+            assert_eq!(
+                pending.publish(&app.root, OWNER),
+                Err(CommitError::Conflict)
+            );
+            assert_eq!(fs::read_to_string(moved.join(MODULE)).unwrap(), SOURCE);
+            assert_eq!(fs::read_to_string(&app.target).unwrap(), SOURCE);
+        }
     }
 
     #[test]

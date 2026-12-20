@@ -44,6 +44,7 @@ class ReviewChannel:
         self.sock_path = sock_path
         self._server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
         self._server.bind(str(sock_path))
+        os.chmod(sock_path, 0o600)
         self._server.listen(1)
         self._server.settimeout(25.0)
         self._conn: socket.socket | None = None

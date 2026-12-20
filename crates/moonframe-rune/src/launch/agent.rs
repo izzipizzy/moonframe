@@ -16,3 +16,7 @@ mod session;
 #[allow(unused_imports)]
 pub use cli::{AgentConfig, AgentTransport, attach, causal_window_agent, parse_cli};
 use cli::{MAX_GOAL_BYTES, current_pick};
+#[allow(unused_imports)]
+pub(crate) use cli::{RecordedPick, is_active, record_pick};
+#[cfg(test)]
+pub(crate) use cli::{clear_pick_for_test, connect_in_process_for_test};

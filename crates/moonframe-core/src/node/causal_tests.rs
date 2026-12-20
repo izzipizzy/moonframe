@@ -907,3 +907,65 @@ fn redraw_summary_counts_storm_row_refreshes_state_key_diffs_and_redacts_publicl
     assert!(ws.trace_view(SHELL, false));
     assert!(ws.slot(SHELL).unwrap().redraw_summary(true).is_none());
 }
+
+#[test]
+fn large_state_budget_exhaustion_marks_unknown_instead_of_unchanged() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("main.luau"),
+        r#"return mod {
+            init = function()
+                local big = {}
+                for i = 1, 5000 do
+                    big[i] = i
+                end
+                return { aaa_big = big, zzz_counter = 0 }
+            end,
+            update = function(state, msg)
+                if msg == "bump" then
+                    state.zzz_counter += 1
+                end
+            end,
+            view = function(state)
+                return ui.button {
+                    tostring(state.zzz_counter),
+                    msg = "bump",
+                    semantic = { action = "counter.bump", id = "big" },
+                }
+            end,
+        }"#,
+    )
+    .unwrap();
+
+    let mut ws = Workspace::open(dir.path(), false);
+    assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+    assert!(ws.trace_view(SHELL, true));
+    ws.send(SHELL, SHELL, Data::from("bump"));
+    let rev = ws.view_actions(SHELL, READ).unwrap().revision;
+    let exp = ws
+        .explain_causal(
+            SHELL,
+            READ,
+            &target("counter.bump", "big"),
+            &rev,
+            None,
+            true,
+            None,
+        )
+        .unwrap();
+    let rs = exp
+        .cause
+        .redraw_summary
+        .as_ref()
+        .expect("redraw summary while traced");
+    assert_eq!(rs.updates, 1);
+    assert_eq!(
+        rs.unchanged_updates, 0,
+        "truncated diff must not count as unchanged"
+    );
+    assert!(rs.state_diff_incomplete, "must report budget exhaustion");
+    assert_eq!(rs.unknown_state_updates, 1);
+    let data = rs.data();
+    assert_eq!(data.get("state_diff_incomplete"), Some(&Data::Bool(true)));
+    assert_eq!(data.get("unknown_state_updates"), Some(&Data::Integer(1)));
+}

@@ -9,31 +9,13 @@
 use {
     crate::{
         Component, Error, Node, Rules, Stylesheet, TabKind,
-        component::Library,
+        component::{COMPONENT_FIELDS, Library},
         read::{Cx, Fields, NO_NAMES, Read as _},
         vm::{self, CachedChunk, Meter},
     },
     mlua::{Lua, Table, Value},
     std::{collections::BTreeMap, path::PathBuf, thread},
 };
-
-/// Same field allowlist as `component::COMPONENT_FIELDS`.
-const COMPONENT_FIELDS: &[&str] = &[
-    "title",
-    "description",
-    "category",
-    "when",
-    "props",
-    "styles",
-    "icon",
-    "usage",
-    "example",
-    "build",
-    "init",
-    "update",
-    "tab",
-    "subscribe",
-];
 
 struct MetaJob<'a> {
     name: String,

@@ -319,6 +319,10 @@ pub struct RedrawSummary {
     pub row_refreshes: u64,
     /// Number of successful `update` calls that produced no observable top-level state change.
     pub unchanged_updates: u64,
+    /// Number of successful `update` calls whose state diff could not be proven unchanged because the scan budget was exceeded.
+    pub unknown_state_updates: u64,
+    /// Whether any traced state snapshot exceeded the bounded visit budget.
+    pub state_diff_incomplete: bool,
     /// Breakdown of draws and row refreshes by [`view_cause_kind`] token.
     pub by_cause: BTreeMap<String, u64>,
     /// Top invalidating `app` input keys with counts (private keys folded to `"<private>"` in public mode).
@@ -360,6 +364,14 @@ impl RedrawSummary {
             ("draws", count_i64(self.draws)),
             ("row_refreshes", count_i64(self.row_refreshes)),
             ("unchanged_updates", count_i64(self.unchanged_updates)),
+            (
+                "unknown_state_updates",
+                count_i64(self.unknown_state_updates),
+            ),
+            (
+                "state_diff_incomplete",
+                Data::Bool(self.state_diff_incomplete),
+            ),
             ("by_cause", Data::Map(by_cause)),
             ("top_invalidating_inputs", Data::List(top_inputs)),
             ("changed_key_count", usize_i64(self.changed_key_count)),

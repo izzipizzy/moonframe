@@ -375,6 +375,13 @@ impl Ui {
                     obs.clone(),
                 ));
             }
+            if crate::launch::agent::is_active() {
+                crate::launch::agent::record_pick(crate::launch::agent::RecordedPick {
+                    owner: crumb.owner.clone(),
+                    action: crumb.picked_action.as_deref().cloned(),
+                    layout: observation.cloned(),
+                });
+            }
             if asker == moonframe_core::DEVTOOLS {
                 self.select_source(&crumb, &at, &report);
             }

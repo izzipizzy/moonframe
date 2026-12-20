@@ -20,12 +20,14 @@ use {
     },
     serde_json::{Map, Value, json},
     std::{
-        collections::BTreeSet,
+        collections::{BTreeSet, HashMap},
         fs,
         path::PathBuf,
         sync::{Mutex, OnceLock},
     },
 };
+
+pub(super) type SourceMap = HashMap<PathBuf, String>;
 
 const MAX_INTERNED: usize = 256;
 pub(super) const RELAY_NARROW_THRESHOLD: u32 = 280;
@@ -45,6 +47,7 @@ pub(super) struct ActiveLayoutReview {
     pub(super) client: AgentClient,
     pub(super) summary: Option<ReviewSummary>,
     pub(super) confirmation: Option<Value>,
+    pub(super) undo_backup: Option<(LayoutGrant, PathBuf, String)>,
 }
 
 pub(super) struct ActiveThresholdReview {
@@ -59,6 +62,7 @@ pub(super) struct ActiveThresholdReview {
     pub(super) state: &'static str,
     pub(super) written: bool,
     pub(super) loaded_revision: Option<String>,
+    pub(super) undo_backup: Option<(ThresholdMode, PathBuf, String)>,
 }
 
 pub(super) enum ActiveReview {
@@ -84,6 +88,7 @@ impl Drop for SocketCleanup {
 
 pub(super) struct HostState {
     pub(super) goal: Option<String>,
+    pub(super) reviewer_attached: bool,
     pub(super) proposal_count: u64,
     pub(super) active: Option<ActiveReview>,
     pub(super) archived: Vec<ArchivedReceipt>,
@@ -94,9 +99,10 @@ pub(super) struct HostState {
 }
 
 impl HostState {
-    pub(super) fn new(goal: Option<String>) -> Self {
+    pub(super) fn new(goal: Option<String>, reviewer_attached: bool) -> Self {
         Self {
             goal,
+            reviewer_attached,
             proposal_count: 0,
             active: None,
             archived: Vec::new(),
@@ -119,10 +125,16 @@ impl HostState {
         let (proposal_id, revision) = match active {
             ActiveReview::Layout(mut r) => {
                 r.controller.reject();
+                if let Some(inv) = r.undo_backup.take() {
+                    self.layout_inverse = Some(inv);
+                }
                 (r.proposal_id, r.revision)
             },
             ActiveReview::Threshold(mut r) => {
                 r.controller.reject();
+                if let Some(inv) = r.undo_backup.take() {
+                    self.threshold_inverse = Some(inv);
+                }
                 (r.proposal_id, r.revision)
             },
         };
@@ -152,7 +164,7 @@ pub(super) enum Discovery {
         revision: String,
         rule: LayoutRule,
         hit: LayoutHit,
-        component: Option<String>,
+        loaded_components: Vec<String>,
         offer: Option<(u32, String, Option<String>)>,
     },
     PublicAction {
@@ -325,21 +337,54 @@ pub(super) fn extract_width_constant(source: &str, feature: &str, minimum: u32) 
     (source.lines().filter(|line| *line == decl).count() == 1).then(|| constant.to_owned())
 }
 
+/// Collect candidate component and mounted-owner source paths purely from
+/// in-memory workspace metadata (zero filesystem I/O on the window thread).
+pub(super) fn candidate_source_paths(ws: &Workspace) -> Vec<PathBuf> {
+    let mut paths = BTreeSet::new();
+    for owner in mounted_owners(ws) {
+        if let Some(slot) = ws.slot(&owner) {
+            if let Some(src) = slot.source() {
+                paths.insert(src.to_path_buf());
+            }
+            if let Ok(loaded) = slot.loaded_components() {
+                for name in loaded {
+                    if let Some(comp) = ws.components().iter().find(|c| c.name == name) {
+                        paths.insert(comp.path.clone());
+                    }
+                }
+            }
+        }
+    }
+    paths.into_iter().collect()
+}
+
+/// Read candidate source files strictly off the UI thread.
+pub(super) fn read_sources_off_thread(paths: &[PathBuf]) -> SourceMap {
+    let mut out = SourceMap::with_capacity(paths.len());
+    for path in paths {
+        if let Ok(src) = fs::read_to_string(path) {
+            out.insert(path.clone(), src);
+        }
+    }
+    out
+}
+
 fn find_component_site(
     ws: &Workspace,
     owner: &str,
     feature: &str,
     minimum: u32,
+    sources: &SourceMap,
 ) -> Option<(String, PathBuf, String, String)> {
     for name in ws.slot(owner)?.loaded_components().ok()? {
         let Some(comp) = ws.components().iter().find(|c| c.name == name) else {
             continue;
         };
-        let Ok(source) = fs::read_to_string(&comp.path) else {
+        let Some(source) = sources.get(&comp.path) else {
             continue;
         };
-        if let Some(constant) = extract_width_constant(&source, feature, minimum) {
-            return Some((name, comp.path.clone(), source, constant));
+        if let Some(constant) = extract_width_constant(source, feature, minimum) {
+            return Some((name, comp.path.clone(), source.clone(), constant));
         }
     }
     None
@@ -385,10 +430,11 @@ pub(super) fn layout_offer_for(
     ws: &Workspace,
     owner: &str,
     rule: &LayoutRule,
+    sources: &SourceMap,
 ) -> Option<(LayoutGrant, PathBuf, String, u32, String)> {
     let width = rule.width?;
     let (component, path, source, constant) =
-        find_component_site(ws, owner, &rule.feature, rule.minimum)?;
+        find_component_site(ws, owner, &rule.feature, rule.minimum, sources)?;
     if rule.shown && rule.minimum == 0 && width < RELAY_NARROW_THRESHOLD {
         let intent = if rule.feature == "time_inline" {
             format!("Move time below the name under {RELAY_NARROW_THRESHOLD} points")
@@ -463,7 +509,7 @@ pub(super) fn threshold_choices(feature: &str, width: u32) -> Vec<(String, u32, 
 pub(super) fn redact_private_causal(
     explanation: &CausalExplanation,
     rule: &LayoutRule,
-    component: Option<&str>,
+    loaded_components: &[String],
     owner: &str,
 ) -> Value {
     let raw = to_json(&explanation.data());
@@ -507,7 +553,9 @@ pub(super) fn redact_private_causal(
             let lower = sel.to_ascii_lowercase();
             let safe = if sel.starts_with('.')
                 || lower.contains(&owner.to_ascii_lowercase())
-                || component.is_some_and(|c| lower.contains(&c.to_ascii_lowercase()))
+                || loaded_components
+                    .iter()
+                    .any(|c| lower.contains(&c.to_ascii_lowercase()))
                 || lower.contains("conversation")
                 || lower.contains("sidebar")
             {
@@ -579,12 +627,19 @@ fn build_public_action(
     owner: &str,
     target: SemanticAction,
     row: &Node,
+    sources: &SourceMap,
 ) -> Option<Discovery> {
     let grant = grant_for(ws, owner).ok()?;
     let revision = ws.component_revision(owner, grant).ok()?;
     let snap = ws.query_action(owner, READ_SCOPE, &target).ok()?;
     let layout = row.public_layout().as_ref().and_then(parse_layout_rule);
-    let has_apply_offer = state.threshold_inverse.is_none()
+    let has_threshold_undo = state.threshold_inverse.is_some()
+        || matches!(
+            &state.active,
+            Some(ActiveReview::Threshold(r)) if r.undo_backup.is_some()
+        );
+    let has_apply_offer = state.reviewer_attached
+        && !has_threshold_undo
         && layout.as_ref().is_some_and(|rule| {
             !rule.shown
                 && rule
@@ -593,8 +648,8 @@ fn build_public_action(
                 && ws
                     .slot(owner)
                     .and_then(|s| s.source())
-                    .and_then(|src| fs::read_to_string(src).ok())
-                    .and_then(|src| extract_width_constant(&src, &rule.feature, rule.minimum))
+                    .and_then(|src| sources.get(src))
+                    .and_then(|src| extract_width_constant(src, &rule.feature, rule.minimum))
                     .is_some()
         });
     Some(Discovery::PublicAction {
@@ -608,7 +663,7 @@ fn build_public_action(
     })
 }
 
-pub(super) fn discover(ws: &Workspace, state: &HostState) -> Discovery {
+pub(super) fn discover(ws: &Workspace, state: &HostState, sources: &SourceMap) -> Discovery {
     let pick = current_pick();
     let mut owners = mounted_owners(ws);
     if let Some(p) = &pick
@@ -622,7 +677,7 @@ pub(super) fn discover(ws: &Workspace, state: &HostState) -> Discovery {
         && let Some((_, target)) = &p.action
         && let Some(view) = ws.slot(&p.owner).and_then(|s| s.view())
         && let Some(row) = find_node(view, &mut |n| n.semantic_action() == Some(target))
-        && let Some(found) = build_public_action(ws, state, &p.owner, target.clone(), row)
+        && let Some(found) = build_public_action(ws, state, &p.owner, target.clone(), row, sources)
     {
         return found;
     }
@@ -649,11 +704,19 @@ pub(super) fn discover(ws: &Workspace, state: &HostState) -> Discovery {
         let Ok(revision) = ws.component_revision(owner, grant) else {
             continue;
         };
-        let component = find_component_site(ws, owner, &rule.feature, rule.minimum).map(|c| c.0);
-        let offer = if state.layout_inverse.is_some() {
+        let loaded_components = ws
+            .slot(owner)
+            .and_then(|s| s.loaded_components().ok())
+            .unwrap_or_default();
+        let has_layout_undo = state.layout_inverse.is_some()
+            || matches!(
+                &state.active,
+                Some(ActiveReview::Layout(r)) if r.undo_backup.is_some()
+            );
+        let offer = if !state.reviewer_attached || has_layout_undo {
             None
         } else {
-            layout_offer_for(ws, owner, &rule).map(|(_, _, _, next, intent)| {
+            layout_offer_for(ws, owner, &rule, sources).map(|(_, _, _, next, intent)| {
                 let req = (rule.feature == "time_inline")
                     .then(|| "Keep the time visible in a narrow sidebar".to_owned());
                 (next, intent, req)
@@ -665,7 +728,7 @@ pub(super) fn discover(ws: &Workspace, state: &HostState) -> Discovery {
             revision,
             rule,
             hit,
-            component,
+            loaded_components,
             offer,
         };
     }
@@ -682,7 +745,7 @@ pub(super) fn discover(ws: &Workspace, state: &HostState) -> Discovery {
                 continue;
             };
             if let Some(target) = row.semantic_action().cloned()
-                && let Some(found) = build_public_action(ws, state, owner, target, row)
+                && let Some(found) = build_public_action(ws, state, owner, target, row, sources)
             {
                 return found;
             }

@@ -190,6 +190,19 @@ pub struct ThresholdEdit {
 }
 
 impl ThresholdMode {
+    /// Clone an undo grant so a host can restore undo capability if an undo
+    /// review is rejected, stale, or fails before publication. Returns `None`
+    /// for forward apply grants.
+    pub fn retry_undo(&self) -> Option<Self> {
+        match self {
+            Self::Apply(_) => None,
+            Self::Undo(undo) => Some(Self::Undo(ThresholdUndo {
+                change: Arc::clone(&undo.change),
+                revision: undo.revision.clone(),
+            })),
+        }
+    }
+
     pub(in crate::window_agent) fn meta(
         &self,
         choice: Option<&str>,
