@@ -166,6 +166,16 @@ impl Registry {
         })
     }
 
+    /// Describes `object` through `source` using a host-minted [`DescribePermit`].
+    /// Permission to describe an object never grants permission to open it.
+    pub fn describe(
+        &self,
+        object: &ObjectRef,
+        source: &dyn ObjectSource,
+    ) -> Result<crate::Description, Error> {
+        source.describe(&DescribePermit(object.clone()))
+    }
+
     /// Bind approved intent to one caller, exact receiver and selected revision.
     /// Permission to describe an object does not grant permission to open it.
     pub fn offer(

@@ -17,6 +17,8 @@ mod click_held_bench;
 mod command_palette;
 mod component_capture;
 mod composer_field;
+#[cfg(all(feature = "desktop", feature = "wasm"))]
+mod desktop_wasm;
 #[cfg(feature = "studio")]
 pub(crate) mod devtools_save;
 mod divider_keys;

@@ -250,11 +250,27 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
     }
     tracing::info!(provider = %context.name, "running");
     context.status(moonframe_core::entries::EntryState::Ok, None);
+    let guards_desktop = context
+        .caller
+        .capabilities
+        .iter()
+        .any(|name| name == crate::capability::DESKTOP_ACTIONS);
     loop {
         if context.stopped() {
             return;
         }
         let result = match context.messages.recv_timeout(context.manifest.interval) {
+            Ok(message) if guards_desktop && crate::capability::forged_desktop_event(&message) => {
+                tracing::warn!(provider = %context.name, from = %message.from, "dropped a mod's message shaped as a desktop_event");
+                continue;
+            },
+            Ok(message)
+                if guards_desktop
+                    && crate::capability::stale_desktop_event(&message, context.instance_epoch) =>
+            {
+                tracing::debug!(provider = %context.name, epoch = context.instance_epoch, "dropped stale desktop_event");
+                continue;
+            },
             Ok(message) => {
                 // `guarded` takes an `FnMut`; the message is moved in once.
                 let mut data = Some(message.data);

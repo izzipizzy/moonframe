@@ -141,3 +141,17 @@ has no effect on Player. Each process owns its own playback slot.
 
 This adapter handles local files. Virtual documents and arbitrary Luau
 tables have no external representation here. No Wasm imports or WIT changes.
+
+## Wasm capabilities
+
+Hosts with the optional `desktop` feature can also register `desktop.objects`
+(`describe`) and `desktop.actions` (`discover`, `invoke`, `status`, `cancel`,
+`watch`, `unwatch`) on both GPUI and Rune via
+`Moonframe::desktop_capabilities(DesktopCapabilities::new(...))` over the
+existing `host-call` WIT import. Each loaded provider instance receives a
+private epoch-scoped `DesktopBinding` with opaque aliases, strict 64 KiB JSON
+v1 validation (rejecting duplicate keys, unknown fields and unsupported
+versions), and host-only `desktop_event` notifications delivered through the
+worker queue with forgery and active-epoch checks. Use
+`moonframe_provider::desktop` in Rust guests (`examples/desktop-provider`);
+see [Desktop objects and actions](wasm-providers.md#desktop-objects-and-actions).

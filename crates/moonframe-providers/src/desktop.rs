@@ -1,6 +1,16 @@
 //! A trusted host binds one preview command and its source. The receiver
 //! never gets a path. A session and its private callbacks belong to one window.
+// keep-sorted start
 mod drop_files;
+mod wasm;
+// keep-sorted end
+
+pub use {
+    moonframe_desktop,
+    wasm::{
+        ACTIONS_CAPABILITY, CONTROL_LIMIT, DesktopBinding, DesktopCapabilities, OBJECTS_CAPABILITY,
+    },
+};
 
 use {
     moonframe_core::{Data, DesktopRequest, DesktopScope, Workspace},
