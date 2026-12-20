@@ -160,7 +160,11 @@ listing while a worker checks the disk. Cold discovery still enumerates names
 first. Large folders can show provisional rows while metadata is filled in.
 
 Sorting, filtering, and toggling hidden files reuse the scanned entries.
-Selection stays local unless a preview or active tool needs it. Previews and directory scans skip superseded requests;
+Selection stays local unless a preview or active tool needs it. When files are
+added, sorted or renamed, a single selection stays on the same file. If that
+file was deleted or replaced, even under the same name, the selection clears.
+On a volume that records no creation times, it also clears when its row moves.
+Several selected files are cleared by any change to the folder. Previews and directory scans skip superseded requests;
 transfers run on a separate FIFO worker. The status bar shows pending file
 operations. The filter searches filenames in the current folder, not subfolders.
 

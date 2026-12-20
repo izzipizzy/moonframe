@@ -1,6 +1,7 @@
 //! A trusted host binds one preview command and its source. The receiver
 //! never gets a path. A session and its private callbacks belong to one window.
 // keep-sorted start
+pub mod collection;
 mod drop_files;
 pub mod shelf;
 mod transport;

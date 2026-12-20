@@ -51,6 +51,9 @@ pub(crate) struct Entry {
     /// Stable identity (device + inode mixed); survives rename and metadata
     /// changes, and is the same for the provisional and the complete row. 0 = unknown.
     pub(crate) id: u64,
+    /// Tells a file from a later one that got the same inode. 0 = not known:
+    /// the row is provisional, or its volume records no creation times.
+    pub(crate) born: u64,
     /// Identity and version of a regular WAV file, checked again by an offer.
     #[cfg(all(feature = "desktop", unix))]
     pub(crate) stamp: Option<Box<crate::offer::Stamp>>,
@@ -104,6 +107,12 @@ impl Entry {
                     .into(),
             ),
         ]);
+        if self.born != 0
+            && let Data::Map(fields) = &mut row
+        {
+            // A number, not a string: every visible row pays for this.
+            fields.insert("born".into(), (self.born as i64).into());
+        }
         if self.package
             && let Data::Map(fields) = &mut row
         {

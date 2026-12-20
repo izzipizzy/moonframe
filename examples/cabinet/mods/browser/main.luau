@@ -22,7 +22,14 @@ type State = {
 	inspector: boolean, strip: number, viewport: any, preferred_col: number?, scrub: any,
 	tool: string?, requested: string?, pending: boolean, pending_select: string?, pending_select_first: boolean?,
 	playback: boolean, next_play: number, playing: any, transport: any, transport_hidden: boolean?, detached: boolean?,
-	context_path: string?,
+	context_path: string?, follow: number?, next_follow: number, seeking: boolean?,
+}
+
+-- While a selected file is being found again, its old path may name another one.
+local held: { [string]: boolean } = {
+	["open-selected"] = true, ["rename-open"] = true, ["trash-selected"] = true, ["duplicate-selected"] = true, ["copy-selected"] = true,
+	["copy-pathnames"] = true, ["put-back"] = true, ["package-contents"] = true, ["show-original"] = true, ["open-with"] = true,
+	["shelf-add"] = true, ["quicklook-toggle"] = true, ["ctx-storage-map"] = true,
 }
 
 -- Current folder's virtual list from `provider/fs`: kept outside persisted
@@ -151,6 +158,7 @@ end
 
 local function clear_selection(state: State): { any }
 	state.selection = {}
+	state.follow, state.seeking = nil, nil
 	state.anchor = nil
 	state.selected = nil
 	state.selected_entry = nil
@@ -176,9 +184,7 @@ end
 local function navigate_to(state: State, path: string, position: number?): { any }
 	if path == "" then return {} end
 	-- Reopening the current folder can legitimately publish no change.
-	if path == state.current then
-		return { { to = "provider:fs", msg = { refresh = true } } }
-	end
+	if path == state.current then return { { to = "provider:fs", msg = { refresh = true } } } end
 	if state.history_idx > 0 then
 		state.history[state.history_idx] = {
 			path = state.current, index = state.index, selected = state.selected,
@@ -238,12 +244,11 @@ end
 local function select_entry(state: State, index: number, reveal: boolean, mode: string?, stepping: boolean?): { any }
 	local entry = entries[index]
 	if not entry or state.pending then return {} end
+	state.follow, state.seeking = nil, nil
 	if mode == "toggle" then
 		if state.selection[entry.path] ~= nil then
 			state.selection[entry.path] = nil
-			if next(state.selection) == nil then
-				return clear_selection(state)
-			end
+			if next(state.selection) == nil then return clear_selection(state) end
 			if state.selected == entry.path then
 				-- Hand the primary item to the last remaining selected row.
 				local rest = selected_paths(state)
@@ -294,6 +299,32 @@ local function select_entry(state: State, index: number, reveal: boolean, mode: 
 	return sends
 end
 
+-- The listing moved under the selection. Ask the provider for the row that is
+-- this very file, never scan the directory here. Its answer stays in later
+-- snapshots, matched to their revision. Anything but the same file clears.
+local function follow_selection(state: State, answer: any, revision: number?): { any }
+	local was = state.selected_entry
+	if not was or not was.id or was.id == "0000000000000000" or next(state.selection, (next(state.selection))) ~= nil then
+		return clear_selection(state)
+	elseif not state.follow then
+		state.next_follow += 1
+		state.follow, state.seeking = state.next_follow, true
+		return { { to = "provider:fs", msg = { follow = { request = state.follow, id = was.id, born = was.born } } } }
+	elseif not answer or answer.request ~= state.follow or answer.revision ~= revision then
+		state.seeking = true
+		return {}
+	end
+	local row = if answer.index then entries[answer.index] else nil
+	if not row or row.id ~= was.id then return clear_selection(state) end
+	local moved = row.path ~= was.path
+	state.index, state.anchor, state.reveal, state.seeking = answer.index, answer.index, nil, nil
+	state.selected, state.selected_entry = row.path, row
+	state.selection = { [row.path] = row.dir == true or row.package == true }
+	local sends = selection_demand(state, preview_sends(state))
+	if moved and state.mode == "columns" then table.insert(sends, { to = "provider:fs", msg = { watch = watch_payload(state, state.current) } }) end
+	return sends
+end
+
 local function remember(state: State): any
 	return { to = "tabs", msg = { remember = { path = state.current, mode = state.mode, sort = state.sort,
 		desc = state.descending, hidden = state.show_hidden, tile = state.tile_size } } }
@@ -328,7 +359,7 @@ end
 
 local function playable(state: State): boolean
 	local file = state.selected_entry
-	return state.playback and not state.pending and not state.sheet and not state.modal
+	return state.playback and not state.pending and not state.seeking and not state.sheet and not state.modal
 		and state.revision ~= nil and state.index ~= nil and file ~= nil and file.id ~= nil
 		and not file.dir and not file.symlink and not file.provisional and (next(state.selection) == nil or next(state.selection, (next(state.selection))) == nil)
 		and string.match(string.lower(file.name), "%.wav$") ~= nil
@@ -373,9 +404,12 @@ local function playback_update(state: State, msg: any): { any }?
 	elseif msg.action == "desktop.detach" then
 		local t = state.transport
 		if not t or not t.op or (t.state ~= "playing" and t.state ~= "paused") then return {} end
+		-- Reopening sends even to a hidden window. Only send a new title.
+		local title = if state.playing and (not state.detached or state.playing.titled ~= t.op) then { title = state.playing.name } else nil
+		if title then state.playing.titled = t.op end
 		state.detached = true
 		return {
-			{ to = "app:window", msg = { open = "transport", closed = "transport-closed", send = if state.playing then { title = state.playing.name } else nil } },
+			{ to = "app:window", msg = { open = "transport", closed = "transport-closed", send = title } },
 			{ to = "app:desktop", msg = { method = "mount", component = "player.transport", op = t.op, target = "transport" } },
 		}
 	elseif msg.action == "desktop.transport" then
@@ -412,7 +446,7 @@ return mod {
 			mode = if previous and previous.mode then previous.mode else "list",
 			tile_size = if previous and previous.tile_size then previous.tile_size else 128,
 			clipboard = {}, system_clipboard = false, desktop = false, playback = false, next_play = 0,
-			ticket = if previous then previous.ticket or 0 else 0,
+			ticket = if previous then previous.ticket or 0 else 0, next_follow = if previous then previous.next_follow or 0 else 0,
 			current = "", home = "", history = {}, history_idx = 0, selection = {},
 			shelf = if previous and previous.shelf then previous.shelf else {}, shelf_open = false,
 			filter = "", sort = "name", descending = false, show_hidden = false, listing = {},
@@ -495,25 +529,22 @@ return mod {
 				state.pending_select = nil
 				state.pending_select_first = nil
 				for i, e in entries do
-					if e.path == target then
-						return state, demand(state, select_entry(state, i, true))
-					end
+					if e.path == target then return state, demand(state, select_entry(state, i, true)) end
 				end
 			elseif not state.pending and state.pending_select_first then
 				state.pending_select_first = nil
-				if #entries > 0 then
-					return state, demand(state, select_entry(state, 1, true))
-				end
+				if #entries > 0 then return state, demand(state, select_entry(state, 1, true)) end
 			end
 			if state.selected and state.index then
 				local found = entries[state.index]
-				-- Don't silently retain a replaced file or unverified secondary
-				-- selection across revisions. Never scan the directory in Luau.
-				if not found or found.path ~= state.selected or (state.selected_entry and found.id ~= state.selected_entry.id)
-					or (changed and next(state.selection, (next(state.selection))) ~= nil) then
+				local was = state.selected_entry
+				-- Don't retain an unverified secondary selection across revisions.
+				if changed and next(state.selection, (next(state.selection))) ~= nil then
 					return state, demand(state, clear_selection(state))
+				elseif not found or found.path ~= state.selected or (was and (found.id ~= was.id or (found.born and was.born and found.born ~= was.born))) then
+					return state, demand(state, follow_selection(state, fs.follow, revision))
 				end
-				state.selected_entry = found
+				state.selected_entry, state.seeking = found, nil
 			elseif state.mode == "gallery" and not state.restore and #entries > 0 then
 				return state, demand(state, select_entry(state, 1, true))
 			end
@@ -527,6 +558,7 @@ return mod {
 		end
 		if state.sheet and not (type(msg) == "table" and (msg.operation or msg.desktop)) then return end
 		if type(msg) == "string" then
+			if state.seeking and held[msg] then return end
 			state.context_path = nil
 		end
 		if msg == "back" or msg == "forward" then
@@ -536,9 +568,7 @@ return mod {
 			return
 		elseif msg == "up" then
 			local parent = parent_dir(state.current)
-			if parent ~= state.current then
-				return state, navigate_to(state, parent)
-			end
+			if parent ~= state.current then return state, navigate_to(state, parent) end
 			return
 		elseif msg == "refresh" then
 			return state, { { to = "provider:fs", msg = { refresh = true } } }
@@ -546,10 +576,7 @@ return mod {
 			state.show_hidden = not state.show_hidden
 			return state, { remember(state), { to = "provider:fs", msg = { show_hidden = state.show_hidden } } }
 		elseif msg == "quicklook-close" then
-			if state.modal then
-				state.modal = nil
-				return state
-			end
+			if state.modal then state.modal = nil; return state end
 			if state.quicklook then
 				state.quicklook = false
 				return state, preview_sends(state)
@@ -572,9 +599,7 @@ return mod {
 			return state
 		elseif msg == "rename-open" then
 			local entry = state.selected_entry
-			if not entry then
-				return
-			end
+			if not entry then return end
 			state.modal = "rename"
 			state.modal_value = entry.name
 			state.modal_target = entry.path
@@ -634,10 +659,7 @@ return mod {
 				return state, { { to = "provider:fs", msg = { clipboard = { action = action, paths = paths } } } }
 			end
 			if msg == "copy-pathnames" then return end
-			if state.move_source == "clipboard" then
-				state.moving = nil
-				state.move_source = nil
-			end
+			if state.move_source == "clipboard" then state.moving, state.move_source = nil, nil end
 			state.clipboard = paths
 			return state
 		elseif state.system_clipboard and (msg == "paste-here" or msg == "move-here") then
@@ -662,9 +684,7 @@ return mod {
 		elseif msg == "deselect-all" then
 			return state, clear_selection(state)
 		elseif msg == "select-all" then
-			if state.pending or #entries == 0 then
-				return
-			end
+			if state.pending or #entries == 0 then return end
 			local sends = if state.selected then {} else select_entry(state, 1, true, "all")
 			for _, e in entries do
 				state.selection[e.path] = e.dir == true or e.package == true
@@ -674,17 +694,13 @@ return mod {
 			table.insert(sends, status_send(state, state.selected_entry or entries[1]))
 			return state, sends
 		elseif msg == "extend-up" or msg == "extend-down" then
-			if #entries == 0 then
-				return
-			end
+			if #entries == 0 then return end
 			local idx = state.index
 			local next_idx = if not idx then 1 elseif msg == "extend-down" then math.min(#entries, idx + 1) else math.max(1, idx - 1)
 			return state, select_entry(state, next_idx, true, "range")
 		elseif msg == "shelf-add" then
 			local paths = selected_paths(state)
-			if #paths == 0 then
-				return
-			end
+			if #paths == 0 then return end
 			add_unique(state.shelf, paths)
 			state.shelf_open = true
 			return state
@@ -738,9 +754,7 @@ return mod {
 				return
 			end
 			local visible = entries
-			if #visible == 0 then
-				return
-			end
+			if #visible == 0 then return end
 			local idx = state.index
 			local forward = msg == "move-down" or msg == "step-next"
 			local vertical = msg == "move-up" or msg == "move-down"
@@ -759,15 +773,11 @@ return mod {
 			return state, sends
 		elseif msg == "open-selected" then
 			local entry = state.selected_entry
-			if not entry then
-				return
-			end
+			if not entry then return end
 			if state.desktop and (not entry.dir or entry.symlink or entry.provisional) then
 				return state, { { to = "provider:fs", msg = { desktop = { action = "open", path = entry.path } } } }
 			end
-			if entry.dir then
-				return state, navigate_to(state, entry.path)
-			end
+			if entry.dir then return state, navigate_to(state, entry.path) end
 			return state, { { to = "provider:fs", msg = { open = entry.path } } }
 		elseif type(msg) == "table" then
 			if msg.typed and not state.modal and not state.quicklook and not state.pending then
@@ -930,9 +940,7 @@ return mod {
 				state.context_path = target
 				if state.selection[target] == nil then
 					local entry = entries[index]
-					if entry and entry.path == target then
-						return state, select_entry(state, index, false)
-					end
+					if entry and entry.path == target then return state, select_entry(state, index, false) end
 				end
 				return state
 			elseif msg.col_pick then
@@ -955,9 +963,7 @@ return mod {
 				local entry = entries[index]
 				if not entry or entry.path ~= id then return end
 				local mode = selection_mode(msg)
-				if mode then
-					return state, select_entry(state, index, false, mode)
-				end
+				if mode then return state, select_entry(state, index, false, mode) end
 				if state.selected == id and (entry.dir or entry.package) and next(state.selection, (next(state.selection))) == nil then
 					if state.desktop and (entry.package or entry.symlink or entry.provisional) then
 						return state, { { to = "provider:fs", msg = { desktop = { action = "open", path = id } } } }

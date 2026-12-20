@@ -5,6 +5,7 @@
 
 // keep-sorted start
 mod app;
+mod collection;
 mod command;
 mod component;
 mod export;
@@ -23,6 +24,14 @@ pub use {
     app::{
         AppCandidate, AppDescriptor, AppDirectory, AppId, AppIdentity, AppLease, AppPolicy, Choice,
         Shortcut,
+    },
+    collection::{
+        COLLECTION_ANCHOR_VERSION, CollectionAccess, CollectionAnchor, CollectionClient,
+        CollectionEvent, CollectionGrant, CollectionHandle, CollectionId, CollectionItem,
+        CollectionLease, CollectionPage, CollectionProjection, CollectionQuery, CollectionRegistry,
+        CollectionScope, CollectionSnapshot, CollectionSort, CollectionSource, CollectionState,
+        CollectionView, CollectionWatch, CollectionWatchCanceller, ItemId, MAX_COLLECTION_HANDLES,
+        MAX_COLLECTION_PAGE, MAX_QUERY_BYTES,
     },
     command::{
         AdmittedInput, CommandHandler, CommandId, CommandRef, CommandSpec, Effect, InputSpec,

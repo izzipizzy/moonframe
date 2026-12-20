@@ -3525,6 +3525,12 @@ reloads), `Shelf` (ordered display references only, independent `ShelfOwner`
 leases, explicit offline/expired/revoked states and relink), and `ExportRegistry`
 (deliberate standard representations with sanitized basenames for foreign
 consumers). Keep Cabinet's local path shelf and #465 native file handoff intact.
+To list another app's collection, grant a `CollectionScope` to one
+`CollectionClient` and show it with `CollectionProvider` (docs/desktop-commands.md,
+"Collections from another app"). Rows are nil until loaded: send `show` for the
+visible range with the list's own `revision`. Page only at the current revision.
+Keep a selection by item ID, read its row from each snapshot, and select nothing
+when it is lost. Only `CollectionAnchor` may be persisted, and it grants nothing.
 
 **Cargo features: keep every default.** An app on the library (a Rust
 crate depending on `moonframe`) keeps Moonframe's default features: they
