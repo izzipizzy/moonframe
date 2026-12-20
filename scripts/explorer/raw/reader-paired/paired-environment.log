@@ -1,0 +1,24 @@
+2026-12-16 22:49:42 PST
+ProductName:		macOS
+ProductVersion:		27.0.1
+BuildVersion:		26A434
+arm64
+machdep.cpu.brand_string: Apple M4 Max
+hw.ncpu: 16
+rustc 1.100.1 (20ddd0171 2026-11-25)
+binary: rustc
+commit-hash: 20ddd01716a87c0fcf06ae4752d85a4abc15bcdf
+commit-date: 2026-11-25
+host: aarch64-apple-darwin
+release: 1.100.1
+LLVM version: 23.1.5
+cargo 1.100.1 (3acc79c0c 2026-11-05)
+Python 3.14.7
+3315d225acc01bd54e473a727c09ab4a18b77316
+08acb79912663def050d18fb14b1857de6a8bf510724aabb3b9a46a1ecb208b7  <work>/reader_pairs
+[profile.release]
+codegen-units = 16
+lto           = "thin"
+
+# App-specific sealed bundles; ordinary release builds stay fast to build.
+[profile.bundle]

@@ -30,6 +30,33 @@ crate it leaves `Cargo.toml` and `src/` alone and prints what to add.
 
 The new crate is [examples/host](../examples/host), renamed.
 
+## Desktop commands from Rust
+
+The optional [moonframe-desktop contracts](../crates/moonframe-desktop/README.md)
+let a host register commands and authenticated applications (`AppDirectory`),
+stage ordered display references on a host-scoped typed `Shelf` with independent
+owners, export standard representations (`ExportRegistry`) to unprivileged
+consumers, approve a specific object revision for a chosen receiver, and observe
+cancellable operations. `Documents` adds drafts, checked saves, conflicts and
+recovery, and `SessionFile` a versioned checkpoint of what was open, restored
+without playback. `desktop::session::DesktopSessionHost` in the providers crate
+gives one mod both (see [Documents and sessions](desktop-commands.md#documents-and-sessions)).
+An `UndoHistory` per document, layout or player keeps that owner's checked
+undo and redo for this session. See [undoing a draft](desktop-workflow.md).
+Use one client per authenticated connection on a worker.
+Registration and read grants stay in the trusted host. The crate alone leaves
+existing applications and provider interfaces unchanged.
+`CollectionRegistry` lets a host grant one app bounded, revisioned pages of
+another app's collection, such as Cabinet's open folder (see
+[Collections from another app](desktop-commands.md#collections-from-another-app)).
+With the optional `desktop` feature enabled, both GPUI and Rune hosts also
+support `.desktop_capabilities(DesktopCapabilities)` to expose per-instance
+`desktop.objects` and `desktop.actions` capabilities to Wasm and portable
+providers without changing WIT (see
+[Desktop objects and actions](wasm-providers.md#desktop-objects-and-actions)).
+`moonframe_providers::desktop::review` adds
+[reviewed layout edits with undo](desktop-commands.md#reviewed-layout-edits-and-undo).
+
 ## The dependency
 
 ```toml
@@ -108,6 +135,7 @@ ship only their selected components.
 | `chat-ui-primitives` | Compatibility feature kept alongside `chat-ui` (Moonframe now bundles the full Lucide icon catalog directly). Off by default; enabled by `chat-ui`. |
 | `chat-ui-voice` | Voice channel, huddle bar and call stage components (`voice-channel-item`, `huddle-bar`, `call-stage`) and their demos in the embedded toolbox. Off by default; enabled by `chat-ui`. |
 | `crash` | A panic leaves a report in the state folder, and the next launch offers it as `app.crash`. Off by default. |
+| `desktop` | Optional session-scoped desktop commands (`Moonframe::desktop`) and Wasm capabilities `desktop.objects` / `desktop.actions` (`Moonframe::desktop_capabilities`) on GPUI and Rune. Off by default. |
 | `displays` | `app.displays`, and a mod's window placed with `display` and `fullscreen`. Off by default; without it such a window opens where it would have, and the mod hears why. |
 | `dock` | `app:dock`: a badge and a progress bar on the Dock icon (macOS). Off by default. |
 | `guard` | `app:guard`: a mod holds back closing and quitting. Off by default. |
@@ -133,6 +161,7 @@ ship only their selected components.
 | `markdown` | Rich `ui.markdown` rendering (headings, lists, tables, links and code). |
 | `prose` | The writing editor for `ui.input` with `prose`, `dim` or `typewriter`. Ordinary single-line and multiline inputs remain available without it. |
 | `sealed` | Staged app resources instead of the full embedded toolbox. |
+| `moondata` | Filtered topic subscriptions (`subscribe_where`) and sandboxed Luau transforms for [Moondata](../runtimes/moondata/README.md). Off by default in both the library and the starter. |
 | `studio` | Developer Mode: Inspect Element, the Developer tools (their code editor colors Luau), Reload Modules and the component gallery. Without it the app is always in release mode. |
 | `updates` | Release checks, downloads and in-place app updates. Omitting it hides the updater menu and disables automatic checks. |
 | `acp`, `chat`, `docs`, `forge`, `git`, `shell`, `usage` | The respective built-in native providers. |
@@ -155,8 +184,10 @@ compiled capabilities, not checks that a backend is installed, a provider
 is configured, or the platform implements native web views. They are present
 in headless checks as well as the window. Requesting an omitted browser or
 terminal displays a diagnostic explaining which feature to enable.
-The same applies to rich Markdown and writing fields. The `docs` file
-provider, `markdown` renderer and `prose` editor are independent; select the
+The same applies to rich Markdown and writing fields. On GPUI, enable
+`docs` for both the editor's native `docs` provider and Explorer's read-only
+`files` provider. The separate `files` feature controls WASM access.
+The `docs` providers, `markdown` renderer and `prose` editor are independent. Select the
 ones the app uses. For example, a Markdown preview needs `markdown`, while
 a prose-writing app needs `prose`. `chat-markdown` draws through the native
 renderer, so it needs `markdown` too. `markdown` brings `syntax`, the
@@ -239,7 +270,7 @@ from the app's Luau and provider manifests and prune the shipped toolbox.
 
 Use the GPUI the library re-exports, `moonframe::gpui_kit` (GPUI with
 gpui-component): one app links one GPUI. If your crates name `gpui`
-directly, pin the same version (`gpui-pre` 0.3.10 today).
+directly, pin the same version (`gpui` 0.3.0 today).
 
 ## The app
 
@@ -708,3 +739,7 @@ least one version with a `Deprecated` diagnostic naming its replacement. Once
 removed, it is an unknown key whose suggestion still names the replacement.
 Unknown keys are never tolerated silently: an element that has one draws a
 warning sign and is reported.
+
+For Luau declarations, connected component descriptors, transport
+subscriptions, owner checks, cancellation and opt-in provider wiring, see
+[Desktop commands](desktop-commands.md).

@@ -1,0 +1,57 @@
+16 December 2026 PST. Background moonframe-cast. VirtualMac2,1 macOS 27.2 (26B123), four vCPUs, 8 GiB, 2560 x 1440 at 2x. Apple clang 21.0.0 (clang-2100.4.1.1), Swift 6.4.2, Python 3.9.6. No host UI or input. Synthetic startup-phases/click.luau with --no-user and the existing target/memory16 toolbox. The toolbox tree is outside the hashes. The two release executables, app, AppKit timing hook and pixel observer through pixel in guest.sha256 match frame-delivery. No production or dependency changes.
+
+All seven batches saved, no dropped launches. Two initial attempts to transfer the private stage in command arguments returned broken pipe before staging. A guest-only transfer of the synthetic archive over the VM network with a SHA-256 check worked. The guest manifest covers the measured scripts, binaries and launch logs. Host checksums cover frame-delivery/load.py and seven host logs. The temporary guest stage was removed after checksum checks and the guest suspended and released.
+
+Pilot chronology
+pilot, retry, typed and rename each include Rune trace, GPUI trace, Rune skip and Rune fallback in that order. They recorded dequeue but no host C hooks. No skip or fallback effect is established there. The first library used Pilot.m, the second tried a linker flag, the third a typed section and the fourth a renamed section. The first and third shared a library digest. The experiments did not repair the caller-image check.
+loop used the alternate Route.m and route.py. This recorded early and late run-loop observers around the selected orders plus one gate after window up. The optional usleep(20000) at the gate held Rune for 23.999 ms and GPUI for 25.023 ms. In those single launches Rune sent after the gate and GPUI before. No visibility or live-resize call matched the original image check. Keep this exploratory result separate.
+match used Match.m with dladdr image name containing "-parallel" instead of comparing the image base with image zero. This successfully traced the executable calls. It alone is the successful four-launch pacing pilot.
+paired used the same Match.m and match.py for six balanced six-launch blocks. Both hosts run AppKit-only control and trace. Only Rune runs skip and fallback. The host was shared and became busy. All captures and failed instrumentation attempts are included in routes.csv. Pilot labels on failed hook attempts indicate requested modes only. Some pilots preceded the requested quiet window.
+
+Fields
+Follow raw/frame-delivery/notes.txt and raw/event-delivery/notes.txt for capture metadata, aggregate colors, wall/monotonic anchors and receipts. All new times in route are guest monotonic microseconds. Each entry is [kind, t, a, b]. Logs can be emitted after spans return, and ticks run on another thread. Use timestamps within one PID. No event payloads, window titles or screen images were stored.
+down and up give dequeue return, poll entry, event number. other reports poll return, entry and event type, including non-click events and empty polls. The single synthetic down/up pair, direction, PID, scope and timing identify the gesture. Both event numbers can be zero.
+observer gives registration time, mask and zero. clear gives entry, return and phase of the host last-order observer. 32 is before waiting, 128 exit. wake gives entry, return and main-thread flag. The probe logs clears and wakes in a bounded 140 ms interval from down dequeue, checked on clear return and wake entry. A missing span does not prove that an event never ran.
+registered, fallback record callback registration or forced creation failure, with zero placeholders. start, tick and withheld give entry, return and status. A withheld callback returns success without forwarding. tick is a forwarded callback. The hook adds caller lookups and stderr records. Only a single callback function is expected in the disposable Rune process.
+In the loop pilot only, early and late give timestamp, loop phase and zero. gate gives entry, end and hold flag. Blank CSV fields mark unavailable boundaries. Negative intervals preserve actual ordering. Tick and withheld timestamps in routes.csv are relative to post, as are dequeue_down, dequeue_up, gate, first_clear, send_clear, clear_return and last wake columns. prev_submit_age uses the wall timestamp of application up entry minus the previous Rune submission marker. tick_to_dispatch uses the first forwarded callback starting at or after up return. first and exact refer to changed and settled color display labels.
+
+Reproduction
+Prefix each check with /Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270. Set S to that Sheprd executable. Use fresh directories for OUT and GUEST. Reserve and start only the authorized guest in the background. On host from the repo root, use a fresh local stage and transfer its contents privately with checksum verification.
+
+s=scripts/explorer/input-route
+python3 -B scripts/explorer/frame-delivery/stage.py target/route-stage --binaries target/memory16
+cp "$s"/{Match.m,match.py,Route.m,variants.py} target/route-stage/
+
+Inside GUEST only, prepare the unchanged observer and generated scripts. variants.py reconstructs the original pilot sources and the loop-only driver. The generated routed.py is identical for both driver variants.
+
+clang -Wall -Wextra -Werror -O2 -dynamiclib -framework AppKit -framework QuartzCore Receipt.m -o Receipt.dylib
+python3 -B frames.py stage
+swiftc -O -D PIXEL -parse-as-library observe.swift stamps.swift -o pixel
+python3 -B variants.py
+python3 -B match.py stage
+
+For each row below compile in the guest with these flags and run the batch on the host. In the original pilots the inputs now preserved as Pilot.m and pilot.py were initially named Route.m and route.py. Each build used output filename Route.dylib. Preserve it under the indicated name after the batch. The final two runs share the same Route.dylib. To repeat only the final experiment run the last build then both match and paired.
+
+build() {
+  clang -Wall -Wextra -Werror -Wno-deprecated-declarations -O2 -dynamiclib -framework AppKit -framework QuartzCore -framework CoreVideo "$@" -o Route.dylib
+}
+batch() {
+  python3 -B scripts/explorer/frame-delivery/load.py "$OUT/$1-load.jsonl" \
+    "$S" machine exec moonframe-cast --timeout 190 --cwd "$GUEST" -- \
+    /bin/bash -ec "set -o noclobber; python3 -B $2 $3 > $1.jsonl"
+}
+
+Guest build                                               Host batch                         Save library as
+build Pilot.m                                             batch pilot pilot.py -1             First.dylib
+build -Wl,-no_data_const Pilot.m                          batch retry pilot.py -1             Retry.dylib
+build Typed.m                                             batch typed pilot.py -1             Typed.dylib
+build -Wl,-rename_section,__DATA,__test,__DATA,__interpose -Wl,-no_fixup_chains Rename.m
+                                                          batch rename pilot.py -1            Rename.dylib
+build Route.m                                             batch loop route.py -1              Loop.dylib
+build Match.m                                             batch match match.py -1             Route.dylib
+                                                          batch paired match.py '0 1 2 3 4 5'
+
+In the guest after all batches, verify fresh hashes before transfer and cleanup. Verify the copies and record host hashes in a separate output directory. Replay of these archived inputs uses their own pinned hashes.
+
+shasum -a 256 gpui-parallel rune-parallel app/main.luau run.py run_native.py measure.py first.swift trace.swift dispatch.py Receipt.m delivery.py Receipt.dylib frames.py trial.py observe.swift stamps.swift pixel Pilot.m Typed.m Rename.m Route.m Match.m pilot.py route.py match.py routed.py First.dylib Retry.dylib Typed.dylib Rename.dylib Loop.dylib Route.dylib *.jsonl > guest.sha256
+shasum -a 256 -c guest.sha256

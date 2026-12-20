@@ -4,6 +4,40 @@
 use super::*;
 
 impl MoonframeApp {
+    /// Native drops and Luau commands share the same deferred reply path.
+    #[cfg(feature = "desktop")]
+    pub(crate) fn desktop_replies(
+        &mut self,
+        cx: &mut Context<Self>,
+        start: impl FnOnce(
+            &mut moonframe_providers::desktop::DesktopSession,
+            &Workspace,
+            futures::channel::mpsc::UnboundedSender<moonframe_providers::desktop::Reply>,
+        ),
+    ) {
+        use futures::StreamExt as _;
+        let Some(session) = &mut self.desktop else {
+            return;
+        };
+        let (post, mut replies) = futures::channel::mpsc::unbounded();
+        start(session, &self.workspace, post);
+        cx.spawn(async move |this, cx| {
+            while let Some(reply) = replies.next().await {
+                if this
+                    .update(cx, |this, cx| {
+                        if reply.deliver(&mut this.workspace) {
+                            this.flush("app:desktop", cx);
+                        }
+                    })
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        })
+        .detach();
+    }
+
     /// Whether a mod may bring another app or window forward now
     /// (`app:open`, `app:web-window`, System Settings for `app:privacy`): a
     /// few times in a burst at most.
@@ -41,7 +75,6 @@ impl MoonframeApp {
         cx: &mut Context<Self>,
     ) {
         match request {
-            Request::Command(Command::Inspect) => self.inspect_for(from, cx),
             Request::Command(Command::Reload) => {
                 // At most one a second, however mods ask.
                 let now = std::time::Instant::now();
@@ -57,7 +90,7 @@ impl MoonframeApp {
                 self.requested_reload = Some(now);
                 self.reload(cx);
             },
-            Request::Command(command) => self.run(command, window, cx),
+            Request::Command(command) => self.run(from, command, window, cx),
             Request::Appearance(appearance) => self.set_appearance(appearance, cx),
             Request::Sound(sound) => self.play(from, &sound),
             Request::Icon(icon) => self.show_icon(from, &icon),
@@ -72,6 +105,22 @@ impl MoonframeApp {
             Request::Window(request) => self.window_request(from, request, cx),
             Request::Guard(request) => self.guard_request(from, request, window, cx),
             Request::Awake(request) => self.awake_request(from, request, cx),
+            Request::NowPlaying(info) => {
+                #[cfg(all(feature = "video", target_os = "macos"))]
+                crate::video::now_playing::update(self.main_window, from, info, cx);
+                #[cfg(not(all(feature = "video", target_os = "macos")))]
+                let _ = info;
+            },
+            #[cfg(not(feature = "desktop"))]
+            Request::Desktop(_) => {},
+            #[cfg(feature = "desktop")]
+            Request::Desktop(request) => {
+                self.desktop_replies(cx, |session, ws, post| {
+                    session.request(ws, from, request, move |reply| {
+                        let _ = post.unbounded_send(reply);
+                    });
+                });
+            },
             Request::Dock(dock) => self.dock_request(from, &dock),
             Request::Restart(name) => self.restart_provider(from, &name, cx),
             Request::AllowHttp(request) => self.allow_http(from, &request, cx),

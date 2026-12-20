@@ -1,0 +1,4 @@
+   Compiling moonframe v1.10.0 (<repo>/crates/moonframe)
+    Finished `test` profile [unoptimized] target(s) in 21.39s
+  Executable unittests src/lib.rs (target/debug/build/moonframe/4115900a41ef93d6/out/moonframe-4115900a41ef93d6)
+bab9c081bb99f14a45a56e90e3656b018b7dbd48796e598e9a0c211b4ee10b75  <work>/optimized-gpui

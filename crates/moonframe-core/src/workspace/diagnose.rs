@@ -38,7 +38,8 @@ impl Workspace {
                     .iter()
                     .map(|(key, mounted)| (key.as_str(), &mounted.slot)),
             );
-        let mut changed_entries = BTreeSet::new();
+        // A deferred load can fail before there is a view to diagnose.
+        let mut changed_entries = std::mem::take(&mut self.activated);
         let mut fresh = Vec::new();
         let mut cleared = Vec::new();
         for (name, slot) in slots {
@@ -111,7 +112,9 @@ impl Workspace {
             let Some(slot) = self.mods.get(name) else {
                 continue;
             };
-            if published.get(name) == Some(&slot.draws) && slot.draws > 0 {
+            if self.deferred.contains_key(name)
+                || (published.get(name) == Some(&slot.draws) && slot.draws > 0)
+            {
                 continue;
             }
             snapshots.push(snapshot(self, name, slot));
@@ -207,6 +210,7 @@ fn snapshot(workspace: &Workspace, name: &str, slot: &Slot) -> crate::entries::V
             Reads::Keys(keys) => Some(keys.iter().cloned().collect()),
         },
         error: slot.error().map(ToString::to_string),
+        cause: slot.cause.clone(),
         draws: slot.draws,
     }
 }

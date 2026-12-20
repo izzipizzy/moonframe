@@ -709,6 +709,50 @@ impl Rules {
     fn within_hover(&self, base: &Base) -> Option<&BTreeMap<Base, (String, Style)>> {
         self.within.get(base).filter(|map| !map.is_empty())
     }
+
+    /// Declared style for an exact part selector and optional state (`selected`,
+    /// `focus`, `disabled`, `hover`, or a named state) without merging resting
+    /// rules. Used on demand by causal style provenance.
+    pub(crate) fn rule_for_part(&self, part: Part, state: Option<&str>) -> Option<&Style> {
+        self.rule_for_base(&Base::Part(part), state)
+    }
+
+    /// Declared style for an exact class selector and optional state without
+    /// merging resting rules. Used on demand by causal style provenance.
+    pub(crate) fn rule_for_class(&self, class: &str, state: Option<&str>) -> Option<&Style> {
+        self.rule_for_base(&Base::Class(class.to_owned()), state)
+    }
+
+    fn rule_for_base(&self, base: &Base, state: Option<&str>) -> Option<&Style> {
+        match state {
+            None => self.get(base, None),
+            Some(name) => match State::parse(name) {
+                Some(known) => self.get(base, Some(known)),
+                None => self.get_named(base, name),
+            },
+        }
+    }
+
+    /// Ancestor selector names (e.g. `".row"`, `"panel"`) for `.a:hover <base>`
+    /// rules matching a part or class, sorted deterministically.
+    pub(crate) fn within_hover_ancestors(
+        &self,
+        part: Option<Part>,
+        class: Option<&str>,
+    ) -> Vec<&str> {
+        let base = match (part, class) {
+            (Some(part), None) => Base::Part(part),
+            (None, Some(class)) => Base::Class(class.to_owned()),
+            _ => return Vec::new(),
+        };
+        let mut names: Vec<&str> = self
+            .within_hover(&base)
+            .into_iter()
+            .flat_map(|map| map.values().map(|(name, _)| name.as_str()))
+            .collect();
+        names.sort_unstable();
+        names
+    }
 }
 
 /// `mono = { ... }` in the stylesheet: the fixed-width font. What is left
@@ -750,6 +794,11 @@ pub struct Stylesheet {
 impl Stylesheet {
     pub(crate) fn names(&self) -> &Names {
         &self.names
+    }
+
+    /// Whether a renderer should animate changes with its own default motion.
+    pub fn animations_enabled(&self) -> bool {
+        self.names.animation_speed > 0.0
     }
 
     /// A duration as the app runs it, after `animation_speed`: zero when

@@ -1,0 +1,7 @@
+patching file 'src/elements/div.rs'
+patching file 'src/elements/div/lifecycle.rs'
+Cargo.lock bd1fdcffc7d4c3a10ef859a1493429258b5d12dbf6e9f6a04b05236eff2c84f6
+window_agent.rs dfc77c0d09fbcf926cf16d34e9e8b7b76ab49f299bef8400e3179cb7bf8ecda3
+gpui.patch 841b2e27acc671ceb3b5fdd9673fbed22795c207391072b86153844588f9c2b7
+div.rs 1774c5aef529b8bd64c129c6918c7e215779c90d4b1988c5e646bce055e49b86
+patched 6fb2a30f2d217c44002fa86bc1b48e0463127ec2a27d9b80cb4ef50e968cb562

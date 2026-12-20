@@ -1,0 +1,66 @@
+{
+  "usage": {
+    "kind": "csv",
+    "title": "Agent usage · sample",
+    "path": "usage.csv",
+    "identity": ["day", "model"],
+    "fields": {"day": "text", "model": "text", "requests": "number", "cost": "number"}
+  },
+  "rates": {
+    "kind": "json",
+    "title": "Quoted rates · sample",
+    "path": "rates.json",
+    "identity": ["model"],
+    "fields": {"model": "text", "rate": "number"}
+  },
+  "quotes": {
+    "kind": "derived",
+    "title": "Quoted spend · sample",
+    "from": "usage",
+    "join": {"source": "rates", "on": {"model": "model"}},
+    "identity": ["day", "model"],
+    "select": {
+      "day": "usage.day",
+      "model": "usage.model",
+      "requests": "usage.requests",
+      "cost": "usage.cost",
+      "quoted": {"multiply": ["usage.requests", "rates.rate"]}
+    }
+  },
+  "comparison": {
+    "kind": "derived",
+    "title": "Plan comparison · sample",
+    "from": "quotes",
+    "identity": ["day", "model"],
+    "select": {
+      "day": "quotes.day",
+      "model": "quotes.model",
+      "cost": "quotes.cost",
+      "quoted": "quotes.quoted",
+      "savings": {"subtract": ["quotes.cost", "quotes.quoted"]}
+    }
+  },
+  "listings": {
+    "kind": "json",
+    "title": "Camera listings · sample",
+    "path": "listings.json",
+    "identity": ["listing"],
+    "fields": {"listing": "text", "price": "number", "description": "text", "available": "boolean"},
+    "review": {
+      "prompt": "Choose skip if the seller says the charger is not included. Choose keep only when a charger is explicitly included. Otherwise choose check.",
+      "fields": ["listing", "description"],
+      "where": {"available": true},
+      "mode": "on_change",
+      "daily": 6
+    }
+  },
+  "status": {
+    "kind": "https",
+    "title": "GitHub services",
+    "url": "https://www.githubstatus.com/api/v2/components.json",
+    "key": "components",
+    "identity": ["name"],
+    "ttl": 300,
+    "fields": {"name": "text", "status": "text"}
+  }
+}

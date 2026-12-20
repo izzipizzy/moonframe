@@ -1,0 +1,49 @@
+17 December 2026 PST, dedicated moonframe-cast guest VirtualMac2,1 macOS 27.2. Screen permission and accessibility preauthorized. Background start, foreground guest only, no user profile. The host build overlapped other work. One-minute load reached 449.13 during the first compilation. Mean host CPU busy across first, second, left and right batches was 35.98%, 38.70%, 37.64%, 36.69% from frame-delivery/report.py load_window. Guest load averages in each record. No builds by this study during measured batches.
+
+Inputs
+Use the fixed reader-instant payload, SHA-256 154dd8acd4e824e740a68bd3c0cefd7a4daf731b76ff91ba15eac4d7cda02ed7, originally /tmp build output fixed/window/hosts.tar. See plans/reader-motion.md to recreate the fixed fixture. payload.py requires the exact archive and verifies every input against ../reader-instant/payload.sha256. Inputs, staged build sources and generated payload members are hashed in inputs.sha256, payload.sha256 and pair.sha256. The two binaries are local dev builds, core optimized at level 3, without debug info or incremental compilation. Build logs retain Cargo path override warnings. Both use the same locked scratch dependencies and Rune a8ca769b944598e179f33cc6843629b90e6ca831. No dependency edits.
+
+Moonframe 3315d225 plus working changes through reader-instant. reader-display/stage.py recovers the same checked reader and driver. The private adapter was copied before the concurrent instant-only implementation appeared in shared code. An initial diff against that moving checkout was invalid. The preserved moonframe.patch instead compares exact private sources. seal.py reverses the literal candidate.py edits on private copies, stores original.json.gz and records before/after hashes. Reapplying candidate.py to the recovered sources and comparing both files byte for byte passed. prepare.sh restores those files for reruns. rune.patch is relative to pinned crates/rune/src. No edits to registry or production. Transfer archives and logs contain no retained screen images. Original probes keep numeric metadata and static handler names only.
+
+Reproduction from the checkout root. Use a fresh scratch subdirectory perf, the existing fixed archive as FIXED, and the exclusive guest marker in the parent directory only when granted. Use a fresh empty raw destination for new runs. Keep the archived recordings immutable. Each build, command or check is wrapped in
+/Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270
+
+D=scripts/explorer/rune-wakes
+W=$(mktemp -d)/perf
+mkdir "$W"
+bash "$D/prepare.sh" "$W"
+python3 -IB "$D/instrument.py" "$W"
+bash "$D/build.sh" "$W" > "$W/trace.log" 2>&1
+python3 -IB "$D/payload.py" "$W" "$FIXED" "$W/trace" |tee "$W/payload.log"
+
+After perf.go
+python3 -IB "$D/guest.py" "$W" start 2>&1 |tee "$W/start.log"
+python3 -IB "$D/guest.py" "$W" deploy 2>&1 |tee "$W/deploy.log"
+python3 -B scripts/explorer/frame-delivery/load.py "$W/pilot-load.jsonl" python3 -IB "$D/guest.py" "$W" pilot |tee "$W/pilot.log"
+python3 -B scripts/explorer/frame-delivery/load.py "$W/first-load.jsonl" python3 -IB "$D/guest.py" "$W" first |tee "$W/first.log"
+
+Outside timing
+python3 -IB "$D/candidate.py" "$W"
+bash "$D/candidate.sh" "$W" > "$W/candidate.log" 2>&1
+
+Resume with the still deployed trace executable before switching
+python3 -B scripts/explorer/frame-delivery/load.py "$W/second-load.jsonl" python3 -IB "$D/guest.py" "$W" second |tee "$W/second.log"
+python3 -IB "$D/paired.py" "$W" package |tee "$W/pair-package.log"
+python3 -IB "$D/paired.py" "$W" deploy |tee "$W/pair-deploy.log"
+python3 -B scripts/explorer/frame-delivery/load.py "$W/check-load.jsonl" python3 -IB "$D/paired.py" "$W" check |tee "$W/pair-check.log"
+python3 -B scripts/explorer/frame-delivery/load.py "$W/left-load.jsonl" python3 -IB "$D/paired.py" "$W" left |tee "$W/pair-left.log"
+python3 -B scripts/explorer/frame-delivery/load.py "$W/right-load.jsonl" python3 -IB "$D/paired.py" "$W" right |tee "$W/pair-right.log"
+python3 -IB "$D/guest.py" "$W" finish |tee "$W/finish.log"
+
+On a fresh copy of the study, direct seal.py to a new raw directory, then run python3 -IB "$D/seal.py" "$W". The guest lifecycle reuses reader-submit/guest_submit.py and reader-hosts/guest.py. Startup initially reported not running and reset the agent connection before becoming ready. The first pair packaging attempt failed locally due to a guest.py import name collision, fixed before deployment. See start.log and import-failure.log. No timed attempt discarded. Successful restoration and release in finish.log. All three pilot windows verified and excluded from CSVs.
+
+Records
+One JSON line per launch. Probe entries [host_ns, label, values] use Rune frame/host_clock.rs, Mach ticks scaled by the timebase. Metal and click data use reader-submit conventions. The raw inherited metal_lines substring count includes one extra occurrence for each diagnostic named submit. Replay verifies this explicitly. No absent entries are filled. Wake kinds App=1 DisplayTick=2 Live=3 A11y=4 Turn=5 other=6. Event kinds RedrawRequested=1 MouseInput=2 CursorMoved=3 Focused=4 other=5. Drain records wake, quiet, changed, framed, had_updates. Image records same, quiet, animating, instance count. Settle records idle, moving, stale, live, window frame, timer. Probe commit is a Rune view commit mask (poll=1 input=2). Metal commit is the measured GPU command submission. Rules hold prior touch, during-poll touch, eligible and skipped. A trace run has no rules. MF_SKIP_MAIN is local to candidate child launches.
+
+Offline from an extracted kit, Python standard library only
+D=scripts/explorer/rune-wakes
+python3 -IB "$D/test_report.py" -v
+python3 -IB "$D/report.py"
+python3 -IB "$D/report.py" --csv |cmp - "$D/trials.csv"
+python3 -IB "$D/report.py" --submissions |cmp - "$D/submissions.csv"
+(cd scripts/explorer/raw/rune-wakes && shasum -a 256 -c checksums.sha256)

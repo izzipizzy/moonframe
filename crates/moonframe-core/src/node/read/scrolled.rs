@@ -2,7 +2,7 @@
 //! size along it, as CSS's `min-height: auto` keeps a flex item's: squeezed
 //! to the box they would draw over each other instead of scrolling.
 
-use super::*;
+use crate::node::read::*;
 
 /// Keeps `shrink = false` on each stack or panel child of a container that
 /// scrolls along `direction`, unless the child gives `shrink` itself or
@@ -17,6 +17,14 @@ pub(super) fn hold_along(
         return;
     }
     for (item, child) in items.iter().zip(children) {
+        let (frame, own) = match child {
+            Node::Stack(stack) => (&mut stack.frame, stack.direction),
+            Node::Panel(panel) => (&mut panel.frame, Direction::Column),
+            _ => continue,
+        };
+        if !frame.shrink || scrolls(frame.scroll, own, direction) {
+            continue;
+        }
         let given = match item {
             Value::Table(table) => !matches!(table.raw_get::<Value>("shrink"), Ok(Value::Nil)),
             Value::UserData(ud) => match ud.borrow::<DataProxy>() {
@@ -28,12 +36,7 @@ pub(super) fn hold_along(
             },
             _ => true,
         };
-        let (frame, own) = match child {
-            Node::Stack(stack) => (&mut stack.frame, stack.direction),
-            Node::Panel(panel) => (&mut panel.frame, Direction::Column),
-            _ => continue,
-        };
-        if !given && !scrolls(frame.scroll, own, direction) {
+        if !given {
             frame.shrink = false;
         }
     }

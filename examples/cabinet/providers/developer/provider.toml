@@ -1,0 +1,11 @@
+# Cabinet's developer mode: real `git` status, branch and worktrees for the
+# folder being browsed, a bounded diff, ignored-file visibility, dependency
+# sizes and explicit "open in" actions, as `app.developer`. A process (it runs
+# the user's own git). It is idle until the developer mod asks, never polls,
+# never watches, and runs no project code (see gitx.py).
+command = ["/usr/bin/python3", "-B", "developer.py"]
+kind    = "process"
+restart = "on-failure"
+
+[settings]
+writers = ["developer"]

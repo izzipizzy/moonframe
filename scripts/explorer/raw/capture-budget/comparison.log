@@ -1,0 +1,11 @@
+rune baseline 1 0 3.918770999996923
+rune optimized 1 0 3.446787792025134
+rune optimized 2 0 4.426624041981995
+rune baseline 2 0 4.601895332918502
+gpui baseline 1 0 5.773778749979101
+gpui optimized 1 0 5.58141300000716
+gpui optimized 2 0 5.206435834057629
+gpui baseline 2 0 5.736420416971669
+samples.csv 24 rows verified
+summary.csv 24 rows verified
+core.csv 36 rows verified

@@ -1,0 +1,10 @@
+# The built-in `diskmap` native provider (`crates/moonframe-diskmap`, the
+# `diskmap` feature): fast parallel disk-usage scanning, squarified nested
+# treemap layout, directory classification and reclaimable findings backed by
+# disktree-scanner and disktree-core. Idle ticks do no work.
+interval = 0.15
+kind     = "native"
+publish  = "latest"
+
+[settings]
+owners = ["diskmap"]

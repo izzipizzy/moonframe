@@ -1,0 +1,8 @@
+# Moonbase's embedded vault provider (`app["moonbase:app"]`), started on
+# demand the first time a host app mounts `ui.mount "moonbase:app"`.
+interval = 0.25
+kind     = "native"
+start    = "on-demand"
+
+[settings]
+writers = ["moonbase:app"]

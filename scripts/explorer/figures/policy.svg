@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="982" role="img" aria-labelledby="title desc">
+<title id="title">Can a disabled button still act?</title><desc id="desc">Two custom GPUI controls and a native AppKit control. Focus and button callback delivery are shown separately.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1090.00" height="982" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / GPUI AND APPKIT / MACOS GUEST</text>
+<text x="38" y="86" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Can a disabled button still act?</text>
+<text x="40" y="122" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Each trial has a button named Target, with controls named Before and After on either side.</text>
+<text x="480" y="178" font-size="18" fill="#132d42" font-weight="600" text-anchor="middle">GPUI flag only</text>
+<text x="705" y="178" font-size="18" fill="#132d42" font-weight="600" text-anchor="middle">GPUI guarded</text>
+<text x="930" y="178" font-size="18" fill="#132d42" font-weight="600" text-anchor="middle">AppKit button</text>
+<text x="40" y="178" font-size="18" fill="#132d42" font-weight="700" text-anchor="start">Where focus ended</text>
+<rect x="40.00" y="193" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="218" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Disable the focused button</text>
+<rect x="373.00" y="195" width="214.00" height="34" fill="#dceeea"/>
+<text x="480" y="218" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Target</text>
+<rect x="598.00" y="195" width="214.00" height="34" fill="#dceeea"/>
+<text x="705" y="218" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Target</text>
+<text x="930" y="218" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">After</text>
+<rect x="40.00" y="232" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="257" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Tab from Before</text>
+<rect x="373.00" y="234" width="214.00" height="34" fill="#dceeea"/>
+<text x="480" y="257" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Target</text>
+<text x="705" y="257" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">After</text>
+<text x="930" y="257" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">After</text>
+<rect x="40.00" y="271" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="296" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Shift-Tab from After</text>
+<rect x="373.00" y="273" width="214.00" height="34" fill="#dceeea"/>
+<text x="480" y="296" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Target</text>
+<text x="705" y="296" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Before</text>
+<text x="930" y="296" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Before</text>
+<rect x="40.00" y="310" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="335" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Request focus from Before</text>
+<rect x="373.00" y="312" width="214.00" height="34" fill="#dceeea"/>
+<text x="480" y="335" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Target</text>
+<rect x="598.00" y="312" width="214.00" height="34" fill="#dceeea"/>
+<text x="705" y="335" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Target</text>
+<text x="930" y="335" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Before</text>
+<text x="40" y="381" font-size="18" fill="#132d42" font-weight="700" text-anchor="start">Did Target fire?</text>
+<rect x="40.00" y="397" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="422" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Accessibility press</text>
+<text x="480" y="422" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<text x="705" y="422" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<text x="930" y="422" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<rect x="40.00" y="436" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="461" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Space while disabled</text>
+<rect x="373.00" y="438" width="214.00" height="34" fill="#fbe1ce"/>
+<text x="480" y="461" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Yes</text>
+<text x="705" y="461" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<text x="930" y="461" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<rect x="40.00" y="475" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="500" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Return while disabled</text>
+<rect x="373.00" y="477" width="214.00" height="34" fill="#fbe1ce"/>
+<text x="480" y="500" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Yes</text>
+<text x="705" y="500" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<text x="930" y="500" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<rect x="40.00" y="514" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="539" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Space after focus request</text>
+<rect x="373.00" y="516" width="214.00" height="34" fill="#fbe1ce"/>
+<text x="480" y="539" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Yes</text>
+<text x="705" y="539" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<text x="930" y="539" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<rect x="40.00" y="553" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="578" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Pointer click</text>
+<rect x="373.00" y="555" width="214.00" height="34" fill="#fbe1ce"/>
+<text x="480" y="578" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Yes</text>
+<text x="705" y="578" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<text x="930" y="578" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">No</text>
+<rect x="40.00" y="592" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="617" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Press after enabling again</text>
+<text x="480" y="617" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Yes</text>
+<text x="705" y="617" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Yes</text>
+<text x="930" y="617" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Yes</text>
+<text x="40" y="665" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">The guarded control skips disabled tab stops and removes activation handlers. An explicit focus request still works.</text>
+<text x="40" y="697" font-size="16" fill="#486176" font-weight="400" text-anchor="start">One sequence per build. Native Tab also skipped the enabled button with these guest settings. VoiceOver was off.</text>
+<rect x="40.00" y="726" width="1010.00" height="1" fill="#cedbdd"/>
+<text x="40" y="770" font-size="23" fill="#132d42" font-weight="700" text-anchor="start">What if the button is enabled again before release?</text>
+<text x="40" y="803" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Separate headless test on gpui-base. Hold down, disable, re-enable, then release without moving focus.</text>
+<text x="480" y="850" font-size="17" fill="#132d42" font-weight="600" text-anchor="middle">Stock GPUI</text>
+<text x="40" y="890" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Release Space</text>
+<rect x="373.00" y="867" width="214.00" height="34" fill="#fbe1ce"/>
+<text x="480" y="890" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Fired</text>
+<text x="40" y="929" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Release mouse</text>
+<rect x="373.00" y="906" width="214.00" height="34" fill="#fbe1ce"/>
+<text x="480" y="929" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Fired</text>
+<text x="705" y="850" font-size="17" fill="#132d42" font-weight="600" text-anchor="middle">Bound handler</text>
+<rect x="598.00" y="867" width="214.00" height="34" fill="#fbe1ce"/>
+<text x="705" y="890" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Fired</text>
+<rect x="598.00" y="906" width="214.00" height="34" fill="#fbe1ce"/>
+<text x="705" y="929" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Fired</text>
+<text x="930" y="850" font-size="17" fill="#132d42" font-weight="600" text-anchor="middle">Bound + cancellation</text>
+<rect x="823.00" y="867" width="214.00" height="34" fill="#dceeea"/>
+<text x="930" y="890" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Cancelled</text>
+<rect x="823.00" y="906" width="214.00" height="34" fill="#dceeea"/>
+<text x="930" y="929" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Cancelled</text>
+</g></svg>

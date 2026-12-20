@@ -1,0 +1,30 @@
+
+running 25 tests
+test listener_press::button_fallback ... ok
+test listener_press::button_listener ... ok
+test listener_press::custom_fallback_respects_clip ... ok
+test listener_press::custom_hook_reads_layout_and_overrides ... ok
+test listener_press::custom_hook_visibility ... ok
+test listener_press::disabled_button ... ok
+test listener_press::disabled_link ... ok
+test listener_press::hidden_link_retains_focus_action ... ok
+test listener_press::late_ancestor_revokes_descendants ... ok
+test listener_press::late_parent_changes ... ok
+test listener_press::link_fallback ... ok
+test listener_press::link_listener ... ok
+test listener_press::missing_bounds ... ok
+test listener_press::moved_to_neighbor ... ok
+test listener_press::stale_id_at_reused_position ... ok
+test listener_press::stale_listener_without_advertised_click ... ok
+test listener_press::synthetic_no_pointer_or_stale_dispatch ... ok
+test listener_press::synthetic_visibility ... ok
+test listener_press::translated_and_skewed_leaf ... ok
+test listener_press::withdrawn_click_does_not_fall_through ... ok
+test overlap::tests::blocked_center_cannot_redirect ... ok
+test overlap::tests::explicit_listener_wins ... ok
+test overlap::tests::nested_click_is_targeted ... ok
+test overlap::tests::real_pointer_still_obeys_layers ... ok
+test overlap::tests::shared_hit_does_not_activate_sibling ... ok
+
+test result: ok. 25 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

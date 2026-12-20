@@ -24,7 +24,7 @@ export type Edge = "none" | "all" | "top" | "bottom" | "left" | "right"
 export type Border = boolean | Edge
 export type Direction = "row" | "column"
 export type Variant = "normal" | "primary" | "ghost" | "outline" | "danger"
-export type Command = "quit" | "relaunch" | "reload" | "toggle-theme" | "show-themes" | "inspect" | "minimize" | "maximize" | "toggle-fullscreen" | "close-window" | "check-for-updates" | "forget-sign-ins" | "new-window" | "activate" | BrowserCommand
+export type Command = "quit" | "relaunch" | "reload" | "toggle-theme" | "show-themes" | "inspect" | "inspect-layout" | "minimize" | "maximize" | "toggle-fullscreen" | "close-window" | "check-for-updates" | "forget-sign-ins" | "new-window" | "activate" | BrowserCommand
 -- Run on the `ui.browser` the control's `browser` key names.
 export type BrowserCommand = "browser-back" | "browser-forward" | "browser-reload" | "browser-stop" | "browser-open"
 
@@ -270,6 +270,48 @@ export type WheelMsg = {
 -- literals such as `variant = "ghost"` check against their unions.
 
 -- A stack with `msg` or `command` is clickable as a whole, like a button.
+-- Public metadata for a click. The pair must be unique within the drawing
+-- instance. Use a logical target independent of order or translated label.
+export type SemanticAction = { id: string, action: string }
+
+-- Immutable result of ui.width_decision. A fixed decision needs no measurement.
+export type WidthDecision = { read shown: boolean, read fixed: boolean }
+export type WidthSpec = {
+	feature: string,
+	minimum: number,
+	-- Optional local constant name for a source hint in the loaded module.
+	constant: string?,
+	-- Publish this decision and its width to authorized inspectors. Default private.
+	public: boolean?,
+	prop: number?,
+	band: boolean?,
+	measured: number?,
+	-- Result pending a usable width or band. Defaults to false.
+	unknown_shown: boolean?,
+}
+
+export type SelectionPredicate = "keyboard_cursor" | "selected_item" | "open_item"
+export type RowSelection = { predicate: SelectionPredicate, selected: boolean }
+
+-- Developer explanations use a closed vocabulary, never editor values.
+export type ActionAvailability<T> = (state: T) -> (boolean, "available" | "clean" | "dirty" | "no_text" | "saving" | "unavailable")
+export type ActionSpec<T> = {
+	action: string,
+	id: string,
+	available: ActionAvailability<T>,
+	-- Name the boolean passed to available for an explicitly authorized explanation.
+	-- Omit for private arguments. ASCII identifier, at most 64 bytes.
+	guard_input: string?,
+	effects: { "reload" | "send" | "write" },
+}
+export type DeclaredAction<T> = {
+	read target: SemanticAction,
+	read available: ActionAvailability<T>,
+	read matches: (msg: unknown) -> boolean,
+	read button: (state: T, control: Element) -> Element,
+	read row: (state: T, control: Element) -> Element,
+}
+
 export type StackProps = {
 	class: Class?,
 	style: Style?,
@@ -343,6 +385,8 @@ export type StackProps = {
 	spread: boolean?,
 	-- Matches `:selected` rules, as on an item: tabs, segments, tiles.
 	selected: boolean?,
+	-- Use instead of selected to declare the comparison that determined it.
+	selection: RowSelection?,
 	-- Extras: shown under the pointer; sent on a right-click; copied on a click.
 	tooltip: string?,
 	context: Data,
@@ -350,6 +394,9 @@ export type StackProps = {
 	-- With `msg`, `command` or `copy`: what a screen reader calls it, over
 	-- its tooltip, else the words inside it.
 	accessibility_label: string?,
+	semantic: SemanticAction?,
+	-- Attach the same decision that controls the optional content.
+	layout: WidthDecision?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -382,7 +429,8 @@ export type StackProps = {
 	-- Adds the `value` a drag sets to `pointer` messages: see `Range`.
 	range: Range?,
 	-- Sent as the wheel or trackpad scrolls or pinches over it, with a
-	-- `WheelMsg`'s fields; what is around it does not scroll.
+	-- `WheelMsg`'s fields; what is around it does not scroll. A map with
+	-- `pinch_only = true` sends pinches alone, no message per scroll.
 	wheel: Data,
 	-- Sent as two fingers turn over it, with a `RotateMsg`'s fields. This
 	-- and the next three come from a Mac trackpad; elsewhere never.
@@ -399,6 +447,9 @@ export type StackProps = {
 	force: Data,
 	-- Sent when files are dropped on it from another app, with `paths`
 	-- (and `x`, `y`). Dropped pictures may then show in this mod's `ui.image`.
+	-- The reserved { desktop_command = "audio.play-object" } target instead
+	-- keeps paths native. Only the configured Player root can use it, without
+	-- `to`, when app.desktop.features.drop_playback is true.
 	drop: Data,
 	-- Dragging it carries this data to a row or column with `accept`: a
 	-- card to another column, a row to another place in its list. A box of
@@ -548,7 +599,11 @@ export type SplitProps = {
 	[number]: Element | false | nil,
 }
 
+export type ReasonDisplay = "disabled_reason_prefix"
+
 export type TextProps = {
+	-- Tag the text that displays the enclosing declared action's disabled reason.
+	reason_display: ReasonDisplay?,
 	class: Class?,
 	style: Style?,
 	state: string?,
@@ -603,6 +658,9 @@ export type ButtonProps = {
 	-- What a screen reader calls it, over its label, else its tooltip, else
 	-- its icon's name.
 	accessibility_label: string?,
+	semantic: SemanticAction?,
+	-- Attach the same decision that controls the optional content.
+	layout: WidthDecision?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -624,11 +682,15 @@ export type ItemProps = {
 	detail: string?,
 	badge: string?,
 	selected: boolean?,
+	selection: RowSelection?,
 	tooltip: string?,
 	context: Data,
 	copy: string?,
 	-- What a screen reader calls it, over its label.
 	accessibility_label: string?,
+	semantic: SemanticAction?,
+	-- Attach the same decision that controls the optional content.
+	layout: WidthDecision?,
 	-- With `msg`: the click's message says which keys were held (`shift`,
 	-- `alt`, `ctrl`, `cmd`, `secondary`, each `true` when it was; a
 	-- non-table message arrives as `{ msg = ... }`), for a ⌘- or ⇧-click
@@ -3378,6 +3440,11 @@ export type VideoProps = {
 	gain: number?,
 	gamma: number?,
 	guides: { VideoGuide }?,
+	-- Reveal a floating sibling through the native surface. Match its left
+	-- and right inset, bottom offset, height and radius. Keep the sibling
+	-- mounted while changing visible so the panel can fade in and out.
+	panel: { read inset: number?, read bottom: number?, read height: number, read radius: number?, read visible: boolean?,
+        read preview: { read left: number?, read width: number, read height: number, read gap: number? }? }?,
 	-- A point to read, in fractions of the box, as `pointer` gives it.
 	probe: { number }?,
 	-- Sent each second with `fps`, `shown`, `skipped`, `latency`, `live`,
@@ -3504,6 +3571,16 @@ export type DateOptions = {
 }
 
 declare ui: {
+	-- Bind a local click to its public target. update receives { action = name, id = id }.
+	-- Pass a button, item, row or column with no other click. Keep private data out of the id.
+	action: (name: string, id: string, control: Element) -> Element,
+	-- Bind the same target to input keys and a button. Recheck available in update.
+	declare_action: <T>(spec: ActionSpec<T>) -> DeclaredAction<T>,
+	-- First valid prop width, precomputed band or measured width, in that order.
+	-- Widths are in 0..100000 points. Unknown width hides the content.
+	width_decision: (spec: WidthSpec) -> WidthDecision,
+	-- Declare a row, column or item's selection without exposing the compared values.
+	selection: (predicate: SelectionPredicate, selected: boolean) -> RowSelection,
 	row: (props: StackProps) -> Element,
 	column: (props: StackProps) -> Element,
 	panel: (props: PanelProps) -> Element,
@@ -3944,6 +4021,10 @@ export type Agents = ProviderAgentsPublished
 
 -- One entry of a folder, from the `files` provider.
 export type FileEntry = {
+	-- Relative parent folder of a search hit.
+	parent: string?,
+	-- File length in bytes when the provider could read it.
+	size: number?,
 	name: string,
 	dir: boolean,
 	-- Ignored by git: editors dim these.
@@ -3951,6 +4032,12 @@ export type FileEntry = {
 }
 
 export type Files = {
+	-- One-based indices of expanded folders per directory, in display order.
+	expanded: { [string]: { number } }?,
+	-- Per-instance matches from a native provider, keyed by the owner sent with open.
+	filters: { [string]: { query: string, rows: { FileEntry } } }?,
+	-- Some entries were omitted to stay within provider limits.
+	partial: boolean?,
 	-- False only when the folder can't be read; then only `reason` comes
 	-- with it. Outside any repository it lists home.
 	available: boolean,
@@ -4247,8 +4334,75 @@ export type Modifiers = {
 -- What draws this build; `swiftui` is what MoonSwift reports.
 export type Renderer = "gpui" | "rune" | "swiftui"
 
+-- A root declaration describes a handler installed and authorized by the host.
+export type DesktopCommand = {
+	id: string,
+	title_key: string,
+	scope: "app" | "document",
+	accepts: { kind: string, representation: string },
+	effect: "preview",
+}
+
+export type DesktopComponentSize = {
+	min_width: number,
+	min_height: number,
+	default_width: number,
+	default_height: number,
+	max_width: number?,
+	max_height: number?,
+}
+
+export type DesktopStateSchema = {
+	name: string,
+	version: number,
+	fields: { string },
+}
+
+export type DesktopComponent = {
+	id: string,
+	version: number,
+	title_key: string,
+	size: DesktopComponentSize,
+	state_schema: DesktopStateSchema,
+	commands: { "pause" | "resume" | "seek" | "stop" },
+}
+
+-- The ticket identifies a selection in the host's current projection.
+export type DesktopMsg =
+	{ method: "choose", request: string, ticket: string, command: string }
+	| { method: "cancel", request: string, op: string }
+	| { method: "mount", component: string, op: string, target: string?, read_only: boolean? }
+	| { method: "unmount", mount: string }
+	| { method: "visibility", mount: string, visible: boolean }
+	| { method: "control", mount: string, command: "pause" | "resume" | "stop" }
+	| { method: "control", mount: string, command: "seek", frame: number }
+
+-- Private operation progress arrives in update as { desktop = ... }.
+export type DesktopProgress = {
+	request: string,
+	op: string,
+	seq: string,
+	state: "accepted" | "running" | "completed" | "failed" | "cancelled" | "unknown",
+	code: string?,
+}
+
+-- Private connected transport projection arrives as { desktop = { transport = ... } }.
+export type DesktopTransport = {
+	mount: string?,
+	op: string,
+	seq: string,
+	version: number,
+	state: "idle" | "playing" | "paused" | "completed" | "cancelled" | "failed" | "unknown" | "unavailable",
+	position: number,
+	duration: number,
+	sample_rate: number,
+	commands: { [string]: boolean },
+	code: string?,
+}
+
 -- What every `view` gets as `app`.
 export type App = {
+	desktop: { available: boolean, features: { [string]: boolean } },
 	dark: boolean,
 	-- Absent where nothing draws, as in `--check`.
 	renderer: Renderer?,
@@ -4665,6 +4819,7 @@ export type DevtoolsMsg =
 -- `"app:icon"` (`msg` `"default"` or an image file's path: the app's icon
 -- in the Dock, changed at once until the app quits; macOS only),
 -- `"app:notify"` (`msg` a `NotifyMsg`), `"app:pick"` (`msg` a `PickMsg`),
+-- `"app:desktop"` (`msg` a `DesktopMsg`),
 -- `"app:pick-block"` (`msg` a `PickBlockMsg`),
 -- `"app:zoom"` (`msg` a `ZoomMsg`), `"app:allow-http"` (`msg` an `AllowHttpMsg`), `"app:allow-files"` (`msg` an `AllowFilesMsg`),
 -- `"app:edit"` (`msg` an `EditMsg`), `"app:window"` (`msg` a `WindowMsg`),
@@ -5090,6 +5245,10 @@ export type Mod<State> = {
 	-- Topics it hears in `update`: names, or prefixes ending in `*`.
 	-- `provider/<name>` carries a provider's data as it changes.
 	subscribe: { string }?,
+	-- Requires the moondata Cargo feature. String fields matched by exact topic name.
+	-- Nonmatches skip delivery, including on first load. This filters updates
+	-- only. A view reading app.<provider> still observes every publication.
+	subscribe_where: { [string]: { [string]: string } }?,
 	-- Keys it takes anywhere in the window once nothing nearer does (an
 	-- open overlay, a terminal; none while a text field has focus):
 	-- `{ ["secondary-1"] = "histogram" }`; every mounted copy hears them
@@ -5115,6 +5274,8 @@ export type Mod<State> = {
 	-- Only in main.luau: menus after the app menu (a "View" one merges into
 	-- the host's), and what About says.
 	menus: { AppMenu }?,
+	-- Only the root main.luau may register desktop commands or connected components.
+	desktop: { commands: { DesktopCommand }?, components: { DesktopComponent }? }?,
 	about: About?,
 }
 
@@ -5941,12 +6102,21 @@ type UseContributionGraphProps = {
 }
 type UseConversationListConversation = any
 type UseConversationListProps = {
+	read list_id: string?,
+	read reuse_rows: boolean?,
+	read adaptive_time: boolean?,
+	read pane_width: number?,
+	read measured_width: number?,
+	read action: string?,
 	read conversations: { UseConversationListConversation },
 	read selected: string?,
 	read event: string?,
 	read empty: string?,
 	read to: string?,
 }
+type UseConversationListRowProps = any
+type UseConversationListDependencies = any
+type UseConversationListEntry = any
 type UseCopyFieldProps = {
 	read text: string,
 	read label: string?,
@@ -7256,6 +7426,29 @@ type UsePixelIconProps = {
 	read mirror: boolean?,
 	read tooltip: string?,
 }
+type UsePlayerTransportProps = {
+	read version: number?,
+	read state: string?,
+	read position: number?,
+	read duration: number?,
+	read sample_rate: number?,
+	read title: string?,
+	read code: string?,
+	read commands: { [string]: boolean }?,
+	read compact: boolean?,
+	read detached: boolean?,
+	read hidden: boolean?,
+	read pause_msg: any,
+	read resume_msg: any,
+	read seek_msg: any,
+	read seek_back_msg: any,
+	read seek_forward_msg: any,
+	read stop_msg: any,
+	read detach_msg: any,
+	read toggle_visibility_msg: any,
+	read close_msg: any,
+	read to: string?,
+}
 type UsePollCardVoter = any
 type UsePollCardOption = any
 type UsePollCardProps = {
@@ -8119,6 +8312,9 @@ type UseTableColumn = any
 type UseTableProps = {
 	read columns: { UseTableColumn },
 	read rows: { { [string]: any } }?,
+	read row: ((index: number) -> any)?,
+	read count: number?,
+	read checked_count: number?,
 	read selected: any,
 	read sort: string?,
 	read descending: boolean?,
@@ -8154,6 +8350,7 @@ type UseTabsProps = {
 	read add_drop_over: boolean?,
 	read event: string?,
 	read close: string?,
+	read close_actions: { [string]: DeclaredAction<boolean> }?,
 	read context: string?,
 	read closable: boolean?,
 	read grow: boolean?,
@@ -8727,6 +8924,7 @@ type UseProps = {
 	["pill"]: UsePillProps,
 	["pinned-banner"]: UsePinnedBannerProps,
 	["pixel-icon"]: UsePixelIconProps,
+	["player-transport"]: UsePlayerTransportProps,
 	["poll-card"]: UsePollCardProps,
 	["pr-badge"]: UsePrBadgeProps,
 	["pr-row"]: UsePrRowProps,

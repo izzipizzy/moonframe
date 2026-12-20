@@ -1,0 +1,12 @@
+owner,row,revision,predicate,selected,source_line
+explorer#files,1,3d6b6ccf1565f471,selected_item,false,232
+explorer#files,1,03a7d2f796add8a7,selected_item,true,232
+explorer#files,1,1ba050a094d6cdf2,keyboard_cursor,true,232
+explorer#files,1,44b5dfd067930786,keyboard_cursor,false,232
+explorer#files,2,44b5dfd067930786,keyboard_cursor,true,232
+explorer#files,1,bcf7628ce83dc506,selected_item,true,232
+explorer#files,2,bcf7628ce83dc506,selected_item,false,232
+inbox,2,867da0d077948c0d,open_item,false,
+inbox,1,de9b36a36cce75b5,open_item,false,
+inbox,2,de9b36a36cce75b5,open_item,true,
+inbox,2,e473ab70a95bedc4,open_item,true,

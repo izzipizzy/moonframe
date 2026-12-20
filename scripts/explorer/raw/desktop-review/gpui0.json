@@ -1,0 +1,11 @@
+{
+  "host": "gpui",
+  "binary": "f55fef607974fff8d973fae7e0d7dd1d45782e72987571cbc893463f8940ff86",
+  "observer": "bcc6c5bc3b6f828039a9f61f46b6371f18ee7ba5d336d56015e2bd1368c3adc6",
+  "driver": "3c49d8d98f73a006991a676c8c268a8b0655558e5e044d2000ee448b0c894302",
+  "start": 1797465672154349,
+  "events": [],
+  "complete": false,
+  "failure": "RuntimeError",
+  "ended": 1797465672906336
+}

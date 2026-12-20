@@ -1,0 +1,37 @@
+{
+  "stock": {
+    "passed": 1,
+    "failed": 11,
+    "failures": [
+      "button_fallback",
+      "button_listener",
+      "disabled_button",
+      "disabled_link",
+      "hidden_link_retains_focus_action",
+      "link_fallback",
+      "link_listener",
+      "missing_bounds",
+      "moved_to_neighbor",
+      "stale_listener_without_advertised_click",
+      "withdrawn_click_does_not_fall_through"
+    ]
+  },
+  "previous": {
+    "passed": 5,
+    "failed": 7,
+    "failures": [
+      "disabled_link",
+      "hidden_link_retains_focus_action",
+      "link_fallback",
+      "link_listener",
+      "missing_bounds",
+      "stale_listener_without_advertised_click",
+      "withdrawn_click_does_not_fall_through"
+    ]
+  },
+  "candidate": {
+    "passed": 12,
+    "failed": 0,
+    "failures": []
+  }
+}

@@ -1,0 +1,1438 @@
+{
+  "accepted": {
+    "after_reload": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "after_reselect": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "at_reload_239": false,
+    "keyboard_cursor": 4,
+    "keyboard_observation": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "list_len": 4,
+    "list_start": 2,
+    "provider_requests_per_load": [
+      {
+        "message": {
+          "open": "",
+          "owner": "files",
+          "query": "",
+          "sizes": true
+        },
+        "provider": "files",
+        "sender": "explorer#files"
+      }
+    ],
+    "public_trees_checked": 15,
+    "selected": "/sample/main.rs",
+    "selected_observation": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "sizes": [
+      true,
+      false,
+      true,
+      false,
+      false,
+      true,
+      true
+    ],
+    "width_messages": [
+      241.0,
+      239.0,
+      240.0,
+      239.5,
+      160.0,
+      320.0,
+      240.0
+    ],
+    "width_view_runs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "explorer_revision": "ed2b3f440b322996361c68288cad52667211eb6e",
+  "independent_attempts": [],
+  "initial": {
+    "after_reload": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "after_reselect": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "at_reload_239": true,
+    "keyboard_cursor": 4,
+    "keyboard_observation": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "list_len": 4,
+    "list_start": 2,
+    "provider_requests_per_load": [
+      {
+        "message": {
+          "open": "",
+          "owner": "files",
+          "query": "",
+          "sizes": true
+        },
+        "provider": "files",
+        "sender": "explorer#files"
+      }
+    ],
+    "public_trees_checked": 15,
+    "selected": "/sample/main.rs",
+    "selected_observation": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 230
+      },
+      "unknown": [
+        "selection_predicate",
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    },
+    "sizes": [
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      true
+    ],
+    "width_messages": [
+      241.0,
+      239.0,
+      240.0,
+      239.5,
+      160.0,
+      320.0,
+      240.0
+    ],
+    "width_view_runs": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+    ]
+  },
+  "kind": "mechanical_controls",
+  "pairs": [
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1379209,
+          "width_message_ns": [
+            111417,
+            146500,
+            133958,
+            95167,
+            91041,
+            96333,
+            95083
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1235500,
+          "width_message_ns": [
+            106416,
+            98417,
+            94041,
+            85166,
+            85750,
+            93000,
+            91959
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1316958,
+          "width_message_ns": [
+            107458,
+            100583,
+            93000,
+            84458,
+            85041,
+            92334,
+            92167
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1361500,
+          "width_message_ns": [
+            107917,
+            104459,
+            94042,
+            85042,
+            87166,
+            92833,
+            94333
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1590542,
+          "width_message_ns": [
+            122083,
+            103750,
+            98250,
+            86167,
+            86333,
+            93583,
+            94250
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1368375,
+          "width_message_ns": [
+            109042,
+            97708,
+            95458,
+            83833,
+            84458,
+            91875,
+            91000
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1392667,
+          "width_message_ns": [
+            134375,
+            107958,
+            97125,
+            85583,
+            86208,
+            93917,
+            92292
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1260333,
+          "width_message_ns": [
+            106584,
+            97666,
+            93209,
+            84917,
+            86583,
+            93458,
+            94125
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1493042,
+          "width_message_ns": [
+            112459,
+            100250,
+            93167,
+            83584,
+            84500,
+            95209,
+            93000
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1548125,
+          "width_message_ns": [
+            116000,
+            105333,
+            94666,
+            84667,
+            85375,
+            93375,
+            92500
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1191375,
+          "width_message_ns": [
+            103959,
+            95458,
+            91667,
+            83084,
+            84417,
+            93083,
+            90625
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1246167,
+          "width_message_ns": [
+            100416,
+            93792,
+            89750,
+            81625,
+            83625,
+            90042,
+            94167
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1285334,
+          "width_message_ns": [
+            108458,
+            97708,
+            92208,
+            82917,
+            84500,
+            91792,
+            96792
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1228375,
+          "width_message_ns": [
+            105166,
+            96666,
+            91250,
+            82292,
+            83209,
+            90667,
+            89792
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1655250,
+          "width_message_ns": [
+            120000,
+            104042,
+            96583,
+            86875,
+            87375,
+            93750,
+            129042
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1397792,
+          "width_message_ns": [
+            110333,
+            98750,
+            92042,
+            85792,
+            85042,
+            92125,
+            92166
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1658917,
+          "width_message_ns": [
+            116208,
+            101375,
+            94667,
+            84166,
+            86416,
+            92708,
+            93334
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1231292,
+          "width_message_ns": [
+            104042,
+            95959,
+            91416,
+            82375,
+            83875,
+            91500,
+            90833
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1192042,
+          "width_message_ns": [
+            102917,
+            94875,
+            93500,
+            82500,
+            83500,
+            90750,
+            90042
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1309583,
+          "width_message_ns": [
+            105708,
+            97125,
+            92458,
+            83250,
+            84958,
+            92000,
+            92917
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1646167,
+          "width_message_ns": [
+            116375,
+            100209,
+            122875,
+            94709,
+            87333,
+            93333,
+            92833
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1604083,
+          "width_message_ns": [
+            119500,
+            103208,
+            97584,
+            86250,
+            85834,
+            93333,
+            91667
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1594792,
+          "width_message_ns": [
+            113584,
+            100958,
+            94708,
+            84625,
+            85583,
+            92084,
+            91417
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1591792,
+          "width_message_ns": [
+            115125,
+            98542,
+            91625,
+            82958,
+            83875,
+            91375,
+            91334
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1297666,
+          "width_message_ns": [
+            107125,
+            98375,
+            93167,
+            84416,
+            86375,
+            93000,
+            93834
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1228709,
+          "width_message_ns": [
+            105416,
+            98250,
+            96333,
+            83667,
+            84708,
+            91542,
+            91500
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1585416,
+          "width_message_ns": [
+            121584,
+            102083,
+            95500,
+            84459,
+            85584,
+            93583,
+            92042
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1244958,
+          "width_message_ns": [
+            105166,
+            96500,
+            91833,
+            83959,
+            85625,
+            92541,
+            94000
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1605833,
+          "width_message_ns": [
+            118041,
+            102792,
+            96666,
+            86958,
+            87583,
+            95375,
+            96208
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1286458,
+          "width_message_ns": [
+            105000,
+            96709,
+            96667,
+            89208,
+            86625,
+            93750,
+            92583
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1684042,
+          "width_message_ns": [
+            125416,
+            107209,
+            98917,
+            86625,
+            85833,
+            93625,
+            147166
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1767584,
+          "width_message_ns": [
+            119875,
+            105750,
+            98042,
+            86084,
+            85875,
+            93875,
+            94792
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1407917,
+          "width_message_ns": [
+            105708,
+            102916,
+            93333,
+            84667,
+            85625,
+            104583,
+            94417
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1541708,
+          "width_message_ns": [
+            117667,
+            108250,
+            96292,
+            87250,
+            85542,
+            93459,
+            92500
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 2021666,
+          "width_message_ns": [
+            125375,
+            106166,
+            96708,
+            85791,
+            85959,
+            93667,
+            91833
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1469208,
+          "width_message_ns": [
+            105209,
+            97542,
+            90834,
+            82500,
+            85000,
+            91541,
+            92375
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1599875,
+          "width_message_ns": [
+            116083,
+            100791,
+            93958,
+            84833,
+            86333,
+            93417,
+            93916
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1588375,
+          "width_message_ns": [
+            107250,
+            97125,
+            91917,
+            83458,
+            84042,
+            91791,
+            90542
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1454250,
+          "width_message_ns": [
+            108666,
+            99458,
+            92792,
+            84125,
+            84500,
+            91875,
+            90583
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1594750,
+          "width_message_ns": [
+            110875,
+            98125,
+            93541,
+            84000,
+            85083,
+            91792,
+            92875
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 2117000,
+          "width_message_ns": [
+            108875,
+            97916,
+            93000,
+            84334,
+            86166,
+            94292,
+            94083
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 4445750,
+          "width_message_ns": [
+            201125,
+            457209,
+            222708,
+            128416,
+            162125,
+            275167,
+            263417
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1641917,
+          "width_message_ns": [
+            116583,
+            102834,
+            95291,
+            84333,
+            85417,
+            93416,
+            91875
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1771708,
+          "width_message_ns": [
+            146416,
+            120750,
+            133292,
+            114667,
+            110792,
+            103708,
+            99667
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1712084,
+          "width_message_ns": [
+            106833,
+            97375,
+            93291,
+            84792,
+            85167,
+            93000,
+            93458
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1540292,
+          "width_message_ns": [
+            115916,
+            101667,
+            130750,
+            148083,
+            106000,
+            105917,
+            96166
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1559084,
+          "width_message_ns": [
+            112458,
+            98459,
+            91542,
+            82416,
+            83750,
+            95750,
+            91167
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1620250,
+          "width_message_ns": [
+            124208,
+            102416,
+            95500,
+            86417,
+            87584,
+            94125,
+            95042
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1656500,
+          "width_message_ns": [
+            119416,
+            103958,
+            97083,
+            89291,
+            90000,
+            94958,
+            95416
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1570166,
+          "width_message_ns": [
+            107709,
+            149542,
+            129416,
+            91500,
+            91458,
+            97291,
+            93333
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1534792,
+          "width_message_ns": [
+            113000,
+            100334,
+            94750,
+            83584,
+            143500,
+            115166,
+            97583
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1626875,
+          "width_message_ns": [
+            118791,
+            103083,
+            96083,
+            84958,
+            85208,
+            92792,
+            93459
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 2204708,
+          "width_message_ns": [
+            354417,
+            135125,
+            107541,
+            88875,
+            88042,
+            110417,
+            109250
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1379959,
+          "width_message_ns": [
+            107166,
+            98083,
+            91792,
+            83792,
+            83917,
+            91709,
+            90250
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1876417,
+          "width_message_ns": [
+            123000,
+            103000,
+            97125,
+            86083,
+            86833,
+            95208,
+            92834
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1379958,
+          "width_message_ns": [
+            106083,
+            97084,
+            92625,
+            83708,
+            85708,
+            92333,
+            177958
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1444000,
+          "width_message_ns": [
+            108083,
+            145416,
+            123167,
+            89084,
+            93375,
+            93458,
+            93708
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1333167,
+          "width_message_ns": [
+            109458,
+            98958,
+            92458,
+            84208,
+            128791,
+            281917,
+            103500
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1928250,
+          "width_message_ns": [
+            128291,
+            105833,
+            97708,
+            86792,
+            88166,
+            98125,
+            94042
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1729041,
+          "width_message_ns": [
+            113916,
+            103292,
+            97250,
+            86500,
+            86000,
+            95750,
+            96875
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1678792,
+          "width_message_ns": [
+            114666,
+            101166,
+            98167,
+            84667,
+            86208,
+            95917,
+            93375
+          ]
+        }
+      },
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1768125,
+          "width_message_ns": [
+            121666,
+            104167,
+            98042,
+            85667,
+            84708,
+            92625,
+            91166
+          ]
+        }
+      }
+    ],
+    [
+      {
+        "arm": "declarative",
+        "timing": {
+          "reload_ns": 1816334,
+          "width_message_ns": [
+            133000,
+            108708,
+            99083,
+            88542,
+            87333,
+            96459,
+            93500
+          ]
+        }
+      },
+      {
+        "arm": "ordinary",
+        "timing": {
+          "reload_ns": 1644584,
+          "width_message_ns": [
+            113208,
+            98750,
+            93125,
+            83875,
+            85000,
+            92542,
+            93083
+          ]
+        }
+      }
+    ]
+  ],
+  "programs": {
+    "declarative": {
+      "negative_controls": [
+        {
+          "diagnostic": "at reload (239 pt) expected size visibility false, observed true",
+          "threshold": 0
+        },
+        {
+          "diagnostic": "at reload (239 pt) expected size visibility false, observed true",
+          "threshold": 239
+        },
+        {
+          "diagnostic": "at 240 pt expected size visibility true, observed false",
+          "threshold": 241
+        }
+      ],
+      "source": {
+        "candidate_bytes": 13286,
+        "inserted_bytes": 2,
+        "replaced_bytes": 0,
+        "starter_bytes": 13284
+      }
+    },
+    "ordinary": {
+      "negative_controls": [
+        {
+          "diagnostic": "at reload (239 pt) expected size visibility false, observed true",
+          "threshold": 0
+        },
+        {
+          "diagnostic": "at reload (239 pt) expected size visibility false, observed true",
+          "threshold": 239
+        },
+        {
+          "diagnostic": "at 240 pt expected size visibility true, observed false",
+          "threshold": 241
+        }
+      ],
+      "source": {
+        "candidate_bytes": 13191,
+        "inserted_bytes": 2,
+        "replaced_bytes": 0,
+        "starter_bytes": 13189
+      }
+    }
+  },
+  "task_bytes": 732,
+  "version": 1,
+  "warmup_pairs": 2
+}

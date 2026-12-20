@@ -1,0 +1,6 @@
+candidate instrumented
+   Compiling moonframe-core v1.10.0 (<scratch>/project/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<scratch>/project/crates/moonframe-providers)
+    Finished `release` profile [optimized] target(s) in 1m 05s
+  Executable tests/replay_stages.rs (<scratch>/project/target/release/build/moonframe-providers/cc7994677cab21c3/out/replay_stages-cc7994677cab21c3)
+52fe8a4bfe71fc92beabe344b21876174c57abe0c1652cd8db0795f52535d2e6  <scratch>/candidate

@@ -4,10 +4,13 @@
 //! one, fills a field, presses a key or chooses an option through the
 //! element's own messages, then answers the view again with what the mod
 //! reported wrong. The app's own providers reach any mod; a miniapp's
-//! provider only its own namespace's.
+//! provider only its own namespace's. `actions` and `invoke` expose just
+//! one owner's public targets and revision-checked local clicks.
+
+mod actions;
 
 use {
-    moonframe_core::{ViewAct, ViewNode, ViewTree},
+    moonframe_core::{ActionPermission, ActionScope, ViewAct, ViewNode, ViewTree},
     moonframe_providers::{Bounds, Caller, HostCapability},
     serde::{Deserialize, Serialize},
     std::time::Duration,
@@ -86,8 +89,14 @@ struct Answer {
 /// One element, as `nodes` lists it.
 #[derive(Debug, Serialize)]
 struct Element {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    list: Option<serde_json::Value>,
     #[serde(rename = "ref")]
     reference: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    action: Option<String>,
     role: &'static str,
     name: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -114,7 +123,13 @@ impl Answer {
 impl From<&ViewNode> for Element {
     fn from(node: &ViewNode) -> Self {
         Self {
+            list: node
+                .list
+                .as_ref()
+                .map(|list| moonframe_providers::to_json(&list.data())),
             reference: node.reference.clone(),
+            id: node.semantic.as_ref().map(|target| target.id.clone()),
+            action: node.semantic.as_ref().map(|target| target.action.clone()),
             role: node.role,
             name: node.name.clone(),
             value: node.value.clone(),
@@ -128,10 +143,11 @@ impl From<&ViewNode> for Element {
 /// Whether a provider of `namespace` may reach the mod `name`: the app's
 /// own providers (no namespace) any, a miniapp's only those of its own.
 fn within(namespace: Option<&str>, name: &str) -> bool {
-    namespace.is_none_or(|namespace| {
-        name.strip_prefix(namespace)
-            .is_some_and(|rest| rest.starts_with(':'))
-    })
+    ActionScope {
+        namespace,
+        permission: ActionPermission::Read,
+    }
+    .reaches(name)
 }
 
 /// [`within`] as an answer for `caller`.
@@ -154,6 +170,7 @@ impl HostCapability for View {
     fn call(&self, caller: &Caller, method: &str, args: &str) -> Result<String, String> {
         let namespace = caller.namespace.clone();
         let answer = match method {
+            "actions" | "invoke" => return self.semantic(caller, method, args),
             "tree" => {
                 let look: Look = serde_json::from_str(args)
                     .map_err(|error| format!("tree's arguments: {error}"))?;
@@ -176,7 +193,7 @@ impl HostCapability for View {
             },
             other => {
                 return Err(format!(
-                    "`{NAME}` has no method `{other}`; it has `tree` and `act`"
+                    "`{NAME}` has no method `{other}`; use `tree` and `act` or `actions` and `invoke`"
                 ));
             },
         };
@@ -206,7 +223,7 @@ impl View {
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]
 mod tests {
-    use super::*;
+    use crate::view_access::*;
 
     fn caller(namespace: Option<&str>) -> Caller {
         Caller {

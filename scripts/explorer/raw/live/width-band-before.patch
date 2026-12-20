@@ -1,0 +1,84 @@
+--- app/mods/explorer/main.luau
++++ width-first.luau
+@@ -13,7 +13,6 @@
+ -- Each row's height: the tree is a `ui.list`, which builds only the rows
+ -- that show, so a large project costs what a screenful does.
+ local ROW_HEIGHT = 24
+-local SIZE_MIN_WIDTH = 240
+ 
+ type State = {
+ 	-- Open folders, by path from the root.
+@@ -28,20 +27,10 @@
+ 	paneWidth: number?,
+ }
+ 
+-local function hasRoom(state: { paneWidth: number? }): boolean
+-	return (state.paneWidth or 0) >= SIZE_MIN_WIDTH
+-end
+-
+--- A fixed pane can supply its width or just the result of comparing it
+--- with the minimum published in app.kinds. False is a known decision.
+-local function sizeDecision(props: any): boolean?
+-	if type(props.paneWidth) == "number" and props.paneWidth >= 0 then
+-		return hasRoom(props)
+-	end
+-	if type(props.showSizes) == "boolean" then
+-		return props.showSizes
+-	end
+-	return nil
++-- A shell that owns the exact, non-shrinking allocation can pass the
++-- same width to its mount. Flexible panes learn it from layout instead.
++local function knownWidth(props: any): boolean
++	return props ~= nil and type(props.paneWidth) == "number" and props.paneWidth >= 0
+ end
+ 
+ -- The explorer's box: a panel in the sidebar; in a tab, which frames it
+@@ -49,14 +38,14 @@
+ -- in it scrolls itself.
+ local function frame(props: any, children: { any })
+ 	if props and props.framed then
+-		if sizeDecision(props) == nil then
++		if not knownWidth(props) then
+ 			-- Include padding, but stop measuring at the size threshold so a
+ 			-- wider pane can resize without rebuilding rows. Only the empty
+ 			-- strip needs scroll for measure, so the list keeps the wheel.
+ 			table.insert(children, ui.row {
+ 				float = { left = 0, right = 0, top = 0 },
+ 				height = 0,
+-				max_width = SIZE_MIN_WIDTH,
++				max_width = 240,
+ 				scroll = true,
+ 				scrollbar = false,
+ 				measure = { pane = true },
+@@ -210,6 +199,10 @@
+ 		end
+ 	end
+ 	return ""
++end
++
++local function hasRoom(state: { paneWidth: number? }): boolean
++	return (state.paneWidth or 0) >= 240
+ end
+ 
+ type SizeColumn = { show: boolean, known: boolean }
+@@ -315,7 +308,7 @@
+ 	region = "left",
+ 	title = "Explorer",
+ 	-- Offered by tab bars' + menu: each tab is an explorer of its own.
+-	tab = { title = "Files", icon = "folder", props = { sizeMinWidth = SIZE_MIN_WIDTH } },
++	tab = { title = "Files", icon = "folder" },
+ 
+ 	styles = {
+ 		[".tree-row"] = { padding = { 2, 6 }, radius = 4, gap = 4 },
+@@ -432,9 +425,8 @@
+ 			})
+ 		end
+ 		local framed = props and props.framed or false
+-		local decision = if framed then sizeDecision(props) else nil
+-		local known = decision ~= nil
+-		local show = if decision ~= nil then decision else framed and hasRoom(state)
++		local known = framed and knownWidth(props)
++		local show = framed and hasRoom(if known then props else state)
+ 		local column = if show or known then { show = show, known = known } else nil
+ 		return frame(props, {
+ 			root,

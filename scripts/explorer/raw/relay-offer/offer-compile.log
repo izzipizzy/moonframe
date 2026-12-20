@@ -1,0 +1,13 @@
+   Compiling moonframe-providers v1.10.0 (<workspace>)
+    Finished `test` profile [unoptimized] target(s) in 7.16s
+     Running unittests src/lib.rs (target/debug/build/moonframe-providers/cce776294a4b7ea0/out/moonframe_providers-cce776294a4b7ea0)
+
+running 4 tests
+test window_agent::proposal::module::tests::inert_review_rejects_unsupported_descendants_and_oversize_candidates ... ok
+test window_agent::proposal::module::tests::only_the_matching_replay_can_approve_and_every_input_is_rechecked ... ok
+test window_agent::proposal::module::tests::relay::capture_client_cannot_request_private_preview_or_approval ... ok
+test window_agent::proposal::module::tests::relay::checked_sidebar_rejects_stale_peer_and_undo_keeps_current_work ... relay_preview widths=260,280,320 peer_stale=finish,display,approve apply=below,inline,inline undo_stale=rejected undo=inline,inline,inline search=kept selection=kept source=restored
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 195 filtered out; finished in 0.20s
+

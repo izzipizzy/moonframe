@@ -1,0 +1,153 @@
+intervening.csv 432 rows
+samples.csv 448 rows
+calibration.csv 1824 rows
+coverage.csv 24 rows
+pairs.csv 2304 rows
+deltas.csv 192 rows
+launches.csv 192 rows
+summary.csv 144 rows
+test_csv_ticks_and_decomposition (__main__.Submission.test_csv_ticks_and_decomposition) ... ok
+test_missing_links_do_not_borrow_times (__main__.Submission.test_missing_links_do_not_borrow_times) ... ok
+test_reject_bad_command (__main__.Submission.test_reject_bad_command) ... ok
+test_reject_tag_damage_and_reuse (__main__.Submission.test_reject_tag_damage_and_reuse) ... ok
+test_reject_wrong_arm_state_or_clock (__main__.Submission.test_reject_wrong_arm_state_or_clock) ... ok
+test_standalone_zip (__main__.Submission.test_standalone_zip) ... intervening.csv 432 rows
+samples.csv 448 rows
+calibration.csv 1824 rows
+coverage.csv 24 rows
+pairs.csv 2304 rows
+deltas.csv 192 rows
+launches.csv 192 rows
+summary.csv 144 rows
+ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.663s
+
+OK
+gpui
+load n/median/q1/q3/min/max/positive 8 2.01 1.916 2.138 1.783 2.35 8
+sums {'acquisitions': 234, 'commits': 234, 'shown': 234, 'nonzero_shown': 0, 'draws': 224, 'decoded': 216, 'linked': 216, 'warm': 192, 'linked_warm': 192, 'missing': 8, 'missing_warm': 0, 'linked_shown': 216, 'linked_nonzero_shown': 0}
+settle post_to_end events, nonempty, largest 0 0 0
+settle end_to_tag events, nonempty, largest 0 0 0
+warm post_to_end events, nonempty, largest 0 0 0
+warm end_to_tag events, nonempty, largest 0 0 0
+width_ns n/median/q1/q3/min/max/positive 912 583.333 333.333 875.0 0.0 4250.0 911
+outside_ns n/median/q1/q3/min/max/positive 912 0.0 0.0 0.0 0.0 0.333 24
+hook_us n/median/q1/q3/min/max/positive 192 55.042 49.167 66.167 39.125 124.5 192
+call_us n/median/q1/q3/min/max/positive 192 17.5 15.146 22.021 7.375 85.5 192
+complete_us n/median/q1/q3/min/max/positive 192 966.667 897.792 1101.75 579.208 1802.375 192
+read_commit_us n/median/q1/q3/min/max/positive 192 14635.292 11959.292 17718.521 6781.167 31788.5 192
+post_commit_us n/median/q1/q3/min/max/positive 192 26416.354 21302.5 30200.188 12075.917 42635.333 192
+commit_marker_us n/median/q1/q3/min/max/positive 192 24502.396 21639.146 26347.312 17321.375 33940.0 192
+commit_callback_us n/median/q1/q3/min/max/positive 192 11455.771 8478.958 14592.667 2750.833 26375.208 192
+callback_display_us n/median/q1/q3/min/max/positive 192 -13032.438 -13928.542 -11977.25 -14923.25 -4219.5 0
+total_us n/median/q1/q3/min/max/positive 192 50289.708 44122.146 55769.583 36228.792 68357.625 192
+conditional read_us 59 earlier commit/marker 37 38
+conditional combined_us 57 earlier commit/marker 38 40
+conditional post_end_us 50 earlier commit/marker 35 38
+conditional post_commit_us 50 earlier commit/marker 50 45
+post_end_us mean savings 1407.414
+read_commit_us mean savings -1163.363
+post_commit_us mean savings 244.051
+commit_marker_us mean savings 1252.497
+total_us mean savings 1496.548
+read_us order AB process median saved -290.708 wins 3
+read_us order BA process median saved 1366.802 wins 8
+read_us target_ns 100000000 process median saved 538.698 wins 8
+read_us target_ns 108333333 process median saved 57.365 wins 4
+read_us selected 1 process median saved 513.208 wins 5
+read_us selected 2 process median saved 514.844 wins 6
+read_commit_us order AB process median saved -1623.0 wins 2
+read_commit_us order BA process median saved -1612.219 wins 1
+read_commit_us target_ns 100000000 process median saved -1767.656 wins 2
+read_commit_us target_ns 108333333 process median saved -992.854 wins 3
+read_commit_us selected 1 process median saved -1337.188 wins 3
+read_commit_us selected 2 process median saved -2836.969 wins 2
+post_commit_us order AB process median saved 264.146 wins 4
+post_commit_us order BA process median saved 644.677 wins 4
+post_commit_us target_ns 100000000 process median saved 798.219 wins 5
+post_commit_us target_ns 108333333 process median saved 1340.719 wins 5
+post_commit_us selected 1 process median saved 112.646 wins 4
+post_commit_us selected 2 process median saved 2228.479 wins 5
+total_us order AB process median saved 34.687 wins 4
+total_us order BA process median saved 1235.854 wins 5
+total_us target_ns 100000000 process median saved -552.5 wins 3
+total_us target_ns 108333333 process median saved 1647.052 wins 5
+total_us selected 1 process median saved 1144.74 wins 7
+total_us selected 2 process median saved -40.177 wins 4
+post_view saved_us, quartiles, wins -25.365 -108.583 241.531 2.0
+view saved_us, quartiles, wins 116.687 -108.615 646.781 5.0
+read saved_us, quartiles, wins 280.76 17.406 1060.99 6.0
+combined saved_us, quartiles, wins 288.063 -123.833 1472.531 5.0
+read_commit saved_us, quartiles, wins -1921.083 -2867.469 -1029.729 1.0
+post_commit saved_us, quartiles, wins 216.646 -947.25 1999.969 4.0
+commit_marker saved_us, quartiles, wins 1255.396 374.292 1801.25 7.0
+commit_callback saved_us, quartiles, wins 2053.646 735.521 3307.75 7.0
+read_marker saved_us, quartiles, wins -627.823 -1116.5 1476.167 3.0
+total saved_us, quartiles, wins 549.042 -518.031 1787.49 5.0
+hook saved_us, quartiles, wins -0.479 -4.125 6.417 4.0
+call saved_us, quartiles, wins -1.354 -2.083 -0.208 2.0
+rune
+load n/median/q1/q3/min/max/positive 8 1.964 1.924 2.145 1.851 2.402 8
+sums {'acquisitions': 1930, 'commits': 1926, 'shown': 1922, 'nonzero_shown': 0, 'draws': 224, 'decoded': 216, 'linked': 216, 'warm': 192, 'linked_warm': 192, 'missing': 8, 'missing_warm': 0, 'linked_shown': 216, 'linked_nonzero_shown': 0}
+settle post_to_end events, nonempty, largest 7 7 1
+settle end_to_tag events, nonempty, largest 0 0 0
+warm post_to_end events, nonempty, largest 46 46 1
+warm end_to_tag events, nonempty, largest 0 0 0
+width_ns n/median/q1/q3/min/max/positive 912 375.0 208.333 583.333 41.667 7416.667 912
+outside_ns n/median/q1/q3/min/max/positive 912 0.0 0.0 0.0 0.0 0.333 20
+hook_us n/median/q1/q3/min/max/positive 192 53.229 47.083 63.604 29.25 118.917 192
+call_us n/median/q1/q3/min/max/positive 192 15.5 13.083 18.958 5.125 73.875 192
+complete_us n/median/q1/q3/min/max/positive 192 1633.729 1487.667 1759.354 1200.042 2719.708 192
+read_commit_us n/median/q1/q3/min/max/positive 192 5530.146 5247.75 6467.729 4743.5 11695.417 192
+post_commit_us n/median/q1/q3/min/max/positive 192 21011.417 14674.208 25902.271 9913.667 47394.167 192
+commit_marker_us n/median/q1/q3/min/max/positive 192 30645.833 25900.875 31651.583 15615.875 33681.958 192
+commit_callback_us n/median/q1/q3/min/max/positive 192 17084.625 13312.396 18634.083 3299.792 24761.667 192
+callback_display_us n/median/q1/q3/min/max/positive 192 -13179.354 -14133.188 -11730.375 -14971.292 -4618.917 0
+total_us n/median/q1/q3/min/max/positive 192 51508.708 45309.729 53141.458 26373.125 67452.75 192
+conditional read_us 75 earlier commit/marker 53 37
+conditional combined_us 66 earlier commit/marker 47 32
+conditional post_end_us 56 earlier commit/marker 53 40
+conditional post_commit_us 55 earlier commit/marker 55 37
+post_end_us mean savings 845.299
+read_commit_us mean savings 348.98
+post_commit_us mean savings 1194.279
+commit_marker_us mean savings -921.109
+total_us mean savings 273.17
+read_us order AB process median saved 154.875 wins 7
+read_us order BA process median saved 481.927 wins 8
+read_us target_ns 100000000 process median saved 173.885 wins 7
+read_us target_ns 108333333 process median saved 745.844 wins 8
+read_us selected 1 process median saved 303.281 wins 8
+read_us selected 2 process median saved 371.458 wins 6
+read_commit_us order AB process median saved 169.167 wins 5
+read_commit_us order BA process median saved 87.917 wins 7
+read_commit_us target_ns 100000000 process median saved 14.25 wins 4
+read_commit_us target_ns 108333333 process median saved 169.354 wins 7
+read_commit_us selected 1 process median saved 311.417 wins 7
+read_commit_us selected 2 process median saved 68.552 wins 4
+post_commit_us order AB process median saved 2312.917 wins 6
+post_commit_us order BA process median saved 2068.292 wins 6
+post_commit_us target_ns 100000000 process median saved 1494.083 wins 6
+post_commit_us target_ns 108333333 process median saved 1759.771 wins 7
+post_commit_us selected 1 process median saved 1371.406 wins 6
+post_commit_us selected 2 process median saved 321.781 wins 4
+total_us order AB process median saved -107.938 wins 3
+total_us order BA process median saved -254.854 wins 3
+total_us target_ns 100000000 process median saved 29.021 wins 4
+total_us target_ns 108333333 process median saved 26.042 wins 4
+total_us selected 1 process median saved 332.51 wins 5
+total_us selected 2 process median saved -93.531 wins 4
+post_view saved_us, quartiles, wins -1.448 -601.385 816.719 4.0
+view saved_us, quartiles, wins 26.76 -77.344 215.51 4.0
+read saved_us, quartiles, wins 268.177 209.75 475.562 8.0
+combined saved_us, quartiles, wins 325.469 176.427 563.969 8.0
+read_commit saved_us, quartiles, wins 174.531 -27.594 299.156 5.0
+post_commit saved_us, quartiles, wins 1965.115 464.052 2603.594 6.0
+commit_marker saved_us, quartiles, wins -420.771 -1185.937 -6.031 2.0
+commit_callback saved_us, quartiles, wins -1032.854 -1344.729 59.76 2.0
+read_marker saved_us, quartiles, wins -618.667 -936.208 66.427 3.0
+total saved_us, quartiles, wins -17.5 -206.021 320.354 4.0
+hook saved_us, quartiles, wins 1.594 -3.427 5.167 5.0
+call saved_us, quartiles, wins -0.333 -1.427 0.417 3.0

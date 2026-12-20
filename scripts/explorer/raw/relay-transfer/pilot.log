@@ -1,0 +1,21 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+    Finished `test` profile [unoptimized] target(s) in 2.85s
+     Running tests/relay_transfer.rs (target/debug/build/moonframe-providers/7e38fc6948908a6c/out/relay_transfer-7e38fc6948908a6c)
+
+running 1 test
+accordion height=3 checks=true files=false inert=true actions=0 spinning=false
+accordion height=1 checks=true files=false inert=false actions=5 spinning=true
+accordion height=3 checks=true files=false inert=false actions=5 spinning=true
+accordion height=1 checks=true files=false inert=true actions=0 spinning=false
+accordion height=3 checks=true files=false inert=false actions=5 spinning=true
+accordion stale inverse refused
+accordion height=1 checks=true files=true inert=true actions=0 spinning=false
+accordion height=3 checks=true files=true inert=false actions=5 spinning=true
+accordion height=1 checks=true files=true inert=false actions=5 spinning=true
+accordion source restored, latest state equal
+test thicker_dividers_then_fresh_undo_keeps_both_sections_open ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+

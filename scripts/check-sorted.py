@@ -132,7 +132,7 @@ def process(text: str) -> tuple[str, list[int]]:
 
 def tracked_files() -> list[Path]:
     listing = subprocess.run(
-        ["git", "ls-files", "-z", "--", *PATTERNS],
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", *PATTERNS],
         check=True,
         capture_output=True,
     ).stdout

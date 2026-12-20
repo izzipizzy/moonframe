@@ -10,11 +10,16 @@
 //! The window's keys and actions are here, around both, so that a key typed
 //! in a host view reaches them as it did when the view was inside the app.
 
-use super::*;
+use {
+    crate::{app::*, launch::InitialCapture},
+    moonframe_providers::window_agent::WindowAgent,
+};
 
 /// The app, and the host views it shows.
 pub(crate) struct MainWindow {
     app: Entity<MoonframeApp>,
+    /// Dropping this window cancels the listener and drops its private capture.
+    agent: Option<(WindowAgent, Task<()>)>,
     /// Keep the window's place for the next launch, while it is open.
     _placement: Option<[Subscription; 2]>,
     /// The zoom `app.window` was last told at.
@@ -30,11 +35,67 @@ impl MainWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        moonframe_core::perf::startup::mark("gpui_window_open");
+        // A pop-out may keep this workspace alive after the main window closes.
+        crate::input::accessibility::install_focus_forwarder();
+        cx.on_release(|main, cx| {
+            main.app.update(cx, |app, _| app.cancel_source_files());
+        })
+        .detach();
         Self {
             app,
+            agent: None,
             _placement: placement.map(|path| crate::placement::remember(path, window, cx)),
             zoomed: crate::zoom::scale(),
         }
+    }
+
+    pub(crate) fn install_capture(&mut self, capture: InitialCapture, cx: &mut Context<Self>) {
+        match capture {
+            InitialCapture::Picker(picker) => {
+                self.with_app(cx, |app, _| app.workspace.arm_capture(picker));
+            },
+            InitialCapture::Agent(mut agent) => {
+                let (sender, mut wakes) = futures::channel::mpsc::unbounded();
+                let wake = Arc::new(move || {
+                    let _ = sender.unbounded_send(());
+                });
+                self.with_app(cx, |app, _| {
+                    app.inspector.capture_main_only = true;
+                    agent.install(&mut app.workspace, wake);
+                });
+                let listener = cx.spawn(async move |main, cx| {
+                    while wakes.next().await.is_some() {
+                        if main.update(cx, Self::drain_agent).is_err() {
+                            break;
+                        }
+                    }
+                });
+                self.agent = Some((agent, listener));
+                // A mod window can keep the workspace alive after this window.
+                cx.on_release(|main, cx| {
+                    if let Some((agent, _)) = main.agent.take() {
+                        main.app.update(cx, |app, cx| {
+                            if agent.close(&mut app.workspace) {
+                                cx.notify();
+                            }
+                        });
+                    }
+                })
+                .detach();
+            },
+        }
+    }
+
+    fn drain_agent(&mut self, cx: &mut Context<Self>) {
+        let Some((agent, _)) = &mut self.agent else {
+            return;
+        };
+        self.app.update(cx, |app, cx| {
+            if agent.drain_live(&mut app.workspace) {
+                cx.notify();
+            }
+        });
     }
 
     /// Runs `f` on the app, from one of the window's actions.
@@ -57,6 +118,9 @@ impl MainWindow {
 
 impl Render for MainWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        static FIRST_VIEW: std::sync::atomic::AtomicBool =
+            std::sync::atomic::AtomicBool::new(false);
+        moonframe_core::perf::startup::mark_once(&FIRST_VIEW, "gpui_first_view");
         // At another zoom the window's size reads otherwise.
         if self.zoomed != crate::zoom::scale() {
             self.zoomed = crate::zoom::scale();
@@ -111,7 +175,9 @@ impl Render for MainWindow {
                 }),
             )
             .on_action(cx.listener(|this, _: &ToggleTheme, window, cx| {
-                this.with_app(cx, |app, cx| app.run(Command::ToggleTheme, window, cx));
+                this.with_app(cx, |app, cx| {
+                    app.run(SHELL, Command::ToggleTheme, window, cx)
+                });
             }))
             .on_action(cx.listener(|this, _: &Inspect, _, cx| {
                 this.with_app(cx, |app, cx| app.toggle_inspect(cx));

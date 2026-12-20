@@ -1,0 +1,27 @@
+--- probe.swift
++++ pilot.swift
+@@ -20,5 +19,0 @@
+-func enabled(_ source: TISInputSource) -> Bool {
+-    guard let p = TISGetInputSourceProperty(source, kTISPropertyInputSourceIsEnabled) else { return false }
+-    return Unmanaged<CFBoolean>.fromOpaque(p).takeUnretainedValue() == kCFBooleanTrue
+-}
+-
+@@ -89,4 +83,0 @@
+-        guard let parent = sources.first(where: { sourceID($0) == "com.apple.inputmethod.Kotoeri.RomajiTyping" })
+-        else { return }
+-        let wasEnabled = enabled(parent)
+-        let initial = Set(sources.filter(enabled).map(sourceID))
+@@ -96,12 +87 @@
+-            let disable = wasEnabled ? noErr : TISDisableInputSource(parent)
+-            Thread.sleep(forTimeInterval: 0.4)
+-            let all = TISCreateInputSourceList(nil, true).takeRetainedValue() as? [TISInputSource] ?? []
+-            rows.append(["step": "restore", "status": status, "disable": disable,
+-                         "restored": current() == sourceID(old),
+-                         "enabledSetRestored": initial == Set(all.filter(enabled).map(sourceID))])
+-        }
+-        if !wasEnabled {
+-            let enable = TISEnableInputSource(parent)
+-            rows.append(["step": "enable", "status": enable])
+-            guard enable == noErr else { return }
+-            Thread.sleep(forTimeInterval: 0.5)
++            rows.append(["step": "restore", "status": status, "restored": current() == sourceID(old)])

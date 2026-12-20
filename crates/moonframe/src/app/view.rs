@@ -8,17 +8,37 @@ use {
 
 impl Render for MoonframeApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        tracing::trace!(target: "moonframe::interaction",
+            at_us=%moonframe_core::perf::unix_micros(), renderer="gpui", stage="build_entry",
+            window=window.window_handle().window_id().as_u64());
+        #[cfg(all(feature = "fs", target_os = "macos"))]
+        {
+            self.file_surface.preview.sync(&self.workspace, window);
+            self.finish_file_hover(window, cx);
+            self.attachment_target(window, cx);
+        }
+        crate::motion::set_reduced(cx.reduce_motion());
         #[cfg(feature = "capture")]
         crate::capture::schedule(window, cx);
         #[cfg(feature = "profiler")]
         crate::frame_log::schedule(window, cx);
+        moonframe_core::perf::mark("build", "gpui");
         let started = std::time::Instant::now();
+        if let Some(created) = self.first_frame.take() {
+            // An event-loop milestone, not proof the compositor displayed
+            // pixels or that the app's first provider has answered.
+            window.on_next_frame(move |_, _| {
+                tracing::debug!(target: "moonframe::perf", wait = ?started.duration_since(created),
+                    render_to_callback = ?started.elapsed(), "first frame callback");
+            });
+        }
         let gallery_open = self.gallery.is_some_and(|gallery| {
             cx.windows()
                 .iter()
                 .any(|window| window.window_id() == gallery.window_id())
         });
-        if !gallery_open {
+        // Asked for and still opening, it needs them as it first draws.
+        if !gallery_open && !crate::opening::any(cx) {
             self.workspace.show_demos(false);
         }
         self.cached.prepare(cx);
@@ -89,6 +109,7 @@ impl Render for MoonframeApp {
         // paints it after. Slow frames are worth seeing in the log; fast
         // ones while animating would flood even `debug`.
         let built = started.elapsed();
+        moonframe_core::perf::mark("built", "gpui");
         if built >= moonframe_core::perf::SLOW || !animating {
             moonframe_core::perf!(built, "frame: built in {built:.1?}");
         }
@@ -150,8 +171,32 @@ impl Render for MoonframeApp {
         let theme = cx.theme();
         // Its keys and actions are the window's view's (`MainWindow`), which
         // the host views drawn over it are inside too.
-        div()
-            .id("moonframe-app")
+        let root = div().id("moonframe-app");
+        // GPUI translates FileDrop into a mouse move after deciding input
+        // modality. After a shortcut the hitboxes would ignore both hover
+        // and drop. Redispatch the first real drag move as pointer input.
+        #[cfg(all(feature = "fs", target_os = "macos"))]
+        let root = if self
+            .workspace
+            .host_value("fs")
+            .and_then(|fs| fs.get("file_exchange"))
+            .and_then(Data::as_str)
+            == Some("browser")
+        {
+            root.on_drag_move::<ExternalPaths>(|event, window, cx| {
+                if window.last_input_was_keyboard() {
+                    let movement = event.event.clone();
+                    window.defer(cx, move |window, cx| {
+                        if window.last_input_was_keyboard() && cx.has_active_drag() {
+                            window.dispatch_event(PlatformInput::MouseMove(movement), cx);
+                        }
+                    });
+                }
+            })
+        } else {
+            root
+        };
+        root
             .size_full()
             .flex()
             .flex_col()
@@ -192,13 +237,5 @@ impl MoonframeApp {
         )
         .kept_in(window.window_handle().window_id())
         .redraw(source, size, kept, cx)
-    }
-}
-
-#[cfg(all(test, unix, feature = "markdown"))]
-impl MoonframeApp {
-    /// Whether the frame drawn last replayed what stood still in it.
-    pub(crate) fn replayed_last_frame(&self) -> bool {
-        self.cached.replayed()
     }
 }

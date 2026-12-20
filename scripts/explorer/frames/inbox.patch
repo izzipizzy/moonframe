@@ -1,0 +1,179 @@
+--- a/crates/moonframe/src/e2e/inbox.rs
++++ b/crates/moonframe/src/e2e/inbox.rs
+@@ -1,6 +1,7 @@
+ //! The two-inbox replay at GPUI's focus, scrolling and scene boundaries.
+ // keep-sorted start
+ mod feed;
++mod probe;
+ mod restart;
+ mod trace;
+ // keep-sorted end
+@@ -12,7 +13,7 @@
+     },
+     feed::{COLORS, COUNT, Feed},
+     gpui_kit::{
+-        AppContext as _, Bounds, Context, Entity, IntoElement, Modifiers, ParentElement as _,
++        AppContext as _, Bounds, Context, Element as _, Entity, IntoElement, Modifiers, ParentElement as _,
+         Pixels, Render, ScrollDelta, ScrollEvent, Styled as _, TouchPhase, canvas, div, point, px,
+     },
+     moonframe_core::{Data, Node, perf::ProviderRevision},
+@@ -67,6 +68,7 @@
+
+ #[derive(Default)]
+ struct Scenes {
++    phases: probe::Phases,
+     frame: usize,
+     painted: Vec<Avatar>,
+     first: Vec<(u64, usize, usize, u64)>,
+@@ -140,7 +142,9 @@
+ impl Render for Observed {
+     fn render(&mut self, _: &mut gpui_kit::Window, _: &mut Context<Self>) -> impl IntoElement {
+         let scenes = self.1.clone();
+-        div().size_full().child(self.0.clone()).child(
++        div().size_full().child(
++            probe::Probe(self.0.clone().into_any_element(), scenes.clone()).into_any(),
++        ).child(
+             canvas(
+                 |_, _, _| (),
+                 move |_, (), window, cx| {
+@@ -292,7 +296,8 @@
+     });
+     let [left, right] = [Feed::start(0), Feed::start(1)];
+     drain(&mut window, left.wake());
+-    drain(&mut window, right.wake());
++    let event = right.wake();
++    probe::measure(&mut window, &scenes, "initial", |w| drain(w, event));
+     window.cx.read_entity(&window.app, |app, _| {
+         assert!(
+             app.workspace.problems().is_empty(),
+@@ -361,17 +366,20 @@
+     let frame = scenes.borrow().frame;
+     let reads_left = left.reads();
+     let _capture = trace.as_ref().map(trace::Trace::install);
+-    drain(&mut window, stale);
++    let event = stale;
++    probe::measure(&mut window, &scenes, "stale", |w| drain(w, event));
+     assert_eq!(scenes.borrow().frame, frame);
+     check(&mut window, &scenes.borrow(), [1, 1], [0, 0]);
+     let right_before = right.reads();
+-    drain(&mut window, winner);
++    let event = winner;
++    probe::measure(&mut window, &scenes, "right", |w| drain(w, event));
+     assert_eq!(scenes.borrow().frame, frame + 1);
+     check(&mut window, &scenes.borrow(), [1, 2], [0, 2]);
+     assert_eq!(left.reads(), reads_left);
+     assert!(window.cx.update(|window, _| handles[1].is_focused(window)));
+     let reads = right.reads();
+-    drain(&mut window, left.finish());
++    let event = left.finish();
++    probe::measure(&mut window, &scenes, "left", |w| drain(w, event));
+     assert_eq!(scenes.borrow().frame, frame + 2);
+     let winner_reads = [left.reads() - reads_left, right.reads() - right_before];
+     let built = window.cx.read_entity(&window.app, |app, _| {
+@@ -391,6 +399,14 @@
+     check(&mut window, &scenes.borrow(), [3, 2], [1, 2]);
+     assert_eq!(right.reads(), reads);
+     assert!(window.cx.update(|window, _| handles[1].is_focused(window)));
++    let before = [left.reads(), right.reads()];
++    probe::measure(&mut window, &scenes, "refresh", |w| {
++        w.cx.update(|window, _| window.refresh());
++        w.cx.run_until_parked();
++    });
++    assert_eq!([left.reads(), right.reads()], before);
++    check(&mut window, &scenes.borrow(), [3, 2], [1, 2]);
++    assert!(window.cx.update(|window, _| handles[1].is_focused(window)));
+     window.cx.simulate_keystrokes("enter");
+     window.cx.run_until_parked();
+     window.cx.read_entity(&window.app, |app, _| {
+--- a/crates/moonframe-rune/src/tests/inbox.rs
++++ b/crates/moonframe-rune/src/tests/inbox.rs
+@@ -186,6 +186,32 @@
+         self.observe(window);
+     }
+
++    fn measure(&mut self, window: &mut Runtime<Ui>, case: &str) {
++        let before = window.stats.commits;
++        let views = window.state.workspace().views_run();
++        rune::take_frame_phases();
++        let start = std::time::Instant::now();
++        let animating = window.frame(FRAME);
++        let total = start.elapsed().as_secs_f64() * 1000.;
++        let [view, commit, layout, text, paint, apply, ..] = rune::take_frame_phases();
++        let commits = window.stats.commits - before;
++        let views = window.state.workspace().views_run() - views;
++        if case == "clean" {
++            assert_eq!((commits, views, layout), (0, 0, 0.));
++        } else {
++            assert!(commits > 0 && layout > 0.);
++        }
++        if case == "invalidate" {
++            assert_eq!(views, 0);
++        }
++        let stats = window.stats;
++        eprintln!(
++            "frame_work {case},{total},{view},{commit},{layout},{text},{paint},{apply},{commits},{views},{},{},{},{animating}",
++            stats.layout_nodes, stats.shaped, window.instances.len(),
++        );
++        self.observe(window);
++    }
++
+     // Only the driver steps the runtime. The observer gets a shared reference
+     // after paint and never requests work. At 1x, instance and element bounds
+     // are in the same units. Each synthetic preview is a distinct run of Xs.
+@@ -230,7 +256,11 @@
+                 );
+                 Some(*marker)
+             });
+-            let Some(stamp) = rows.next() else {
++            let next = rows.next();
++            if self.seen.iter().any(|(_, m)| m.owner == owner && m.revision.request > 1) {
++                assert!(next.is_some(), "missing {owner} preview");
++            }
++            let Some(stamp) = next else {
+                 continue;
+             };
+             assert!(rows.all(|row| row == stamp));
+@@ -282,7 +312,7 @@
+     window.on_key = Some(on_key);
+     let mut frames = Frames::default();
+
+-    frames.step(&mut window);
++    frames.measure(&mut window, "initial");
+     frames.step(&mut window);
+     assert!(
+         window.state.workspace().problems().is_empty(),
+@@ -339,14 +369,14 @@
+     right.request(2);
+     right.wait();
+     left.request(1);
+-    frames.step(&mut window);
++    frames.measure(&mut window, "right");
+     focused(&window, "right");
+     check(&window, "left", 1, 0);
+     check(&window, "right", 2, 2);
+     assert_eq!(visible_names(&window), names);
+     assert!(!window.update_if(|ui, tx| poll(ui, 0., tx)));
+     left.release();
+-    frames.step(&mut window);
++    frames.measure(&mut window, "left");
+     focused(&window, "right");
+     check(&window, "left", 3, 1);
+     check(&window, "right", 2, 2);
+@@ -364,6 +394,17 @@
+             .collect();
+         assert_eq!(requests, [1, winner]);
+     }
++    for case in ["invalidate", "clean"] {
++        if case == "invalidate" {
++            window.invalidate();
++        }
++        frames.measure(&mut window, case);
++        assert_eq!(visible_names(&window), names);
++        focused(&window, "right");
++        check(&window, "left", 3, 1);
++        check(&window, "right", 2, 2);
++        assert!(!window.update_if(|ui, tx| poll(ui, 0., tx)));
++    }
+     key(&mut window, Key::Up);
+     frames.step(&mut window);
+     click(&mut window, "left", None);

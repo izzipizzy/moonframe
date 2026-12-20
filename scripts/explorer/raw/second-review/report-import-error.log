@@ -1,0 +1,8 @@
+Traceback (most recent call last):
+  File "<repo>/scripts/explorer/second-review/verify.py", line 141, in <module>
+    main()
+    ~~~~^^
+  File "<repo>/scripts/explorer/second-review/verify.py", line 125, in main
+    parser.add_argument("--directory", type=Path, default=ROOT / "scripts/explorer/raw/second-review")
+                                            ^^^^
+NameError: name 'Path' is not defined

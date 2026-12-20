@@ -1,0 +1,70 @@
+--- a/crates/moonframe-core/src/lib.rs
++++ b/crates/moonframe-core/src/lib.rs
+@@ -27,6 +27,7 @@
+ mod tokens;
+
+ // keep-sorted start
++pub mod allocations;
+ mod component;
+ mod data;
+ mod diagnostic;
+--- a/crates/moonframe-core/src/node/read/layout.rs
++++ b/crates/moonframe-core/src/node/read/layout.rs
+@@ -392,8 +392,10 @@
+                 let value = row
+                     .call::<Value>(index + 1)
+                     .map_err(|error| Error::from(error).context(format!("row({})", index + 1)))?;
++                let start = crate::allocations::total();
+                 let child = tree.child(&value, &cx.index(index + 1))?;
+                 if capture {
++                    crate::allocations::converted(start);
+                     row_nodes.push((index, tree.nodes.saturating_sub(nodes_before)));
+                     let problems = tree.drain_row_problems(problems_before, used_before);
+                     if !problems.is_empty() {
+--- a/crates/moonframe-docs/examples/inbox/pane.rs
++++ b/crates/moonframe-docs/examples/inbox/pane.rs
+@@ -120,7 +120,11 @@
+         };
+         let (data, stamp) = accept(wake, request)?;
+         let start = Instant::now();
++        let start_total = moonframe_core::allocations::total();
++        let start_children = moonframe_core::allocations::children();
+         let drawn = ws.set_host_input(self.owner, data, Some(stamp));
++        let total = moonframe_core::allocations::total().since(start_total);
++        let children = moonframe_core::allocations::children().since(start_children);
+         let installed = stages.enabled().then(Instant::now);
+         // A small prepend leaves the old top row within the rebuilt window.
+         // Never search the entire topic or silently substitute an index.
+@@ -140,6 +144,7 @@
+             stages.at(self.owner, "install_ns", installed)?;
+             stages.at(self.owner, "restore_ns", end)?;
+             stages.winner(ws, self.owner, stamp, before, drawn, apply)?;
++            stages.allocations(self.owner, total, children);
+         }
+         Ok(apply)
+     }
+--- a/crates/moonframe-docs/examples/inbox/stages.rs
++++ b/crates/moonframe-docs/examples/inbox/stages.rs
+@@ -14,6 +14,22 @@
+ }
+
+ impl Stages {
++    pub(crate) fn allocations(
++        &mut self,
++        owner: &'static str,
++        total: moonframe_core::allocations::Counts,
++        children: moonframe_core::allocations::Counts,
++    ) {
++        self.fields.extend([
++            (owner, "alloc", total.alloc as u128),
++            (owner, "realloc", total.realloc as u128),
++            (owner, "bytes", total.bytes as u128),
++            (owner, "child_alloc", children.alloc as u128),
++            (owner, "child_realloc", children.realloc as u128),
++            (owner, "child_bytes", children.bytes as u128),
++        ]);
++    }
++
+     pub(crate) fn sample(record: &Value, full: bool) -> Result<Self> {
+         let start = Instant::now();
+         let mut stages = Self {

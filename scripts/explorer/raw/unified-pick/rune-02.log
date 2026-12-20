@@ -1,0 +1,14 @@
+    Blocking waiting for file lock on build directory
+   Compiling moonframe-rune v1.10.0 (<repo>/crates/moonframe-rune)
+    Finished `test` profile [unoptimized] target(s) in 21.09s
+     Running unittests src/lib.rs (target/debug/build/moonframe-rune/d94de27cd5ca9a8a/out/moonframe_rune-d94de27cd5ca9a8a)
+
+running 4 tests
+test tests::component_capture::capture_selected_file ... Rune selected row [4.0, 61.5, 312.0, 24.0]
+ok
+test tests::component_capture::layout_only_click_returns_the_public_row_without_dispatch_or_capture ... ok
+test tests::component_capture::layout_only_rejects_a_redraw_between_release_and_resolution ... ok
+test tests::inspect_picks_what_is_under_the_click_and_tells_the_mod ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 263 filtered out; finished in 0.68s
+

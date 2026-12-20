@@ -1,0 +1,4 @@
+[
+  {"model": "Sonnet", "rate": 0.09},
+  {"model": "Codex", "rate": 0.10}
+]

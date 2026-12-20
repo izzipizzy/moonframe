@@ -1,0 +1,12 @@
+# The built-in `fs` native provider (`crates/moonframe-fs`, the `fs` feature):
+# live local directory browsing, sidebar locations/volumes, bounded file
+# previews, opening files, and safe file operations (mkdir, rename, duplicate,
+# copy, move, Trash). Uses FSEvents/notify so idle ticks publish nothing.
+interval = 0.25
+kind     = "native"
+
+[settings]
+# May toggle only the scoped, read-only MCP snapshot. Not a filesystem writer.
+assistant     = "assistant"
+file_exchange = "browser"
+writers       = ["browser", "inspector", "sidebar", "statusbar"]

@@ -1,0 +1,12 @@
+gpui post_view medians A B saved % AB BA 10245.01 11315.271 -326.396 -3.959 -8.488 -8.359 IQR saved -1533.437 409.156 4
+gpui view medians A B saved % AB BA 1583.115 1832.698 11.99 0.993 3.223 -14.54 IQR saved -107.021 44.24 5
+gpui read medians A B saved % AB BA 3591.781 3028.833 212.448 7.65 6.041 7.379 IQR saved 180.198 347.427 7
+gpui combined medians A B saved % AB BA 5104.292 4755.188 172.021 4.365 4.466 0.872 IQR saved -23.323 359.26 6
+gpui read_marker medians A B saved % AB BA 42592.854 43246.75 -259.656 -0.582 -0.35 0.107 IQR saved -522.927 1427.229 3
+gpui total medians A B saved % AB BA 58679.052 59324.208 -725.75 -1.263 -1.701 -1.716 IQR saved -1627.823 90.427 2
+rune post_view medians A B saved % AB BA 15145.167 9742.26 -363.937 -0.53 -2.441 -4.055 IQR saved -543.927 219.698 2
+rune view medians A B saved % AB BA 1271.094 1193.698 -5.51 -0.653 6.599 -1.532 IQR saved -23.979 98.5 3
+rune read medians A B saved % AB BA 3106.375 2848.823 208.677 7.544 10.233 7.0 IQR saved 174.521 254.781 7
+rune combined medians A B saved % AB BA 4356.125 4032.031 216.542 4.965 6.68 5.01 IQR saved 166.698 275.375 7
+rune read_marker medians A B saved % AB BA 35873.156 36139.573 -101.531 -0.278 0.375 -0.593 IQR saved -227.75 110.885 3
+rune total medians A B saved % AB BA 54641.0 49639.354 -121.938 -0.283 0.543 -1.465 IQR saved -630.354 385.583 3

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Moondata · Local data for Moonframe apps</title>
+  <meta name="description" content="Connect files, SQLite and web APIs to Moonframe apps. Explore local joins, caching and source tracing with a working example from Studio.">
+  <link rel="canonical" href="https://moonframe.dev/moondata/">
+  <meta name="theme-color" content="#f8f2e4">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Moonframe">
+  <meta property="og:url" content="https://moonframe.dev/moondata/">
+  <meta property="og:title" content="Moondata · Local data for Moonframe apps">
+  <meta property="og:description" content="Connect files, SQLite and web APIs to Moonframe apps. Explore local joins, caching and source tracing with a working example from Studio.">
+  <meta property="og:image" content="https://moonframe.dev/moondata/board-dark.png">
+  <meta property="og:image:alt" content="A Studio board showing Git activity and GitHub service status">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/img/icon.png">
+  <link rel="stylesheet" href="/apps/collection.css">
+  <link rel="stylesheet" href="moondata.css">
+  <script defer src="moondata.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><img src="/img/icon.png" alt="" width="33" height="33">Moonframe</a>
+  <nav>
+    <a href="/apps/">Apps</a>
+    <a href="/moondata/" aria-current="page">Moondata</a>
+    <a href="https://docs.moonframe.dev/">Docs</a>
+    <a href="https://github.com/moonframehq/moonframe/tree/main/runtimes/moondata">GitHub ↗</a>
+  </nav>
+</header>
+<main>
+  <section class="hero">
+    <div>
+      <p class="label">The data layer for Moonframe apps</p>
+      <h1>Moon<i>data</i></h1>
+      <p class="deck">Build native dashboards from CSV files, SQLite tables and web APIs. Moondata joins and caches records on your machine, so you can trace each result back to its source.</p>
+      <div class="actions">
+        <a class="button" href="#example">Explore an example ↓</a>
+        <a href="#start">Run Studio ↓</a>
+      </div>
+    </div>
+    <svg id="print" viewBox="0 0 660 410" aria-hidden="true" fill="none">
+      <defs>
+        <linearGradient id="sun" x2="0" y2="1">
+          <stop stop-color="#f9ab40"/><stop offset=".6" stop-color="#eb5a27"/><stop offset="1" stop-color="#b22e14"/>
+        </linearGradient>
+        <path id="star" d="M0 -14 Q1 -1 11 0 Q1 1 0 14 Q-1 1 -11 0 Q-1 -1 0 -14" fill="currentColor"/>
+        <clipPath id="disk"><circle cx="361" cy="179" r="145"/></clipPath>
+        <pattern id="dots" width="4" height="4" patternUnits="userSpaceOnUse">
+          <circle cx="1" cy="1" r=".75" fill="#6c2712" opacity=".26"/>
+        </pattern>
+      </defs>
+      <g stroke="#83411d" stroke-width=".8">
+        <circle cx="361" cy="179" r="164" stroke-dasharray="2 5"/>
+        <path d="M14 179H646 M361 3V388" opacity=".45" stroke-dasharray="4 5"/>
+        <ellipse cx="361" cy="179" rx="298" ry="74" transform="rotate(-22 361 179)"/>
+      </g>
+      <g clip-path="url(#disk)">
+        <circle cx="361" cy="179" r="145" fill="url(#sun)"/>
+        <circle cx="361" cy="179" r="145" fill="url(#dots)"/>
+        <g id="rays" stroke="var(--paper)"></g>
+      </g>
+      <path d="M85 291 A298 74 -22 0 0 637 67" stroke="#83411d" stroke-width=".9"/>
+      <use href="#star" x="143" y="89"/><use href="#star" x="552" y="124"/>
+      <use href="#star" transform="translate(174 61) scale(.45)"/>
+      <use href="#star" transform="translate(579 157) scale(.5)"/>
+      <circle cx="568" cy="49" r="6" fill="var(--ink)"/>
+      <g id="waves"></g>
+    </svg>
+  </section>
+
+  <section id="example">
+    <p class="label">01 &nbsp; / &nbsp; Interactive example</p>
+    <h2>Would a different plan <i>cost less?</i></h2>
+    <p class="intro">One file tracks agent requests and what you paid. Another lists a new rate for each model. Moondata matches them by model to calculate what the same week would have cost.</p>
+    <noscript>
+      <p>On Monday, 83 Sonnet requests cost $8.20. At the quoted $0.09 per request, the same work would have cost $7.47, a saving of $0.73. <a href="trace.png">View the source rows in Studio ↗</a></p>
+    </noscript>
+    <div class="demo" hidden>
+      <div class="graph">
+        <div class="spread">
+          <h3>Weekly spend</h3>
+          <div class="switch" role="group" aria-label="Model">
+            <button aria-pressed="true">Sonnet</button><button aria-pressed="false">Codex</button>
+          </div>
+        </div>
+        <div class="legend">
+          <span>Recorded <b id="paid"></b></span>
+          <span>Quoted <b id="quote"></b></span>
+        </div>
+        <div id="chart" role="group" aria-label="Select a day to trace its costs"></div>
+        <small><b id="weekly" aria-live="polite"></b> Select a day to see the math.</small>
+      </div>
+      <div class="receipt" aria-live="polite">
+        <div class="spread"><span class="label">Source trace</span><strong id="selection"></strong></div>
+        <dl>
+          <dt>usage.csv</dt><dd id="usage"></dd>
+          <dt>rates.json</dt><dd id="rate"></dd>
+          <dt>Quoted cost</dt><dd id="math"></dd>
+        </dl>
+        <div class="spread"><span>Day’s savings</span><output id="savings"></output></div>
+      </div>
+    </div>
+    <small>Browser demo using <a href="https://github.com/moonframehq/moonframe/tree/main/examples/studio/providers/data">Studio’s sample files</a>. All prices are fictional.</small>
+  </section>
+
+  <section id="runtime">
+    <p class="label">02 &nbsp; / &nbsp; Under the hood</p>
+    <h2>What happens on <i>refresh?</i></h2>
+    <div class="columns">
+      <div>
+        <h3>Read on demand</h3>
+        <p>Give a source a name, choose its fields and set how long to reuse it. When two cards ask for the same data at once, Moondata shares the read.</p>
+      </div>
+      <div>
+        <h3>Keep a local copy</h3>
+        <p>Moondata caches rows in SQLite. If a service supports conditional requests, an unchanged response can skip the download. If a read fails, the app can show the last good result with a warning.</p>
+      </div>
+      <div>
+        <h3>Reuse the result</h3>
+        <p>Combine saved rows locally or publish selected columns for another trusted app on the same machine. Studio can show the field names before you allow it to read the rows.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="studio">
+    <div>
+      <p class="label">03 &nbsp; / &nbsp; In a native app</p>
+      <h2>Meet <i>Studio.</i></h2>
+      <p>Studio is a Moonframe example app built on Moondata. Explore a source, pin a chart or ask a coding agent to change the board.</p>
+      <div class="scenes">
+        <details name="scene" open data-alt="Studio board with Git contributors, worktrees and GitHub service status">
+          <summary>Is GitHub having trouble?</summary>
+          <p>Pin GitHub’s public status feed beside local Git activity. A prototype in Sheprd pairs that same feed with agents, workspaces and pull requests.</p>
+          <a href="board-dark.png">View screenshot ↗</a>
+        </details>
+        <details name="scene" data-alt="Studio traces Monday’s savings through two calculations to usage and rates">
+          <summary>Where did the $0.73 come from?</summary>
+          <p>Open Compare plans and trace Monday’s Sonnet row. Studio shows the calculation, both input rows and the revision used for each.</p>
+          <a href="trace.png">View screenshot ↗</a>
+        </details>
+        <details name="scene" data-alt="Camera listing with evidence, a model verdict and a separate confirmation for sending">
+          <summary>Does the camera include a charger?</summary>
+          <p>Let a model check listing descriptions under a daily limit. Inspect the evidence and correct the verdict. Sending a record to a webhook takes separate approval and confirmation of the destination and payload.</p>
+          <a href="studio-review-send.png">View screenshot ↗</a>
+        </details>
+      </div>
+    </div>
+    <figure hidden>
+      <a class="frame" aria-label="Enlarge Studio screenshot"></a>
+      <figcaption>Moonframe Studio · Click to enlarge</figcaption>
+    </figure>
+  </section>
+  <section id="start">
+    <div>
+      <p class="label">04 &nbsp; / &nbsp; Get started</p>
+      <h2>Try it <i>locally.</i></h2>
+      <p>Follow the <a href="https://github.com/moonframehq/moonframe/tree/main/examples/studio#run-it">Studio setup guide</a>. With Python 3.9+ and SQLite, run this from the Moonframe repository and open <b>Compare plans</b>. The sample files work offline.</p>
+      <div class="command"><code>just app studio</code><button hidden>Copy</button></div>
+    </div>
+    <div>
+      <h3>Building your own app?</h3>
+      <p>Run Moondata as a Python provider. Enable the optional <code>moondata</code> Cargo feature for filtered subscriptions and sandboxed Luau transforms. Python snapshots work independently.</p>
+      <p>Use a trusted profile. All mods in it can see published data.</p>
+      <div class="actions">
+        <a href="https://github.com/moonframehq/moonframe/tree/main/runtimes/moondata">Runtime guide ↗</a>
+        <a href="https://github.com/moonframehq/moonframe/blob/main/examples/studio/CONNECTORS.md">Connector guide ↗</a>
+      </div>
+    </div>
+  </section>
+</main>
+<footer><a href="/">← Moonframe</a><a href="#">Back to top ↑</a></footer>
+<dialog aria-label="Studio screenshot"><button class="close">Close ×</button><div class="media"></div></dialog>
+</body>
+</html>

@@ -1,0 +1,25 @@
+
+running 20 tests
+test button_fallback ... ok
+test button_listener ... ok
+test custom_fallback_respects_clip ... ok
+test custom_hook_reads_layout_and_overrides ... ok
+test custom_hook_visibility ... ok
+test disabled_button ... ok
+test disabled_link ... ok
+test hidden_link_retains_focus_action ... ok
+test late_ancestor_revokes_descendants ... ok
+test late_parent_changes ... ok
+test link_fallback ... ok
+test link_listener ... ok
+test missing_bounds ... ok
+test moved_to_neighbor ... ok
+test stale_id_at_reused_position ... ok
+test stale_listener_without_advertised_click ... ok
+test synthetic_no_pointer_or_stale_dispatch ... ok
+test synthetic_visibility ... ok
+test translated_and_skewed_leaf ... ok
+test withdrawn_click_does_not_fall_through ... ok
+
+test result: ok. 20 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

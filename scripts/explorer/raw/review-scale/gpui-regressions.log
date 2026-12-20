@@ -1,0 +1,7 @@
+
+running 2 tests
+test e2e::command_palette::journey::interactive::interactive_review ... ok
+test e2e::inbox::interactive::interactive_review ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 768 filtered out; finished in 1.95s
+

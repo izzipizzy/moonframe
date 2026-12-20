@@ -11,6 +11,7 @@
 //! A multiline field tells and takes how far down it is scrolled (`scrolled`,
 //! `scroll_at`).
 
+pub(crate) mod accessibility;
 mod placeholders;
 #[cfg(feature = "prose")]
 mod prose;
@@ -144,16 +145,6 @@ impl Editor {
     pub(crate) fn select(&self, range: std::ops::Range<usize>, cx: &mut App) {
         on_state!(self, |state| state
             .update(cx, |state, cx| state.set_selected_range(range, cx)))
-    }
-
-    /// Draws a one-line field's text as bullets and keeps it off the
-    /// clipboard, or not; only when that changes, so it draws no more.
-    fn set_masked(&self, masked: bool, window: &mut Window, cx: &mut App) {
-        if let Self::Line(state) = self
-            && state.read(cx).presentation().is_masked() != masked
-        {
-            state.update(cx, |state, cx| state.set_masked(masked, window, cx));
-        }
     }
 
     fn set_disabled(&self, disabled: bool, cx: &mut App) {
@@ -361,7 +352,8 @@ impl Inputs {
             },
             _ => None,
         };
-        if !registry.fields.contains_key(key) {
+        let created = !registry.fields.contains_key(key);
+        if created {
             let editor = Editor::new(input, window, cx);
             if let Some((text, _)) = &carried {
                 editor.set_value(text, window, cx);
@@ -434,7 +426,9 @@ impl Inputs {
             editor.select(first, cx);
         }
         field.caret = input.caret;
-        if input.placeholder != field.placeholder {
+        let placeholder_changed = input.placeholder != field.placeholder;
+        editor.sync_accessibility(input, created || placeholder_changed, window, cx);
+        if placeholder_changed {
             editor.set_placeholder(input.placeholder.as_deref().unwrap_or(""), window, cx);
             field.placeholder = input.placeholder.clone();
         }
@@ -450,7 +444,6 @@ impl Inputs {
             writing.apply(input, state, window, cx);
         }
         editor.set_disabled(input.disabled, cx);
-        editor.set_masked(input.secret, window, cx);
         if input.multiline {
             editor.take_scroll(&mut field.scrolling, input, cx);
         }

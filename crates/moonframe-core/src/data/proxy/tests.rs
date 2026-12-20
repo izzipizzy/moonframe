@@ -1,7 +1,7 @@
 use {
-    super::*,
     crate::{
         component::Library,
+        data::proxy::*,
         read::{Cx, NO_NAMES, Read},
         vm::{self, Meter},
     },
@@ -720,6 +720,24 @@ fn proxy_table_move_copies_to_plain_tables_and_rejects_readonly_dst() {
         frozen_err.contains("readonly"),
         "expected readonly error, got: {frozen_err}"
     );
+}
+
+#[test]
+fn row_freezing_preserves_proxy_identity_and_plain_table_errors() -> mlua::Result<()> {
+    eval_with_proxy(
+        Data::List(vec![Data::from("value")]),
+        r#"
+        local plain = { text = p[1] }
+        assert(not table.isfrozen(plain))
+        assert(table.freeze(plain) == plain and table.isfrozen(plain))
+        assert(not pcall(table.freeze, plain))
+        assert(not pcall(function() plain.text = "changed" end))
+        assert(not pcall(table.freeze, false) and not pcall(table.isfrozen, nil))
+        assert(not pcall(type) and type(nil) == "nil")
+        assert(type(p) == "table" and table.freeze(p) == p and table.isfrozen(p))
+        assert(not pcall(function() p[1] = 1 end))
+        "#,
+    )
 }
 
 #[test]

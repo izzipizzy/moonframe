@@ -1,0 +1,100 @@
+default:
+    @just --list
+
+# Open Moonmux: spaces of terminals kept by herdr-core or tmux, and the agents in them.
+run *args:
+    cargo run --release -- {{args}}
+
+# Load the app headlessly: every mod, component and provider, without a window.
+check:
+    cargo run --locked -- --check --no-user
+
+# Type-check the app's Luau against ../../types/moonframe.d.luau in strict mode.
+types:
+    just --justfile ../../justfile types apps/moonmux/app
+
+# Format Rust and TOML.
+format:
+    cargo fmt
+    taplo fmt
+
+# Check Rust and TOML formatting without writing.
+format-check:
+    cargo fmt -- --check
+    taplo fmt --check
+
+lint:
+    cargo clippy --locked --all-targets -- -D warnings
+
+test:
+    cargo test --locked
+
+# Clippy and tests with each terminal backend alone, as CI runs them.
+features:
+    cargo clippy --locked --all-targets --no-default-features --features herdr-core -- -D warnings
+    cargo test --locked --no-default-features --features herdr-core
+    cargo clippy --locked --all-targets --no-default-features --features tmux -- -D warnings
+    cargo test --locked --no-default-features --features tmux
+
+check-file-size:
+    just --justfile ../../justfile check-file-size
+
+check-sorted:
+    just --justfile ../../justfile check-sorted
+
+# Sort every keep-sorted region in place.
+sort:
+    just --justfile ../../justfile sort
+
+# What CI runs.
+ci: format-check check-file-size check-sorted lint test features check types
+
+# Install the tools local CI-equivalent runs need, on macOS or Ubuntu.
+setup-ci:
+    bash scripts/setup-ci.sh
+
+# Audit the GitHub workflows for injection, over-broad permissions, and
+# unpinned actions.
+audit-workflows:
+    zizmor ../../.github/
+    actionlint
+
+# License, advisory, ban and source checks over the dependency graph.
+audit-deps:
+    cargo deny check
+
+# Check commit subjects the way CI does; the changelog is generated from them.
+check-commits base="origin/main":
+    python3 scripts/release/check-commit-messages.py range "{{base}}..HEAD"
+
+# What changed since the last release tag, straight from git history.
+changelog-unreleased:
+    git-cliff --config cliff.toml --include-path "apps/moonmux/**" --unreleased
+
+# Exactly what a release would publish: CHANGELOG.md and RELEASE_NOTES.md in OUTPUT.
+changelog-release output="target/changelog":
+    mkdir -p {{output}}
+    rm -f {{output}}/CHANGELOG.md {{output}}/RELEASE_NOTES.md
+    MACOS_SIGNED=${MACOS_SIGNED:-true} WINDOWS_SIGNED=${WINDOWS_SIGNED:-true} \
+        scripts/release/generate-changelog.sh "$(../../scripts/release/version.sh)" {{output}}
+
+# Build this Mac's release packages, unsigned, as ../../.github/workflows/products.yml
+# does: Moonmux.app and its disk image in OUT.
+package-macos out="target/dist":
+    cargo build --locked --release
+    scripts/release/package-macos.sh {{out}} target/release/moonmux
+
+# Build a standalone app for this machine: target/bundle/Moonmux.app on macOS.
+bundle:
+    cargo run --release -- bundle
+
+# Render the app icon (assets/icon.png, app/icon.png) from assets/icon.svg.
+icon:
+    rsvg-convert -w 1024 -h 1024 assets/icon.svg -o assets/icon.png
+    cp assets/icon.png app/icon.png
+
+# Static checks of the release scripts and workflows; publishes nothing.
+release-check:
+    for script in scripts/*.sh scripts/release/*.sh; do bash -n "$script" || exit; done
+    actionlint
+    zizmor ../../.github/

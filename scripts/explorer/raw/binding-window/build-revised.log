@@ -1,0 +1,11 @@
+   Compiling gpui v0.3.0 (<scratch>/native/revised-gpui)
+   Compiling gpui_platform_apple v0.3.0
+   Compiling gpui-kit-assets v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui-base v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui_platform_macos v0.3.0
+   Compiling gpui-component v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling gpui_platform v0.3.0
+   Compiling gpui-kit v0.13.0 (https://github.com/longbridge/gpui-kit?rev=8ee238fcef5ab071529a628fb5a506eb86111144#8ee238fc)
+   Compiling moonframe v1.10.0 (<scratch>/native/project/crates/moonframe)
+    Finished `dev` profile [unoptimized] target(s) in 1m 27s
+ef569b21384050069e57ba9ece7af3eaea591e58d76b7483cdd7de674861061c  <scratch>/native/revised

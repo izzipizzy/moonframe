@@ -1,0 +1,346 @@
+"""Compute CI jobs locally or from the immutable GitHub event revisions."""
+import argparse
+from functools import cache
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[2]
+MAC = "macos-15"
+LINUX = "ubuntu-24.04"
+DESKTOP = (MAC, LINUX, "ubuntu-24.04-arm", "windows-2025")
+# The same registry drives local commands, CI and release packaging.
+PRODUCTS = {
+    # keep-sorted start
+    "moonbase": DESKTOP,
+    "moonmail": (MAC, LINUX),
+    "moonmap": DESKTOP,
+    "moonmux": DESKTOP,
+    "msgvault": DESKTOP,
+    # keep-sorted end
+}
+TYPED = {"moonbase", "moonmux"}
+FLAGS = {"t3", "types", "workflows", "build", "features", "rune", "lint", "providers", "site", "guide",
+         "kotlin", "aar", "swift", "planner", "ui", "mail", "catalogue", "repository", "pi"}
+PACKAGE = {"macos", "linux", "windows"}
+
+
+@cache
+def consumers():
+    # A workspace lock includes the transitive closure across targets and
+    # features. Reading it needs neither a registry download nor a build.
+    graph = {}
+    for app in PRODUCTS:
+        lock = tomllib.loads((ROOT / "apps" / app / "Cargo.lock").read_text())
+        for package in lock["package"]:
+            if "source" not in package:
+                graph.setdefault(package["name"], set()).add(app)
+    return graph
+
+
+@cache
+def dependencies(root):
+    packages = tomllib.loads((ROOT / "Cargo.lock").read_text())["package"]
+    edges = {p["name"]: [d.split()[0] for d in p.get("dependencies", [])]
+             for p in packages if "source" not in p}
+    seen, pending = set(), [root]
+    while pending:
+        node = pending.pop()
+        if node in edges and node not in seen:
+            seen.add(node)
+            pending.extend(edges[node])
+    return seen
+
+
+def plan(files=None, *, nightly=False):
+    flags, packages, examples, audits = set(), set(), set(), set()
+    apps, packaging, provider_dirs = {}, set(), set()
+
+    def package(names, platforms=PACKAGE):
+        for app in names:
+            for runner in PRODUCTS[app]:
+                if app == "moonmail" and runner != MAC:
+                    continue
+                family = "macos" if runner == MAC else "windows" if runner.startswith("windows") else "linux"
+                if family in platforms:
+                    packaging.add((app, runner))
+
+    def select(names, mode="test"):
+        for app in names:
+            if app not in apps or mode == "test":
+                apps[app] = mode
+
+    def full():
+        flags.update(FLAGS)
+        select(PRODUCTS)
+        package(PRODUCTS)
+        examples.add("*")
+        packages.update(PACKAGE)
+        audits.update(["framework", "providers", *PRODUCTS])
+
+    if files is None:
+        full()
+    for path in files or []:
+        top, _, rest = path.partition("/")
+        name, _, sub = rest.partition("/")
+        base = path.rsplit("/", 1)[-1]
+        if base in {"Cargo.lock", "Cargo.toml", "deny.toml"}:
+            audits.add(name if top == "apps" and name in PRODUCTS else
+                       "providers" if "/providers/" in path else "framework")
+        if path.endswith((".rs", ".toml", ".luau", ".sh", ".swift", ".py")):
+            flags.add("repository")
+        if top == ".github":
+            flags.add("workflows")
+            if name == "workflows":
+                if sub == "release-product.yml":
+                    package(PRODUCTS)
+                elif sub == "ci.yml":
+                    flags.update(FLAGS)
+                    select(PRODUCTS, "ui")
+                    examples.add("*")
+                elif sub == "products.yml":
+                    flags.add("planner")
+                    select(PRODUCTS)
+                    package(PRODUCTS)
+                elif sub in {"package.yml", "release.yml"}:
+                    packages.update(PACKAGE)
+                elif sub == "supply-chain.yml":
+                    audits.update(["framework", "providers", *PRODUCTS])
+                elif sub == "site.yml":
+                    flags.add("site")
+        elif path == ".claude/skills/moonframe-components/SKILL.md":
+            flags.update(["ui", "catalogue"])
+        elif top == ".claude" and base.endswith(".md"):
+            continue
+        elif top == "website" or path == "netlify.toml":
+            flags.add("site")
+            if "wasm-guide" in path or "wasm-providers" in path:
+                flags.add("guide")
+        elif path == "docs/wasm-providers.md":
+            flags.add("guide")
+        elif top in {"README.md", "AGENTS.md", "LICENSE", "CLAUDE.md"} or (
+            top in {"docs", "plans"} and path.endswith((".md", ".png", ".webp", ".jpg", ".gif"))
+        ):
+            continue
+        elif top == "apps" and name in PRODUCTS:
+            if sub.startswith("docs/") or sub in {"README.md", "AGENTS.md", "CLAUDE.md"}:
+                continue
+            if sub.startswith(("scripts/release/", "assets/macos/")):
+                if "macos" in sub or "dmg" in base:
+                    package([name], {"macos"})
+                elif base == "package-archive.sh":
+                    package([name], {"linux", "windows"})
+                else:
+                    package([name])
+            else:
+                select([name], "ui" if path.endswith(".luau") else "test")
+            if name == "moonmail" and sub.startswith(("docker/", "scripts/test", "crates/moonmail-network/",
+                                                     "crates/moonmail-crypto/", "crates/moonmail-test-maild/")):
+                flags.add("mail")
+        elif top == "runtimes" and name == "moonkotlin":
+            if sub.endswith(".md") or sub == ".gitignore":
+                continue
+            flags.add("kotlin")
+            if not sub.startswith(("src/test/", "design/components/fixtures/")):
+                flags.add("aar")
+        elif path == "Package.swift" or (top == "runtimes" and name == "moonswift"):
+            if not path.endswith(".md"):
+                flags.add("swift")
+            if sub.startswith(("Packages/MoonKit/Sources/CLuau/luau/",
+                               "Packages/MoonKit/Sources/CLuau/include/lua")) or sub == "scripts/vendor-luau.sh":
+                flags.update(["kotlin", "aar"])
+        elif top == "conformance":
+            flags.update(["swift", "build"])
+        elif path.startswith(("scripts/ci/test_", "scripts/ci/replay.py", "scripts/test_ci_runners.py",
+                              "scripts/ci-clean-self-hosted.sh", "scripts/ci-runner-job-started.sh")):
+            flags.add("planner")
+        elif path.startswith("scripts/ci/"):
+            full()
+        elif path == "scripts/check-features.py":
+            flags.update(["build", "features"])
+        elif path == "scripts/check-rune.sh":
+            flags.add("rune")
+        elif path in {"scripts/test_t3_provider.py", "app/providers/t3/t3.py"}:
+            flags.update(["lint", "t3"])
+        elif path.startswith(("scripts/setup-luau-lsp", "scripts/luau-types")):
+            flags.update(["lint", "types"])
+            select(TYPED, "ui")
+        elif path.startswith(("scripts/check-sorted", "scripts/test_check_sorted", "scripts/check-file-size")):
+            flags.add("repository")
+        elif path in {"scripts/component-types.py", "scripts/provider-types.py", "scripts/test_provider_types.py"}:
+            flags.update(["lint", "types"])
+        elif path in {"scripts/sealed_plan.py", "scripts/sealed_luau.py", "scripts/test_sealed_bundle.py",
+                      "scripts/bundle_sealed.py", "scripts/check-invariants.py", "scripts/test_check_invariants.py",
+                      "scripts/idlebench.py", "scripts/tabbench.py", "scripts/matinee-bench.py",
+                      ".gitignore", "mise.toml"}:
+            flags.add("repository")
+        elif path in {"scripts/embed-dylibs.sh", "scripts/sign-app.sh", "scripts/draw-dmg-background.swift"}:
+            packages.add("macos")
+        elif top == "homebrew" or path.startswith("assets/macos/"):
+            packages.add("macos")
+        elif path.startswith("scripts/release/"):
+            if base == "version.sh":
+                package(PRODUCTS)
+            if "macos" in base or "dmg" in base or "homebrew" in base:
+                packages.add("macos")
+            elif "windows" in base:
+                packages.add("windows")
+            elif "linux" in base:
+                packages.add("linux")
+            else:
+                packages.update(PACKAGE)
+        elif path in {"scripts/bundle-app.sh", "scripts/stage-app.sh", "scripts/install-linux-deps.sh"}:
+            packages.update(["linux"] if "linux" in path else PACKAGE)
+            if "linux" in path:
+                flags.update(["build", "rune", "features"])
+        elif top == "design" and path.endswith((".md", ".luau", ".png", ".html")):
+            continue
+        elif top == "examples" and "/providers/" not in path and (ROOT / top / name / "moonframe.toml").is_file() and re.fullmatch("[a-z0-9_-]+", name) and not path.endswith((".rs", "Cargo.toml", "Cargo.lock")):
+            flags.add("ui")
+            examples.add(name)
+            if base == "moonframe.toml":
+                flags.add("site")
+                packages.update(PACKAGE)
+            if name == "t3-overview":
+                flags.update(["lint", "t3"])
+        elif path.startswith("app/providers/") and base in {"provider.toml", "published.json"}:
+            flags.update(["ui", "catalogue", "repository"])
+            examples.add("*")
+            select(PRODUCTS, "ui")
+        elif top in {"app", "types"} and path.endswith(".luau"):
+            flags.update(["ui", "catalogue"])
+            examples.add("*")
+            if top == "types":
+                select(TYPED, "ui")
+            elif name == "components":
+                flags.add("swift")
+                select(PRODUCTS, "ui")
+            elif name in {"mods", "providers"}:
+                select(PRODUCTS, "ui")
+        elif path.startswith(("app/providers/", "examples/")) and "/providers/" in path and path.endswith((".rs", "Cargo.toml", "Cargo.lock", ".wit")):
+            directory = path.split("/providers/", 1)[0]
+            if name == "portable" or path.startswith("examples/helpdesk/"):
+                # These providers also have native tests.
+                flags.update(["lint", "providers", "build"])
+            elif re.fullmatch(r"app|examples/[a-z0-9_-]+", directory):
+                provider_dirs.add(directory)
+            else:
+                full()
+        elif top == "crates" and (ROOT / top / name / "Cargo.toml").is_file():
+            if name == "moonframe-rune" and base != "Cargo.toml":
+                flags.add("rune")
+                continue
+            flags.update(["build", "lint"])
+            select(consumers().get(name, ()), "ui")
+            if name in dependencies("moonframe-rune") or name in {"moonframe", "moonframe-app"}:
+                flags.add("rune")
+            if name in {"moonframe", "moonframe-app"} or base == "Cargo.toml":
+                flags.add("features")
+            if name in {"moonframe-provider", "moonframe-providers"}:
+                flags.add("providers")
+            if name in dependencies("moonframe-pi"):
+                flags.add("pi")
+        elif top == "examples" or top == "assets":
+            flags.update(["lint", "build", "rune", "providers", "site"])
+            if top == "assets":
+                select(PRODUCTS, "ui")
+        elif path == "deny.toml":
+            audits.update(["providers", *PRODUCTS])
+        elif path in {"Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "justfile"} or top in {".cargo", "wit"}:
+            flags.update(["build", "lint", "providers", "features", "rune", "pi", "planner"])
+            if path == "justfile":
+                flags.update(["t3", "types"])
+            if path != "Cargo.lock":
+                select(PRODUCTS, "test" if path == "rust-toolchain.toml" else "ui")
+        else:
+            full()
+    if "providers" in flags:
+        provider_dirs.clear()
+    if provider_dirs:
+        flags.add("lint")
+    if nightly:
+        packages.clear()
+        packaging.clear()
+        audits.clear()  # The separate weekly advisory run covers dormant lockfiles.
+    if "build" in flags:
+        if "ui" in flags:
+            flags.add("types")
+        flags.discard("ui")
+        flags.add("lint")
+    smoke = sorted(app for app, mode in apps.items() if mode == "ui")
+    rows = [{"app": app, "task": "test", "runner": runner}
+            for app, mode in sorted(apps.items()) if mode == "test" for runner in PRODUCTS[app]]
+    rows.extend({"app": app, "task": "package", "runner": runner}
+                for app, runner in sorted(packaging))
+    return {"smoke": smoke, "provider_dirs": sorted(provider_dirs), **{flag: flag in flags for flag in sorted(FLAGS)}, "products": rows,
+            "examples": sorted(examples), "package": sorted(packages), "audits": sorted(audits)}
+
+
+def required_jobs(result, event):
+    required = {key for key, value in result.items() if value and key in FLAGS}
+    required -= {"aar", "t3", "types", "site", "planner", "pi", "providers", "catalogue"}
+    if result["site"] or result["planner"]:
+        required.add("repository")
+    if result["smoke"]:
+        required.add("smoke")
+    if result["products"]:
+        required.add("products")
+    if result["audits"]:
+        required.add("audits")
+    if result["package"] and event == "pull_request":
+        required.add("package")
+    names = {"guide": "wasm-guide", "build": "checks", "workflows": "zizmor"}
+    return sorted(names.get(job, job) for job in required)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT).decode().split("\0")[:-1]
+
+
+def local(base):
+    return sorted(set(git("diff", "--no-renames", "--name-only", "-z", base, "--") +
+                      git("ls-files", "--others", "--exclude-standard", "-z")))
+
+
+def event_files():
+    env = os.environ
+    def api(path, query="."):
+        return subprocess.check_output(["gh", "api", f"repos/{env['GITHUB_REPOSITORY']}/{path}",
+                                        "--jq", query], text=True)
+    if env["EVENT"] == "pull_request":
+        start, end = env["BASE"], env["HEAD"]
+    elif env["EVENT"] == "push":
+        end = env["GITHUB_SHA"]
+        passed = set(api("actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=100",
+                         ".workflow_runs[].head_sha").splitlines())
+        ancestors = api(f"commits?sha={end}&per_page=100", ".[1:][].sha").splitlines()
+        start = next((sha for sha in ancestors if sha in passed), None)
+        if not start:
+            return None
+    else:
+        return None
+    comparison = json.loads(api(f"compare/{start}...{end}", "{files: [.files[] | {filename,previous_filename}]}"))
+    files = comparison["files"]
+    if len(files) >= 300:
+        return None
+    return [name for item in files for name in item.values() if name]
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--github", action="store_true")
+    parser.add_argument("--base", default="origin/main")
+    parser.add_argument("--all", action="store_true")
+    parser.add_argument("files", nargs="*")
+    args = parser.parse_args()
+    paths = event_files() if args.github else None if args.all else args.files or local(args.base)
+    result = plan(paths, nightly=os.getenv("EVENT") == "schedule")
+    if args.github:
+        result["required"] = required_jobs(result, os.environ["EVENT"])
+        with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+            for key, value in result.items():
+                print(f"{key}={json.dumps(value, separators=(',', ':'))}", file=output)
+    print(json.dumps({key: value for key, value in result.items() if value}, indent=2))

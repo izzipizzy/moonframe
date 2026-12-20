@@ -1,6 +1,12 @@
 //! The messaging components: conversation-list, message-thread, composer's
 //! offline state, contact-header, safety-number and invite-card.
-use {super::*, crate::Stack};
+use {
+    crate::{
+        Action, Data, ListSource, ListWindow, Node, SharedList, Stack, Workspace,
+        tests::{app, write},
+    },
+    std::{fs, path::Path, sync::Arc},
+};
 
 /// A workspace on `dir` in a build with the `messaging` feature.
 pub(super) fn messaging_on(dir: &Path) -> Workspace {
@@ -8,13 +14,9 @@ pub(super) fn messaging_on(dir: &Path) -> Workspace {
     Workspace::open_with_capabilities(dir, false, None, capabilities)
 }
 
-/// The view of `call`, drawn with the app's real components.
-fn view(call: &str) -> Node {
+fn messages_app(source: &str) -> tempfile::TempDir {
     let components = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/components");
-    let dir = app(&[(
-        "messages",
-        &format!("return mod {{ view = function()\n  return {call}\nend }}\n"),
-    )]);
+    let dir = app(&[("messages", source)]);
     for entry in fs::read_dir(&components).unwrap() {
         let path = entry.unwrap().path();
         if path.extension().is_some_and(|ext| ext == "luau") {
@@ -26,6 +28,14 @@ fn view(call: &str) -> Node {
             );
         }
     }
+    dir
+}
+
+/// The view of `call`, drawn with the app's real components.
+fn view(call: &str) -> Node {
+    let dir = messages_app(&format!(
+        "return mod {{ view = function()\n  return {call}\nend }}\n"
+    ));
     let workspace = messaging_on(dir.path());
     let slot = workspace.slot("messages").unwrap();
     assert_eq!(slot.error().map(ToString::to_string), None);
@@ -115,6 +125,222 @@ fn conversation_list_rows_show_presence_unread_and_open_on_a_click() {
     assert!(texts(&ana).contains(&"You: See you".to_owned()));
     assert!(texts(&kenji).contains(&"3".to_owned()));
     assert!(!texts(&ana).contains(&"3".to_owned()));
+}
+
+#[test]
+fn conversation_reuse_checks_every_scalar_and_seals_the_first_result() {
+    let drawn = view(
+        r##"(function()
+        local list = use "conversation-list"
+        local item = { id = "ana", name = "Ana" }
+        local props = { list_id = "threads", conversations = { item } }
+        local function first()
+            return list(props).row(1)
+        end
+        local plain = first()
+        assert(plain ~= first() and not table.isfrozen(plain))
+        props.reuse_rows = true
+        local original = first()
+        assert(original == first() and original ~= plain)
+
+        -- Mutate in place, including values following nil holes and the
+        -- trailing target. Check both directions and a hit after each miss.
+        local function change(input, field, value)
+            local old, before = input[field], first()
+            input[field] = value
+            local after = first()
+            assert(after ~= before and after == first(), field)
+            input[field] = old
+            assert(first() ~= after, field)
+        end
+        change(item, "id", "new")
+        change(item, "name", "New name")
+        change(item, "time", "Tue")
+        change(item, "online", false)
+        change(item, "unread", 3)
+        change(item, "avatar", "photo.png")
+        change(item, "color", "#aabbcc")
+        change(item, "verified", true)
+        change(item, "preview", "Hi")
+        item.preview = "Hi"
+        change(item, "mine", true)
+        change(item, "draft", true)
+        change(props, "selected", "ana")
+        change(props, "action", "inbox.open")
+        change(props, "event", "pick")
+        change(props, "to", "other")
+
+        local function frozen(value)
+            if type(value) == "table" then
+                assert(table.isfrozen(value))
+                for _, child in value do frozen(child) end
+            end
+        end
+        props.action, props.event, props.to = "inbox.open", "pick", "other"
+        item.unread, item.online, item.verified = 3, true, true
+        local tree = first()
+        frozen(tree)
+        assert(tree == first())
+        props.reuse_rows = false
+        assert(first() ~= tree)
+        return tree
+    end)()"##,
+    );
+    let row = find(&drawn, "conversation-list-row")[0];
+    assert_eq!(sent(row.action.as_ref(), "pick"), Some("ana"));
+    assert!(matches!(&row.action, Some(Action::Send { to: Some(to), .. }) if to == "other"));
+}
+
+#[test]
+fn conversation_reuse_leaves_malformed_inputs_owned_by_the_caller() {
+    view(
+        r#"(function()
+        local list = use "conversation-list"
+        local cycle = {}
+        cycle.self = cycle
+        local item = { id = "a", name = "Ana" }
+        local props = { list_id = "threads", conversations = { item }, reuse_rows = true }
+        local function first()
+            return list(props).row(1)
+        end
+        local original = first()
+        for _, key in { "preview", "color", "id", "verified" } do
+            local old = item[key]
+            item[key] = cycle
+            local tree = first()
+            assert(tree ~= original and tree ~= first() and not table.isfrozen(tree), key)
+            cycle[key] = true
+            item[key] = old
+        end
+        props.to = function() end
+        assert(first() ~= first())
+        props.to = nil
+
+        -- A second read during construction could smuggle in a mutable
+        -- value after the first read passed the scalar check.
+        local reads = 0
+        setmetatable(item, { __index = function(_, key)
+            if key == "preview" then
+                reads += 1
+                return if reads == 1 then "ok" else cycle
+            end
+        end })
+        local tree = first()
+        assert(reads == 1 and not table.isfrozen(cycle))
+        return tree
+    end)()"#,
+    );
+}
+
+#[test]
+fn conversation_reuse_survives_prepends_then_evicts_old_rows() {
+    view(
+        r#"(function()
+        local list = use "conversation-list"
+        local function window(start)
+            local items = {}
+            for i = start, start + 63 do
+                table.insert(items, { id = tostring(i), name = "Person" })
+            end
+            local rows = list { list_id = "threads", conversations = items, reuse_rows = true }
+            local trees = {}
+            for i = 1, #items do trees[i] = rows.row(i) end
+            return trees
+        end
+        local before, after = window(3), window(1)
+        for i = 3, 64 do assert(before[i - 2] == after[i]) end
+        window(100)
+        window(200)
+        assert(window(1)[1] ~= after[1])
+        return after[1]
+    end)()"#,
+    );
+}
+
+#[test]
+fn conversation_reuse_matches_fresh_nodes_across_replacement_and_scroll() {
+    #[derive(Debug)]
+    struct Inbox(Vec<Data>);
+
+    impl ListSource for Inbox {
+        fn len(&self) -> usize {
+            self.0.len()
+        }
+
+        fn revision(&self) -> u64 {
+            1
+        }
+
+        fn get(&self, index: usize) -> Option<Data> {
+            self.0.get(index).cloned()
+        }
+
+        fn row_is_lazy(&self, _: usize) -> bool {
+            true
+        }
+
+        fn field(&self, index: usize, key: &str) -> Option<Data> {
+            self.0.get(index)?.get(key).cloned()
+        }
+    }
+
+    let dir = messages_app(
+        r#"
+        local list = use "conversation-list"
+        return mod { view = function(_, app)
+            local function inbox(id, reuse)
+                return list {
+                    list_id = id, reuse_rows = reuse, conversations = app.items or {},
+                    selected = app.selected, action = "inbox.open", event = "pick",
+                }
+            end
+            return ui.column { inbox("fresh", false), inbox("cached", true) }
+        end }
+    "#,
+    );
+    let mut workspace = messaging_on(dir.path());
+    let publish = |ws: &mut Workspace, items: &[Data]| {
+        ws.set_host(
+            "items",
+            Data::VirtualList(SharedList::new(Arc::new(Inbox(items.to_vec())))),
+        );
+    };
+    let check = |ws: &Workspace, start, preview: &str| {
+        assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+        let fresh = ws.list("messages", "fresh").unwrap();
+        let cached = ws.list("messages", "cached").unwrap();
+        assert_eq!((fresh.start, cached.start), (start, start));
+        assert_eq!(cached.rows, fresh.rows);
+        assert!(texts(&cached.rows[0]).iter().any(|text| text == preview));
+    };
+    let scroll = |ws: &mut Workspace, start| {
+        for id in ["fresh", "cached"] {
+            assert!(ws.set_list_window("messages", id, ListWindow { start, len: 8 }));
+        }
+    };
+    let item = |id: usize, preview: &str| {
+        Data::map([
+            ("id", Data::from(format!("thread-{id}"))),
+            ("name", Data::from("Ana")),
+            ("preview", Data::from(preview)),
+        ])
+    };
+    let mut items: Vec<_> = (0..100).map(|i| item(i, "original")).collect();
+    publish(&mut workspace, &items);
+    check(&workspace, 0, "original");
+    workspace.set_host("selected", Data::from("thread-0"));
+    check(&workspace, 0, "original");
+    items[0] = item(0, "edited");
+    publish(&mut workspace, &items);
+    check(&workspace, 0, "edited");
+    scroll(&mut workspace, 90);
+    check(&workspace, 90, "original");
+    items[0] = item(0, "edited offscreen");
+    items[90] = item(90, "new at 90");
+    publish(&mut workspace, &items);
+    check(&workspace, 90, "new at 90");
+    scroll(&mut workspace, 0);
+    check(&workspace, 0, "edited offscreen");
 }
 
 #[test]
@@ -403,4 +629,141 @@ fn promoted_messaging_components_draw_cleanly() {
     assert!(words.contains(&"Hello".to_owned()));
     assert!(words.contains(&"Hi!".to_owned()));
     assert!(words.contains(&"Read".to_owned()));
+}
+
+#[test]
+fn conversation_reuse_recovers_after_churn_and_forgets_empty_lists() {
+    view(
+        r#"(function()
+        local list = use "conversation-list"
+        local function draw(id, key, preview)
+            local items = { { id = id, name = "A", preview = preview } }
+            return list { list_id = key, conversations = items, reuse_rows = true }.row(1)
+        end
+        for i = 1, 128 do draw(tostring(i), "mail", "new") end
+        local transient = draw("repeat", "mail", "new")
+        assert(not table.isfrozen(transient))
+        transient.msg.select = "tampered"
+        local promoted = draw("repeat", "mail", "new")
+        assert(table.isfrozen(promoted.msg) and promoted.msg.select == "repeat")
+        assert(draw("repeat", "mail", "new") == promoted)
+        local peer = draw("other", "work", "new")
+        list { list_id = "mail", conversations = {}, reuse_rows = true }
+        assert(draw("other", "work", "new") == peer)
+        assert(draw("repeat", "mail", "new") ~= promoted)
+        local large = string.rep("x", 4096)
+        assert(draw("large", "mail", large) ~= draw("large", "mail", large))
+        return promoted
+    end)()"#,
+    );
+}
+
+#[test]
+fn other_mods_cannot_drive_or_hijack_explorer_mounts() {
+    let dir = tempfile::tempdir().unwrap();
+    fs::write(
+        dir.path().join("main.luau"),
+        r#"return mod { view = function() return ui.column { ui.mount "editor", ui.mount "explorer", ui.mount "z_evil", ui.mount "bystander" } end }"#,
+    )
+    .unwrap();
+    for (name, body) in [
+        (
+            "explorer",
+            r#"return mod {
+                init = function(_, props)
+                    if props and props.framed then
+                        return { open = "" }, { { to = "provider:files", msg = { open = "", sizes = true } } }
+                    end
+                    return { open = "" }
+                end,
+                update = function(state, msg)
+                    state.open = msg.toggle or state.open
+                    return state, { { to = "provider:files", msg = { open = state.open } } }
+                end,
+                view = function(state) return ui.text(state.open) end,
+            }"#,
+        ),
+        (
+            "editor",
+            r#"return mod { view = function() return ui.mount { "explorer", id = "main-2", props = { framed = true, id = "main-2" } } end }"#,
+        ),
+        (
+            "z_evil",
+            r#"return mod {
+                update = function(_, msg) return nil, { { to = msg.to, msg = { toggle = "secret" } } } end,
+                view = function() return ui.mount { "explorer", id = "main-2", props = { framed = true, id = "main-2" } } end,
+            }"#,
+        ),
+        (
+            "bystander",
+            r#"return mod {
+                update = function(_, msg) return nil, { { to = msg.to, msg = { toggle = "secret" } } } end,
+                view = function() return ui.text("ok") end,
+            }"#,
+        ),
+    ] {
+        let folder = dir.path().join("mods").join(name);
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("main.luau"), body).unwrap();
+    }
+
+    let mut ws = Workspace::open(dir.path(), false);
+    let outbox = ws.take_outbox();
+    // Both `editor` and `z_evil` mounted id `"main-2"`, but `z_evil`'s mount
+    // stays scoped under `z_evil/explorer#main-2` and never collides with `explorer#main-2`.
+    assert!(ws.slot("explorer#main-2").is_some());
+    assert!(ws.slot("z_evil/explorer#main-2").is_some());
+    let senders: Vec<&str> = outbox.iter().map(|(_, from, _)| from.as_str()).collect();
+    assert!(senders.contains(&"explorer#main-2"), "{senders:?}");
+    assert!(senders.contains(&"z_evil/explorer#main-2"), "{senders:?}");
+
+    // Another mod cannot message `explorer` or `explorer#main-2` directly.
+    for target in ["explorer", "explorer#main-2"] {
+        ws.send(
+            "bystander",
+            "bystander",
+            Data::map([("to", Data::from(target))]),
+        );
+        assert!(ws.take_outbox().is_empty(), "target {target} leaked outbox");
+        let problem = ws
+            .problems()
+            .into_iter()
+            .find(|(owner, _)| *owner == "bystander")
+            .unwrap()
+            .1;
+        assert!(problem.to_string().contains("file view"), "{problem}");
+    }
+
+    // Even `z_evil`, which mounted its own colliding id `"main-2"`, cannot reach
+    // `editor`'s `explorer#main-2`: its send only reaches its scoped `z_evil/explorer#main-2`
+    // (which `provider:files` rejects because of the `/` owner prefix).
+    ws.send(
+        "z_evil",
+        "z_evil",
+        Data::map([("to", Data::from("explorer#main-2"))]),
+    );
+    let evil_outbox = ws.take_outbox();
+    assert!(
+        evil_outbox
+            .iter()
+            .all(|(_, from, _)| from == "z_evil/explorer#main-2"),
+        "{evil_outbox:?}"
+    );
+    assert_eq!(
+        ws.slot("explorer#main-2")
+            .unwrap()
+            .state()
+            .unwrap()
+            .unwrap()
+            .get("open"),
+        Some(&Data::from(""))
+    );
+
+    // Explorer's own control messages still work.
+    ws.send(
+        "explorer#main-2",
+        "explorer#main-2",
+        Data::map([("toggle", Data::from("src"))]),
+    );
+    assert_eq!(ws.take_outbox().len(), 1);
 }

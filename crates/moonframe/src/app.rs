@@ -75,6 +75,8 @@ mod panes;
 mod pdfs;
 mod picking;
 mod problems;
+#[cfg(all(feature = "fs", target_os = "macos"))]
+mod promises;
 mod quick_inspect;
 mod requests;
 mod scratch_windows;
@@ -127,6 +129,8 @@ const NOTICE: Duration = Duration::from_secs(5);
 const DEFAULT_FONT_SIZE: Pixels = px(14.);
 
 pub(crate) struct MoonframeApp {
+    #[cfg(feature = "desktop")]
+    desktop: Option<moonframe_providers::desktop::DesktopSession>,
     pub(crate) workspace: Workspace,
     /// What the window was opened with; it can't change while it is open.
     chrome: Chrome,
@@ -175,9 +179,7 @@ pub(crate) struct MoonframeApp {
     /// The layers to lay the app over in place of `folders`', for a window
     /// drawn over layers its caller chose (`render_entry`).
     layers: Option<Roots>,
-    /// Where the theme is saved: `settings.toml` in the user's folder, or
-    /// the profile's, when
-    /// there is one.
+    /// Theme settings in the profile's `settings.toml` or the user's.
     settings: Option<PathBuf>,
     /// A short note at the bottom, such as "Copied", and which one it is,
     /// so an older note's timer does not hide a newer one.
@@ -185,8 +187,7 @@ pub(crate) struct MoonframeApp {
     /// The notification a toast shows in place of the system's (by the
     /// toast's id): who posted it and its `id`, told when it is clicked.
     toast_notice: Option<(u64, String, Option<String>)>,
-    /// How many toasts have shown: each takes the next number as its id,
-    /// never one an earlier toast (or its timer, or its notice) had.
+    /// Monotonic toast ids prevent reuse while older timers are pending.
     toasts: u64,
     /// A bundle is being built (Build App Bundle).
     building: bool,
@@ -195,6 +196,7 @@ pub(crate) struct MoonframeApp {
     updating: bool,
     /// When a mod last asked for a reload (`app:command`).
     requested_reload: Option<std::time::Instant>,
+    first_frame: Option<std::time::Instant>,
     /// The sounds and notifications mods ask for.
     alerts: Alerts,
     focus: FocusHandle,
@@ -221,6 +223,8 @@ pub(crate) struct MoonframeApp {
     /// Dropping it stops the events.
     _watcher: Option<RecommendedWatcher>,
     _settings_watcher: Option<RecommendedWatcher>,
+    #[cfg(all(feature = "fs", target_os = "macos"))]
+    file_surface: promises::FileSurface,
     quick_inspect: quick_inspect::Shortcut,
     devtools: devtools::Tools,
     _omarchy: Option<RecommendedWatcher>,
@@ -269,6 +273,11 @@ impl MoonframeApp {
     ) -> Self {
         #[allow(clippy::expect_used)]
         let hub = hub::hub_of(cx).expect("the hub is installed before a main window opens");
+        #[cfg(feature = "desktop")]
+        let desktop = hub
+            .read(cx)
+            .desktop()
+            .map(|host| host.session(&mut workspace));
         let joined = Hub::join(
             &hub,
             window.window_handle().window_id(),
@@ -290,8 +299,8 @@ impl MoonframeApp {
         // The app's name, as the menu bar shows it: `app.title`.
         workspace.set_host("title", Data::from(crate::title()));
         // What the providers shared before this window opened.
-        for (key, data) in joined.latest {
-            workspace.set_host(&key, data);
+        for (key, (data, input)) in joined.latest {
+            workspace.set_host_input(&key, data, input);
         }
         report(&workspace);
         cx.observe_window_bounds(window, |this, window, cx| {
@@ -327,6 +336,9 @@ impl MoonframeApp {
         let watcher = watching(&workspace, &folders, cx);
         let messages = deliver_from_views(cx);
         crate::video::deliver_to(window.window_handle().window_id(), messages.clone());
+        #[cfg(all(feature = "video", target_os = "macos"))]
+        cx.on_release(|this, cx| crate::video::now_playing::close(this.main_window, cx))
+            .detach();
         let views = Views::new(views, messages);
         let focus = cx.focus_handle();
         focus.focus(window, cx);
@@ -379,6 +391,8 @@ impl MoonframeApp {
                 ),
             inputs: Inputs::default(),
             views,
+            #[cfg(feature = "desktop")]
+            desktop,
             workspace,
             chrome,
             asked: chrome,
@@ -405,6 +419,8 @@ impl MoonframeApp {
             #[cfg(feature = "updates")]
             updating: false,
             requested_reload: None,
+            first_frame: tracing::enabled!(target: "moonframe::perf", tracing::Level::DEBUG)
+                .then(std::time::Instant::now),
             alerts: Alerts::default(),
             focus,
             motion: Motion::default(),
@@ -424,6 +440,8 @@ impl MoonframeApp {
             activity_user_gesture: false,
             _watcher: watcher,
             _settings_watcher: settings_watcher,
+            #[cfg(all(feature = "fs", target_os = "macos"))]
+            file_surface: Default::default(),
             quick_inspect: Default::default(),
             devtools: Default::default(),
             _omarchy: omarchy,
@@ -436,7 +454,7 @@ impl MoonframeApp {
         // `app.window` at the zoom just loaded, before the views draw.
         app.workspace
             .set_window(window_state(app.chrome.titlebar, window, cx));
-        live::ticking(cx);
+        cx.observe_self(Self::schedule_report).detach();
         app.load_inspect_shortcut(cx);
         app.apply_theme(cx);
         // What the mods' `init` sent providers as they started.
@@ -623,24 +641,21 @@ impl MoonframeApp {
 
     /// Opens the theme picker's window, or raises it.
     pub(crate) fn show_themes(&mut self, cx: &mut Context<Self>) {
-        let open = self.themes.filter(|picker| {
-            cx.windows()
-                .iter()
-                .any(|window| window.window_id() == picker.window_id())
-        });
         // After this update, as for the component browser.
-        match open {
-            Some(picker) => cx.defer(move |cx| {
-                let _ = picker.update(cx, |_, window, _| window.activate_window());
-            }),
-            None => {
-                let app = cx.entity();
-                cx.defer(move |cx| {
-                    let picker = ThemePicker::open(app.clone(), cx);
-                    app.update(cx, |app, _| app.themes = picker);
-                });
-            },
-        }
+        let app = cx.entity();
+        windows::after_opening(cx, move |cx| {
+            let open = (app.read(cx).themes).filter(|picker| windows::is_open(*picker, cx));
+            match open {
+                Some(picker) => {
+                    let _ = picker.update(cx, |_, window, _| window.activate_window());
+                },
+                None => ThemePicker::open(
+                    app.clone(),
+                    move |picker, cx| app.update(cx, |app, _| app.themes = picker),
+                    cx,
+                ),
+            }
+        });
     }
 
     pub(crate) fn dispatch(
@@ -695,7 +710,7 @@ impl MoonframeApp {
         cx.notify();
     }
 
-    fn run(&mut self, command: Command, window: &mut Window, cx: &mut Context<Self>) {
+    fn run(&mut self, from: &str, command: Command, window: &mut Window, cx: &mut Context<Self>) {
         // A panel hides; it is never minimized, closed or opened twice.
         match panel::route(command, window) {
             Some(panel::Route::Hide) => {
@@ -731,7 +746,8 @@ impl MoonframeApp {
             Command::CloseWindow if self.held(guard::Closing::Window, cx) => {},
             Command::CloseWindow => window.remove_window(),
             Command::ShowThemes => self.show_themes(cx),
-            Command::Inspect => self.inspect_for(SHELL, cx),
+            Command::Inspect => self.inspect_for(from, cx),
+            Command::InspectLayout => self.inspect_layout_for(from, cx),
             Command::CheckForUpdates => self.check_for_updates(true, cx),
             Command::ForgetSignIns => crate::browser::forget_sign_ins(window, cx),
             Command::NewWindow => cx.defer(open_main_window),
@@ -778,6 +794,17 @@ impl MoonframeApp {
     /// start, a reload, a provider's data), so a request from `init` or a
     /// topic is not left waiting for a click.
     fn forward(&mut self, from: &str, cx: &mut Context<Self>) {
+        self.forward_requests(from, None, cx);
+    }
+
+    fn forward_requests(
+        &mut self,
+        from: &str,
+        reloaded: Option<watch::ReloadScope<'_>>,
+        cx: &mut Context<Self>,
+    ) {
+        // Includes the initial workspace and updates that need no paint.
+        self.schedule_report(cx);
         // What the views read and the mods hear now may want a provider
         // that hasn't started; one a message is for starts as it is sent.
         let wanted = self.workspace.wanted_providers();
@@ -787,15 +814,12 @@ impl MoonframeApp {
             .update(cx, |hub, _| hub.send(id, wanted, outbox, from));
         let mut requests = self.workspace.take_requests();
         self.refuse_reopening(&mut requests);
-        self.sweep_menu_bar(
-            matches!(from, "reload" | "packages").then_some(&requests[..]),
-            cx,
-        );
+        self.sweep_menu_bar(reloaded, &requests, cx);
         self.sweep_holds(cx);
-        // A reload runs every `init` again, as a new window does: one that
+        // A reload runs `init` again, as a new window does: one that
         // asks for either would loop, so what `init` asks as the app (or a
         // window) starts or reloads reloads nothing and opens no window.
-        if matches!(from, "start" | "reload" | "packages") {
+        if from == "start" || reloaded.is_some() {
             requests.retain(|(asker, request)| {
                 let looping = match request {
                     Request::Command(Command::Reload) => Some("a reload"),
@@ -910,30 +934,6 @@ impl MoonframeApp {
         self.notification_clicked(&from, notice, cx);
     }
 
-    /// Plays what the mod `from` asked for: a file in the app's folders
-    /// (as `ui.image` finds one), or the chime.
-    fn reload(&mut self, cx: &mut Context<Self>) {
-        crate::render::images::forget();
-        self.workspace.reload();
-        crate::assets::reload_app_folders(self.workspace.roots().clone(), cx);
-        self.forward("reload", cx);
-        let before = std::mem::replace(&mut self.asked, self.workspace.chrome());
-        if self.asked != before && self.asked != self.chrome {
-            tracing::warn!(
-                "main.luau asks for {:?}; the window keeps {:?} until the app restarts",
-                self.asked,
-                self.chrome
-            );
-            self.show_toast("The window's title bar changes when the app restarts", cx);
-        }
-        bind_menu_keys(self.workspace.menus(), cx);
-        crate::host_menus::install(self.workspace.menus(), cx);
-        self.apply_theme(cx);
-        report(&self.workspace);
-        self.live.reloaded(self._watcher.is_some());
-        cx.notify();
-    }
-
     /// Lays the app over `layers` (with its entries) from now on, rather
     /// than over the layers its folders give.
     #[cfg(feature = "capture")]
@@ -952,9 +952,10 @@ impl MoonframeApp {
         }
         tracing::info!("packages changed: {roots}");
         crate::render::images::forget();
+        self.cancel_source_files();
         self.workspace.set_roots(roots.clone());
         crate::assets::reload_app_folders(roots.clone(), cx);
-        self.forward("packages", cx);
+        self.forward_requests("packages", Some(watch::ReloadScope::All), cx);
         self.rewatch(cx);
         bind_menu_keys(self.workspace.menus(), cx);
         crate::host_menus::install(self.workspace.menus(), cx);

@@ -1,0 +1,139 @@
+"""Check the two native pane experiments and compare work within each host."""
+from collections import defaultdict
+from csv import DictReader
+from math import isfinite
+from pathlib import Path
+from statistics import median
+
+HERE = Path(__file__).resolve().parent
+GPUI = HERE / "gpui-panes" / "raw.csv"
+RUNE = HERE / "rune-idle" / "raw.csv"
+SIDES = ("left", "right")
+
+
+def samples(path):
+    with path.open(newline="") as stream:
+        return list(DictReader(stream))
+
+
+def duration(row, field):
+    value = float(row[field + "_ms"])
+    if not isfinite(value) or value < 0:
+        raise ValueError(f"invalid duration for {field}")
+    return value
+
+
+def check_order(data, schedule):
+    for row, key in zip(data, schedule, strict=True):
+        actual = (row["batch"], row["sample"], row.get("mode"), row["case"])
+        if actual != key:
+            raise ValueError(f"expected {key}, got {actual}")
+
+
+def gpui(data):
+    cases = ("initial", "stale", "right", "left", "refresh")
+    check_order(data, (
+        (str(b), str(s), m, c)
+        for b in range(2) for s in range(16)
+        for m in (("full", "trim") if (b + s) % 2 == 0 else ("trim", "full"))
+        for c in cases
+    ))
+    geometry = {}
+    for r in data:
+        case = r["case"]
+        paints = int(case != "stale")
+        if int(r["paints"]) != paints or int(r["views"]) != int(case in (*SIDES, "initial")):
+            raise ValueError(f"unexpected paint or view count at {case}")
+        request = duration(r, "request")
+        mounts = 0
+        for side in SIDES:
+            trim = r["mode"] == "trim" and (case == "refresh" or case in SIDES and case != side)
+            if r[side + "_trim"] != str(trim).lower() or int(r[side + "_mounts"]) != paints:
+                raise ValueError(f"unexpected mount or trim at {case} {side}")
+            built, shown, made = (int(r[side + "_" + k]) for k in ("built", "shown", "constructed"))
+            if made != (shown if trim else built) or bool(made) != bool(paints):
+                raise ValueError(f"unexpected constructed count at {case} {side}")
+            key = r["batch"], r["sample"], case, side
+            shape = built, shown, r["avatars"]
+            if geometry.setdefault(key, shape) != shape:
+                raise ValueError(f"mode changed the list window or observed scene at {key}")
+            mount = duration(r, side + "_mount")
+            if duration(r, side + "_items") > mount:
+                raise ValueError(f"row time exceeds mount at {case} {side}")
+            mounts += mount
+        if mounts > request or request > duration(r, "total"):
+            raise ValueError(f"invalid GPUI timing boundaries at {case}")
+
+
+def rune(data):
+    cases = ("right", "left", "invalidate", "clean", "settled", "forced")
+    check_order(data, (
+        (str(b), str(s), None, c)
+        for b in (1, 2) for s in range(16) for c in cases
+    ))
+    for r in data:
+        case = r["case"]
+        build = case in (*SIDES, "invalidate")
+        if int(r["commits"]) != int(build) or int(r["views"]) != int(case in SIDES):
+            raise ValueError(f"unexpected Rune commit or view at {case}")
+        view = duration(r, "view")
+        owners = 0
+        for side in SIDES:
+            rows, nodes = int(r[side + "_rows"]), int(r[side + "_nodes"])
+            elapsed = duration(r, side)
+            row_time = duration(r, side + "_rows")
+            if build:
+                if not (0 < rows <= nodes and 0 < row_time <= elapsed):
+                    raise ValueError(f"invalid build at {case} {side}")
+            elif rows or nodes or elapsed or row_time or view:
+                raise ValueError(f"unexpected build at {case} {side}")
+            owners += elapsed
+        if owners > view or view > duration(r, "total"):
+            raise ValueError(f"invalid Rune timing boundaries at {case}")
+        for k in ("animating", "timer", "live", "idle"):
+            if r[k] not in ("0", "1"):
+                raise ValueError(f"invalid {k} flag at {case}")
+
+
+def winners(data, count, row_clock, owner_clock):
+    """Compute each fraction inside one step. Never divide independent medians."""
+    groups = defaultdict(list)
+    for row in data:
+        winner = row["case"]
+        if winner not in SIDES or row["sample"] == "0":
+            continue
+        sibling = "right" if winner == "left" else "left"
+        owners = sum(duration(row, name + owner_clock) for name in SIDES)
+        work = duration(row, sibling + owner_clock)
+        if work <= 0 or work >= owners:
+            raise ValueError("missing owner time")
+        groups[winner].append((
+            int(row[winner + count]), int(row[sibling + count]),
+            duration(row, sibling + row_clock), work, 100 * work / owners,
+            100 * work / duration(row, "total"),
+        ))
+    return groups
+
+
+def report():
+    gp, rn = samples(GPUI), samples(RUNE)
+    gpui(gp)
+    rune(rn)
+    print("# What the unchanged pane built\n")
+    print("Generated by `scripts/explorer/panes.py`. See [method and limits](native-panes.md).\n")
+    print("Medians over warm processes. Shares are calculated within each observation.\n")
+    print("| Host | Changed pane | n | Changed rows | Sibling rows | Sibling row ms | Sibling mount ms | % of mounts | % of step |")
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for host, groups in (
+        ("GPUI", winners((r for r in gp if r["mode"] == "full"), "_constructed", "_items", "_mount")),
+        ("GPUI trim", winners((r for r in gp if r["mode"] == "trim"), "_constructed", "_items", "_mount")),
+        ("Rune", winners(rn, "_rows", "_rows", "")),
+    ):
+        for side, block in groups.items():
+            own, other, rows, mount, share, total = map(median, zip(*block, strict=True))
+            print(f"| {host} | {side} | {len(block)} | {own:g} | {other:g} | {rows:.4f} | "
+                  f"{mount:.4f} | {share:.1f} | {total:.1f} |")
+
+
+if __name__ == "__main__":
+    report()

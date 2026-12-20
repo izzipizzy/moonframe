@@ -1,0 +1,1 @@
+rustfmt +nightly-2026-06-20 --edition 2024 --config skip_children=true (assigned files only, preview-format-final) exited 0 with no output

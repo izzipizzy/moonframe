@@ -1566,6 +1566,20 @@ A row or column hears more than clicks:
   way to do the same.
 - `drop = <msg>` gets files dropped from other apps (`paths`); the mod's
   `ui.image` may show them from then on.
+- In the trusted Player root, gate a WAV target on
+  `app.desktop.features.drop_playback == true`. Use
+  `drop = { desktop_command = "audio.play-object" }` without `to` or other
+  fields. The native drop starts the operation. Track `msg.desktop` by
+  request, operation and sequence. Never send a path to `app:desktop`.
+  See `examples/player` for cancellation and handling a second drop.
+- A trusted Rust host can review a layout edit of one component and undo it
+  later (`docs/desktop-commands.md`). Luau has no undo call. Return `previous`
+  from `init` so that typing and selection survive the reload.
+- Only a trusted file manager configured as the `fs.file_exchange` writer
+  may offer native file copies with
+  `carry = { file_drag = true, move_path = path, directory = isDir }`.
+  Use regular `carry` and `accept` for local data. See `docs/desktop-commands.md`
+  for platform support.
 - `cursor = "crosshair"` (`grab`, `grabbing`, `ew-resize`, `move`, ...).
 - `area = { left, top, width, height }` places any row, column or panel at
   fractions of its parent: handles, markers, a crop frame. In a
@@ -2817,8 +2831,13 @@ terminal log. There are four kinds:
     `clear`), `"secrets"` (its own sign-in secrets in the system's keyring:
     `get`, `set`, `delete`, `names`), `"files"` (reads files the user
     picked, once a mod its `[files] grants` names hands them over with
-    `app:allow-files`: `read`, `list`), and namespaced APIs the embedding host
-    registers with `Moonframe::capability` (or `capability_async`, on `.tokio`).
+    `app:allow-files`: `read`, `list`), namespaced APIs the embedding host
+    registers with `Moonframe::capability` (or `capability_async`, on `.tokio`),
+    and optional `desktop.objects` / `desktop.actions`
+    (`Moonframe::desktop_capabilities` with the `desktop` feature on GPUI and
+    Rune; typed wrappers in `moonframe_provider::desktop`, strict 64 KiB JSON
+    v1 envelopes, per-load epoch bindings, host-only `desktop_event` queue
+    notifications, no WIT change).
     Installing a package asks the user about each capability but `system`,
     `storage` and `secrets` (again when its reach changes), and `on = false`
     in the profile's `capabilities.toml` takes it away: its calls answer that
@@ -2834,8 +2853,8 @@ terminal log. There are four kinds:
     dependencies minimal. Something from elsewhere should come as
     `provider.wasm` alone.
     The host refuses to build a folder with a `build.rs` or a `.cargo/`.
-  - `examples/portable` (both builds), `app/providers/system` and
-    `examples/capability-provider` and `examples/http-provider` are examples. For a complete walkthrough,
+  - `examples/portable` (both builds), `app/providers/system`,
+    `examples/capability-provider`, `examples/desktop-provider` and `examples/http-provider` are examples. For a complete walkthrough,
     read [Building WebAssembly (WASM) providers](https://docs.moonframe.dev/wasm-providers/)
     ([Markdown for agents](https://raw.githubusercontent.com/moonframehq/moonframe/main/docs/wasm-providers.md)):
     crate setup, the WIT interface, JSON messages, a Luau view, checks and packaging.
@@ -3265,8 +3284,10 @@ engines, state ("idle" "recording" "transcribing"), owner?, level, seconds
 remote, ready, reason? }`; what was said goes only to the mod that asked. Engines are
 `[settings.engines.<name>]`: `kind = "apple"` (macOS, on device, the bundled
 app only), `"command"` (`command = { ..., "{file}" }`, run without a shell,
-its output is the text), `"remote"` (`url`, `model`, `key_env`: OpenAI's
-`audio/transcriptions` request, https or http on this machine). `prefer`
+its output is the text), `"remote"` (`provider`: openai, groq, deepgram,
+elevenlabs, mistral or google, with its own address and default `model`; or
+without it `url` and `model`, a server with OpenAI's `audio/transcriptions`
+request, https or http on this machine; `key_env`, `language`, `prompt`). `prefer`
 lists those picked by themselves, best first; a remote one is used by default
 only if the user lists it there. An app on the library adds its own engine
 in Rust (`Moonframe::speech_engine`, kind `host`, see docs/library.md): a
@@ -3496,6 +3517,34 @@ For that:
 
 ## Extending the host
 
+**Desktop commands.** In Rust hosts using `moonframe-desktop`, keep registrations
+alive across redraws and grant one selected revision to one receiver. Call
+`DesktopClient` methods on a worker. Keep grants through transfer. Never put
+clients, permits or paths into Luau messages as proof of authorization. Reuse
+the request ID on retries and inspect unknown outcomes before starting new work.
+For multi-app discovery and staging, use host-scoped `AppDirectory` (explicit
+choice when multiple players match, authenticated identity policy, atomic
+reloads), `Shelf` (ordered display references only, independent `ShelfOwner`
+leases, explicit offline/expired/revoked states and relink), and `ExportRegistry`
+(deliberate standard representations with sanitized basenames for foreign
+consumers). Keep Cabinet's local path shelf and #465 native file handoff intact.
+For editable files use `Documents` (two revisions: `saved` for `save`, `edit`
+for typing and undo; conflicts keep the draft; `recover` before `open`). For
+restoring after a restart use `SessionFile` with a `SessionPolicy` naming every
+provider and view schema, or `DesktopSessionHost::provider(mod)` to give one mod
+both as `app.desktop_session`. From Luau, send `restore` when `epoch` changes,
+then `checkpoint` opaque IDs, flags, numbers and declared words only. Never put
+paths, labels, text, grants or operations in a checkpoint, and never start
+playback or ask for access while restoring: show a placeholder with a button
+that sends `authorize`. See `examples/desktop-session`.
+
+To list another app's collection, grant a `CollectionScope` to one
+`CollectionClient` and show it with `CollectionProvider` (docs/desktop-commands.md,
+"Collections from another app"). Rows are nil until loaded: send `show` for the
+visible range with the list's own `revision`. Page only at the current revision.
+Keep a selection by item ID, read its row from each snapshot, and select nothing
+when it is lost. Only `CollectionAnchor` may be persisted, and it grants nothing.
+
 **Cargo features: keep every default.** An app on the library (a Rust
 crate depending on `moonframe`) keeps Moonframe's default features: they
 are how its users change it, with Developer Mode (`studio`), Make it yours
@@ -3655,3 +3704,15 @@ instead.
 | `just bundle` | builds `target/bundle/Moonframe.app` (binary, staged app, icon) |
 | `just install` | builds the app and installs it in `/Applications`; use it to try mods in `~/.config/moonframe` against the app as users get it |
 | `just ci` | format check, lint, tests, types, providers, check |
+
+For optional Player integration see `docs/desktop-commands.md`. Gate UI
+on `app.desktop.available` and the playback flag (`playback`, `drop_playback`,
+`transport`). Use a local selection ticket, never a path. Route each new user
+action through a checked control. When `app.desktop.features.transport` is true,
+use the bundled `player-transport` component for inline and detached mod-window
+controls (`mount`, `control`, `visibility`, `unmount`), keeping unknown schema
+versions in a safe unavailable state.
+
+The paired [Player example](../../../examples/player/README.md) exercises
+the same command on GPUI and Rune. Keep the ordinary Open route available
+when there is no bound player. Never choose a helper executable in Luau.

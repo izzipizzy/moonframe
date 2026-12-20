@@ -1,0 +1,63 @@
+{
+  "before": {
+    "declared": {
+      "classes": [
+        "tree-row"
+      ],
+      "classes_omitted": false
+    },
+    "observed": {
+      "disabled": false,
+      "draw_cause": "app[\"files\"] changed (revision 11)",
+      "last_event": null,
+      "module_path": null,
+      "owner_has_error": false,
+      "reads": [
+        "files"
+      ],
+      "reads_omitted": false,
+      "selected": false,
+      "source_line": 230
+    },
+    "unknown": [
+      "selection_predicate",
+      "winning_style",
+      "allocated_bounds",
+      "presentation"
+    ],
+    "version": 1
+  },
+  "after": {
+    "declared": {
+      "classes": [
+        "tree-row",
+        "tree-selected"
+      ],
+      "classes_omitted": false
+    },
+    "observed": {
+      "disabled": false,
+      "draw_cause": "message delivered to update",
+      "last_event": {
+        "cause": "message delivered to update",
+        "kind": "draw",
+        "succeeded": true
+      },
+      "module_path": null,
+      "owner_has_error": false,
+      "reads": [
+        "files"
+      ],
+      "reads_omitted": false,
+      "selected": true,
+      "source_line": 230
+    },
+    "unknown": [
+      "selection_predicate",
+      "winning_style",
+      "allocated_bounds",
+      "presentation"
+    ],
+    "version": 1
+  }
+}

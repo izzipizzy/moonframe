@@ -1,0 +1,78 @@
+--- a/crates/moonframe-rune/src/render/identity.rs
++++ b/crates/moonframe-rune/src/render/identity.rs
+@@ -11,7 +11,23 @@
+     std::{cell::RefCell, time::Instant},
+ };
+
+-pub(super) fn rows(list: &List, place: &Place, above: f32, below: f32) -> El {
++// Only this replay has a single action and canonical, unique numeric thread IDs.
++pub(super) fn keys(list: &List) -> Option<Vec<String>> {
++    if std::env::var_os("INBOX_KEY").is_none() {
++        return None;
++    }
++    Some(list.transition_keys().map(|key| {
++        let Some(moonframe_core::RowTransitionKey::Semantic(action)) = key else {
++            panic!("expected one semantic action per thread");
++        };
++        assert_eq!(action.action, "inbox.open");
++        let id = action.id.strip_prefix("thread/").expect("thread ID");
++        assert!(!id.is_empty() && id.bytes().all(|b| b.is_ascii_digit()));
++        format!("thread-{id}")
++    }).collect())
++}
++
++pub(super) fn rows(list: &List, place: &Place, above: f32, below: f32, keys: Option<Vec<String>>) -> El {
+     let RowHeights::Same(height) = list.row_height else {
+         panic!("the bounds experiment requires a fixed pitch");
+     };
+@@ -20,9 +36,10 @@
+     let path = place.path.clone();
+     let (ink, parent, mounts) = (place.ink, place.parent, place.mounts);
+     let start = list.start;
+-    // Absolute slot keys preserve the layout identity across refills. The
+-    // adapter still owns semantic anchoring and the original local action paths.
+-    col()
++    let keys = keys.map(std::rc::Rc::new);
++    let roots = keys.clone();
++    let version = keys.clone();
++    let stack = col()
+         .key("buffer")
+         .pt(above)
+         .pb(below)
+@@ -30,7 +47,10 @@
+         .virtual_rows(
+             list.rows.len(),
+             height,
+-            move |_: &Ui, i| (start + i).to_string().into(),
++            move |_: &Ui, i| match &roots {
++                Some(keys) => keys[i].clone().into(),
++                None => (start + i).to_string().into(),
++            },
+             move |ui: &Ui, i| {
+                 let began = Instant::now();
+                 let ws = ui.workspace();
+@@ -51,7 +71,10 @@
+                 };
+                 let slot = Place {
+                     owner: &owner,
+-                    path: format!("{path}/{i}"),
++                    path: match &keys {
++                        Some(keys) => format!("{path}/:{}", keys[i]),
++                        None => format!("{path}/{i}"),
++                    },
+                     parent,
+                     ink,
+                     mounts,
+@@ -63,6 +86,10 @@
+                 ui.probe.owner(&owner).rows(began, 1);
+                 row.h(height).w_full()
+             },
+-        )
+-        .virtual_rows_version(start)
++        );
++    // A prepend can change every key with the same start and length.
++    match version {
++        Some(keys) => stack.virtual_rows_version(keys),
++        None => stack.virtual_rows_version(start),
++    }
+ }

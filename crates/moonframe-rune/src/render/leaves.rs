@@ -2,10 +2,10 @@
 //! marker for elements this backend does not draw yet.
 
 use {
-    super::{Painter, Place},
     crate::{
         Ui, icons,
         keys::{chord_name, is_chord, pressed},
+        render::{Painter, Place, prose},
         style::{Ink, looked, pixels, weight},
     },
     moonframe_core::{
@@ -107,7 +107,15 @@ impl<'w> Painter<'w> {
             let found = rune_kit::syntax::highlight(Some(language), &content);
             SyntaxTheme::neutral(self.ui.dark).spans(&found, 0)
         });
-        let element = text(content).font(ink.text_style()).color(ink.color);
+        let style = ink.text_style();
+        let element = text(content).font(style).color(ink.color);
+        #[cfg(all(
+            test,
+            not(feature = "sealed"),
+            any(target_os = "macos", target_os = "linux")
+        ))]
+        let element =
+            crate::tests::save::review::trace(element, place.owner, &node.text, style.weight);
         let element = match colored {
             Some(spans) => element.spans(spans),
             None => element,
@@ -222,10 +230,18 @@ impl<'w> Painter<'w> {
         let element = looked(element, &look, None, self.palette);
         // Dimmed whole, as GPUI's: its label keeps its own color, white on
         // a primary button, rather than gray on a faded fill.
+        // Pressing a button leaves keyboard focus in the active text field,
+        // matching GPUI's button behavior so review and toolbar clicks do not
+        // force an extra click to resume typing.
         let element = if button.disabled {
-            element.opacity(0.5)
+            element
+                .role("button")
+                .disabled(true)
+                .preserve_focus_on_press(true)
+                .opacity(0.5)
         } else {
             self.clicked(element, button.action.as_ref(), button.extras.held, place)
+                .preserve_focus_on_press(true)
         };
         let element = self.named(element, button.accessible_name());
         self.extras(element, &button.extras, place)
@@ -373,7 +389,7 @@ impl<'w> Painter<'w> {
         let line = (pen.size * pen.line_height.unwrap_or(FIELD_LINE)).round();
         let mut font = pen.text_style();
         font.line_height = line;
-        let painted = super::prose::spans(input, &field.edit.text, field.edit.focus, pen.color);
+        let painted = prose::spans(input, &field.edit.text, field.edit.focus, pen.color);
         // Keeping the caret's line in the middle needs a field that scrolls
         // its text under the caret, which Rune's does not yet.
         if input.typewriter {
@@ -450,6 +466,7 @@ impl<'w> Painter<'w> {
         // it says, and what names nowhere goes to `submit`, if any.
         let (browser, submit) = (input.browser.clone(), input.submit.clone());
         let element = if browser.is_some() || submit.is_some() {
+            let key = key.clone();
             element.on_submit(move |ui: &mut Ui, _: &mut Tx| {
                 let value = ui.field_text(&key);
                 if browser
@@ -475,7 +492,13 @@ impl<'w> Painter<'w> {
                     let named = chords
                         .iter()
                         .find(|(chord, _)| is_chord(chord, pressed))
-                        .map(|(_, msg)| msg.clone());
+                        .map(|(_, msg)| {
+                            let fields = ui.fields.get_mut();
+                            let text = fields
+                                .get(&key)
+                                .map_or("", |field| field.edit.text.as_str());
+                            Input::message(msg, text)
+                        });
                     named.or_else(|| {
                         let name = chord_name(pressed)?;
                         let msg = capture.as_ref()?;

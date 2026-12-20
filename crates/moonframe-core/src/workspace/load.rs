@@ -15,26 +15,79 @@ impl Workspace {
     /// Reads every module again, adds mods that appeared, drops those that
     /// went, and keeps each module's state across the reload.
     pub fn reload(&mut self) {
+        self.reload_stages(|_| {});
+    }
+
+    fn reload_stages(&mut self, mark: impl FnMut(&'static str)) {
+        self.reload_using(None, mark);
+    }
+
+    /// Full watcher reload. Always read current inputs and preserve live state.
+    /// Returns whether the background previews could be used.
+    pub fn reload_with_catalogue(&mut self, prepared: PreparedCatalogue) -> bool {
+        self.reload_using(Some(prepared), |_| {})
+    }
+
+    fn reload_using(
+        &mut self,
+        prepared: Option<PreparedCatalogue>,
+        mut mark: impl FnMut(&'static str),
+    ) -> bool {
+        if self.inert {
+            return false;
+        }
+        static FIRST_LOAD: std::sync::atomic::AtomicBool =
+            std::sync::atomic::AtomicBool::new(false);
+        let trace_startup = crate::perf::startup::enabled()
+            && !FIRST_LOAD.swap(true, std::sync::atomic::Ordering::Relaxed);
+        let startup_mark = |stage: &'static str| {
+            if trace_startup {
+                crate::perf::startup::mark(stage);
+            }
+        };
+        startup_mark("workspace_load_start");
+        let started = Instant::now();
+        let before = vm::compile_time();
+        self.shell_generation
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         self.reloading = true;
         self.style_generation += 1;
         self.load_style();
         let (words, problems) = crate::words::Words::read(&self.roots, &self.languages);
         self.words = words;
         self.words_errors = problems;
-        self.library = Library::read(self.roots.entries("components", "luau"))
+        mark("style_words");
+        startup_mark("workspace_style_words");
+        let component_files = self.roots.entries("components", "luau");
+        let component_names: Vec<String> = component_files.keys().cloned().collect();
+        self.library = Library::read(component_files)
             .with_features(&self.capabilities)
             .with_words(self.words.clone());
-        self.components = self.library.catalogue(&self.stylesheet);
-        let mut rules = Rules::default();
-        for component in &self.components {
-            rules.layer(&component.rules);
-        }
-        self.stylesheet.components = rules;
+        mark("sources");
+        startup_mark("workspace_sources");
+        let ready = prepared.and_then(|candidate| candidate.take_if_current(self));
+        let reused = ready.is_some();
+        self.components = ready.unwrap_or_else(|| {
+            if self.demos_shown {
+                self.library.catalogue(&self.stylesheet)
+            } else {
+                parallel_meta::catalogue_without_previews(
+                    &self.library,
+                    &self.stylesheet,
+                    &component_names,
+                )
+            }
+        });
+        self.apply_component_rules();
+        mark("catalogue");
+        startup_mark("workspace_catalogue");
         self.load_scopes();
         self.demos_stale = !self.demos_shown;
         if self.demos_shown {
             self.load_demos();
         }
+        mark("scopes_demos");
+        startup_mark("workspace_scopes_demos");
         match self.roots.file("main.luau") {
             Some(_) => {
                 let candidates = self.roots.candidates("main.luau");
@@ -44,6 +97,9 @@ impl Workspace {
                 self.shell.load_error = Some(Error::new(format!("no main.luau in {}", self.roots)));
             },
         }
+        mark("shell");
+        startup_mark("workspace_shell");
+        self.deferred.clear();
         let found = self.roots.folders("mods", "main.luau");
         for name in found.keys() {
             if !self.mods.contains_key(name) {
@@ -58,34 +114,82 @@ impl Workspace {
             if valid_name(name) {
                 // Highest layer first, so the folder found above leads.
                 let candidates = self.roots.mod_candidates(name);
-                slot.load_layered(name, &candidates, &library);
+                if self.defer_entries
+                    && !self.strict
+                    && slot.module.is_none()
+                    && self.roots.on_mount.contains(name)
+                    && self.roots.external_entries().contains_key(name)
+                    && !scratch(name)
+                    && !self.mod_windows.contains_key(name)
+                    && let [path] = candidates.as_slice()
+                    && let Ok(source) = fs::read_to_string(path)
+                {
+                    slot.source = Some(path.clone());
+                    slot.load_error = None;
+                    self.deferred.insert(name.clone(), source);
+                } else {
+                    slot.load_layered(name, &candidates, &library);
+                }
             } else {
                 slot.load_error = Some(Error::new(format!(
                     "`{name}` is not a mod name: use a-z, 0-9, - and _, and not `{SHELL}`"
                 )));
             }
         }
-        self.mods.retain(|name, _| found.contains_key(name));
+        self.mods.retain(|name, slot| {
+            let keep = found.contains_key(name);
+            if !keep {
+                slot.stop_desktop_preview();
+            }
+            keep
+        });
         // Instances run the new source too, keeping their state.
         let keys: Vec<String> = self.instances.keys().cloned().collect();
         for key in keys {
             self.load_instance(&key);
         }
+        mark("mods_instances");
+        startup_mark("workspace_mods_instances");
         self.settle();
         self.reloading = false;
         self.report_entries();
+        mark("settle_report");
+        startup_mark("workspace_load_done");
+        tracing::debug!(target: "moonframe::perf", elapsed = ?started.elapsed(),
+            compile = ?(vm::compile_time() - before), deferred = self.deferred.len(), "workspace loaded");
+        reused
+    }
+
+    /// Returns true when this demand consumed a deferred source.
+    pub(super) fn activate(&mut self, name: &str) -> bool {
+        let Some(source) = self.deferred.remove(name) else {
+            return false;
+        };
+        let started = Instant::now();
+        let before = vm::compile_time();
+        let (library, _) = self.scoped(name);
+        if let Some(slot) = self.mods.get_mut(name) {
+            let path = slot.source.clone();
+            slot.load_source(name, &source, path.as_deref(), &library);
+            self.activated.insert(name.to_owned());
+            tracing::debug!(target: "moonframe::perf", name, elapsed = ?started.elapsed(),
+                compile = ?(vm::compile_time() - before), "entry loaded");
+        }
+        true
     }
 
     /// Starts the mod `name` again from `state`, as `init(previous)` gets
     /// it, or from its own `init`, and draws: what a check or a headless
     /// render starts a mod from.
     pub fn restart(&mut self, name: &str, state: Option<Data>) {
+        self.deferred.remove(name);
         let (library, scoped) = self.scoped(name);
         let candidates = self.roots.mod_candidates(name);
         let strict = self.strict;
         let Some(slot) = self.mods.get_mut(name) else {
             return;
         };
+        slot.stop_desktop_preview();
         *slot = Slot {
             restored: state,
             scoped,
@@ -144,44 +248,43 @@ impl Workspace {
     /// ([`layer`]); without one the app uses no rules. A broken stylesheet
     /// keeps the previous one, like a broken module.
     fn load_style(&mut self) {
-        let files = self.roots.files("style.luau");
-        if files.is_empty() {
-            self.stylesheet = Stylesheet::default();
-            self.style_error = None;
-            return;
-        }
-        let loaded = (|| {
-            let meter = Meter::default();
-            let lua = vm::open("style", &meter, &Library::default(), vm::SMALL_MEMORY)?;
-            let merged = lua.create_table()?;
-            for path in &files {
-                let within = |error: Error| Error::new(format!("{}: {error}", path.display()));
-                let source = fs::read_to_string(path)
-                    .map_err(|error| Error::new(format!("cannot read: {error}")))
-                    .map_err(within)?;
-                // Each file gets globals of its own and the whole budget,
-                // so a package's stylesheet cannot replace `style` for the
-                // layers above it.
-                meter.reset();
-                let value = vm::text(&lua, &source, "style")
-                    .set_environment(vm::own_globals(&lua)?)
-                    .eval::<Value>()
-                    .map_err(|error| within(error.into()))?;
-                match value {
-                    Value::Table(sheet) => layer(&merged, &sheet)?,
-                    // Reading it says what is wrong.
-                    other => return Stylesheet::read(&other).map_err(within),
-                }
-            }
-            Stylesheet::read(&Value::Table(merged))
-        })();
-        match loaded {
+        match Self::read_stylesheet(&self.roots) {
             Ok(sheet) => {
-                self.stylesheet = sheet;
+                self.stylesheet = Rc::new(sheet);
                 self.style_error = None;
             },
             Err(error) => self.style_error = Some(error),
         }
+    }
+
+    pub(super) fn read_stylesheet(roots: &Roots) -> Result<Stylesheet, Error> {
+        let files = roots.files("style.luau");
+        if files.is_empty() {
+            return Ok(Stylesheet::default());
+        }
+        let meter = Meter::default();
+        let lua = vm::open("style", &meter, &Library::default(), vm::SMALL_MEMORY)?;
+        let merged = lua.create_table()?;
+        for path in &files {
+            let within = |error: Error| Error::new(format!("{}: {error}", path.display()));
+            let source = fs::read_to_string(path)
+                .map_err(|error| Error::new(format!("cannot read: {error}")))
+                .map_err(within)?;
+            // Each file gets globals of its own and the whole budget,
+            // so a package's stylesheet cannot replace `style` for the
+            // layers above it.
+            meter.reset();
+            let value = vm::text(&lua, &source, "style")
+                .set_environment(vm::own_globals(&lua)?)
+                .eval::<Value>()
+                .map_err(|error| within(error.into()))?;
+            match value {
+                Value::Table(sheet) => layer(&merged, &sheet)?,
+                // Reading it says what is wrong.
+                other => return Stylesheet::read(&other).map_err(within),
+            }
+        }
+        Stylesheet::read(&Value::Table(merged))
     }
 
     /// Every component, for the window's list.
@@ -191,6 +294,23 @@ impl Workspace {
 
     pub fn stylesheet(&self) -> &Stylesheet {
         &self.stylesheet
+    }
+
+    /// Layers every component's default `styles` into `self.stylesheet`.
+    fn apply_component_rules(&mut self) {
+        let mut rules = Rules::default();
+        for component in &self.components {
+            rules.layer(&component.rules);
+        }
+        Rc::make_mut(&mut self.stylesheet).components = rules;
+    }
+
+    /// Builds every component's full catalogue entry (with its preview) and
+    /// loads its live demo when the Components window opens.
+    pub(super) fn load_catalogue_and_demos(&mut self) {
+        self.components = self.library.catalogue(&self.stylesheet);
+        self.apply_component_rules();
+        self.load_demos();
     }
 
     /// Loads every component's demo, its file or one made from its example,
@@ -269,6 +389,13 @@ fn merge(into: &Table, key: Value, value: Value, depth: usize) -> mlua::Result<(
     }
 }
 
-fn valid_name(name: &str) -> bool {
+pub(super) fn valid_name(name: &str) -> bool {
     name != SHELL && crate::entries::module_name(name)
 }
+
+mod module_reload;
+mod parallel_meta;
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;

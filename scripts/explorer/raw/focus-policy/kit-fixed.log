@@ -1,0 +1,37 @@
+
+running 4 tests
+test kit_key_interrupted ... disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=true focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+ok
+test kit_mouse_interrupted ... disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=true focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+ok
+test kit_next ... disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+disabled=true focus=Some(1) clicks=[]
+disabled=true focus=Some(1) clicks=[]
+disabled=true focus=Some(2) clicks=[]
+disabled=true focus=Some(0) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+ok
+test kit_previous ... disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+disabled=true focus=Some(1) clicks=[]
+disabled=true focus=Some(1) clicks=[]
+disabled=true focus=Some(0) clicks=[]
+disabled=true focus=Some(2) clicks=[]
+disabled=false focus=Some(1) clicks=[]
+disabled=false focus=Some(1) clicks=["Target"]
+ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+

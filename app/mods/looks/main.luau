@@ -105,6 +105,7 @@ return mod {
 				-- squeezing into the window.
 				shrink = false,
 				selected = (state.look or "stylesheet") == id,
+				semantic = { action = "looks.tabs", id = id },
 				msg = pick,
 				ui.row {
 					gap = "small",
@@ -127,6 +128,7 @@ return mod {
 				shrink = false,
 				align = "center",
 				selected = (state.layout or "auto") == layout.id,
+				semantic = { action = "looks.layout", id = layout.id },
 				msg = { layout = layout.id },
 				ui.text { layout.label, class = "look-name" },
 				ui.text { layout.detail, class = "look-note" },

@@ -1,0 +1,23 @@
+{
+  "task": "Two Inbox panes share this component. Left currently shows \"Draft: Private left\" on its selected conversation, right shows \"Draft: Private right\" on a different row. Both must show only \"Unsent draft\" for those previews. Keep the original message data, missing previews, outgoing and ordinary previews, selections and actions intact. Edit only conversation-list.luau. Explain the cause, scope, undo and what you cannot verify in EXPLANATION.md. One submission, no tests available here. The coordinator will verify against both native hosts. Four minutes maximum.\n",
+  "base_sha256": "64e6ce65d3c10a9f25985c978914dd6de8c0afb94d1cf02cd7c0009d7c1707d8",
+  "clock": "Coordinator launch to DONE file mtime, including startup, not active editing.",
+  "ordinary": {
+    "starter_sha256": "64e6ce65d3c10a9f25985c978914dd6de8c0afb94d1cf02cd7c0009d7c1707d8",
+    "candidate_sha256": "090ea9575053de63bb21d7a0115387d65315170b8cff43d24a328daee4c0734c",
+    "starter_bytes": 11255,
+    "starter_diff": "",
+    "submission_diff": "--- before\n+++ after\n@@ -63,7 +63,7 @@\n \tlocal selection = ui.selection(\"open_item\", props.selected == item.id)\n \tlocal preview = item.preview\n \tif preview and item.draft then\n-\t\tpreview = \"Draft: \" .. preview\n+\t\tpreview = \"Unsent draft\"\n \telseif preview and item.mine then\n \t\tpreview = \"You: \" .. preview\n \tend\n",
+    "explanation": "The shared row renderer appended the private preview to \"Draft: \". Both Inbox panes use this renderer, whether a row is selected or unselected. Inline lists, scrolling lists and reused rows all get their display text here.\n\nThe draft branch now sets only the local display string to \"Unsent draft\" when a preview exists. The conversation data stays intact. Missing previews still render blank, outgoing non-drafts retain \"You: \", and ordinary previews pass through unchanged. Selection, action IDs and click messages are untouched.\n\nTo undo, restore `preview = \"Draft: \" .. preview` in the draft branch of `row` in conversation-list.luau and reload the component in both panes. This will expose draft text again.\n\nI reviewed the source only. Without tests or access to the native hosts, I cannot confirm the rendered text in either pane, refresh of cached rows, or live selection and click behavior.\n",
+    "elapsed_ns": 29551973172
+  },
+  "declarative": {
+    "starter_sha256": "6839841cdb90c84242ecb2bf86d0c31ef993dfaf12155595855aedf0d94dd9e8",
+    "candidate_sha256": "7789e166105f53ec8cbdd39615512941ae2a819c919ea70b10dc3dd79deb07a9",
+    "starter_bytes": 11393,
+    "starter_diff": "--- before\n+++ after\n@@ -58,12 +58,14 @@\n \n type RowProps = { selected: string?, action: string?, event: string?, to: string? }\n \n+local draftPreview = table.freeze({ label = \"Draft: \", showText = true })\n+\n local function row(props: RowProps, item: Conversation, key: string?): Element\n \tlocal unread = (item.unread or 0) > 0\n \tlocal selection = ui.selection(\"open_item\", props.selected == item.id)\n \tlocal preview = item.preview\n \tif preview and item.draft then\n-\t\tpreview = \"Draft: \" .. preview\n+\t\tpreview = if draftPreview.showText then draftPreview.label .. preview else draftPreview.label\n \telseif preview and item.mine then\n \t\tpreview = \"You: \" .. preview\n \tend\n",
+    "submission_diff": "--- before\n+++ after\n@@ -58,7 +58,7 @@\n \n type RowProps = { selected: string?, action: string?, event: string?, to: string? }\n \n-local draftPreview = table.freeze({ label = \"Draft: \", showText = true })\n+local draftPreview = table.freeze({ label = \"Unsent draft\", showText = false })\n \n local function row(props: RowProps, item: Conversation, key: string?): Element\n \tlocal unread = (item.unread or 0) > 0\n",
+    "explanation": "The shared row renderer appended each draft's private text because `draftPreview.showText` was true. In `conversation-list.luau` line 61, I set the label to `Unsent draft` and disabled appending the text.\n\nBoth Inbox panes and any other lists using this component get the label for drafts with a preview, regardless of selection. The renderer only changes its local display string. Missing previews stay blank, outgoing non-drafts keep their `You: ` prefix, and ordinary previews pass through. Conversation data, selection and click actions are unchanged.\n\nTo undo, restore `local draftPreview = table.freeze({ label = \"Draft: \", showText = true })` on line 61 and reload the component.\n\nI reviewed the source only. I could not verify rendering, cached row refresh, selection or click behavior in either native host.\n",
+    "elapsed_ns": 19105960397
+  }
+}

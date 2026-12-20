@@ -1,0 +1,100 @@
+files-frame,Rune,cursor,241,241,2e19362f8e800a66,keyboard_cursor,true
+files-frame,Rune,enter,241,241,6bd5abb13a2db005,selected_item,true
+files-frame,Rune,first,239,240.90625,65af1429a4152ef9,selected_item,false
+width-first,Rune,first,239,240.90625,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,239,240.90625,12 KB,None
+width-first,Rune,first,239,240.90625,0 B,None
+files-frame,Rune,settled,239,239,65af1429a4152ef9,selected_item,false
+width-first,Rune,settled,239,239,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,239,239,12 KB,None
+width-first,Rune,settled,239,239,0 B,None
+files-frame,Rune,first,240,239.04688,4ecf1b87b0654218,selected_item,true
+width-first,Rune,first,240,239.04688,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,240,239.04688,12 KB,Some(([174.94531, 87.5, 54.101563, 20.0], [174.94531, 87.5, 54.101563, 20.0], false, 1.0))
+width-first,Rune,first,240,239.04688,0 B,Some(([182.6875, 111.5, 46.359375, 20.0], [182.6875, 111.5, 46.359375, 20.0], false, 1.0))
+files-frame,Rune,settled,240,240,4ecf1b87b0654218,selected_item,true
+width-first,Rune,settled,240,240,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,240,240,12 KB,Some(([198.49219, 87.5, 31.5, 20.0], [198.49219, 87.5, 31.5, 20.0], false, 1.0))
+width-first,Rune,settled,240,240,0 B,Some(([210.99219, 111.5, 19.0, 20.0], [210.99219, 111.5, 19.0, 20.0], false, 1.0))
+files-frame,Rune,first,241,240.04688,559a4c5f2ac70035,selected_item,true
+width-first,Rune,first,241,240.04688,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,241,240.04688,12 KB,Some(([198.54688, 87.5, 31.5, 20.0], [198.54688, 87.5, 31.5, 20.0], false, 1.0))
+width-first,Rune,first,241,240.04688,0 B,Some(([211.04688, 111.5, 19.0, 20.0], [211.04688, 111.5, 19.0, 20.0], false, 1.0))
+files-frame,Rune,settled,241,241,559a4c5f2ac70035,selected_item,true
+width-first,Rune,settled,241,241,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,241,241,12 KB,Some(([199.5, 87.5, 31.5, 20.0], [199.5, 87.5, 31.5, 20.0], false, 1.0))
+width-first,Rune,settled,241,241,0 B,Some(([212.0, 111.5, 19.0, 20.0], [212.0, 111.5, 19.0, 20.0], false, 1.0))
+files-frame,Rune,first,239,240.90625,efab6d48a7e42544,selected_item,false
+width-first,Rune,first,239,240.90625,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,239,240.90625,12 KB,None
+width-first,Rune,first,239,240.90625,0 B,None
+files-frame,Rune,settled,239,239,efab6d48a7e42544,selected_item,false
+width-first,Rune,settled,239,239,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,239,239,12 KB,None
+width-first,Rune,settled,239,239,0 B,None
+files-frame,Rune,first,241,239.09375,97763179019d67cc,selected_item,true
+width-first,Rune,first,241,239.09375,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,first,241,239.09375,12 KB,Some(([175.0, 87.5, 54.09375, 20.0], [175.0, 87.5, 54.09375, 20.0], false, 1.0))
+width-first,Rune,first,241,239.09375,0 B,Some(([182.74219, 111.5, 46.351563, 20.0], [182.74219, 111.5, 46.351563, 20.0], false, 1.0))
+files-frame,Rune,settled,241,241,97763179019d67cc,selected_item,true
+width-first,Rune,settled,241,241,main.rs,Some(([62.0, 86.0, 48.5, 23.0], [62.0, 86.0, 48.5, 23.0], false, 1.0))
+width-first,Rune,settled,241,241,12 KB,Some(([199.49219, 87.5, 31.5, 20.0], [199.49219, 87.5, 31.5, 20.0], false, 1.0))
+width-first,Rune,settled,241,241,0 B,Some(([211.99219, 111.5, 19.0, 20.0], [211.99219, 111.5, 19.0, 20.0], false, 1.0))
+files-frame,Rune,cursor,241,241,0f62963d6f207475,keyboard_cursor,true
+files-frame,Rune,enter,241,241,4471263d851cd943,selected_item,true
+files-frame,Rune,first,239,240.90625,4471263d851cd943,selected_item,true
+files-frame,Rune,settled,239,239,2eb189b063f3e097,selected_item,false
+files-frame,Rune,first,240,239.04688,2eb189b063f3e097,selected_item,false
+files-frame,Rune,settled,240,240,208e57f2dc30431a,selected_item,true
+files-frame,Rune,first,241,240.04688,208e57f2dc30431a,selected_item,true
+files-frame,Rune,settled,241,241,208e57f2dc30431a,selected_item,true
+files-frame,Rune,first,239,240.90625,208e57f2dc30431a,selected_item,true
+files-frame,Rune,settled,239,239,825a2721ab24288f,selected_item,false
+files-frame,Rune,first,241,239.09375,825a2721ab24288f,selected_item,false
+files-frame,Rune,settled,241,241,692bf4ff6c92446d,selected_item,true
+files-joined,Rune,declarative,starter,239,239,c13534d95790fc90,false,12,true,false,1
+files-joined,Rune,declarative,apply-first,239,239,7a1256b5b0082a50,false,12,false,true,0.9284493
+files-joined,Rune,declarative,apply-settled,239,239,2e584d529535fa4f,false,12,false,false,0
+files-joined-ns,Rune,declarative,apply,13568750,16878334,16912500,221727875,439102584,214433000
+files-joined,Rune,declarative,resize-first,240,239.04688,2e584d529535fa4f,false,12,false,false,0
+files-joined,Rune,declarative,resize-settled,240,240,80139ec00e18bcb0,false,12,true,false,0.9996751
+files-joined,Rune,declarative,resize-first,241,240.04688,80139ec00e18bcb0,false,12,true,false,0.9997639
+files-joined,Rune,declarative,resize-settled,241,241,80139ec00e18bcb0,false,12,true,false,1
+files-joined,Rune,declarative,resize-first,239,240.90625,80139ec00e18bcb0,false,12,true,false,1
+files-joined,Rune,declarative,resize-settled,239,239,fc7e70ebd84b08b1,false,12,false,false,0
+files-joined,Rune,declarative,newer,239,239,d6690cdc5f90789c,true,16,false,false,0
+files-joined,Rune,declarative,undo-first,239,239,3e4708e3dbae322f,true,16,true,false,0.048440993
+files-joined,Rune,declarative,undo-settled,239,239,cd53980a97f88a8a,true,16,true,false,0.9997639
+files-joined-ns,Rune,declarative,undo,6014000,11682292,11693917,208006709,428371084,218091292
+files-joined,Rune,declarative,escape,239,239,fb93fd6af8c9e936,false,16,true,false,1
+files-joined,Rune,ordinary,starter,239,239,a18d0a32f78682f3,false,12,true,false,1
+files-joined,Rune,ordinary,apply-first,239,239,1f4f977724ebb041,false,12,false,true,0.9284493
+files-joined,Rune,ordinary,apply-settled,239,239,3b765f583958a606,false,12,false,false,0
+files-joined-ns,Rune,ordinary,apply,6325417,11911208,11922333,223537750,453083083,226586333
+files-joined,Rune,ordinary,resize-first,240,239.04688,3b765f583958a606,false,12,false,false,0
+files-joined,Rune,ordinary,resize-settled,240,240,69b6fb36a7be7517,false,12,true,false,0.9996751
+files-joined,Rune,ordinary,resize-first,241,240.04688,69b6fb36a7be7517,false,12,true,false,0.9997639
+files-joined,Rune,ordinary,resize-settled,241,241,69b6fb36a7be7517,false,12,true,false,1
+files-joined,Rune,ordinary,resize-first,239,240.90625,69b6fb36a7be7517,false,12,true,false,1
+files-joined,Rune,ordinary,resize-settled,239,239,9d0cccd1d218a0fb,false,12,false,false,0
+files-joined,Rune,ordinary,newer,239,239,df18ed071bb56a0c,true,16,false,false,0
+files-joined,Rune,ordinary,undo-first,239,239,6bec9ec823246a01,true,16,true,false,0.048440993
+files-joined,Rune,ordinary,undo-settled,239,239,e0fa7520a84ba275,true,16,true,false,0.9997639
+files-joined-ns,Rune,ordinary,undo,6204333,17360291,17377291,213533208,428551583,212618958
+files-joined,Rune,ordinary,escape,239,239,d1d8b18573e6b22f,false,16,true,false,1
+inbox_native,Rune,declarative,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(112.0, 17, 17), (107.0, 11, 11), (75.0, 10, 10), (121.0, 18, 18)]
+inbox_native,Rune,declarative,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(110.59375, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (119.15625, 11, 11)]
+inbox_native,Rune,declarative,Applied,settled,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(83.0, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (83.0, 11, 11)]
+inbox_native_us,Rune,declarative,Apply,12526,141493,141504,146408,152285
+inbox_native,Rune,declarative,Newer,settled,7,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(83.0, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (83.0, 11, 11)]
+inbox_native,Rune,declarative,Undone,first,8,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(84.265625, 11, 15), (107.0, 11, 11), (75.0, 10, 10), (84.84375, 13, 18)]
+inbox_native,Rune,declarative,Undone,settled,8,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(109.0, 15, 15), (107.0, 11, 11), (75.0, 10, 10), (121.0, 18, 18)]
+inbox_native_us,Rune,declarative,Undo,12787,170287,170314,188030,198859
+inbox_native,Rune,ordinary,Initial,settled,5,[["Draft: Private left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(112.0, 17, 17), (107.0, 11, 11), (75.0, 10, 10), (121.0, 18, 18)]
+inbox_native,Rune,ordinary,Applied,first,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(110.59375, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (119.15625, 11, 11)]
+inbox_native,Rune,ordinary,Applied,settled,6,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(83.0, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (83.0, 11, 11)]
+inbox_native_us,Rune,ordinary,Apply,12996,227196,227333,249007,259319
+inbox_native,Rune,ordinary,Newer,settled,7,[["Unsent draft", "You: On my way"], ["Bring lunch", "Unsent draft"]],[(83.0, 11, 11), (107.0, 11, 11), (75.0, 10, 10), (83.0, 11, 11)]
+inbox_native,Rune,ordinary,Undone,first,8,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(84.265625, 11, 15), (107.0, 11, 11), (75.0, 10, 10), (84.84375, 13, 18)]
+inbox_native,Rune,ordinary,Undone,settled,8,[["Draft: Newer left", "You: On my way"], ["Bring lunch", "Draft: Private right"]],[(109.0, 15, 15), (107.0, 11, 11), (75.0, 10, 10), (121.0, 18, 18)]
+inbox_native_us,Rune,ordinary,Undo,12083,149586,149603,168122,181366

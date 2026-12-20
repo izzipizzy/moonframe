@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1050" height="550" role="img" aria-labelledby="title desc"><title id="title">Two picks in Relay</title><desc id="desc">Before and after filtering, the point sits inside the name box of the same conversation in both renderers. The labels are measured independently.</desc><g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1050.00" height="550" fill="#f8faf8"/>
+<text x="42" y="44" font-size="16" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME    /    RELAY    /    260 PT</text>
+<text x="42" y="95" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">Finding the same row after a search</text>
+<text x="42" y="132" font-size="21" fill="#486176" font-weight="400" text-anchor="start">A point opens review. The host has to find the row again for undo.</text>
+<text x="42" y="191" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Name bounds</text>
+<text x="210" y="191" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">Change layout</text>
+<text x="633" y="191" font-size="21" fill="#132d42" font-weight="700" text-anchor="start">Undo after filtering</text>
+<text x="42" y="274" font-size="24" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<rect x="210.00" y="220" width="104.00" height="90.0" fill="#096c74"/>
+<circle cx="258.0" cy="266.0" r="9" fill="#f49951" stroke="#fff" stroke-width="3"/>
+<text x="338" y="256" font-size="22" fill="#132d42" font-weight="600" text-anchor="start">Pick (70, 210)</text>
+<text x="338" y="287" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Top 198.5  ·  Height 22.5</text>
+<rect x="633.00" y="220" width="104.00" height="90.0" fill="#096c74"/>
+<circle cx="681.0" cy="266.0" r="9" fill="#f49951" stroke="#fff" stroke-width="3"/>
+<text x="761" y="256" font-size="22" fill="#132d42" font-weight="600" text-anchor="start">Pick (70, 145)</text>
+<text x="761" y="287" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Top 133.5  ·  Height 22.5</text>
+<text x="42" y="393" font-size="24" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<rect x="210.00" y="339" width="104.00" height="92.0" fill="#096c74"/>
+<circle cx="258.0" cy="371.0" r="9" fill="#f49951" stroke="#fff" stroke-width="3"/>
+<text x="338" y="375" font-size="22" fill="#132d42" font-weight="600" text-anchor="start">Pick (70, 210)</text>
+<text x="338" y="406" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Top 202  ·  Height 23</text>
+<rect x="633.00" y="339" width="104.00" height="92.0" fill="#096c74"/>
+<circle cx="681.0" cy="375.0" r="9" fill="#f49951" stroke="#fff" stroke-width="3"/>
+<text x="761" y="375" font-size="22" fill="#132d42" font-weight="600" text-anchor="start">Pick (70, 145)</text>
+<text x="761" y="406" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Top 136  ·  Height 23</text>
+<rect x="42.00" y="463" width="963.00" height="1" fill="#c9d2d4"/>
+<text x="42" y="498" font-size="18" fill="#486176" font-weight="400" text-anchor="start">Bounds enlarged 4× and aligned by top left. Window coordinates in points.</text>
+<text x="42" y="527" font-size="18" fill="#486176" font-weight="400" text-anchor="start">The measured labels check the hit. They never identify the row for the client.</text>
+</g></svg>

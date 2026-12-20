@@ -45,6 +45,9 @@ pub(crate) struct Shared {
     workspace: RefCell<Workspace>,
     /// What the user chose: `system` follows it, light and dark stand.
     pub(crate) appearance: Cell<Appearance>,
+    /// Only the main window samples the OS. A windowless mod can poll
+    /// before it has ever drawn and has no system appearance of its own.
+    pub(crate) system_dark: Cell<bool>,
     /// What each menu bar slot does; see `menus`. Any window's menu bar
     /// fires them.
     pub(crate) menu_actions: RefCell<Vec<Action>>,
@@ -77,6 +80,7 @@ impl Shared {
         Self {
             workspace: RefCell::new(workspace),
             appearance: Cell::new(Appearance::System),
+            system_dark: Cell::new(true),
             menu_actions: RefCell::default(),
             generation: Cell::new(0),
             field_windows: RefCell::default(),
@@ -175,6 +179,41 @@ impl Shared {
 }
 
 impl Ui {
+    /// Post to this window's update_if queue so reads and isolated previews
+    /// can finish without requesting a frame.
+    pub(crate) fn install_agent(
+        &mut self,
+        post: impl Fn(fn(&mut Ui, &mut Tx) -> bool) + Send + Sync + 'static,
+    ) {
+        if let Some(agent) = &mut self.window_agent {
+            agent.install(
+                &mut self.shared.workspace_mut(),
+                Arc::new(move || post(Self::drain_agent)),
+            );
+        }
+    }
+
+    fn drain_agent(&mut self, _: &mut Tx) -> bool {
+        let Some(agent) = &mut self.window_agent else {
+            return false;
+        };
+        // Ui::workspace_mut marks every borrow as a change. Wake sibling
+        // windows only when the session dispatches an action or swaps a view.
+        let changed = agent.drain_live(&mut self.shared.workspace_mut());
+        if changed {
+            self.changed_workspace();
+        }
+        changed
+    }
+
+    pub(crate) fn close_agent(&mut self, _: &mut Tx) {
+        if let Some(agent) = self.window_agent.take()
+            && agent.close(&mut self.shared.workspace_mut())
+        {
+            self.changed_workspace();
+        }
+    }
+
     /// The workspace, to read. Never held across a call that changes it.
     pub(crate) fn workspace(&self) -> Ref<'_, Workspace> {
         self.shared.workspace.borrow()
@@ -212,10 +251,23 @@ impl Ui {
     /// Tells the other windows this one changed the workspace: they draw
     /// again, and the main one does what mods now ask of the app.
     pub(crate) fn changed_workspace(&self) {
+        self.publish_workspace(true);
+    }
+
+    pub(crate) fn notify_mod_windows(&self) {
+        self.publish_workspace(false);
+    }
+
+    fn publish_workspace(&self, wake_main: bool) {
         let generation = self.shared.generation.get() + 1;
         self.shared.generation.set(generation);
         self.seen.set(generation);
-        for handle in self.shared.handles.borrow().iter() {
+        // add() registers the main handle first, then every mod window.
+        let handles = self.shared.handles.borrow();
+        let targets = handles.iter().skip(usize::from(!wake_main));
+        tracing::trace!(target: "moonframe::interaction", renderer="rune",
+            stage="workspace_notify", wake_main, windows=targets.len());
+        for handle in targets {
             handle.wake();
         }
     }
@@ -277,6 +329,8 @@ impl Ui {
         };
         window.handle.update(|ui, _| ui.opened = false);
         window.native.close();
+        #[cfg(feature = "desktop")]
+        self.unmount_desktop_owner(name);
         self.workspace_mut().set_mod_window(name, None);
     }
 
@@ -435,6 +489,11 @@ pub(crate) fn fitted(sizing: &ModWindowSize) -> ((f32, f32), (f32, f32)) {
 pub(crate) fn closed(ui: &mut Ui, _: &mut Tx) {
     ui.opened = false;
     if let Some(name) = ui.shows.clone() {
+        #[cfg(feature = "desktop")]
+        if let Some(main) = ui.shared.main.borrow().clone() {
+            let owner = name.clone();
+            main.update(move |ui, _| ui.unmount_desktop_owner(&owner));
+        }
         ui.workspace_mut().set_mod_window(&name, None);
         ui.changed_workspace();
     }

@@ -248,17 +248,60 @@ fn screen_frame(visible: Bounds<Pixels>) -> Frame {
     frame
 }
 
+/// How much of its screen's width and height a maximized or fullscreen
+/// window covers at least; compositor gaps leave it a little short.
+const FILLS: f32 = 0.9;
+
+/// The state to keep and its frame, from what the window `reported`,
+/// whether it says it is `maximized`, its `live` bounds, and its screen's
+/// (visible, whole) bounds. Some compositors, such as Hyprland, mark a
+/// floating window maximized while it covers only part of the screen: GPUI
+/// then reports the frame it had before, and every later move or resize
+/// would go unsaved. A window that says it is maximized or fullscreen but
+/// does not fill its screen is kept as the window it visibly is.
+fn kept(
+    reported: WindowBounds,
+    maximized: bool,
+    live: Bounds<Pixels>,
+    screen: Option<(Bounds<Pixels>, Bounds<Pixels>)>,
+) -> (State, Bounds<Pixels>) {
+    let (state, bounds) = match reported {
+        WindowBounds::Windowed(bounds) if maximized => (State::Maximized, bounds),
+        WindowBounds::Windowed(bounds) => return (State::Windowed, bounds),
+        WindowBounds::Maximized(bounds) => (State::Maximized, bounds),
+        WindowBounds::Fullscreen(bounds) => (State::Fullscreen, bounds),
+    };
+    let Some((visible, whole)) = screen else {
+        return (state, bounds);
+    };
+    let covered = if state == State::Fullscreen {
+        whole
+    } else {
+        visible
+    };
+    let fills = f32::from(live.size.width) >= f32::from(covered.size.width) * FILLS
+        && f32::from(live.size.height) >= f32::from(covered.size.height) * FILLS;
+    if fills {
+        (state, bounds)
+    } else {
+        (State::Windowed, live)
+    }
+}
+
 /// What `window` is now, to save. Its inner bounds, without the shadow band
 /// a client-decorated Linux window draws around itself: a window opens with
 /// that band outside the size it is given, so the outer bounds would reopen
 /// it larger by the band each launch.
 fn snapshot(window: &Window, cx: &App) -> Saved {
-    let (state, bounds) = match window.inner_window_bounds() {
-        WindowBounds::Windowed(bounds) if window.is_maximized() => (State::Maximized, bounds),
-        WindowBounds::Windowed(bounds) => (State::Windowed, bounds),
-        WindowBounds::Maximized(bounds) => (State::Maximized, bounds),
-        WindowBounds::Fullscreen(bounds) => (State::Fullscreen, bounds),
-    };
+    let display = window.display(cx);
+    let (state, bounds) = kept(
+        window.inner_window_bounds(),
+        window.is_maximized(),
+        window.bounds(),
+        display
+            .as_ref()
+            .map(|display| (display.visible_bounds(), display.bounds())),
+    );
     Saved {
         state,
         frame: Frame::of(bounds),

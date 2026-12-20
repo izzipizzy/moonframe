@@ -1,0 +1,55 @@
+startup 1797460460060028 main
+startup 1797460460060115 launch
+startup 1797460460060228 backends
+startup 1797460460060237 workspace
+startup 1797460460062720 reload
+startup 1797460460063716 style_words
+startup 1797460460068287 sources
+startup 1797460460112108 catalogue
+startup 1797460460112165 scopes
+startup 1797460460112171 scopes_demos
+startup 1797460460112403 shell
+startup 1797460460112423 mods_instances
+startup 1797460460112498 settle_report
+startup 1797460460112509 loaded
+startup 1797460460112518 icons
+startup 1797460460112531 state
+startup 1797460460112574 configured
+startup 1797460460112587 dock
+startup 1797460460112741 app
+startup 1797460460112756 run
+startup 1797460460165908 setup
+startup 1797460460166161 watch
+startup 1797460460167667 setup_end
+startup 1797460460271658 ready
+2026-12-16 14:34:25.369 rune-parallel[23602:93764] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto
+2026-12-16 14:34:25.894 rune-parallel[23602:93764] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+2026-12-16 14:34:29.760 rune-parallel[23602:93764] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto
+startup 1797460471389328 main
+startup 1797460471389411 launch
+startup 1797460471389586 dock
+startup 1797460471390587 platform
+startup 1797460471425605 run
+startup 1797460471438690 callback
+startup 1797460471438744 kit
+startup 1797460471449127 menus
+startup 1797460471456402 backends
+startup 1797460471456451 workspace
+startup 1797460471456510 reload
+startup 1797460471457843 style_words
+startup 1797460471463548 sources
+startup 1797460471515471 catalogue
+startup 1797460471515513 scopes
+startup 1797460471515521 scopes_demos
+startup 1797460471515791 shell
+startup 1797460471515815 mods_instances
+startup 1797460471515890 settle_report
+startup 1797460471515901 loaded
+startup 1797460471515946 providers
+startup 1797460471519061 bounds
+startup 1797460471519217 window
+startup 1797460471593267 content
+startup 1797460471594906 root
+2026-12-16 14:34:36.685 gpui-parallel[23615:94100] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto
+2026-12-16 14:34:37.205 gpui-parallel[23615:94100] error messaging the mach port for IMKCFRunLoopWakeUpReliable
+2026-12-16 14:34:41.077 gpui-parallel[23615:94100] TSM AdjustCapsLockLEDForKeyTransitionHandling - _ISSetPhysicalKeyboardCapsLockLED Auto

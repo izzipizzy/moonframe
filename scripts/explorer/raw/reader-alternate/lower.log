@@ -1,0 +1,14 @@
+marker.swift: OK
+b102f1d0afaa0aa9d5f5f27d3a1dc203a5fe5eeca4d39dacd7b1601e5ad2f10f  marker.swift
+ca66bcd44e2363de3950ebcb5c0582060d2c062ecd6d66b578a07067fd996fa0  marker
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/main.luau: OK
+app/mods/inbox/main.luau: OK
+app/style.luau: OK
+gpui: OK
+marker.swift: OK
+run.py: OK
+rune: OK
+session.swift: OK

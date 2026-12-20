@@ -1,0 +1,109 @@
+run,PilotGPUIWatch
+files_gpui_arm,incremental
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+files_gpui_us,apply,Full,6367,15995,223687,391239,397670,before=16
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 740 filtered out; finished in 1.20s
+run,DiagGPUIWatch
+files_gpui_arm,incremental
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+watch file Some(".REDACTED.devtools") Create(Folder) None
+watch file Some(".REDACTED.devtools") Modify(Metadata(Extended)) None
+watch file Some("main.luau") Modify(Name(Any)) Some(Some("explorer"))
+watch file Some("main.luau") Modify(Name(Any)) Some(Some("explorer"))
+watch file Some(".REDACTED.devtools") Create(Folder) None
+watch file Some(".REDACTED.devtools") Modify(Metadata(Extended)) None
+watch file Some("main.luau") Modify(Name(Any)) Some(Some("explorer"))
+watch file Some("main.luau") Modify(Name(Any)) Some(Some("explorer"))
+files_gpui_us,apply,Full,6087,22022,225801,389514,395930,before=16
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 740 filtered out; finished in 1.21s
+run,NextRuneWatch
+files-joined,Rune,incremental,starter,239,239,f27230e10bbce9e1,false,12,true,false,1
+files-joined,Rune,incremental,apply-first,239,239,8985824902553e7d,false,12,false,true,0.9284493
+files-joined,Rune,incremental,apply-settled,239,239,8985824902553e7d,false,12,false,false,0
+files-joined-ns,Rune,incremental,apply,6701459,17293917,17370834,35601750,64786959,26869000
+files-joined,Rune,incremental,resize-first,240,239.04688,8985824902553e7d,false,12,false,false,0
+files-joined,Rune,incremental,resize-settled,240,240,417dee86e6953677,false,12,true,false,0.9996751
+files-joined,Rune,incremental,resize-first,241,240.04688,417dee86e6953677,false,12,true,false,0.9997639
+files-joined,Rune,incremental,resize-settled,241,241,417dee86e6953677,false,12,true,false,1
+files-joined,Rune,incremental,resize-first,239,240.90625,417dee86e6953677,false,12,true,false,1
+files-joined,Rune,incremental,resize-settled,239,239,6dbf789e1cb4fc73,false,12,false,false,0
+files-joined,Rune,incremental,newer,239,239,fdb72de32ed8324b,true,16,false,false,0
+files-joined,Rune,incremental,undo-first,239,239,ae19f34052bf58e5,true,16,true,false,0.048440993
+files-joined,Rune,incremental,undo-settled,239,239,ae19f34052bf58e5,true,16,true,false,0.9997639
+files-joined-ns,Rune,incremental,undo,5703750,17015083,17037375,35657333,65153625,27166458
+files-joined,Rune,incremental,escape,239,239,69c52f84eb873203,false,16,true,false,1
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 227 filtered out; finished in 1.25s
+run,GuardGPUIQueue
+files_gpui_arm,incremental
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+files_gpui_us,apply,Applied,6118,133366,338977,354663,361581,before=16
+files_gpui_frame,apply,17,239,0,76,false,0,0,0,0
+files_gpui_frame,settled,22,239,0,76,false,0,0,0,0
+files_gpui_frame,resize-first,23,240,0,76,false,0,0,0,0
+files_gpui_frame,settled,28,240,0,76,true,194,77.5,36,19.5
+files_gpui_frame,resize-first,29,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,settled,33,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,resize-first,34,239,0,76,true,193,77.5,36,19.5
+files_gpui_frame,settled,39,239,0,76,false,0,0,0,0
+files_gpui_frame,newer,51,239,2,72,false,0,0,0,0
+files_gpui_us,undo,Applied,5967,16443,223141,238750,245373,before=51
+files_gpui_frame,undo,52,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,settled,57,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,down,62,239,3,72,true,193,73.5,36,19.5
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 737 filtered out; finished in 1.71s
+run,GuardRuneQueue
+files-joined,Rune,incremental,starter,239,239,a736728182908450,false,12,true,false,1
+files-joined,Rune,incremental,apply-first,239,239,81f126c4f959bec0,false,12,false,true,0.9284493
+files-joined,Rune,incremental,apply-settled,239,239,81f126c4f959bec0,false,12,false,false,0
+files-joined-ns,Rune,incremental,apply,6214125,16572500,16603334,28566042,57549250,26505541
+files-joined,Rune,incremental,resize-first,240,239.04688,81f126c4f959bec0,false,12,false,false,0
+files-joined,Rune,incremental,resize-settled,240,240,08563dd050430e01,false,12,true,false,0.9996751
+files-joined,Rune,incremental,resize-first,241,240.04688,08563dd050430e01,false,12,true,false,0.9997639
+files-joined,Rune,incremental,resize-settled,241,241,08563dd050430e01,false,12,true,false,1
+files-joined,Rune,incremental,resize-first,239,240.90625,08563dd050430e01,false,12,true,false,1
+files-joined,Rune,incremental,resize-settled,239,239,dada55636ff48dc0,false,12,false,false,0
+files-joined,Rune,incremental,newer,239,239,f35329bde0acf19b,true,16,false,false,0
+files-joined,Rune,incremental,undo-first,239,239,c6a82724292862c7,true,16,true,false,0.048440993
+files-joined,Rune,incremental,undo-settled,239,239,c6a82724292862c7,true,16,true,false,0.9997639
+files-joined-ns,Rune,incremental,undo,5695083,12691833,12703250,23713333,52679666,26698125
+files-joined,Rune,incremental,escape,239,239,a1238294bc1a7475,false,16,true,false,1
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 225 filtered out; finished in 1.21s
+run,SingleGPUIQueue
+files_gpui_arm,incremental
+files_gpui_frame,unscrolled,5,239,0,88,true,193,89.5,36,19.5
+files_gpui_frame,baseline,16,239,0,76,true,193,77.5,36,19.5
+files_gpui_us,apply,Applied,6261,16038,226401,234614,241021,before=16
+files_gpui_frame,apply,17,239,0,76,false,0,0,0,0
+files_gpui_frame,settled,22,239,0,76,false,0,0,0,0
+files_gpui_frame,resize-first,23,240,0,76,false,0,0,0,0
+files_gpui_frame,settled,28,240,0,76,true,194,77.5,36,19.5
+files_gpui_frame,resize-first,29,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,settled,33,241,0,76,true,195,77.5,36,19.5
+files_gpui_frame,resize-first,34,239,0,76,true,193,77.5,36,19.5
+files_gpui_frame,settled,39,239,0,76,false,0,0,0,0
+files_gpui_frame,newer,51,239,2,72,false,0,0,0,0
+files_gpui_us,undo,Applied,6280,17069,223190,231129,237890,before=51
+files_gpui_frame,undo,52,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,settled,57,239,2,72,true,193,73.5,36,19.5
+files_gpui_frame,down,62,239,3,72,true,193,73.5,36,19.5
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 737 filtered out; finished in 1.56s
+run,SingleRuneQueue
+files-joined,Rune,incremental,starter,239,239,21aee1f38d8d41c6,false,12,true,false,1
+files-joined,Rune,incremental,apply-first,239,239,c5fdd358d707ea6f,false,12,false,true,0.9284493
+files-joined,Rune,incremental,apply-settled,239,239,c5fdd358d707ea6f,false,12,false,false,0
+files-joined-ns,Rune,incremental,apply,5836084,16137667,16152875,27802750,71458042,41198375
+files-joined,Rune,incremental,resize-first,240,239.04688,c5fdd358d707ea6f,false,12,false,false,0
+files-joined,Rune,incremental,resize-settled,240,240,5080f190b6f517d5,false,12,true,false,0.9996751
+files-joined,Rune,incremental,resize-first,241,240.04688,5080f190b6f517d5,false,12,true,false,0.9997639
+files-joined,Rune,incremental,resize-settled,241,241,5080f190b6f517d5,false,12,true,false,1
+files-joined,Rune,incremental,resize-first,239,240.90625,5080f190b6f517d5,false,12,true,false,1
+files-joined,Rune,incremental,resize-settled,239,239,093283c3b565be3a,false,12,false,false,0
+files-joined,Rune,incremental,newer,239,239,ca88ba5c4d9dbe1f,true,16,false,false,0
+files-joined,Rune,incremental,undo-first,239,239,07ec7e04acc27ae8,true,16,true,false,0.048440993
+files-joined,Rune,incremental,undo-settled,239,239,07ec7e04acc27ae8,true,16,true,false,0.9997639
+files-joined-ns,Rune,incremental,undo,6023791,17096750,17118666,28652833,59124708,28130167
+files-joined,Rune,incremental,escape,239,239,f58c03cd6533056b,false,16,true,false,1
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 225 filtered out; finished in 1.21s

@@ -24,6 +24,9 @@
 //! A view hears a trackpad's rotate, smart zoom and swipe through
 //! [`gestures`], beside GPUI's own `on_pinch` and `on_mouse_pressure`.
 
+// GPUI's macros write `::gpui::` paths; this crate has GPUI through the kit.
+extern crate gpui_kit as gpui;
+
 mod actions;
 mod agent_entries;
 mod agent_files;
@@ -78,6 +81,7 @@ mod mockup;
 mod mod_window;
 mod motion;
 mod natives;
+mod opening;
 mod overlay;
 mod panel;
 mod panes;
@@ -95,10 +99,26 @@ mod project;
 mod render;
 #[cfg(feature = "capture")]
 mod render_entry;
+#[cfg(all(
+    test,
+    feature = "studio",
+    feature = "markdown",
+    any(target_os = "macos", target_os = "linux")
+))]
+#[path = "../examples/review/controller.rs"]
+mod review_controller;
 mod screen_capture;
 mod settings;
 mod share;
 mod status_item;
+#[cfg(all(
+    test,
+    unix,
+    feature = "studio",
+    feature = "capture",
+    feature = "markdown"
+))]
+mod studio_window;
 mod terminal;
 mod theme_picker;
 mod themes;
@@ -116,8 +136,19 @@ mod window_flags;
 mod window_material;
 mod zoom;
 
+#[cfg(all(
+    test,
+    unix,
+    feature = "studio",
+    feature = "capture",
+    feature = "markdown"
+))]
+use studio_window::{edit, journey, review};
+
 #[cfg(feature = "tokio")]
 pub use moonframe_providers::AsyncHostCapability;
+#[cfg(feature = "desktop")]
+pub use moonframe_providers::desktop::{DesktopBinding, DesktopCapabilities};
 #[cfg(feature = "tokio")]
 pub use moonframe_providers::{AsyncNative, on_runtime, runtime, tokio};
 /// What an app needs to answer dictation itself ([`Moonframe::speech_engine`]).
@@ -140,7 +171,9 @@ pub use {
         schema,
     },
     moonframe_providers::{
-        Caller, Capabilities, Handle, HostCallLimits, HostCapability, Native, Portable, check_entry,
+        Caller, Capabilities, Handle, HostCallLimits, HostCapability, Native, Portable,
+        check_entry,
+        window_agent::{AgentClient, EditPermission, WindowAgent},
     },
     rust_embed,
 };

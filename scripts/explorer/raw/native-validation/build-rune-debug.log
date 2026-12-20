@@ -1,0 +1,41 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+warning: path override for crate `rune` has altered the original list of
+dependencies; the dependency on `procwatch` was either added or
+modified to not match the previously resolved version
+
+This is currently allowed but is known to produce buggy behavior with spurious
+recompiles and changes to the crate graph. Path overrides unfortunately were
+never intended to support this feature, so for now this message is just a
+warning. In the future, however, this message will become a hard error.
+
+To change the dependency graph via an override it's recommended to use the
+`[patch]` feature of Cargo instead of the path override feature. This is
+documented online at the url below for more information.
+
+https://doc.rust-lang.org/cargo/reference/overriding-dependencies.html
+
+    Blocking waiting for file lock on build directory
+   Compiling rune-staging v0.0.1 (<scratch>/native-build/rune/crates/rune)
+   Compiling rune-taffy v0.0.1 (<scratch>/native-build/rune/crates/rune)
+   Compiling rune-motion v0.1.0 (<scratch>/native-build/rune/crates/rune)
+   Compiling rune v0.0.1 (<scratch>/native-build/rune/crates/rune)
+   Compiling rune-kit v0.0.1 (https://github.com/anomalyco/rune?rev=a8ca769b944598e179f33cc6843629b90e6ca831#a8ca769b)
+   Compiling moonframe-rune v1.10.0 (<repo>/crates/moonframe-rune)
+   Compiling moonframe-app v1.10.0 (<repo>/crates/moonframe-app)
+    Finished `dev` profile [unoptimized] target(s) in 2m 44s

@@ -1,0 +1,43 @@
+--- visible-ready
+moonframe-cast is not running. Open it first.
+--- visible-agent
+Sheprd Agent does not answer in moonframe-cast (The operation couldn’t be completed. Connection reset by peer). To install it, double-click Install Sheprd Agent.pkg on the Sheprd Agent disk on its desktop.
+--- visible-agent2
+Sheprd Agent does not answer in moonframe-cast (The operation couldn’t be completed. Connection reset by peer). To install it, double-click Install Sheprd Agent.pkg on the Sheprd Agent disk on its desktop.
+--- visible-agent3
+Sheprd Agent 1 answers in moonframe-cast
+Screen: 2560x1440 pixels (2x), the unit `machine click` takes
+Accessibility (click, type, key): allowed
+Screen Recording (screenshot): allowed
+--- visible-compile
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/components/kbd.luau: OK
+app/components/pill-tabs.luau: OK
+app/components/search-field.luau: OK
+app/main.luau: OK
+app/mods/sidebar/main.luau: OK
+app/providers/relay/provider.toml: OK
+app/providers/relay/worker.py: OK
+app/style.luau: OK
+gpui-parallel: OK
+main.swift: OK
+run.py: OK
+rune-parallel: OK
+[sheprd: the command exited 4]
+--- visible-layout
+US false VO false layout true
+state.swift:205:11: warning: will never be executed
+202 |       let front = workspace.frontmostApplication else { exit(2) }
+203 | if pid == 0 {
+204 |     print("US",current()==latin,"VO",workspace.isVoiceOverEnabled,"layout",current().hasPrefix("com.apple.keylayout.")); exit(0)
+    |                                                                                                                          `- note: a call to a never-returning function
+205 |     print(front.processIdentifier)
+    |           `- warning: will never be executed
+206 |     exit(0)
+207 | }
+--- visible-layout2
+ABC false FR true VO false
+--- visible-restore2
+initial-focus-unchanged

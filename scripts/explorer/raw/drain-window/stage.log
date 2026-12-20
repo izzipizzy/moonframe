@@ -1,0 +1,12 @@
+patching file 'crates/moonframe-core/src/component.rs'
+patching file 'crates/moonframe-core/src/component/catalogue.rs'
+patching file 'crates/moonframe-core/src/vm.rs'
+patching file 'crates/moonframe-rune/src/lib.rs'
+patching file 'crates/moonframe-rune/src/style.rs'
+patching file 'crates/moonframe/src/render/elements.rs'
+crates/moonframe-core/src/component.rs: OK
+crates/moonframe-core/src/component/catalogue.rs: OK
+crates/moonframe-core/src/vm.rs: OK
+crates/moonframe-rune/src/lib.rs: OK
+crates/moonframe-rune/src/style.rs: OK
+crates/moonframe/src/render/elements.rs: OK

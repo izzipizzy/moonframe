@@ -1,0 +1,24 @@
+{
+  "host": "rune",
+  "binary": "4fcff4d3de9ca0b9772085092d1d4fd8f35629ff491b96f169a4514d6fbacc0d",
+  "observer": "9f332191c67b9f91fb5e9ea29e4464659fb24245679f65032d9fa2d52826f650",
+  "driver": "597bf3aa6a1553e86f81862b997fcec781249f60d2e9634ed4ab928df1b30816",
+  "events": [
+    {
+      "kind": "reply",
+      "value": "connected | disposable Inbox | component-wide draft prefix | click a conversation, then enter preview",
+      "us": 987428
+    },
+    {
+      "kind": "capture",
+      "value": "opened",
+      "sha256": "77633bf482499d9490efc4d22bf4c16ce79d51f2c71883b19e237b778ae29f5a",
+      "us": 2748488
+    },
+    {
+      "failed": "click",
+      "code": 7
+    }
+  ],
+  "complete": false
+}

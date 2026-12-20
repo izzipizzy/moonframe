@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="714" role="img" aria-labelledby="title desc">
+<title id="title">The cost of checking a live snapshot</title><desc id="desc">The faster check reduced window capture to around nine milliseconds. Four of six previews on each renderer still exceeded the 8.33 millisecond target.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1120.00" height="714" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   LIVE REVIEW   /   DEBUG BUILDS</text>
+<text x="38" y="84" font-size="38" fill="#132d42" font-weight="700" text-anchor="start">The cost of checking a live snapshot</text>
+<text x="40" y="124" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">One tree   ·   median of 12 passes per fixture</text>
+<text x="570" y="164" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Format and count</text>
+<text x="818" y="164" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Count fixed fields directly</text>
+<text x="1074" y="164" font-size="16" fill="#486176" font-weight="600" text-anchor="end">First copy</text>
+<rect x="40.00" y="175" width="1034.00" height="1" fill="#d3dede"/>
+<text x="40" y="200" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Dense   /   8 rows</text>
+<text x="570" y="200" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">0.479 ms</text>
+<text x="818" y="200" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">0.113 ms</text>
+<text x="1074" y="200" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">0.065 ms</text>
+<rect x="40.00" y="215" width="1034.00" height="1" fill="#d3dede"/>
+<text x="40" y="240" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Dense   /   96 rows</text>
+<text x="570" y="240" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">5.762 ms</text>
+<text x="818" y="240" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">1.363 ms</text>
+<text x="1074" y="240" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">0.771 ms</text>
+<rect x="40.00" y="255" width="1034.00" height="1" fill="#d3dede"/>
+<text x="40" y="280" font-size="18" fill="#132d42" font-weight="500" text-anchor="start">Virtual   /   1,024 rows</text>
+<text x="570" y="280" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">3.787 ms</text>
+<text x="818" y="280" font-size="18" fill="#096c74" font-weight="600" text-anchor="end">0.892 ms</text>
+<text x="1074" y="280" font-size="18" fill="#132d42" font-weight="600" text-anchor="end">0.510 ms</text>
+<text x="40" y="345" font-size="20" fill="#132d42" font-weight="600" text-anchor="start">Four dense lists of 96 rows   ·   capture time for each preview</text>
+<text x="1074" y="345" font-size="16" fill="#486176" font-weight="600" text-anchor="end">Median</text>
+<rect x="273.00" y="396" width="1.00" height="212" fill="#d3dede"/>
+<text x="273" y="384" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="383.00" y="396" width="1.00" height="212" fill="#d3dede"/>
+<text x="383" y="384" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">5 ms</text>
+<rect x="456.26" y="396" width="1.00" height="212" fill="#b44415"/>
+<text x="456.26" y="384" font-size="14" fill="#b44415" font-weight="400" text-anchor="middle">8.33 ms</text>
+<rect x="603.00" y="396" width="1.00" height="212" fill="#d3dede"/>
+<text x="603" y="384" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">15 ms</text>
+<rect x="713.00" y="396" width="1.00" height="212" fill="#d3dede"/>
+<text x="713" y="384" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">20 ms</text>
+<rect x="823.00" y="396" width="1.00" height="212" fill="#d3dede"/>
+<text x="823" y="384" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">25 ms</text>
+<rect x="933.00" y="396" width="1.00" height="212" fill="#d3dede"/>
+<text x="933" y="384" font-size="14" fill="#486176" font-weight="400" text-anchor="middle">30 ms</text>
+<text x="40" y="428" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">GPUI</text>
+<text x="123" y="428" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Original</text>
+<rect x="273.00" y="422" width="660.00" height="1" fill="#d3dede"/>
+<circle cx="765.75" cy="407" r="5" fill="#486176" stroke="white"/>
+<circle cx="901.08" cy="413" r="5" fill="#486176" stroke="white"/>
+<circle cx="807.14" cy="419" r="5" fill="#486176" stroke="white"/>
+<circle cx="768.97" cy="425" r="5" fill="#486176" stroke="white"/>
+<circle cx="753.85" cy="431" r="5" fill="#486176" stroke="white"/>
+<circle cx="906.92" cy="437" r="5" fill="#486176" stroke="white"/>
+<text x="1074" y="428" font-size="19" fill="#486176" font-weight="600" text-anchor="end">23.41 ms</text>
+<text x="40" y="483" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">GPUI</text>
+<text x="123" y="483" font-size="17" fill="#096c74" font-weight="400" text-anchor="start">New check</text>
+<rect x="273.00" y="477" width="660.00" height="1" fill="#d3dede"/>
+<circle cx="446.00" cy="462" r="5" fill="#096c74" stroke="white"/>
+<circle cx="473.77" cy="468" r="5" fill="#096c74" stroke="white"/>
+<circle cx="477.90" cy="474" r="5" fill="#096c74" stroke="white"/>
+<circle cx="486.08" cy="480" r="5" fill="#096c74" stroke="white"/>
+<circle cx="443.46" cy="486" r="5" fill="#096c74" stroke="white"/>
+<circle cx="503.00" cy="492" r="5" fill="#096c74" stroke="white"/>
+<text x="1074" y="483" font-size="19" fill="#096c74" font-weight="600" text-anchor="end">9.22 ms</text>
+<text x="40" y="538" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="123" y="538" font-size="17" fill="#486176" font-weight="400" text-anchor="start">Original</text>
+<rect x="273.00" y="532" width="660.00" height="1" fill="#d3dede"/>
+<circle cx="789.34" cy="517" r="5" fill="#486176" stroke="white"/>
+<circle cx="760.70" cy="523" r="5" fill="#486176" stroke="white"/>
+<circle cx="906.85" cy="529" r="5" fill="#486176" stroke="white"/>
+<circle cx="839.44" cy="535" r="5" fill="#486176" stroke="white"/>
+<circle cx="902.44" cy="541" r="5" fill="#486176" stroke="white"/>
+<circle cx="910.36" cy="547" r="5" fill="#486176" stroke="white"/>
+<text x="1074" y="538" font-size="19" fill="#486176" font-weight="600" text-anchor="end">27.18 ms</text>
+<text x="40" y="593" font-size="18" fill="#132d42" font-weight="600" text-anchor="start">Rune</text>
+<text x="123" y="593" font-size="17" fill="#096c74" font-weight="400" text-anchor="start">New check</text>
+<rect x="273.00" y="587" width="660.00" height="1" fill="#d3dede"/>
+<circle cx="527.74" cy="572" r="5" fill="#096c74" stroke="white"/>
+<circle cx="449.30" cy="578" r="5" fill="#096c74" stroke="white"/>
+<circle cx="449.28" cy="584" r="5" fill="#096c74" stroke="white"/>
+<circle cx="523.24" cy="590" r="5" fill="#096c74" stroke="white"/>
+<circle cx="500.48" cy="596" r="5" fill="#096c74" stroke="white"/>
+<circle cx="473.80" cy="602" r="5" fill="#096c74" stroke="white"/>
+<text x="1074" y="593" font-size="19" fill="#096c74" font-weight="600" text-anchor="end">9.73 ms</text>
+<text x="40" y="649" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Each build ran twice per renderer. Each process made three previews for stale rejection, apply and undo.</text>
+<text x="40" y="681" font-size="16" fill="#486176" font-weight="400" text-anchor="start">The orange line marks 8.33 ms. Capture excludes worker replay, the completion callback and display.</text>
+</g></svg>

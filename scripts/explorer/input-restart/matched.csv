@@ -1,0 +1,19 @@
+comparison,blocks,metric,n,min,median,max,negative
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,up_return_to_dispatch,5,-24232.5,-23207.5,-19669.5,5
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,up_return_to_commit,5,-24032,-23254,-19641,5
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,up_return_to_callback,5,-80186,-17351,-3544,5
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,up_return_to_label,5,-74889,-17258,-16602,5
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,dispatch_to_commit,5,-109.0,-26.5,200.5,3
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,commit_gap,5,-39898,-21015,-15046,5
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,next_commit_gap,5,-42217,4094,6635,1
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,first_callback,5,-93681,-7872,803,4
+rune-gate-short-minus-rune-trace-short,0 1 2 3 4,first,5,-74822,-17555,933,4
+rune-skip-short-minus-rune-trace-short,2 3 4 5,up_return_to_dispatch,4,5283.5,17559.5,25648.0,0
+rune-skip-short-minus-rune-trace-short,2 3 4 5,up_return_to_commit,4,5799,17473.0,25433,0
+rune-skip-short-minus-rune-trace-short,2 3 4 5,up_return_to_callback,4,-38746,12873.0,60266,1
+rune-skip-short-minus-rune-trace-short,2 3 4 5,up_return_to_label,4,-32304,11962.0,59118,1
+rune-skip-short-minus-rune-trace-short,2 3 4 5,dispatch_to_commit,4,-215.0,-86.5,515.5,3
+rune-skip-short-minus-rune-trace-short,2 3 4 5,commit_gap,4,3176,23374.5,35135,0
+rune-skip-short-minus-rune-trace-short,2 3 4 5,next_commit_gap,4,-41408,423.5,21495,2
+rune-skip-short-minus-rune-trace-short,2 3 4 5,first_callback,4,-19810,14110.0,56837,1
+rune-skip-short-minus-rune-trace-short,2 3 4 5,first,4,-13368,13199.0,55689,1

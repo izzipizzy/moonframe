@@ -1,0 +1,8 @@
+ INFO moonframe::interaction: renderer="gpui" window=4294967297 frame=3 owner="left" stage="painted_scene" worker=Some(ThreadId(19)) dispatch=None request=1 generation=1
+ INFO moonframe::interaction: renderer="gpui" window=4294967297 frame=4 owner="right" stage="painted_scene" worker=Some(ThreadId(20)) dispatch=None request=1 generation=1
+ INFO moonframe::interaction: renderer="gpui" window=4294967297 frame=17 owner="right" stage="painted_scene" worker=Some(ThreadId(20)) dispatch=None request=2 generation=2
+ INFO moonframe::interaction: renderer="gpui" window=4294967297 frame=18 owner="left" stage="painted_scene" worker=Some(ThreadId(19)) dispatch=None request=3 generation=3
+TRACE moonframe::interaction: renderer="rune" window="headless-main" frame=1 owner="left" stage="paint" worker=Some(ThreadId(18)) dispatch=None request=1 generation=1
+TRACE moonframe::interaction: renderer="rune" window="headless-main" frame=1 owner="right" stage="paint" worker=Some(ThreadId(19)) dispatch=None request=1 generation=1
+TRACE moonframe::interaction: renderer="rune" window="headless-main" frame=16 owner="right" stage="paint" worker=Some(ThreadId(19)) dispatch=None request=2 generation=2
+TRACE moonframe::interaction: renderer="rune" window="headless-main" frame=17 owner="left" stage="paint" worker=Some(ThreadId(18)) dispatch=None request=3 generation=3

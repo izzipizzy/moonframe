@@ -1,0 +1,36 @@
+--- a/crates/moonframe-rune/src/render.rs
++++ b/crates/moonframe-rune/src/render.rs
+@@ -15,6 +15,7 @@
+ mod plots;
+ mod pointer;
+ mod prose;
++mod rows;
+ mod shell;
+ // keep-sorted end
+
+--- a/crates/moonframe-rune/src/render/containers.rs
++++ b/crates/moonframe-rune/src/render/containers.rs
+@@ -504,22 +504,11 @@
+         let end = list.start + list.rows.len();
+         let above = heights.top(list.start);
+         let below = heights.total(list.count) - heights.top(end);
+-        #[cfg(test)]
+-        let start = std::time::Instant::now();
+-        let rows = self.nodes(&list.rows, place);
+-        #[cfg(test)]
+-        self.ui.probe.owner(place.owner).rows(start, rows.len());
+-        let rows = rows
+-            .into_iter()
+-            .enumerate()
+-            .map(|(offset, built)| built.h(heights.height(list.start + offset)).w_full());
+         let report_end = self.list_ends(list.ends.as_deref(), place);
+         let element = col()
+             .key(place.path.clone())
+             .min_h(0.)
+-            .child(el().h(above))
+-            .children(rows.collect::<Vec<_>>())
+-            .child(el().h(below))
++            .child(crate::render::rows::rows(list, place, above, below))
+             .scroll(ScrollSpec {
+                 stick_bottom: list.frame.follow,
+             })

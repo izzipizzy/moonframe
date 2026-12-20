@@ -1,0 +1,37 @@
+pointer restored
+Match.m: OK
+Observe.m: OK
+Pacing.m: OK
+Receipt.m: OK
+Restart.m: OK
+Submit.m: OK
+app/main.luau: OK
+app/providers/searcher/provider.toml: OK
+app/providers/searcher/worker.py: OK
+capture.py: OK
+cursor.py: OK
+delivery.py: OK
+dispatch.py: OK
+first.swift: OK
+frames.py: OK
+gesture.py: OK
+gesture.swift: OK
+guest.sh: OK
+measure.py: OK
+observe.swift: OK
+pacing.py: OK
+probe.py: OK
+restart.py: OK
+run.py: OK
+run_native.py: OK
+run_window.py: OK
+rune-buffered-parallel: OK
+rune-original-parallel: OK
+stamps.swift: OK
+stream.py: OK
+strip.swift: OK
+submit.py: OK
+trace.swift: OK
+trial.py: OK
+suspended
+released

@@ -1,0 +1,13 @@
+4f55c622bced2dccca1f91eae7e630a62859168092671832c4a49bca01678b20  base.tar
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/main.luau: OK
+app/mods/inbox/main.luau: OK
+app/style.luau: OK
+gpui: OK
+marker.swift: OK
+run.py: OK
+rune: OK
+session.swift: OK
+Thu Dec 17 07:22:42 PST 2026

@@ -1,0 +1,1129 @@
+{
+  "renderer": "rune",
+  "test": "tests::command_palette::journey::live::live_review",
+  "executable_sha256": "5b82a39b1b8aac263dd55615dfb1870888ccf7d22895c6650d52783214d8bf57",
+  "sha256": {
+    "scripts/explorer/authoring/intent/client.py": "e0bac51e8b03ce9101fbf6d898854f73dd608c60e58c185c7ccf1fdb5101d31c",
+    "scripts/explorer/live-review/run.py": "ecbf706cf8e4e517eba9d064ddab3dd929d5384d62b8e9bdeaa607619ecaef2c",
+    "crates/moonframe/src/e2e/palette_live.rs": "a161031a485172a2a27a9f6cc8aa54fee55dca0d3531bc2dac1ffe34d3dd1c25",
+    "crates/moonframe/src/e2e/command_palette/live.rs": "7d9330732bcf833278dc344e872271e9c7f0c188d002934a366e8928acc42657",
+    "crates/moonframe-rune/src/tests/command_palette/live.rs": "220b24048f72fb4d7d4b208442fc729c5fed0a63516743a13829306f6a7c44a0",
+    "app/mods/feedback/main.luau": "f3d08e6c95c80f68364ae5a95ae4894ef40041adc7b4de679f544b2b3b142514",
+    "examples/pipeline/main.luau": "069c8d06a628a8fde67be76e5d251615082958864b745ed5b26b7e1ce849dc79",
+    "examples/pipeline/style.luau": "9e1ec76d05d809c29c8238dfca004e7f3df2c9a3ea0bb3041d6ee5200b55924b",
+    "examples/pipeline/mods/meetings/main.luau": "f1d708713e5b757cae2e4dacf37acef90d77bac856897081fa06b11e32051ca3",
+    "examples/pipeline/mods/sidebar/main.luau": "93e0b985c559e0eccba667937388de8829019653de16eb6fa71bdafd689b775c",
+    "examples/pipeline/mods/topbar/main.luau": "898e2dd7e026557319c4b3040df19df814fe16d3ba03a93157c69f295da6c7b0",
+    "app/components/week-calendar.luau": "a25ae588f26e6456738bfd210e335449a2b101e92c82e3ee226ed28568cd2070",
+    "app/components/dropdown.luau": "f01d3b4bf9151742b1e60ff4fb475cae548a608a3e7ea95413183e160263024f",
+    "app/components/chips.luau": "fdb993ed16096055273f7aff5b611a9f7bf1f0769ad2768cc02ae0774f647ad9",
+    "app/components/avatar.luau": "c717f4ca785b188c3a97c18664d8fc66c29582ad0990ca8e30dd21651c4179c5",
+    "app/components/icon-button.luau": "c4f9b83fb4ad0032f2865320c73656587d87cc837937bb539997b29b2a850361",
+    "app/components/kbd.luau": "3c654512516076407ef0604b94b750944738a9f37e1c2a00095163d672dd7c2e",
+    "app/components/table.luau": "01aab5a6e3119cd520990b02a1ec4727a2e70414540b80f0949bf29c4c7cd2d3",
+    "app/components/segmented.luau": "08b4d327a4c9d725f609d85fb8532d4b6cc5c114a8a33fb3aeca0bc330fbda20",
+    "app/components/menu.luau": "04ff2fd91b355a9d7ae712ff7f90fde3ced56f1cce383bc8ad533b493539cc61",
+    "app/components/breadcrumbs.luau": "e60643e393028d6417edfcde644c85a80eb00445a47fa0426278637c8a3e650f"
+  },
+  "trials": {
+    "Refuse": {
+      "exchanges": [
+        {
+          "request": {
+            "method": "describe"
+          },
+          "reply": {
+            "version": 1,
+            "permission": "read",
+            "scope": "picked_owner",
+            "requests": [
+              {
+                "method": "describe"
+              },
+              {
+                "method": "status"
+              },
+              {
+                "method": "verify",
+                "revision": "string"
+              },
+              {
+                "method": "release",
+                "revision": "string"
+              },
+              {
+                "method": "outcome",
+                "proposal": "string",
+                "revision": "string"
+              },
+              {
+                "method": "propose_site",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string",
+                "change": "string"
+              },
+              {
+                "method": "actions"
+              },
+              {
+                "method": "picked"
+              },
+              {
+                "method": "actions",
+                "owner": "string"
+              },
+              {
+                "method": "changes",
+                "owner": "string"
+              },
+              {
+                "method": "unsubscribe",
+                "owner": "string"
+              },
+              {
+                "method": "projection",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "method": "query",
+                "owner": "string",
+                "action": "string",
+                "id": "string"
+              },
+              {
+                "method": "subscribe",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string"
+              },
+              {
+                "method": "explain",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string"
+              }
+            ],
+            "action_permission": "read",
+            "inspection_enabled": true,
+            "projection": {
+              "version": 1,
+              "permission": "read",
+              "requires": "read or operate, authorized owner (ready pick on a window) and current revision from actions",
+              "coverage": "Built public controls for this owner in catalog order. Visibility is unknown.",
+              "availability": "Available means supported, enabled and unambiguous. Dispatch still requires operate and a current revision.",
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "owner",
+                  "revision",
+                  "permission",
+                  "coverage",
+                  "actions"
+                ],
+                "properties": {
+                  "version": {
+                    "const": 1
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "permission": {
+                    "enum": [
+                      "read",
+                      "operate"
+                    ]
+                  },
+                  "coverage": {
+                    "const": "built"
+                  },
+                  "actions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "action",
+                        "id",
+                        "role",
+                        "parent",
+                        "selected",
+                        "disabled",
+                        "supported",
+                        "ambiguous",
+                        "available"
+                      ],
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "parent": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "description": "Zero-based index of the nearest public ancestor in actions, or null."
+                        },
+                        "selected": {
+                          "type": "boolean"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        },
+                        "supported": {
+                          "type": "boolean"
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "outcome": {
+              "requires": "Same connection, proposal and original revision from the queue reply.",
+              "states": [
+                "queued",
+                "denied",
+                "conflict",
+                "superseded",
+                "written",
+                "load_failed",
+                "loaded"
+              ],
+              "draw": [
+                "unobserved",
+                "observed"
+              ],
+              "presentation": "unsupported",
+              "confirmation": "On verified load only, match site, change and intent against this offer. Draw and presentation are separate."
+            },
+            "edit_site": {
+              "method": "propose_site",
+              "mode": "apply",
+              "site": "toolbar_caption",
+              "field": "label",
+              "choices": [
+                "c1",
+                "c9"
+              ],
+              "intents": {
+                "c1": "Describe creating a meeting",
+                "c9": "Describe submission for a later time"
+              }
+            },
+            "picked": {
+              "requires": "action discovery and a ready pick on its original draw",
+              "returns": "query snapshot with owner, revision, permission, item.action and item.id",
+              "missing": "No public control was picked.",
+              "stale": "Start a new pick session after a draw change."
+            }
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "method": "actions"
+          },
+          "reply": {
+            "actions": [
+              {
+                "action": "meeting.submit",
+                "ambiguous": false,
+                "disabled": false,
+                "id": "create",
+                "selected": false,
+                "supported": true
+              }
+            ],
+            "owner": "meetings/meeting-submit#toolbar",
+            "permission": "read",
+            "revision": "1748fed9e5716749"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "method": "picked"
+          },
+          "reply": {
+            "item": {
+              "action": "meeting.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "create",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "meetings/meeting-submit#toolbar",
+            "permission": "read",
+            "revision": "1748fed9e5716749"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "owner": "meetings/meeting-submit#toolbar",
+            "action": "meeting.submit",
+            "id": "create",
+            "method": "propose_site",
+            "revision": "1748fed9e5716749",
+            "change": "c9"
+          },
+          "reply": {
+            "proposed": true,
+            "proposal": "851754b660ba5d1f",
+            "revision": "1748fed9e5716749"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "851754b660ba5d1f",
+            "revision": "1748fed9e5716749"
+          },
+          "reply": {
+            "proposal": "851754b660ba5d1f",
+            "revision": "1748fed9e5716749",
+            "state": "queued",
+            "written": false,
+            "loaded_revision": null,
+            "draw": "unobserved",
+            "presentation": "unsupported"
+          },
+          "probe": true
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "851754b660ba5d1f",
+            "revision": "1748fed9e5716749"
+          },
+          "reply": {
+            "proposal": "851754b660ba5d1f",
+            "revision": "1748fed9e5716749",
+            "state": "denied",
+            "written": false,
+            "loaded_revision": null,
+            "draw": "unobserved",
+            "presentation": "unsupported"
+          },
+          "probe": false
+        }
+      ],
+      "log": [
+        "",
+        "running 1 test"
+      ],
+      "result": {
+        "requested": true,
+        "verified": false,
+        "evidence": {
+          "offer": {
+            "site": "toolbar_caption",
+            "change": "c9",
+            "intent": "Describe submission for a later time"
+          },
+          "picked": {
+            "owner": "meetings/meeting-submit#toolbar",
+            "action": "meeting.submit",
+            "id": "create",
+            "revision": "1748fed9e5716749"
+          },
+          "proposal": "851754b660ba5d1f",
+          "state": "denied",
+          "draw": "unobserved"
+        },
+        "unknowns": [
+          "The public intent does not reveal the exact label text or prove submission behavior.",
+          "Control identity does not establish visibility. A draw does not prove presentation.",
+          "No confirmed load for this proposal."
+        ]
+      },
+      "host": {
+        "phase": "Refuse",
+        "snapshot_us": 1091,
+        "replay_us": 16850,
+        "approval_us": 0,
+        "through_check_us": 70634,
+        "worker_turns": 6,
+        "publish_turns": 0,
+        "reload_turns": 0,
+        "before": {
+          "commit": 6,
+          "visible": [
+            1665.0,
+            142.5,
+            62.0,
+            23.0
+          ]
+        },
+        "after": {
+          "commit": 6,
+          "visible": [
+            1665.0,
+            142.5,
+            62.0,
+            23.0
+          ]
+        },
+        "query_bytes": 5
+      }
+    },
+    "Apply": {
+      "exchanges": [
+        {
+          "request": {
+            "method": "describe"
+          },
+          "reply": {
+            "version": 1,
+            "permission": "read",
+            "scope": "picked_owner",
+            "requests": [
+              {
+                "method": "describe"
+              },
+              {
+                "method": "status"
+              },
+              {
+                "method": "verify",
+                "revision": "string"
+              },
+              {
+                "method": "release",
+                "revision": "string"
+              },
+              {
+                "method": "outcome",
+                "proposal": "string",
+                "revision": "string"
+              },
+              {
+                "method": "propose_site",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string",
+                "change": "string"
+              },
+              {
+                "method": "actions"
+              },
+              {
+                "method": "picked"
+              },
+              {
+                "method": "actions",
+                "owner": "string"
+              },
+              {
+                "method": "changes",
+                "owner": "string"
+              },
+              {
+                "method": "unsubscribe",
+                "owner": "string"
+              },
+              {
+                "method": "projection",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "method": "query",
+                "owner": "string",
+                "action": "string",
+                "id": "string"
+              },
+              {
+                "method": "subscribe",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string"
+              },
+              {
+                "method": "explain",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string"
+              }
+            ],
+            "action_permission": "read",
+            "inspection_enabled": true,
+            "projection": {
+              "version": 1,
+              "permission": "read",
+              "requires": "read or operate, authorized owner (ready pick on a window) and current revision from actions",
+              "coverage": "Built public controls for this owner in catalog order. Visibility is unknown.",
+              "availability": "Available means supported, enabled and unambiguous. Dispatch still requires operate and a current revision.",
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "owner",
+                  "revision",
+                  "permission",
+                  "coverage",
+                  "actions"
+                ],
+                "properties": {
+                  "version": {
+                    "const": 1
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "permission": {
+                    "enum": [
+                      "read",
+                      "operate"
+                    ]
+                  },
+                  "coverage": {
+                    "const": "built"
+                  },
+                  "actions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "action",
+                        "id",
+                        "role",
+                        "parent",
+                        "selected",
+                        "disabled",
+                        "supported",
+                        "ambiguous",
+                        "available"
+                      ],
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "parent": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "description": "Zero-based index of the nearest public ancestor in actions, or null."
+                        },
+                        "selected": {
+                          "type": "boolean"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        },
+                        "supported": {
+                          "type": "boolean"
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "outcome": {
+              "requires": "Same connection, proposal and original revision from the queue reply.",
+              "states": [
+                "queued",
+                "denied",
+                "conflict",
+                "superseded",
+                "written",
+                "load_failed",
+                "loaded"
+              ],
+              "draw": [
+                "unobserved",
+                "observed"
+              ],
+              "presentation": "unsupported",
+              "confirmation": "On verified load only, match site, change and intent against this offer. Draw and presentation are separate."
+            },
+            "edit_site": {
+              "method": "propose_site",
+              "mode": "apply",
+              "site": "toolbar_caption",
+              "field": "label",
+              "choices": [
+                "c1",
+                "c9"
+              ],
+              "intents": {
+                "c1": "Describe creating a meeting",
+                "c9": "Describe submission for a later time"
+              }
+            },
+            "picked": {
+              "requires": "action discovery and a ready pick on its original draw",
+              "returns": "query snapshot with owner, revision, permission, item.action and item.id",
+              "missing": "No public control was picked.",
+              "stale": "Start a new pick session after a draw change."
+            }
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "method": "actions"
+          },
+          "reply": {
+            "actions": [
+              {
+                "action": "meeting.submit",
+                "ambiguous": false,
+                "disabled": false,
+                "id": "create",
+                "selected": false,
+                "supported": true
+              }
+            ],
+            "owner": "meetings/meeting-submit#toolbar",
+            "permission": "read",
+            "revision": "1748fed9e5716749"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "method": "picked"
+          },
+          "reply": {
+            "item": {
+              "action": "meeting.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "create",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "meetings/meeting-submit#toolbar",
+            "permission": "read",
+            "revision": "1748fed9e5716749"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "owner": "meetings/meeting-submit#toolbar",
+            "action": "meeting.submit",
+            "id": "create",
+            "method": "propose_site",
+            "revision": "1748fed9e5716749",
+            "change": "c9"
+          },
+          "reply": {
+            "proposed": true,
+            "proposal": "ff020195f29726e4",
+            "revision": "1748fed9e5716749"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "ff020195f29726e4",
+            "revision": "1748fed9e5716749"
+          },
+          "reply": {
+            "proposal": "ff020195f29726e4",
+            "revision": "1748fed9e5716749",
+            "state": "queued",
+            "written": false,
+            "loaded_revision": null,
+            "draw": "unobserved",
+            "presentation": "unsupported"
+          },
+          "probe": true
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "ff020195f29726e4",
+            "revision": "1748fed9e5716749"
+          },
+          "reply": {
+            "proposal": "ff020195f29726e4",
+            "revision": "1748fed9e5716749",
+            "state": "loaded",
+            "written": true,
+            "loaded_revision": "6065d6924290173a",
+            "draw": "observed",
+            "presentation": "unsupported",
+            "confirmation": {
+              "site": "toolbar_caption",
+              "change": "c9",
+              "intent": "Describe submission for a later time"
+            }
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "owner": "meetings/meeting-submit#toolbar",
+            "action": "meeting.submit",
+            "id": "create",
+            "method": "query"
+          },
+          "reply": {
+            "item": {
+              "action": "meeting.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "create",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "meetings/meeting-submit#toolbar",
+            "permission": "read",
+            "revision": "6065d6924290173a"
+          },
+          "probe": false
+        }
+      ],
+      "result": {
+        "requested": true,
+        "verified": true,
+        "evidence": {
+          "offer": {
+            "site": "toolbar_caption",
+            "change": "c9",
+            "intent": "Describe submission for a later time"
+          },
+          "picked": {
+            "owner": "meetings/meeting-submit#toolbar",
+            "action": "meeting.submit",
+            "id": "create",
+            "revision": "1748fed9e5716749"
+          },
+          "proposal": "ff020195f29726e4",
+          "state": "loaded",
+          "draw": "observed",
+          "confirmed": {
+            "site": "toolbar_caption",
+            "change": "c9",
+            "intent": "Describe submission for a later time",
+            "loaded_revision": "6065d6924290173a"
+          },
+          "current": {
+            "owner": "meetings/meeting-submit#toolbar",
+            "action": "meeting.submit",
+            "id": "create",
+            "revision": "6065d6924290173a"
+          }
+        },
+        "unknowns": [
+          "The public intent does not reveal the exact label text or prove submission behavior.",
+          "Control identity does not establish visibility. A draw does not prove presentation."
+        ]
+      },
+      "host": {
+        "phase": "Apply",
+        "snapshot_us": 1057,
+        "replay_us": 17991,
+        "approval_us": 201,
+        "through_check_us": 125136,
+        "worker_turns": 7,
+        "publish_turns": 2,
+        "reload_turns": 4,
+        "before": {
+          "commit": 11,
+          "visible": [
+            1665.0,
+            142.5,
+            62.0,
+            23.0
+          ]
+        },
+        "after": {
+          "commit": 12,
+          "visible": [
+            1632.015625,
+            142.5,
+            95.0,
+            23.0
+          ]
+        },
+        "query_bytes": 5
+      }
+    },
+    "Undo": {
+      "exchanges": [
+        {
+          "request": {
+            "method": "describe"
+          },
+          "reply": {
+            "version": 1,
+            "permission": "read",
+            "scope": "picked_owner",
+            "requests": [
+              {
+                "method": "describe"
+              },
+              {
+                "method": "status"
+              },
+              {
+                "method": "verify",
+                "revision": "string"
+              },
+              {
+                "method": "release",
+                "revision": "string"
+              },
+              {
+                "method": "outcome",
+                "proposal": "string",
+                "revision": "string"
+              },
+              {
+                "method": "propose_site_undo",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string"
+              },
+              {
+                "method": "actions"
+              },
+              {
+                "method": "picked"
+              },
+              {
+                "method": "actions",
+                "owner": "string"
+              },
+              {
+                "method": "changes",
+                "owner": "string"
+              },
+              {
+                "method": "unsubscribe",
+                "owner": "string"
+              },
+              {
+                "method": "projection",
+                "owner": "string",
+                "revision": "string"
+              },
+              {
+                "method": "query",
+                "owner": "string",
+                "action": "string",
+                "id": "string"
+              },
+              {
+                "method": "subscribe",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string"
+              },
+              {
+                "method": "explain",
+                "owner": "string",
+                "action": "string",
+                "id": "string",
+                "revision": "string"
+              }
+            ],
+            "action_permission": "read",
+            "inspection_enabled": true,
+            "projection": {
+              "version": 1,
+              "permission": "read",
+              "requires": "read or operate, authorized owner (ready pick on a window) and current revision from actions",
+              "coverage": "Built public controls for this owner in catalog order. Visibility is unknown.",
+              "availability": "Available means supported, enabled and unambiguous. Dispatch still requires operate and a current revision.",
+              "schema": {
+                "type": "object",
+                "required": [
+                  "version",
+                  "owner",
+                  "revision",
+                  "permission",
+                  "coverage",
+                  "actions"
+                ],
+                "properties": {
+                  "version": {
+                    "const": 1
+                  },
+                  "owner": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "permission": {
+                    "enum": [
+                      "read",
+                      "operate"
+                    ]
+                  },
+                  "coverage": {
+                    "const": "built"
+                  },
+                  "actions": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "action",
+                        "id",
+                        "role",
+                        "parent",
+                        "selected",
+                        "disabled",
+                        "supported",
+                        "ambiguous",
+                        "available"
+                      ],
+                      "properties": {
+                        "action": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "parent": {
+                          "type": [
+                            "integer",
+                            "null"
+                          ],
+                          "minimum": 0,
+                          "description": "Zero-based index of the nearest public ancestor in actions, or null."
+                        },
+                        "selected": {
+                          "type": "boolean"
+                        },
+                        "disabled": {
+                          "type": "boolean"
+                        },
+                        "supported": {
+                          "type": "boolean"
+                        },
+                        "ambiguous": {
+                          "type": "boolean"
+                        },
+                        "available": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "outcome": {
+              "requires": "Same connection, proposal and original revision from the queue reply.",
+              "states": [
+                "queued",
+                "denied",
+                "conflict",
+                "superseded",
+                "written",
+                "load_failed",
+                "loaded"
+              ],
+              "draw": [
+                "unobserved",
+                "observed"
+              ],
+              "presentation": "unsupported"
+            },
+            "edit_site": {
+              "method": "propose_site_undo",
+              "mode": "undo",
+              "site": "toolbar_caption",
+              "field": "label"
+            },
+            "picked": {
+              "requires": "action discovery and a ready pick on its original draw",
+              "returns": "query snapshot with owner, revision, permission, item.action and item.id",
+              "missing": "No public control was picked.",
+              "stale": "Start a new pick session after a draw change."
+            }
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "method": "picked"
+          },
+          "reply": {
+            "item": {
+              "action": "meeting.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "create",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "meetings/meeting-submit#toolbar",
+            "permission": "read",
+            "revision": "6065d6924290173a"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "owner": "meetings/meeting-submit#toolbar",
+            "action": "meeting.submit",
+            "id": "create",
+            "revision": "6065d6924290173a",
+            "method": "propose_site_undo"
+          },
+          "reply": {
+            "proposed": true,
+            "proposal": "8ae2b32c8f4f97c8",
+            "revision": "6065d6924290173a"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "8ae2b32c8f4f97c8",
+            "revision": "6065d6924290173a"
+          },
+          "reply": {
+            "proposal": "8ae2b32c8f4f97c8",
+            "revision": "6065d6924290173a",
+            "state": "queued",
+            "written": false,
+            "loaded_revision": null,
+            "draw": "unobserved",
+            "presentation": "unsupported"
+          },
+          "probe": true
+        },
+        {
+          "request": {
+            "method": "outcome",
+            "proposal": "8ae2b32c8f4f97c8",
+            "revision": "6065d6924290173a"
+          },
+          "reply": {
+            "proposal": "8ae2b32c8f4f97c8",
+            "revision": "6065d6924290173a",
+            "state": "loaded",
+            "written": true,
+            "loaded_revision": "b71532389c5f67ff",
+            "draw": "observed",
+            "presentation": "unsupported"
+          },
+          "probe": false
+        },
+        {
+          "request": {
+            "owner": "meetings/meeting-submit#toolbar",
+            "action": "meeting.submit",
+            "id": "create",
+            "method": "query"
+          },
+          "reply": {
+            "item": {
+              "action": "meeting.submit",
+              "ambiguous": false,
+              "disabled": false,
+              "id": "create",
+              "selected": false,
+              "supported": true
+            },
+            "owner": "meetings/meeting-submit#toolbar",
+            "permission": "read",
+            "revision": "b71532389c5f67ff"
+          },
+          "probe": false
+        }
+      ],
+      "result": {
+        "verified": true,
+        "target": {
+          "owner": "meetings/meeting-submit#toolbar",
+          "action": "meeting.submit",
+          "id": "create"
+        },
+        "revision": "b71532389c5f67ff"
+      },
+      "host": {
+        "phase": "Undo",
+        "snapshot_us": 1022,
+        "replay_us": 17749,
+        "approval_us": 221,
+        "through_check_us": 111994,
+        "worker_turns": 6,
+        "publish_turns": 2,
+        "reload_turns": 1,
+        "before": {
+          "commit": 18,
+          "visible": [
+            1632.0,
+            142.5,
+            95.0,
+            23.0
+          ]
+        },
+        "after": {
+          "commit": 19,
+          "visible": [
+            1665.0,
+            142.5,
+            62.0,
+            23.0
+          ]
+        },
+        "query_bytes": 11
+      }
+    }
+  },
+  "tail": "ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 253 filtered out; finished in 0.89s\n\n",
+  "exit": 0,
+  "elapsed_ms": 919.2641660338268
+}

@@ -1,0 +1,18 @@
+#!/bin/zsh -f
+# Keep Rust's many object paths off the macOS clang command line.
+set -eu
+compiler=$(xcrun --find clang)
+export SDKROOT=${SDKROOT:-$(xcrun --show-sdk-path)}
+args=()
+objects=()
+for arg; do
+  case "$arg" in
+    *.o) objects+=("$arg") ;;
+    *) args+=("$arg") ;;
+  esac
+done
+if (( ${#objects[@]} == 0 )); then exec "$compiler" "$@"; fi
+file=$(mktemp /tmp/mf-objects.XXXXXXXX)
+trap 'rm -f "$file"' EXIT
+printf '%s\n' "${objects[@]}" > "$file"
+"$compiler" -Wl,-filelist,"$file" "${args[@]}"

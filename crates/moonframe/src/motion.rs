@@ -16,11 +16,13 @@ use {
 };
 
 mod lists;
+mod reduce;
 mod slow;
 
 pub(crate) use {
     lists::{Leaves, ListRow, ListRows, Lists},
-    slow::{is_slow, now, set_slow},
+    reduce::{is_reduced, set_reduced},
+    slow::{is_slow, now, scale, set_slow},
 };
 
 pub(crate) struct Motion {
@@ -250,6 +252,7 @@ impl Tweens {
             tween.moving = transition
                 .filter(|transition| transition.kind != TransitionKind::None)
                 .filter(|transition| !transition.duration.is_zero())
+                .filter(|_| !is_reduced())
                 .map(|transition| {
                     // Until its delay is over it holds where it was.
                     (
@@ -452,6 +455,18 @@ impl Motion {
         transition: Option<&Transition>,
         now: Instant,
     ) -> Shown {
+        self.pane_as(key, visible, transition, now, is_reduced())
+    }
+
+    /// [`Self::pane`] with reduced motion given: a pane then jumps.
+    fn pane_as(
+        &mut self,
+        key: &str,
+        visible: bool,
+        transition: Option<&Transition>,
+        now: Instant,
+        reduced: bool,
+    ) -> Shown {
         let track = self.panes.get_or(key, now, || Track {
             visible,
             started: None,
@@ -459,6 +474,7 @@ impl Motion {
         let Some(transition) = transition
             .filter(|transition| transition.kind != TransitionKind::None)
             .filter(|transition| !transition.duration.is_zero())
+            .filter(|_| !reduced)
         else {
             *track = Track {
                 visible,
@@ -554,6 +570,24 @@ mod tests {
         curve: Curve::Linear,
         delay: Duration::ZERO,
     };
+
+    #[test]
+    fn reduced_motion_jumps_instead_of_playing() {
+        let mut motion = Motion::default();
+        let start = Instant::now();
+        let mut pane = |visible, ms| {
+            motion.pane_as(
+                "p",
+                visible,
+                Some(&SLIDE),
+                start + Duration::from_millis(ms),
+                true,
+            )
+        };
+        assert_eq!(pane(true, 0), Shown::Settled(true));
+        assert_eq!(pane(false, 10), Shown::Settled(false));
+        assert_eq!(pane(true, 20), Shown::Settled(true));
+    }
 
     #[test]
     fn a_change_plays_and_then_settles() {

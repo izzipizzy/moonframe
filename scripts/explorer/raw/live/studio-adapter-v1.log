@@ -1,0 +1,74 @@
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+20 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+22 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+23 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+35 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+173 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+174 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+200 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+201 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+252 Some("Could not exchange data with the local model adapter.")
+failure line 37
+io error Os { code: 22, kind: InvalidInput, message: "Invalid argument" }
+271 Some("Could not exchange data with the local model adapter.")
+failed 10/300
+failed 0/300
+GPUIJourney
+vision_review,undo=false,prepare_us=1285,approval_us=6194,written_us=7260
+vision_state,folders=0,selected=main.rs,size=true
+vision_draw,GPUI,undo=false,settled_us=308167
+vision_receipt,{"proposal":"c97a86320c19d6b0","revision":"8495be1ee0a52a8d","state":"loaded","written":true,"loaded_revision":"6c77389517052394","draw":"observed","presentation":"unsupported","confirmation":{"site":"file_size","change":"compact","intent":"Show file sizes from 220 points"}}
+vision_discovery,undo=true,us=523,layout={"comparison":">=","feature":"file_size","input":"prop","line":378,"minimum":220,"minimum_line":16,"shown":true,"width":239}
+vision_review,undo=true,prepare_us=1106,approval_us=6304,written_us=7157
+vision_state,folders=2,selected=docs/notes.txt,size=false
+vision_draw,GPUI,undo=true,settled_us=302207
+vision_receipt,{"proposal":"8be2d93641003af6","revision":"c555f26180da46f3","state":"loaded","written":true,"loaded_revision":"a238bd326ed6640c","draw":"observed","presentation":"unsupported"}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 770 filtered out; finished in 1.12s
+RuneJourney
+vision_review,undo=false,prepare_us=1433,approval_us=8611,written_us=11712
+vision_state,folders=0,selected=main.rs,size=true
+vision_draw,Rune,undo=false,settled_us=103198
+vision_receipt,{"proposal":"ac7da5f1cebf45fc","revision":"2f7a49830d8e5702","state":"loaded","written":true,"loaded_revision":"46326d4430e03c4f","draw":"observed","presentation":"unsupported","confirmation":{"site":"file_size","change":"compact","intent":"Show file sizes from 220 points"}}
+vision_discovery,undo=true,us=492,layout={"comparison":">=","feature":"file_size","input":"prop","line":378,"minimum":220,"minimum_line":16,"shown":true,"width":239}
+vision_review,undo=true,prepare_us=1000,approval_us=5839,written_us=6715
+vision_state,folders=2,selected=docs/notes.txt,size=false
+vision_draw,Rune,undo=true,settled_us=92396
+vision_receipt,{"proposal":"4418e734cf5e0340","revision":"45f2a8a81ca29433","state":"loaded","written":true,"loaded_revision":"fc0ff3aa79f1a8b2","draw":"observed","presentation":"unsupported"}
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 262 filtered out; finished in 0.47s
+StudioGPUI
+test edit::model::tests::protocol_sends_only_the_request_and_layout_and_accepts_only_a_closed_spec ... ok
+test edit::model::tests::local_process_io_is_bounded_and_failures_do_not_fall_back_to_an_edit ... ok
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+StudioRune
+test edit::model::tests::protocol_sends_only_the_request_and_layout_and_accepts_only_a_closed_spec ... ok
+test edit::model::tests::local_process_io_is_bounded_and_failures_do_not_fall_back_to_an_edit ... FAILED
+thread 'edit::model::tests::local_process_io_is_bounded_and_failures_do_not_fall_back_to_an_edit' (580453996) panicked at crates/moonframe-rune/examples/../../moonframe/examples/live_studio/edit/model.rs:206:51:
+called `Result::unwrap()` on an `Err` value: "Could not exchange data with the local model adapter."
+test result: FAILED. 14 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.62s
+RetestStudioGPUI
+test edit::model::tests::an_adapter_can_exit_before_the_host_reads_its_reply ... ok
+test edit::model::tests::protocol_sends_only_the_request_and_layout_and_accepts_only_a_closed_spec ... ok
+test edit::model::tests::local_process_io_is_bounded_and_failures_do_not_fall_back_to_an_edit ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.60s
+RetestStudioRune
+test edit::model::tests::an_adapter_can_exit_before_the_host_reads_its_reply ... ok
+test edit::model::tests::protocol_sends_only_the_request_and_layout_and_accepts_only_a_closed_spec ... ok
+test edit::model::tests::local_process_io_is_bounded_and_failures_do_not_fall_back_to_an_edit ... ok
+test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.63s

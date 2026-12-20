@@ -1,0 +1,4 @@
+before-1 test e2e::click_held_bench::frames_of_many_clickable_elements ... 500 rows and 500 buttons with msg: median frame 29.600833ms
+after-1 test e2e::click_held_bench::frames_of_many_clickable_elements ... 500 rows and 500 buttons with msg: median frame 28.757041ms
+after-2 test e2e::click_held_bench::frames_of_many_clickable_elements ... 500 rows and 500 buttons with msg: median frame 22.329125ms
+before-2 test e2e::click_held_bench::frames_of_many_clickable_elements ... 500 rows and 500 buttons with msg: median frame 35.844625ms

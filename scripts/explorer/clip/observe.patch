@@ -1,0 +1,28 @@
+--- a/crates/moonframe/src/e2e/inbox.rs
++++ b/crates/moonframe/src/e2e/inbox.rs
+@@ -504,6 +504,7 @@
+         panic!("missing initial selection clicks")
+     };
+     for full_rows in [10, 6] {
++        crate::render::list::current::take();
+         let frame = scenes.borrow().frame;
+         let reads = [left.reads(), right.reads()];
+         window.app.update(window.cx, |app, cx| {
+@@ -530,6 +531,17 @@
+                 full_rows,
+             );
+         }
++        let entries = crate::render::list::current::take();
++        assert_eq!(entries.len(), OWNER.len());
++        let current = std::env::var_os("GPUI_CURRENT").is_some();
++        for owner in OWNER {
++            let Some((_, built, native, late)) = entries.iter().find(|e| e.0 == owner) else {
++                panic!("missing {owner}")
++            };
++            assert_eq!(*late, current);
++            assert_eq!(*native, if current { full_rows + 1 } else { *built });
++            eprintln!("clip {current},{full_rows},{owner},{built},{native}");
++        }
+         window.cx.simulate_click(target, Modifiers::none());
+         window.cx.run_until_parked();
+         let after = selections(&window);

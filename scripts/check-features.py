@@ -19,7 +19,8 @@ def cargo(*args, capture=False):
 
 def selection(feature, minimal=None):
     """Only `feature`; with none, `minimal`, as the starter has to name a renderer."""
-    chosen = feature or minimal
+    # Desktop forwards to an already selected renderer so Rune stays GPUI-free.
+    chosen = f"{minimal},desktop" if feature == "desktop" and minimal else feature or minimal
     return ["--no-default-features", *(["--features", chosen] if chosen else [])]
 
 
@@ -31,6 +32,17 @@ def dependencies(package, feature):
         capture=True,
     )
     return {line.split()[0] for line in output.splitlines() if line.strip()}
+
+
+def check_moondata():
+    # Check resolved features so an indirect dependency cannot opt the starter in.
+    for enabled in (False, True):
+        flags = ["--no-default-features", "--features", "moondata"] if enabled else []
+        tree = cargo("tree", "--locked", "-p", "moonframe-app", *flags, "--edges", "normal",
+                     "--prefix", "none", "--format", "{p}|{f}|", capture=True)
+        features = {line.split()[0]: line.split("|")[1].split(",") for line in tree.splitlines()}
+        for package in ("moonframe-app", "moonframe", "moonframe-providers", "moonframe-core"):
+            assert ("moondata" in features[package]) == enabled, (package, features[package])
 
 
 def main():
@@ -53,12 +65,18 @@ def main():
         expected = [f"moonframe/{name}"]
         if name in rune_shared:
             expected.append(f"moonframe-rune?/{name}")
+        if name == "desktop":
+            # Both renderers support a private helper. Do not enable GPUI in a Rune build.
+            expected = ["moonframe?/desktop", "moonframe?/fs", "moonframe-rune?/desktop",
+                        *(f"dep:moonframe-{dep}" for dep in ("audio", "core", "desktop", "fs", "providers"))]
         assert sorted(starter[name]) == sorted(expected), name
     # Off in the library, on in the starter: Ghostty needs Zig, and few apps
     # need a street map, LaTeX, live video or what long runs ask of the machine.
-    opt_in = {"audio", "awake", "chat-ui", "crash", "diagram", "displays", "dock", "documents", "exec", "files", "ghostty", "guard", "hotkey", "http", "map", "math", "media", "messaging", "notes", "pi", "planner", "procs", "projects", "restart",
+    opt_in = {"audio", "awake", "chat-ui", "crash", "diagram", "diskmap", "displays", "dock", "documents", "exec", "files", "fs", "ghostty", "guard", "hotkey", "http", "map", "math", "media", "messaging", "notes", "pi", "planner", "procs", "projects", "restart",
               "secrets", "share", "socket", "speech", "status-item", "storage", "tcp", "terminals", "torrent", "tracks", "transcripts", "video", "words"}
-    assert set(starter["default"]) == set(library["default"]) | opt_in | {"gpui"}
+    expected_defaults = set(library["default"]) | opt_in | {"gpui"}
+    assert set(starter["default"]) == expected_defaults, set(starter["default"]) ^ expected_defaults
+    check_moondata()
 
     optional = {
         # keep-sorted start
@@ -66,9 +84,11 @@ def main():
         "audio": "moonframe-audio",
         "chat": "moonframe-chat",
         "diagram": "moonframe-diagram",
+        "diskmap": "moonframe-diskmap",
         "docs": "moonframe-docs",
         "documents": "moonframe-documents",
         "forge": "moonframe-forge",
+        "fs": "moonframe-fs",
         "git": "moonframe-git",
         "media": "moonframe-media",
         "notes": "moonframe-notes",

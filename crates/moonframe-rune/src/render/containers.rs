@@ -1,16 +1,17 @@
 //! Stacks, panels, splits, regions and lists.
 
 use {
-    super::{Painter, Place},
     crate::{
         Ui, Watched,
+        inspect::InspectBox,
+        render::{Painter, Place},
         style::{framed, looked},
     },
     moonframe_core::{
-        Align, Border, Direction, Justify, List, ListWindow, Look, Panel, Part, Region, Resolved,
-        Scroll, Sides, Space, Split, Stack, States, Style, Token,
+        Action, Align, Border, Data, Direction, Justify, List, ListWindow, Look, Panel, Part,
+        Region, Resolved, Scroll, Sides, Space, Split, Stack, States, Style, Token, with_fields,
     },
-    rune::{Cursor, Drag, El, Phase, ScrollSpec, Tx, col, el, row, text},
+    rune::{Cursor, Drag, El, Live, Phase, ScrollSpec, Tx, col, el, row, text},
     std::{cell::Cell, collections::HashMap, rc::Rc},
 };
 
@@ -199,6 +200,38 @@ impl<'w> Painter<'w> {
             &stack.frame,
             place,
         );
+        // An empty stack can measure its parent's allocation without
+        // wrapping a scrollable child. Populated stacks need child bounds
+        // and offsets too, so never send a partial reading for those.
+        let element = if stack.children.is_empty()
+            && let Some(Action::Send { to, msg }) = &stack.measure
+        {
+            let owner = place.owner.to_owned();
+            let (to, msg) = (to.clone(), msg.clone());
+            element.on_layout(move |ui: &mut Ui, [_, _, w, h]| {
+                let fields = [
+                    ("width", w),
+                    ("height", h),
+                    ("content_width", w),
+                    ("content_height", h),
+                    ("x", 0.),
+                    ("y", 0.),
+                    ("first", 0.),
+                    ("last", 0.),
+                    ("fit", 0.),
+                ]
+                .into_iter()
+                .map(|(key, value)| (key.to_owned(), Data::Number(f64::from(value.round()))))
+                .collect();
+                ui.send(
+                    &owner,
+                    to.as_deref().unwrap_or(&owner),
+                    with_fields(&msg, fields),
+                );
+            })
+        } else {
+            element
+        };
         let element = if stack.drag {
             element.window_drag()
         } else {
@@ -223,6 +256,18 @@ impl<'w> Painter<'w> {
                 self.named(element, stack.accessible_name())
             },
             None => element,
+        };
+        // Rune routes focused ancestors innermost first and skips text
+        // editors. Focus on click without inserting a new Tab stop.
+        let element = if stack.keys.is_empty() {
+            element
+        } else {
+            let owner = place.owner.to_owned();
+            let keys = stack.keys.clone();
+            element
+                .focusable(true)
+                .tab_index(-1)
+                .on_key(move |ui: &mut Ui, event, tx| ui.stack_key(&owner, &keys, event, tx))
         };
         self.extras(element, &stack.extras, place)
     }
@@ -338,10 +383,30 @@ impl<'w> Painter<'w> {
             let inner = place.child(*index);
             let look = self.look(Part::Pane, &pane.look, States::default(), &inner);
             let sized = self.ui.panes.get(&inner.path).copied().or(pane.size);
-            let content = Place {
+            let mut content = Place {
                 parent: Direction::Column,
                 ink: inner.ink.under(&look.base, self.palette),
                 ..inner.clone()
+            };
+            let pane_clips = look.base.clip == Some(true) || pane.frame.scroll != Scroll::No;
+            let pane_rect = if self.ui.inspecting.asker.is_some() && pane_clips {
+                let rect = Live::new([0.; 4]);
+                let mut boxes = self.ui.inspecting.boxes.borrow_mut();
+                let idx = boxes.len();
+                boxes.push(InspectBox {
+                    key: inner.path.clone(),
+                    label: "ui.pane".into(),
+                    parent: content.parent_box,
+                    clips: true,
+                    is_text: false,
+                    has_surface: false,
+                    rect: rect.clone(),
+                });
+                drop(boxes);
+                content.parent_box = Some(idx);
+                Some(rect)
+            } else {
+                None
             };
             // Keyed by its place in the split, not its turn among the panes
             // shown: one hidden before it would make it a new pane, faded
@@ -355,6 +420,10 @@ impl<'w> Painter<'w> {
                 Some(size) if across => body.w(size).h_full(),
                 Some(size) => body.h(size).w_full(),
                 None => body.grow(1.).min_w(0.).min_h(0.),
+            };
+            let body = match pane_rect {
+                Some(rect) => body.drawn_rect_into(&rect),
+                None => body,
             };
             element = element.child(body);
             let Some((next, after)) = shown.get(at + 1) else {
@@ -455,21 +524,45 @@ impl<'w> Painter<'w> {
 
     pub(super) fn list(&self, list: &'w List, place: &Place<'w>) -> El {
         let look = self.look(Part::List, &list.look, States::default(), place);
-        let key = format!("{}:{}", place.owner, list.id);
         let mut lists = self.ui.lists.borrow_mut();
         let window = ListWindow {
             start: list.start,
             len: list.rows.len(),
         };
-        let watched = lists.entry(key).or_insert_with(|| Watched {
+        let watched = lists.entry(place.path.clone()).or_insert_with(|| Watched {
+            drawn: true,
+            asked: None,
+            pending: None,
+            anchor: None,
             owner: place.owner.to_owned(),
             id: list.id.clone(),
             row_height: list.row_height.clone(),
             count: list.count,
             window,
-            seen: Rc::new(Cell::new((0., 0.))),
+            padding_top: 0.,
+            seen: Rc::new(Cell::default()),
         });
+        watched.drawn = true;
+        if watched.id != list.id || watched.owner != place.owner {
+            watched.id.clone_from(&list.id);
+            watched.owner = place.owner.to_owned();
+            watched.asked = None;
+            watched.pending = None;
+            watched.anchor = None;
+        }
+        if watched.asked != list.scroll_to {
+            watched.asked.clone_from(&list.scroll_to);
+            watched.pending = list.scroll_to.as_ref().map(|request| request.to);
+        }
+        let recycled = watched.window.start != window.start
+            || (watched.count != list.count && list.count > window.len);
         watched.count = list.count;
+        watched.padding_top = list
+            .frame
+            .padding
+            .map(Space::pixels)
+            .or(look.base.padding.top)
+            .unwrap_or_default();
         watched.row_height = list.row_height.clone();
         watched.window = window;
         let seen = Rc::clone(&watched.seen);
@@ -496,11 +589,28 @@ impl<'w> Painter<'w> {
                 stick_bottom: list.frame.follow,
             })
             .on_scroll_offset(move |position| {
-                seen.set((position.offset[1], position.viewport[1]));
+                seen.set(position);
                 if let Some(report) = &report_end {
                     report(position.offset, position.max);
                 }
             });
+        // Recycled rows must land with the new spacers. Interpolating
+        // their old positions can leave a distant viewport empty.
+        let element = if recycled {
+            element.instant_changes()
+        } else {
+            element
+        };
+        // Rune starts with flex-shrink zero. A zero minimum alone lets an
+        // auto-height viewport grow as tall as the offscreen spacers.
+        let element = if list.frame.shrink
+            && list.frame.height.or(look.base.height).is_none()
+            && place.parent == Direction::Column
+        {
+            element.shrink()
+        } else {
+            element
+        };
         let element = looked(element, &look, list.frame.border, self.palette);
         framed(element, &list.frame, true, self.palette)
     }

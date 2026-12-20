@@ -1,0 +1,68 @@
+samples.csv 448 rows
+pairs.csv 576 rows
+launches.csv 48 rows
+summary.csv 36 rows
+test_reject_bad_clock_state_arm_and_count (__main__.Alternate.test_reject_bad_clock_state_arm_and_count) ... ok
+test_reject_click_and_shutdown_drift (__main__.Alternate.test_reject_click_and_shutdown_drift) ... ok
+test_same_selection_and_absolute_deltas (__main__.Alternate.test_same_selection_and_absolute_deltas) ... ok
+test_tables (__main__.Alternate.test_tables) ... ok
+test_zip (__main__.Alternate.test_zip) ... samples.csv 448 rows
+pairs.csv 576 rows
+launches.csv 48 rows
+summary.csv 36 rows
+ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.782s
+
+OK
+gpui load_1m 14.3251953125 41.85205078125
+view A pooled warm p95 nearest rank and max us 5923.25 11940.208 above 1/120 s 1
+view B pooled warm p95 nearest rank and max us 5514.833 7722.791 above 1/120 s 0
+view max warm us 11940.208 8 7 A positive pairs 49 median ratio-of-medians % 15.77
+A first, median warm reduction % -11.709 cold median us 1042.8545
+B first, median warm reduction % 7.638 cold median us 959.958
+selection 1 warm reduction % -3.2
+selection 2 warm reduction % -3.921
+leave-one-launch-out range -5.842433459916352 4.585825378932833
+read A pooled warm p95 nearest rank and max us 8568.042 10865.042 above 1/120 s 6
+read B pooled warm p95 nearest rank and max us 8122.5 10297.541 above 1/120 s 3
+read max warm us 10865.042 7 6 A positive pairs 65 median ratio-of-medians % 12.504
+A first, median warm reduction % 6.502 cold median us 3031.792
+B first, median warm reduction % 10.496 cold median us 2470.208
+selection 1 warm reduction % 10.022
+selection 2 warm reduction % 7.907
+leave-one-launch-out range 9.032167887333298 9.959884872394237
+combined A pooled warm p95 nearest rank and max us 15084.458 19688.583 above 1/120 s 39
+combined B pooled warm p95 nearest rank and max us 13045.625 15009.125 above 1/120 s 39
+combined max warm us 19688.583 8 7 A positive pairs 55 median ratio-of-medians % 15.078
+A first, median warm reduction % 2.158 cold median us 4304.6465
+B first, median warm reduction % 10.922 cold median us 3483.6875
+selection 1 warm reduction % 8.761
+selection 2 warm reduction % 6.05
+leave-one-launch-out range 7.8532847931916505 8.722956816404693
+rune load_1m 15.3984375 38.74072265625
+view A pooled warm p95 nearest rank and max us 2664.75 9074.625 above 1/120 s 1
+view B pooled warm p95 nearest rank and max us 2810.458 3553.5 above 1/120 s 0
+view max warm us 9074.625 2 5 A positive pairs 53 median ratio-of-medians % 5.412
+A first, median warm reduction % -7.292 cold median us 955.8335
+B first, median warm reduction % 11.534 cold median us 985.3330000000001
+selection 1 warm reduction % 5.293
+selection 2 warm reduction % 1.111
+leave-one-launch-out range 2.116764984163877 3.123785083638558
+read A pooled warm p95 nearest rank and max us 5746.375 6490.667 above 1/120 s 0
+read B pooled warm p95 nearest rank and max us 5489.542 6034.041 above 1/120 s 0
+read max warm us 6490.667 7 15 A positive pairs 76 median ratio-of-medians % 8.049
+A first, median warm reduction % 4.851 cold median us 2615.2705
+B first, median warm reduction % 10.212 cold median us 2592.042
+selection 1 warm reduction % 9.082
+selection 2 warm reduction % 6.575
+leave-one-launch-out range 6.706104441557981 7.755160834433394
+combined A pooled warm p95 nearest rank and max us 8293.876 11748.25 above 1/120 s 4
+combined B pooled warm p95 nearest rank and max us 7850.75 9494.333 above 1/120 s 3
+combined max warm us 11748.25 2 5 A positive pairs 69 median ratio-of-medians % 5.355
+A first, median warm reduction % 2.664 cold median us 3571.1040000000003
+B first, median warm reduction % 10.364 cold median us 3577.375
+selection 1 warm reduction % 8.246
+selection 2 warm reduction % 5.847
+leave-one-launch-out range 6.516940778244501 6.573362241400788

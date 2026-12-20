@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="560" viewBox="0 0 1160 560" role="img" aria-labelledby="title desc">
+<title id="title">Why Rune reported a hit outside the button</title><desc id="desc">Rune label and button bounds, with the AccessKit result at 83 points, one point outside the visible region.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1160.00" height="560" fill="#f9faf8"/>
+<text x="38" y="41" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME   /   RUNE   /   ACCESSKIT</text>
+<text x="1120" y="41" font-size="14" fill="#486176" font-weight="700" text-anchor="end">16 DEC 2026</text>
+<text x="36" y="87" font-size="36" fill="#132d42" font-weight="700" text-anchor="start">Why Rune reported a hit outside the button</text>
+<text x="38" y="122" font-size="19" fill="#486176" font-weight="400" text-anchor="start">The label extended past the right edge. A hit on the label still counted as a hit on its parent button.</text>
+<rect x="618.00" y="184" width="312.00" height="295" fill="#f7e9df"/>
+<rect x="617.00" y="184" width="2.00" height="295" fill="#b65a2c"/>
+<text x="290" y="174" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">0 pt</text>
+<text x="618.0" y="174" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">Clip at 82 pt</text>
+<text x="930" y="174" font-size="16" fill="#486176" font-weight="600" text-anchor="middle">160 pt</text>
+<text x="1047" y="174" font-size="16" fill="#132d42" font-weight="700" text-anchor="middle">At 83 pt</text>
+<text x="38" y="236" font-size="21" fill="#132d42" font-weight="600" text-anchor="start">Original</text>
+<text x="273" y="221" font-size="16" fill="#486176" font-weight="500" text-anchor="end">Button</text>
+<rect x="290.00" y="205" width="640.00" height="21" fill="#132d42"/>
+<text x="610.0" y="221" font-size="15" fill="white" font-weight="600" text-anchor="middle">0 to 160</text>
+<text x="273" y="251" font-size="16" fill="#486176" font-weight="500" text-anchor="end">Label</text>
+<rect x="466.00" y="235" width="288.00" height="21" fill="#096c74"/>
+<text x="610.0" y="251" font-size="15" fill="white" font-weight="600" text-anchor="middle">44 to 116</text>
+<text x="1047" y="236" font-size="22" fill="#a4451a" font-weight="700" text-anchor="middle">Hit</text>
+<text x="38" y="336" font-size="21" fill="#132d42" font-weight="600" text-anchor="start">Button clipped</text>
+<text x="273" y="321" font-size="16" fill="#486176" font-weight="500" text-anchor="end">Button</text>
+<rect x="290.00" y="305" width="328.00" height="21" fill="#132d42"/>
+<text x="454.0" y="321" font-size="15" fill="white" font-weight="600" text-anchor="middle">0 to 82</text>
+<text x="273" y="351" font-size="16" fill="#486176" font-weight="500" text-anchor="end">Label</text>
+<rect x="466.00" y="335" width="288.00" height="21" fill="#096c74"/>
+<text x="610.0" y="351" font-size="15" fill="white" font-weight="600" text-anchor="middle">44 to 116</text>
+<text x="1047" y="336" font-size="22" fill="#a4451a" font-weight="700" text-anchor="middle">Hit</text>
+<text x="38" y="436" font-size="21" fill="#132d42" font-weight="600" text-anchor="start">Both clipped</text>
+<text x="273" y="421" font-size="16" fill="#486176" font-weight="500" text-anchor="end">Button</text>
+<rect x="290.00" y="405" width="328.00" height="21" fill="#132d42"/>
+<text x="454.0" y="421" font-size="15" fill="white" font-weight="600" text-anchor="middle">0 to 82</text>
+<text x="273" y="451" font-size="16" fill="#486176" font-weight="500" text-anchor="end">Label</text>
+<rect x="466.00" y="435" width="152.00" height="21" fill="#096c74"/>
+<text x="542.0" y="451" font-size="15" fill="white" font-weight="600" text-anchor="middle">44 to 82</text>
+<text x="1047" y="436" font-size="22" fill="#096c74" font-weight="700" text-anchor="middle">Miss</text>
+<text x="38" y="519" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Horizontal bounds in points, disabled Synchronize control. The shaded area lies outside the visible row.</text>
+<text x="38" y="544" font-size="15" fill="#486176" font-weight="400" text-anchor="start">Source  /  native-boundaries · renderer trees at 1× · separate macOS accessibility validation still needed</text>
+</g></svg>

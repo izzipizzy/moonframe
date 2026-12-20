@@ -1,0 +1,20 @@
+hosts.tar aecdb98cd0b84640b0daee7a54020b60946ada9698f36dbf83d208a87ad8a65a
+app/components/avatar.luau: OK
+app/components/conversation-list.luau: OK
+app/components/count-bubble.luau: OK
+app/main.luau: OK
+app/mods/inbox/main.luau: OK
+app/style.luau: OK
+gpui-baseline: OK
+gpui-candidate: OK
+marker.swift: OK
+run.py: OK
+rune-baseline: OK
+rune-candidate: OK
+session.swift: OK
+VirtualMac2,1
+ProductName:		macOS
+ProductVersion:		27.2
+BuildVersion:		26B123
+b8aa06afe268882afca72215a356c8a808b305c582296d138398990cce0c2bf7  marker
+b2d51e30d0c7e7fa45145cf8e6c63ed68fe6e66b8619219ae40f12d6b4aa87b5  session

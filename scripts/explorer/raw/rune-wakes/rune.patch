@@ -1,0 +1,181 @@
+--- a/lib.rs
++++ b/lib.rs
+@@ -6,6 +6,13 @@
+ #[cfg(all(target_arch = "wasm32", any(feature = "hot", feature = "native-file-dialog")))]
+ compile_error!("web does not support Rune's hot or native-file-dialog features; disable them for wasm32");
+ 
++macro_rules! stamp {
++    ($name:expr $(, $v:expr)*) => {{
++        let ns = crate::frame::host_clock::now_ns();
++        let line = format!("mf_wake {} {} {:?}\n", ns, $name, &[$($v as u64),*] as &[u64]);
++        let _ = std::io::Write::write_all(&mut std::io::stderr(), line.as_bytes());
++    }};
++}
+ mod a11y;
+ mod app;
+ mod cold;
+--- a/runtime/input/action.rs
++++ b/runtime/input/action.rs
+@@ -255,6 +255,7 @@
+         let stall = crate::tooling::perf_warn::Stall::start();
+         let timed = self.interaction_note(&action).map(|note| (note, crate::time::Instant::now()));
+         let ran = self.dispatch_action(action, tx);
++        stamp!(name, ran);
+         if ran && let Some((note, started)) = timed { self.interaction_ran(note, started); }
+         #[cfg(debug_assertions)]
+         if ran && name.starts_with("on_") { self.watch.meter.handler(name, path.as_deref(), at); }
+--- a/runtime/commit/watch.rs
++++ b/runtime/commit/watch.rs
+@@ -5,6 +5,7 @@
+ impl<S: 'static> Runtime<S> {
+     /// A frame's commit for `why` (`CommitWhy` bits).
+     pub(super) fn commit_for(&mut self, tx: &Tx, why: u16) {
++        stamp!("commit", why);
+         self.commit_why |= why;
+         if crate::tooling::interaction::on() { self.watch.interaction.committed(why); }
+         self.watch.cause = why;
+--- a/runtime/frame.rs
++++ b/runtime/frame.rs
+@@ -415,6 +415,7 @@
+         let polled = self.timer_wake.frame_polled(self.wake_deadlines.first().is_some_and(|t| *t <= self.clock));
+         let due = self.wake_deadlines.partition_point(|t| *t <= self.clock);
+         self.idle_frame_begins(polled || due > 0, live_woke);
++        stamp!("step", due, polled, live_woke, self.dirty, self.queue.len(), self.relayout);
+         self.wake_deadlines.drain(..due);
+         self.fire_hover_delays();
+         self.fire_press_repeat();
+@@ -628,6 +629,8 @@
+         if self.time_scale <= 0.0 { self.anim_sources = 0; }
+         if filling { self.anim_sources |= AnimSource::VIRTUAL_FILL; }
+         self.animating = (animating && self.time_scale > 0.0) || filling;
++        stamp!("step_end", self.animating, self.anim_sources, self.queue.len(), self.dirty,
++            self.pending.frame_work(), self.patch_pending(), self.relayout, self.wake_deadlines.len());
+         self.idle_frame_ends();
+         self.interaction_built();
+         if !open_urls.is_empty() { self.open_urls(open_urls); }
+@@ -717,19 +720,19 @@
+         }
+         let mut source = |on: bool, bit: u16| { if on { sources |= bit; } on };
+         self.begin_exit_mask();
+-        animating |= self.build();
++        animating |= { let a = self.build(); if a { stamp!("build", 1); } a };
+         // Compensate drawn motion, leaving unrelated layout and growth springs alone.
+         for _ in 0..3 {
+             if !self.follow_keeps() { break; }
+-            animating |= self.build();
++            animating |= { let a = self.build(); if a { stamp!("build", 1); } a };
+         }
+         self.finish_keeps();
+-        animating |= self.write_drawn_rects();
++        animating |= { let a = self.write_drawn_rects(); if a { stamp!("rects", 1); } a };
+         self.report_at_bottom();
+-        animating |= self.report_visible_rows();
++        animating |= { let a = self.report_visible_rows(); if a { stamp!("rows", 1); } a };
+         self.report_layout();
+         // A report waits for the next frame: draw one to deliver it.
+-        animating |= self.report_drawn() | self.report_visible();
++        animating |= { let a = self.report_drawn() | self.report_visible(); if a { stamp!("reports", 1); } a };
+         self.end_exit_mask();
+         self.record_rewind();
+         animating |= source(self.loops_active, AnimSource::LOOP);
+--- a/window/create.rs
++++ b/window/create.rs
+@@ -213,6 +213,7 @@
+             cursor: crate::cursor::os::OsCursor::new(event_loop),
+             alpha,
+             quiet: false,
++            probe: None,
+             presented: None,
+             #[cfg(target_os = "windows")]
+             steady_until: None,
+--- a/window/win.rs
++++ b/window/win.rs
+@@ -34,6 +34,7 @@
+     /// Only a due timer asked for the next frame, which may then draw nothing new.
+     pub(super) quiet: bool,
+     /// The last frame presented, while the window rests.
++    pub(super) probe: Option<Presented>,
+     pub(super) presented: Option<Presented>,
+     /// Until when the window keeps presenting every refresh after a change (`STEADY`).
+     #[cfg(target_os = "windows")]
+--- a/window/events.rs
++++ b/window/events.rs
+@@ -104,6 +104,10 @@
+ 
+     pub(super) fn handle_user_event(&mut self, event_loop: &ActiveEventLoop, event: WakeEvent) {
+         if !self.started { return; }
++        stamp!("wake", match &event {
++            WakeEvent::App(_) => 1, WakeEvent::DisplayTick(_) => 2, WakeEvent::Live(_) => 3,
++            WakeEvent::A11y(_) => 4, WakeEvent::Turn => 5, _ => 6
++        });
+         // The display tick a timer's frame waits for draws that frame.
+         if !matches!(event, WakeEvent::DisplayTick(_)) && let Some(w) = &mut self.win { w.quiet = false; }
+         match event {
+@@ -172,6 +176,10 @@
+         if self.win.as_ref().is_none_or(|w| w.window.id() != id) {
+             return;
+         }
++        stamp!("event", match &event {
++            WindowEvent::RedrawRequested => 1, WindowEvent::MouseInput { .. } => 2,
++            WindowEvent::CursorMoved { .. } => 3, WindowEvent::Focused(_) => 4, _ => 5
++        });
+         self.a11y_window_event(&event);
+         if !matches!(event, WindowEvent::RedrawRequested) && let Some(w) = &mut self.win { w.quiet = false; }
+         #[cfg(target_os = "macos")]
+--- a/window/lifecycle.rs
++++ b/window/lifecycle.rs
+@@ -142,6 +142,7 @@
+             Some(w) => { w.window.request_redraw(); true }
+         };
+         // Neither a poll nor a frame comes to schedule the updates' `wake_after`s.
++        stamp!("drain", wake, quiet, changed, framed, had_updates);
+         if !polled && !framed { self.rt.schedule_pending_wakes(); }
+     }
+ 
+--- a/window/presented.rs
++++ b/window/presented.rs
+@@ -32,6 +32,8 @@
+         moving: bool, next_tick: Option<crate::time::Instant>, rests: bool, composed: bool) -> bool {
+         let idle = !(moving || rt.stale() || rt.live_pending() || rt.window_frame.is_some()
+             || super::timer_wants_frame(rt, next_tick));
++        stamp!("settle", idle, moving, rt.stale(), rt.live_pending(), rt.window_frame.is_some(),
++            super::timer_wants_frame(rt, next_tick));
+         if idle && rests { Self::record(this, rt, config, composed) } else { *this = None }
+         idle
+     }
+--- a/window/draw.rs
++++ b/window/draw.rs
+@@ -63,6 +63,7 @@
+     /// Draws a frame. `resizing` draws one for a size the user just dragged the window to, at
+     /// once: AppKit shows the new size when the event returns, with or without it.
+     pub(super) fn draw(&mut self, resizing: bool) {
++        stamp!("draw", self.idle, resizing);
+         let launcher = self.launcher();
+         let (Some(l), Some(_)) = (self.win.as_mut(), self.gpu.as_ref()) else { return };
+         let hidden = launcher && !l.visible;
+@@ -252,6 +253,9 @@
+             format: (target_format != l.config.format).then_some(target_format),
+             ..Default::default()
+         });
++        let same = l.probe.as_ref().is_some_and(|p| p.same(rt, &l.config));
++        stamp!("image", same, quiet, animating, rt.instances.len());
++        Presented::record(&mut l.probe, rt, &l.config, self.comp.is_some());
+         renderer.upload_images(&gpu.device, &gpu.queue, &mut rt.images);
+         renderer.prepare_surfaces(&gpu.device, &gpu.queue, &rt.surfaces, (l.config.width, l.config.height));
+         let mut enc = gpu.device.create_command_encoder(&Default::default());
+@@ -276,6 +280,7 @@
+             renderer.draw(&mut enc, target, rt.clear_color());
+         }
+         if let Some(alpha) = &l.alpha { alpha.draw(&mut enc, &view); }
++        stamp!("submit", 0);
+         renderer.submit(&gpu.queue, enc);
+         let encoded = self.frame_reports.stamp();
+         l.window.pre_present_notify();
+@@ -283,6 +288,7 @@
+         l.native.materials.present(&rt.materials, rt.env.scale, || gpu.queue.present(frame));
+         #[cfg(not(target_os = "macos"))]
+         gpu.queue.present(frame);
++        stamp!("returned", 0);
+         crate::render::gpu_events::presented();
+         #[cfg(target_os = "macos")]
+         if let Some(shadow) = &l.native.shadow { shadow.presented(); }

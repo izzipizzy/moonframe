@@ -1,0 +1,59 @@
+17 December 2026 PST, dedicated moonframe-cast guest only. VirtualMac2,1 macOS 27.2, 4 vCPUs, 8 GB, 2560x1440 at 2x. Preauthorized capture and input. Host macOS 27.0.1, 16 logical cores, concurrent GPUI builds. No production, registry or pin changes. No forced failures, synthetic Luau only, isolated --no-user. See host.txt, guest.txt, build.log, before.sha256, build.sha256 and instrument.patch. The binary hash at guest launch matches the host build.
+
+Reproduction from the repository root. Use a new scratch tree and an empty destination. The originals are immutable. Wrap each build, check and measurement in
+/Applications/Sheprd.app/Contents/MacOS/sheprd chat rail run --name NAME -- timeout 270
+
+Prerequisites in ../drain-window/notes.txt and ../drain-control/notes.txt. Use target/window16/{src,upstream,source.sha256,base,candidate} after the candidate build and target/memory16/toolbox. This reused their source copies and input-drain patch. The prior target cache was unavailable, so prepare.sh clones target/release into a fresh private cache. The example uses release dependencies with the same opt-level=1 override for the final example. The already-instrumented candidate gains names and input stamp relationships at the queue guard plus names at run_action entry. Only the two Rust files in instrument.patch changed. Before and after hashes agree for both lockfiles and display_link.rs. The cargo path override warning and existing source warnings are retained.
+
+D=scripts/explorer/drain-identity
+P=scripts/explorer/drain-window
+S=/Applications/Sheprd.app/Contents/MacOS/sheprd
+W=$(mktemp -d)/perf
+OUT=$(mktemp -d)
+mkdir "$W"
+bash "$D/prepare.sh" "$W"
+bash "$D/build.sh" "$W"
+python3 -IB "$D/stage.py" "$W"
+cp "$W/candidate" "$W/guest/rune-candidate-parallel"
+COPYFILE_DISABLE=1 tar -cf "$W/probes.tar" -C "$W/guest" .
+
+Only after timing permission in an exclusive window, background start
+"$S" machine claim moonframe-cast --wait 20
+"$S" machine start moonframe-cast
+"$S" machine agent moonframe-cast
+G=$("$S" machine exec moonframe-cast --timeout 20 -- mktemp -d /tmp/mfdrain.XXXXXXXX)
+python3 -IB "$P/transfer.py" "$G" "$W/probes.tar"
+
+Guest commands via machine exec moonframe-cast --timeout 185 --cwd "$G" -- /bin/bash -ec '...'
+tar -xf probes.tar
+Save the guest pointer via CGEventGetLocation before any clicks.
+(sw_vers; sysctl -n hw.model; clang --version|head -1; swiftc --version; python3 --version; shasum -a 256 rune-*-parallel; bash guest.sh) |tee guest.txt
+
+Host, one command per batch
+bash "$D/batch.sh" "$G" "$OUT" pilot
+bash "$D/batch.sh" "$G" "$OUT" first
+bash "$D/batch.sh" "$G" "$OUT" second
+
+Execute the contents of collect.sh in the guest stage, then restore and verify the saved pointer via CGWarpMouseCursorPosition and CGEventGetLocation. Receive on host
+python3 -IB "$P/transfer.py" "$G" "$W/results.tgz" receive
+tar -xzkf "$W/results.tgz" -C "$OUT"
+(cd "$OUT" && grep -E "jsonl$|txt$|toolbox.sha256$" guest.sha256 |shasum -a 256 -c -)
+Clean only the verified private guest stage. Suspend and release the guest. Actual private archive SHA-256 values checked during transfer
+b7f6086e71a2a3b9b4496a1c7e418b6c9773eb893e12300aadf1bd8bf4f7e9cc  probes.tar
+fa842de577d1141ff877b4d4be4f08941bf1e07f84cd6049bf1942f0b6ad92b9  results.tgz
+
+Attempts and exceptions
+Initial machine list and first claim returned Resource temporarily unavailable (os error 35). One-minute host load 235.90 at 06:45:31. Lease confirmed on retry at 06:46:26. Two agent connection resets during resume, then verified readiness before staging. No partial measurements. Four pilot windows and sixteen official windows completed, no failed launches or replacements. Agent restored pointer, cleaned stage, suspended and released after retrieval.
+
+The first strict offline validation reported invalid guard in block 2, motion on, 8 ms. One unsuccessful Hover:S guard, encoded 66048 at epoch us 1797519013720318, has no corresponding pace 10 record. It is between bursts before click 9, outside the measured release-to-handler intervals. guards.csv retains it with unpaired=1. Replay checks its type, flags and interval, then excludes that single record only from the inherited pace pairing check. No reconstructed decision. The raw ran array includes lowercase tails from matching the substring action inside interaction. Only uppercase Rust variant labels are probe entries. No action payloads or target paths were collected by the added probe.
+
+JSONL extends ../drain-control/notes.txt. One row per fresh window. explicit=1 enables four posted moves between clicks. The same sleeps and actor calls remain in the control. guards holds [epoch_us, encoded, ordered labels] with encoded = length * 65536 + prior bit mask. N means no input stamp, S equals the initial stamp, D differs. ran records [epoch_us, name]. Other clocks and worker fields follow drain-stream. Official CSVs omit pilots. events.csv uses receipt_us for guest monotonic application up return and *_us for relative durations except as defined in drain-stream. Empty guard fields mean no paired decision. guards.csv contains every guard including setup with stamp in epoch microseconds. SHA manifests bind supporting scripts and preserved evidence.
+
+Offline from an extracted kit, Python standard library only
+D=scripts/explorer/drain-identity
+python3 -IB "$D/test_report.py" -v
+python3 -IB "$D/report.py"
+python3 -IB "$D/report.py" --csv |cmp - "$D/trials.csv"
+python3 -IB "$D/report.py" --events |cmp - "$D/events.csv"
+python3 -IB "$D/report.py" --guards |cmp - "$D/guards.csv"
+(cd scripts/explorer/raw/drain-identity && shasum -a 256 -c host.sha256 && shasum -a 256 -c checksums.sha256)

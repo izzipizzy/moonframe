@@ -1,0 +1,42 @@
+libgpui-625b8de02edcc69c.rlib a51a45988b38d16117f320f201c6f34b9ea05b414d4fedfd6cd0d962e062ca26
+libgpui_platform_apple.rlib 2856a830527a5c330fb2d85bd56eec5291be948914f50e3d81d93c544d99cc7d
+libgpui_platform_macos.rlib 9668ca50e6fb34db26e8bfb3ade187fd8c44e9fb2ddf80910f4e42b3dd32945e
+libgpui_platform.rlib 8d948b8e8a0aacedcb7f46effd69090bd6b3fd5261df3c3999e2797ea4566641
+app.rs d346c42cf1be82df957f51e151f6a9eaf8d44e5a33ab917dc51ee94f92f30234
+error[E0599]: no method named `detach_and_log_err` found for struct `Task<T>` in the current scope
+  --> <workspace>/scripts/explorer/overlap-press/app.rs:27:10
+   |
+14 |         cx.open_window(
+15 |             WindowOptions {
+16 |                 window_bounds: Some(WindowBounds::Windowed(bounds)),
+17 |                 ..Default::default()
+18 |             },
+19 |             move |_, cx| {
+20 |                 cx.new(|_| overlap::Layers {
+21 |                     send: Rc::new(move |name| {
+22 |                         let _ = tx.send(name);
+23 |                     }),
+24 |                 })
+25 |             },
+26 |         )
+27 |         .detach_and_log_err(cx);
+   |          ^^^^^^^^^^^^^^^^^^
+   |
+  ::: <scratch>/final/revised/src/executor.rs:57:8
+   |
+57 |     fn detach_and_log_err(self, cx: &App);
+   |        ------------------ the method is available for `Task<Result<WindowHandle<Layers>, gpui::private::anyhow::Error>>` here
+   |
+   = help: items from traits can only be used if the trait is in scope
+help: trait `TaskExt` which provides `detach_and_log_err` is implemented but not in scope; perhaps you want to import it
+   |
+ 1 + use gpui::TaskExt;
+   |
+help: there is a method `detach_and_log_err_with_backtrace` with a similar name
+   |
+27 |         .detach_and_log_err_with_backtrace(cx);
+   |                            +++++++++++++++
+
+error: aborting due to 1 previous error
+
+For more information about this error, try `rustc --explain E0599`.

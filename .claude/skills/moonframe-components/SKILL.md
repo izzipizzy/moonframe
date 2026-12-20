@@ -232,6 +232,10 @@ macOS, ctrl elsewhere) then a key, joined by `-`.
   apps (`paths`), which that mod's `ui.image` may then show; `cursor` sets the pointer's
   shape (`crosshair`, `grab`, `grabbing`, `ew-resize`, `ns-resize`,
   `nwse-resize`, `nesw-resize`, `move`, `pointer`, `text`, `not-allowed`).
+  A host-bound Player root can instead use
+  `drop = { desktop_command = "audio.play-object" }` without `to` when
+  `app.desktop.features.drop_playback` is true. It receives playback
+  status in `msg.desktop`. The path stays in native code.
 - **Drag and drop** (`row`, `column`): `carry = <data>` lets the user drag
   it (a card, a row, a pane); a box of its size, the `carry`
   rule, follows the pointer while it dims, and a click still clicks.
@@ -427,6 +431,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`huddle-bar`](#huddle-bar) | Controls | Pinned at the bottom of a chat sidebar while the user is in a voice channel or huddle so they can monitor connection quality and toggle audio, video, screen sharing or leave without leaving their current text channel. Pair with `voice-channel-item` and `call-stage`. |
 | [`icon-button`](#icon-button) | Controls | An action or toggle shown only as an icon: in a title bar, a panel header, a toolbar. Always give a `tooltip`. For buttons with words use `ui.button` or `toolbar`; for back/forward use `nav-buttons`; for joined icon choices use `button-group`. |
 | [`picker`](#picker) | Controls | A property of a record set from many options: assignee, labels, project, status, priority, "blocked by", in a task's detail panel or a row. For a setting in a form use `dropdown`; for a filter over a list use `filter-dropdown`; for 2 to 4 short choices use `segmented`; for addresses use `recipient-field`. |
+| [`player-transport`](#player-transport) | Controls | Presenting a live desktop preview playback session in Player, a detached mod window, or inline in Cabinet. Contains no recorder, microphone or file-access controls. |
 | [`segmented`](#segmented) | Controls | A setting with 2 to 4 short, mutually exclusive values (Light / Dark / System, All / Mine). For more or longer options use `dropdown`; for a vertical list with descriptions use `radio-group`; for switching documents or views use `tabs`; for actions rather than a choice use `button-group`. |
 | [`t3-composer`](#t3-composer) | Controls | Draw inside the mod enabled as the T3 writer. Handle project, draft, picker and cancel messages locally and observe app.t3.results[id] for delivery. |
 | [`toolbar`](#toolbar) | Controls | A row of small quiet buttons above a panel or list. For icon-only buttons use `icon-button`; for one-of-many choices use `segmented`. |
@@ -1674,6 +1679,56 @@ picker {
 ```
 
 A whole mod using it, with state: `app/components/demos/picker.luau`.
+
+#### `player-transport`
+
+**Player Transport.** Bundled connected playback transport presentation with pause/resume, seek scrub bar, tabular timecode and detach/close controls. Unknown schema versions render a safe unavailable state.
+
+**When:** Presenting a live desktop preview playback session in Player, a detached mod window, or inline in Cabinet. Contains no recorder, microphone or file-access controls.
+
+| Prop | Meaning |
+| --- | --- |
+| `close_msg` | optional message sent to close and unmount a detached window without stopping playback |
+| `code` | optional public error code when failed or unavailable |
+| `commands` | map of authorized commands (pause, resume, seek, stop); omit for read-only mode |
+| `compact` | true for a single-row inline bar (such as Cabinet's browser) |
+| `detach_msg` | optional message sent to detach or focus the controls window |
+| `detached` | true when the detached controls window is open |
+| `duration` | total audio duration in frames (default 0) |
+| `hidden` | true when live updates are paused because controls are hidden |
+| `pause_msg` | message sent when Pause is clicked |
+| `position` | current playhead position in frames (default 0) |
+| `resume_msg` | message sent when Play / Resume is clicked |
+| `sample_rate` | audio sample rate in Hz used for timecode display (default 0) |
+| `seek_back_msg` | optional message sent when stepping back |
+| `seek_forward_msg` | optional message sent when stepping forward |
+| `seek_msg` | message sent when the scrub bar is dragged or clicked (host adds value and phase) |
+| `state` | transport state: playing, paused, completed, cancelled, failed, unknown, unavailable or idle |
+| `stop_msg` | message sent when Stop is clicked |
+| `title` | optional display label for the playing item (never a filesystem path) |
+| `to` | optional mod target for control messages |
+| `toggle_visibility_msg` | optional message sent to hide or show live transport updates |
+| `version` | transport schema version (only version 1 is supported; unknown versions render an unavailable view) |
+
+**Styles:** `.pt-bar` `.pt-card` `.pt-fill` `.pt-thumb` `.pt-time` `.pt-track`
+
+```lua
+local player_transport = use "player-transport"
+
+player_transport {
+	version = t.version,
+	state = t.state,
+	position = t.position,
+	duration = t.duration,
+	sample_rate = t.sample_rate,
+	title = "Pacific.wav",
+	commands = t.commands,
+	pause_msg = { action = "desktop.transport", command = "pause" },
+	resume_msg = { action = "desktop.transport", command = "resume" },
+	seek_msg = { action = "desktop.transport", command = "seek" },
+	stop_msg = { action = "desktop.transport", command = "stop" },
+}
+```
 
 #### `segmented`
 
@@ -3734,8 +3789,10 @@ system_load { cpu = 0.14, history = { 0.1, 0.2, 0.1, 0.3, 0.2, 0.6, 0.4, 0.2, 0.
 | `check` | key of the message a row's box sends, default "check": { check = id } |
 | `check_all` | message the header's box sends (default { check_all = true }); it shows checked when every row is, a dash when some are |
 | `checkable` | a leading column of checkboxes, in the header too |
+| `checked_count` | number of checked rows for the row builder |
 | `checks` | the checked rows' ids: a list, or a set { [id] = true } |
 | `columns` | list of { key, title, width (px; else it grows), align (left\|center\|right), mono, muted, sortable } |
+| `count` | number of rows for the row builder |
 | `descending` | the sort arrow points down |
 | `empty` | text shown when there are no rows (default "Nothing to show") |
 | `event` | row message key instead of "select": sends { [event] = id } |
@@ -3747,6 +3804,7 @@ system_load { cpu = 0.14, history = { 0.1, 0.2, 0.1, 0.3, 0.2, 0.6, 0.4, 0.2, 0.
 | `marker` | draw a drop line by a row: { id, after? }, or { group } for a group's end |
 | `measure` | with `height` or `grow`, the scrolling body's `measure`, sent to `to`: its `first`, `last`, `y`, ... count rows, not the header (with `groups`, headings and Add rows too; empty, `first` and `last` are 0); a body past 200 rows is a `ui.list`, which takes `range` instead |
 | `reorder` | rows drag to another place: a drop on a row sends { [reorder] = its id, group, phase, carry = { row, group }, y } (before it when `y < 0.5`), on a group's heading { [reorder] = true, group, ... } (its end); `over` and `leave` come the same way |
+| `row` | optional builder (index) -> row for a flat list. Supply count instead of rows. With checkable, return checked on each row and supply checked_count |
 | `rows` | list of maps: `id` plus a value per column key; a value may be a string, a number or an element. A row's `key`, else its `id`, that can be a key (a plain string or a whole number, 1 to 64 of a-z A-Z 0-9 - _, unique) keeps it in place, scrolled down, as rows arrive above it; give `key` when ids carry other characters (`open:docs/a.md`), as `select` and `selected` still use the id |
 | `scroll_to` | with `height` or `grow`, the scrolling body's `scroll_to`: reveals row n (one-based, counted as `measure` counts) when it changes, or `{ y = state.y, seq = n }` scrolls back to the `y` `measure` told (past 200 rows, the `y` its `ui.list`'s `range` told) |
 | `selected` | id of the selected row |
@@ -6846,9 +6904,15 @@ A whole mod using it, with state: `app/components/demos/contact-inspector.luau`.
 
 | Prop | Meaning |
 | --- | --- |
+| `action` | optional public action name for selection. Exposes each conversation id to view readers. Use unique, opaque ids |
+| `adaptive_time` | publish the pane width rule for timed rows independently of selection. Below the inline minimum, place time under the name. Pending measurement stays inline |
 | `conversations` | the rows: { id, name, preview?, time? (already formatted, "9:41", "Tue"), unread? (a count), online?, avatar? (an image file), color?, mine? (the last message is yours: "You: " before it), draft? (the preview is an unsent draft), verified? (a shield after the name) } |
 | `empty` | text shown when there are no conversations (default "No conversations yet") |
 | `event` | key of the message a click sends, default "select": { select = id } |
+| `list_id` | for large inboxes in a bounded parent, a unique ui.list id. The list owns scrolling and builds only the requested rows |
+| `measured_width` | last measured pane width in points when pane_width is absent |
+| `pane_width` | optional fixed pane width in points for adaptive_time |
+| `reuse_rows` | with list_id, reuse frozen rows when all scalar inputs match. Requires pure avatar and count-bubble components |
 | `selected` | the id of the open conversation |
 | `to` | mod to send clicks to, if not the drawing one |
 
@@ -8191,12 +8255,13 @@ tabbed { id = "example", start = "component:terminal" }
 | `add_menu` | a menu the + button opens under itself: { open, dismiss (message on a click outside), content, width? } |
 | `closable` | show × on every tab, not only the selected one |
 | `close` | key of the message the × sends, default "close": { close = id } |
+| `close_actions` | optional local declarations by explicit tab id. The guard receives pinned (default false). Recheck it in update. Unlisted tabs and strips with to keep private messages. |
 | `context` | key of the message a right-click sends, default "tab_menu": { tab_menu = id } |
 | `event` | key of the message a click sends, default "select": { select = id } |
 | `grow` | stretch the tabs to share the width equally |
 | `in_bar` | drawn in a title bar or toolbar with its own bottom line: the strip draws no line of its own (`.tabs-in-bar`) |
 | `selected` | id of the selected tab |
-| `tabs` | list of { id, label, icon?, status? ("working" spinner, "blocked", "done", "idle" dot), badge? (count or text), closable? (false: never a ×), tooltip?, msg? (sent instead of the select message), carry?, carry_label?, carry_end?, accept?, drop_over? } |
+| `tabs` | list of { id, label, icon?, status? ("working" spinner, "blocked", "done", "idle" dot), badge? (count or text), closable? (false: never a ×), pinned? (pin instead of ×), tooltip?, msg? (sent instead of the select message), carry?, carry_label?, carry_end?, accept?, drop_over? } |
 | `to` | mod to send messages to, if not the drawing one |
 | `variant` | "pills" (default), "underline", "outline", "cards", "compact", "classic", "square" "curved" (the selected tab joins what is under the strip: put the strip right on top of a card of the same color) or "browser" (grey fixed-width tabs, the selected one white and raised: give `width`); or any look a stylesheet defines with `.tabs-<look>` and `.tabs-<look>-tab` rules |
 | `width` | each tab's width in pixels: labels truncate and the × sits at the far end, as in a browser |
@@ -8395,7 +8460,7 @@ A whole mod using it, with state: `app/components/demos/action-tiles.luau`.
 
 | Prop | Meaning |
 | --- | --- |
-| `commands` | list of { id, label, icon?, detail?, shortcut? (kbd keys, "cmd-t"), group?, keywords?, disabled? } |
+| `commands` | list of { id, label, icon?, detail?, shortcut? (kbd keys, "cmd-t"), group?, keywords?, disabled?, disabled_reason?, action? }. Use unique ids. An action name publishes that command by id. While disabled, a nonempty disabled_reason replaces detail. |
 | `dismiss` | message sent to the parent on Esc or a click outside |
 | `empty` | text when nothing matches (default "No matching commands") |
 | `event` | key of the message sent to the parent when a command runs, default "run": { run = id } |

@@ -1,0 +1,23 @@
+{
+  "available": true,
+  "vault": {
+    "path": "/tmp/Moonbase",
+    "name": "Moonbase"
+  },
+  "status": "ready",
+  "counts": {
+    "all": 12,
+    "notes": 7,
+    "wiki": 3,
+    "raw": 1,
+    "journal": 1
+  },
+  "tags": [
+    { "tag": "learning", "count": 4 },
+    { "tag": "pkm", "count": 3 }
+  ],
+  "today": "2026-11-30",
+  "today_path": "journal/2026-11-30.md",
+  "enhancing": [],
+  "version": 1
+}

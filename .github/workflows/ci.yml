@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: '21 7 * * *'
   workflow_dispatch:
 
 # Deny by default; every job below declares the scopes it needs.
@@ -14,7 +16,7 @@ permissions: {}
 # its exact commit, and in one shared group a newer push would replace a
 # run still queued.
 concurrency:
-  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
@@ -40,11 +42,6 @@ jobs:
   # the commits its event recorded, so re-running an old run checks the
   # code that run checks out.
   #
-  # `build` lists what cannot affect the lints, tests or app checks, rather
-  # than what can: a path nobody thought of runs everything. The website
-  # (and netlify.toml, which only Netlify reads) sets `site` instead, so its
-  # scripts and TOML get the repository-wide checks on one small runner
-  # rather than every platform's build.
   changes:
     name: Changes
     runs-on: ubuntu-24.04
@@ -53,10 +50,32 @@ jobs:
       contents: read # compare commits
       actions: read # find main's commits whose CI passed
     outputs:
-      workflows: ${{ steps.classify.outputs.workflows }}
+      aar: ${{ steps.classify.outputs.aar }}
+      audits: ${{ steps.classify.outputs.audits }}
       build: ${{ steps.classify.outputs.build }}
-      site: ${{ steps.classify.outputs.site }}
+      catalogue: ${{ steps.classify.outputs.catalogue }}
+      examples: ${{ steps.classify.outputs.examples }}
+      features: ${{ steps.classify.outputs.features }}
       guide: ${{ steps.classify.outputs.guide }}
+      kotlin: ${{ steps.classify.outputs.kotlin }}
+      lint: ${{ steps.classify.outputs.lint }}
+      mail: ${{ steps.classify.outputs.mail }}
+      package: ${{ steps.classify.outputs.package }}
+      pi: ${{ steps.classify.outputs.pi }}
+      planner: ${{ steps.classify.outputs.planner }}
+      products: ${{ steps.classify.outputs.products }}
+      required: ${{ steps.classify.outputs.required }}
+      provider_dirs: ${{ steps.classify.outputs.provider_dirs }}
+      providers: ${{ steps.classify.outputs.providers }}
+      repository: ${{ steps.classify.outputs.repository }}
+      rune: ${{ steps.classify.outputs.rune }}
+      site: ${{ steps.classify.outputs.site }}
+      smoke: ${{ steps.classify.outputs.smoke }}
+      swift: ${{ steps.classify.outputs.swift }}
+      t3: ${{ steps.classify.outputs.t3 }}
+      types: ${{ steps.classify.outputs.types }}
+      ui: ${{ steps.classify.outputs.ui }}
+      workflows: ${{ steps.classify.outputs.workflows }}
       macos: ${{ steps.runners.outputs.macos }}
       linux_arm: ${{ steps.runners.outputs.linux_arm }}
     steps:
@@ -97,74 +116,16 @@ jobs:
             echo "$1=$labels"
           }
           { pick macos "$MACOS" macos-15; pick linux_arm "$LINUX_ARM" ubuntu-24.04-arm; } | tee -a "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: classify
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-          SHA: ${{ github.sha }}
-        run: |
-          set -euo pipefail
-          all() {
-            echo "$1: running every job"
-            printf 'workflows=true\nbuild=true\nsite=true\nguide=true\n' >> "$GITHUB_OUTPUT"
-            exit 0
-          }
-          case $EVENT in
-            pull_request) from=$BASE to=$HEAD ;;
-            push)
-              to=$SHA
-              # main's commits whose CI passed, from its newest 100 passing runs.
-              gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=100" \
-                --jq '.workflow_runs[].head_sha' | sort -u > passed
-              # The newest of this commit's ancestors among them.
-              from=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$SHA&per_page=100" --jq '.[1:][].sha' |
-                grep -Fxf passed -m1 || true)
-              [[ -n $from ]] || all "no passing CI run among this commit's last 100 ancestors"
-              ;;
-            *) all "$EVENT" ;;
-          esac
-          echo "Changes from $from to $to:"
-          compare=$(gh api "repos/$GITHUB_REPOSITORY/compare/$from...$to")
-          # The API lists at most 300 files.
-          (( $(jq '.files | length' <<<"$compare") < 300 )) || all "300 files or more"
-          # Renames count under both names.
-          files=$(jq -r '.files[] | .filename, (.previous_filename // empty)' <<<"$compare")
-          echo "$files"
-          workflows=false
-          build=false
-          site=false
-          guide=false
-          while IFS= read -r file; do
-            [[ -n $file ]] || continue
-            [[ $file != .github/* ]] || workflows=true
-            # The WASM guide page is generated from its Markdown by a tool
-            # in website/tools; a change to any of them, or to this workflow,
-            # checks it is still current.
-            case $file in
-              website/* | docs/wasm-providers.md | .github/workflows/ci.yml) guide=true ;;
-            esac
-            case $file in
-              # Built by nothing here, wherever its scripts or TOML are: the
-              # site job checks their size, sort markers and formatting.
-              website/* | netlify.toml) site=true ;;
-              # TOML anywhere else is formatted by the lint job (taplo).
-              *.toml) build=true ;;
-              # The checks job holds the file size limit, which covers these
-              # wherever they are, the paths skipped below included.
-              *.rs | *.py | *.sh | *.swift | *.luau) build=true ;;
-              # Read by nothing that is built, linted or checked here.
-              homebrew/* | LICENSE | README.md | AGENTS.md | CLAUDE.md) ;;
-              docs/*.md | docs/hero/*) ;;
-              # Packaging: package.yml checks these.
-              scripts/release/* | assets/macos/*) ;;
-              # Other workflows: zizmor checks these.
-              .github/*) [[ $file != .github/workflows/ci.yml ]] || build=true ;;
-              *) build=true ;;
-            esac
-          done <<<"$files"
-          printf 'workflows=%s\nbuild=%s\nsite=%s\nguide=%s\n' "$workflows" "$build" "$site" "$guide" | tee -a "$GITHUB_OUTPUT"
+        run: python3 -B scripts/ci/plan.py --github
 
   # Audits the workflows themselves: template injection, over-broad
   # permissions, unpinned actions, persisted credentials, cache poisoning.
@@ -191,7 +152,7 @@ jobs:
     name: Format, Luau types, and providers
     needs: [changes, zizmor]
     if: >-
-      !cancelled() && needs.changes.outputs.build == 'true' &&
+      !cancelled() && needs.changes.outputs.lint == 'true' &&
       (needs.zizmor.result == 'success' || needs.zizmor.result == 'skipped')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -218,25 +179,37 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Check formatting (Rust and TOML)
         run: just format-check
-      - name: Check the keep-sorted regions
-        run: just check-sorted
-      - name: Test which runners CI's legs take
-        run: just test-ci-runners
       - name: Check Cargo.lock is in sync
+        if: needs.changes.outputs.build == 'true'
         run: just lockfile-check
       - name: Check the component types are current
+        if: needs.changes.outputs.types == 'true'
         run: just component-types-check
       - name: Check the provider types are current
+        if: needs.changes.outputs.types == 'true'
         run: just provider-types-check
       - name: Test the T3 process provider
+        if: needs.changes.outputs.t3 == 'true'
         run: just test-t3
       - name: Type-check the app's Luau
+        if: needs.changes.outputs.types == 'true'
         run: just types
       - name: Type-check the example apps' Luau
+        if: needs.changes.outputs.types == 'true'
         run: just types examples
+      - name: Check changed Wasm providers
+        if: needs.changes.outputs.provider_dirs != '[]'
+        env:
+          DIRECTORIES: ${{ needs.changes.outputs.provider_dirs }}
+        run: |
+          while read -r dir; do
+            just providers "$dir"
+          done < <(jq -r '.[]' <<<"$DIRECTORIES")
       - name: Lint and build the Wasm providers
+        if: needs.changes.outputs.providers == 'true'
         run: just providers
       - name: Lint and build the example apps' Wasm providers
+        if: needs.changes.outputs.providers == 'true'
         run: just providers-examples
 
   # Lints, tests and the headless app check on every platform the release
@@ -266,9 +239,6 @@ jobs:
       - name: Clean the self-hosted checkout but its build
         if: runner.environment == 'self-hosted'
         run: scripts/ci-clean-self-hosted.sh
-      - name: Check the file size limit
-        # The checks job has no `just`; this is the script `just check-file-size` runs.
-        run: scripts/check-file-size.sh
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
         run: scripts/install-linux-deps.sh
@@ -285,6 +255,28 @@ jobs:
         with:
           version: 0.17.0
           use-cache: false
+      # Zig's Git transport intermittently fails to unpack Aro on Windows.
+      # Seed the same global cache Ghostty uses, with translate_c's exact pin.
+      - name: Prefetch Ghostty's Aro dependency over HTTPS
+        if: runner.os == 'Windows'
+        run: |
+          rev=d0c8c4d9c55daa7ef6e40cf0f630a5b5e900989b
+          expected=aro-0.0.0-JSD1QtuBNwCASyBtNF3pqTl_W3oAJQGEVyFAtrBSE_Pa
+          cd "$(mktemp -d)"
+          if curl -fsSL --retry 3 --retry-all-errors --max-time 60 \
+            "https://codeberg.org/ziglang/arocc/archive/$rev.tar.gz" -o aro.tar.gz &&
+            echo '42f5ac4d1fb7c55ad4073dc462b02d485ace4da6d7fc29b35acfa99e28f2cb7d  aro.tar.gz' | sha256sum -c -; then
+            # Zig 0.17 reports the right hash for the tarball but keeps its
+            # arocc/ wrapper in the cache, so translate_c rejects it on reuse.
+            tar -xzf aro.tar.gz
+            actual=$(zig fetch ./arocc)
+            if [[ "${actual%$'\r'}" != "$expected" ]]; then
+              echo 'Unexpected Aro package hash' >&2
+              exit 1
+            fi
+          else
+            echo 'Aro archive unavailable or repacked; Zig will fetch the original Git dependency.'
+          fi
       # Four platforms' caches overflow the repository's 10 GB, so they
       # evicted each other and runs built cold. ARM Linux, the largest,
       # builds cold every time instead, beside the `rune` and `features` jobs
@@ -305,7 +297,7 @@ jobs:
       # no key, no network past the download. Pinned by version and hash;
       # move both together (SHA256SUMS on pi's release has the hash).
       - name: Install pi
-        if: matrix.runner == 'ubuntu-24.04'
+        if: matrix.runner == 'ubuntu-24.04' && needs.changes.outputs.pi == 'true'
         env:
           PI_VERSION: 1.5.0
           PI_SHA256: df870ba0e344cb7b3358d8d8f19397b8b8d225a8669784736ad68a5c2169d53b
@@ -317,7 +309,7 @@ jobs:
           "$RUNNER_TEMP/pi/pi" --version
           echo "PILOT_PI=$RUNNER_TEMP/pi/pi" >> "$GITHUB_ENV"
       - name: Test Pilot against the real pi
-        if: matrix.runner == 'ubuntu-24.04'
+        if: matrix.runner == 'ubuntu-24.04' && needs.changes.outputs.pi == 'true'
         run: cargo test --locked -p moonframe-pi -- --include-ignored
       # A workspace build unifies features and can hide accidental defaults.
       # The dependency boundaries differ by platform, so every runner checks
@@ -329,7 +321,7 @@ jobs:
         run: cargo run --locked -p moonframe-app -- --check --no-user app
       - name: Load every example app headlessly
         run: |
-          cargo build --locked -p moonframe-app -p moonframe-host-example -p moonframe-portable-example
+          cargo build --locked -p moonframe-app -p moonframe-host-example -p moonframe-portable-example --features moonframe-app/moondata
           scripts/check-examples.sh "target/debug/moonframe$EXE" "target/debug/host-example$EXE" "target/debug/portable-example$EXE"
         env:
           EXE: ${{ runner.os == 'Windows' && '.exe' || '' }}
@@ -340,15 +332,10 @@ jobs:
           # --strip-trailing-cr: Git for Windows checks the skill out with CRLF.
           diff -u --strip-trailing-cr .claude/skills/moonframe-components/SKILL.md target/components.md
 
-  # The repository-wide checks a website change can break, without building
-  # anything. When `build` is set, lint and checks run these already.
-  site:
-    name: Site checks
-    needs: [changes, zizmor]
-    if: >-
-      !cancelled() && needs.changes.outputs.site == 'true' &&
-      needs.changes.outputs.build != 'true' &&
-      (needs.zizmor.result == 'success' || needs.zizmor.result == 'skipped')
+  repository:
+    name: Source policy and CI tests
+    needs: changes
+    if: needs.changes.outputs.repository == 'true' || needs.changes.outputs.planner == 'true' || needs.changes.outputs.site == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -359,16 +346,206 @@ jobs:
           persist-credentials: false
       - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
         with:
-          tool: taplo@0.10.0
+          tool: just@1.58.0,taplo@0.10.0
           fallback: none
-      - name: Check the file size limit
-        run: scripts/check-file-size.sh
-      - name: Check the keep-sorted regions
-        run: |
-          PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_check_sorted.py
-          python3 scripts/check-sorted.py
-      - name: Check TOML formatting
+      - run: just check-file-size check-sorted check-invariants test-sealed-bundles
+      - if: needs.changes.outputs.lint != 'true'
         run: taplo fmt --check
+      - if: needs.changes.outputs.site == 'true'
+        run: python3 website/tools/apps.py --check
+      - if: needs.changes.outputs.planner == 'true'
+        run: just test-ci-plan test-ci-runners
+
+  ui:
+    name: Luau and headless profiles
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: just@1.58.0,taplo@0.10.0
+          fallback: none
+      - run: scripts/install-linux-deps.sh
+      - uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
+        with:
+          version: 0.17.0
+          use-cache: false
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: checks
+          save-if: false
+      - run: cargo build --locked -p moonframe-app --features moondata
+      - if: needs.changes.outputs.catalogue == 'true'
+        run: |
+          just types app component-types-check provider-types-check
+          target/debug/moonframe --check --no-user app
+          target/debug/moonframe --no-user --catalogue app > target/components.md
+          diff -u .claude/skills/moonframe-components/SKILL.md target/components.md
+      - env:
+          EXAMPLES: ${{ needs.changes.outputs.examples }}
+        run: |
+          if jq -e 'index("*")' <<<"$EXAMPLES" >/dev/null; then
+            just types examples
+            scripts/check-examples.sh target/debug/moonframe
+          else
+            user=$(mktemp -d)
+            while read -r app; do
+              just types "examples/$app"
+              target/debug/moonframe --user "$user" app link "examples/$app" --yes
+              target/debug/moonframe --user "$user" --profile "$app" --check
+            done < <(jq -r '.[]' <<<"$EXAMPLES")
+          fi
+
+  # A shared dependency can affect several separate Cargo workspaces.
+  # Build their actual binaries once on a single runner, reusing dependencies.
+  smoke:
+    name: Load affected products
+    needs: changes
+    if: needs.changes.outputs.smoke != '[]'
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@073e1fd0bc889c9aee68dbaaa927cde1b5653a83 # v2.90.11
+        with:
+          tool: just@1.58.0
+          fallback: none
+      - run: rustup toolchain install
+      - env:
+          APPS: ${{ needs.changes.outputs.smoke }}
+          CARGO_TARGET_DIR: ${{ github.workspace }}/target/products
+        run: |
+          set -euo pipefail
+          while read -r app; do
+            just product "$app" ui
+          done < <(jq -r '.[]' <<<"$APPS")
+
+  products:
+    needs: [changes, zizmor]
+    if: >-
+      !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.products != '[]' &&
+      (needs.zizmor.result == 'success' || needs.zizmor.result == 'skipped')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/products.yml # zizmor: ignore[self-repository]
+    with:
+      matrix: ${{ needs.changes.outputs.products }}
+
+  package:
+    needs: [changes, zizmor]
+    if: >-
+      !cancelled() && github.event_name == 'pull_request' && needs.changes.result == 'success' &&
+      needs.changes.outputs.package != '[]' && (needs.zizmor.result == 'success' || needs.zizmor.result == 'skipped')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/package.yml # zizmor: ignore[self-repository]
+    with:
+      ref: ${{ github.sha }}
+      platforms: ${{ needs.changes.outputs.package }}
+
+  audits:
+    needs: changes
+    if: needs.changes.outputs.audits != '[]'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/supply-chain.yml # zizmor: ignore[self-repository]
+    with:
+      scopes: ${{ needs.changes.outputs.audits }}
+
+  kotlin:
+    name: Kotlin Luau runtime
+    needs: changes
+    if: needs.changes.outputs.kotlin == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: runtimes/moonkotlin
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Run components on the host VM
+        run: ./gradlew --console=plain testDebugUnitTest
+      - if: needs.changes.outputs.aar == 'true'
+        run: ./gradlew --console=plain assembleRelease
+      - if: needs.changes.outputs.aar == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: moonkotlin-release
+          path: runtimes/moonkotlin/build/outputs/aar/moonkotlin-release.aar
+          if-no-files-found: error
+
+  swift:
+    needs: changes
+    if: needs.changes.outputs.swift == 'true'
+    runs-on: xcode-27
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install just xcodegen swiftlint
+      # Exercise the consumer package before components-sync stages any files.
+      - run: swift test --quiet
+      - working-directory: runtimes/moonswift
+        run: just lint check app check-examples test ios-build store-audit
+
+  mail:
+    needs: changes
+    if: needs.changes.outputs.mail == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: apps/moonmail
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Client build prerequisites
+        run: ../../scripts/install-linux-deps.sh cmake pkg-config libssl-dev
+      - name: Install repository-pinned Rust
+        run: rustup show active-toolchain
+      - name: Build fixture image
+        run: docker build -f docker/test-maild.Dockerfile -t moonmail-test-maild:ci ../..
+      - name: Test both TLS modes against the image
+        run: python3 scripts/test_maild_docker.py moonmail-test-maild:ci
+      - name: Install coverage tools for the pinned compiler
+        run: rustup component add llvm-tools-preview
+      - name: Measure JMAP coverage with mocks and two-account Stalwart delivery
+        run: |
+          python3 -B scripts/jmap_coverage.py | tee jmap-coverage.txt
+          {
+            echo '### JMAP coverage'
+            echo '```text'
+            sed -n '/^Filename.*Regions/,$p' jmap-coverage.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - name: Verify IMAP and SMTP against Stalwart with both TLS modes
+        run: python3 -B scripts/test_stalwart_imap.py
 
   # docs.moonframe.dev's WASM guide is generated from docs/wasm-providers.md
   # by website/tools/wasm-guide.py: fail when the committed page is not what
@@ -404,7 +581,7 @@ jobs:
     name: Capability builds (${{ matrix.shard }}/3)
     needs: [changes, zizmor]
     if: >-
-      !cancelled() && needs.changes.outputs.build == 'true' &&
+      !cancelled() && needs.changes.outputs.features == 'true' &&
       (needs.zizmor.result == 'success' || needs.zizmor.result == 'skipped')
     # A third of the selections each, side by side.
     strategy:
@@ -458,7 +635,7 @@ jobs:
     name: Rune build (${{ matrix.runner }})
     needs: [changes, zizmor]
     if: >-
-      !cancelled() && needs.changes.outputs.build == 'true' &&
+      !cancelled() && needs.changes.outputs.rune == 'true' &&
       (needs.zizmor.result == 'success' || needs.zizmor.result == 'skipped')
     strategy:
       fail-fast: false
@@ -496,6 +673,53 @@ jobs:
           save-if: false
       - name: Test the Rune build
         run: scripts/check-rune.sh
+      - name: Exercise Rune's desktop routing and supervised audio child
+        run: |
+          cargo test --locked -p moonframe-app -p moonframe-rune --no-default-features --features moonframe-app/rune,moonframe-app/desktop desktop::tests
+
+  desktop:
+    name: Desktop playback (${{ matrix.runner }})
+    needs: [changes, zizmor]
+    if: >-
+      !cancelled() && needs.changes.outputs.build == 'true' &&
+      (needs.zizmor.result == 'success' || needs.zizmor.result == 'skipped')
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-15, ubuntu-24.04]
+    runs-on: ${{ fromJSON(matrix.runner == 'macos-15' && needs.changes.outputs.macos || matrix.runner == 'ubuntu-24.04-arm' && needs.changes.outputs.linux_arm || toJSON(matrix.runner)) }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Our own runners keep target/ between jobs, so the next build
+          # compiles only what changed; the step below cleans the rest.
+          clean: ${{ runner.environment != 'self-hosted' }}
+      - name: Clean the self-hosted checkout but its build
+        if: runner.environment == 'self-hosted'
+        run: scripts/ci-clean-self-hosted.sh
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: scripts/install-linux-deps.sh
+      - name: Install the pinned Rust toolchain
+        run: rustup toolchain install
+      # The `checks` job's cache, read only: most dependencies are built the
+      # same, and saving another cache per job would overflow the 10 GB.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: runner.environment != 'self-hosted'
+        with:
+          shared-key: checks
+          save-if: false
+      - name: Exercise GPUI's starter with a supervised audio child
+        run: |
+          cargo test --locked -p moonframe-desktop
+          cargo test --locked -p moonframe-providers --features desktop --test desktop --test desktop_transport --test desktop_review
+          cargo test --locked -p moonframe-app --bin moonframe --no-default-features --features gpui,desktop desktop::tests
+          cargo test --locked -p moonframe-app --example desktop_session --example desktop_workbench --no-default-features --features gpui,desktop
+
 
   # Each change to Cargo.lock (or the toolchain) keys a new Rust cache, and
   # the old ones stay until GitHub evicts something to stay under its 10 GB:
@@ -538,18 +762,19 @@ jobs:
   # was skipped because Changes found nothing for it to check.
   ci-passed:
     name: CI passed
-    needs: [changes, zizmor, lint, checks, features, rune, site, wasm-guide]
+    needs: [changes, zizmor, lint, checks, features, desktop, rune, repository, ui, smoke, products, kotlin, swift, mail, audits, package, wasm-guide]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Require every job to pass or be skipped
+      - name: Require all selected jobs to succeed
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-          CHANGES: ${{ needs.changes.result }}
+          JOBS: ${{ toJSON(needs) }}
         run: |
-          test "$CHANGES" = success
-          for result in $RESULTS; do
-            [[ $result == success || $result == skipped ]]
-          done
+          jq -e '
+            . as $jobs |
+            .changes.result == "success" and
+            all(.[]; .result == "success" or .result == "skipped") and
+            all(.changes.outputs.required | fromjson | .[]; $jobs[.].result == "success")
+          ' <<<"$JOBS"

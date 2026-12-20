@@ -1,0 +1,15 @@
+day,model,requests,cost
+Mon,Sonnet,83,8.20
+Mon,Codex,52,6.05
+Tue,Sonnet,126,14.20
+Tue,Codex,82,9.81
+Wed,Sonnet,97,10.23
+Wed,Codex,41,5.20
+Thu,Sonnet,162,18.41
+Thu,Codex,110,12.58
+Fri,Sonnet,174,20.40
+Fri,Codex,99,10.95
+Sat,Sonnet,43,5.00
+Sat,Codex,63,8.50
+Sun,Sonnet,71,7.50
+Sun,Codex,80,9.11

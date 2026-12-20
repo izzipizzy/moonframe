@@ -1,0 +1,97 @@
+[
+  {
+    "target": {
+      "owner": "explorer",
+      "action": "explorer.select",
+      "id": "/sample/src/main.rs"
+    },
+    "previous": "12bc6928f5968627",
+    "current": "ca6ad45da43521a2",
+    "replay": {
+      "current": false,
+      "matches": true,
+      "revision": "12bc6928f5968627"
+    },
+    "explanation": {
+      "declared": {
+        "classes": [
+          "tree-row",
+          "tree-selected"
+        ],
+        "classes_omitted": false,
+        "selection": {
+          "predicate": "selected_item",
+          "selected": true
+        }
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [
+          "files"
+        ],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": 232
+      },
+      "unknown": [
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    }
+  },
+  {
+    "target": {
+      "owner": "inbox",
+      "action": "inbox.open",
+      "id": "2"
+    },
+    "previous": "987ad989c309842a",
+    "current": "d2c30c1a7e7f2022",
+    "replay": {
+      "current": false,
+      "matches": true,
+      "revision": "987ad989c309842a"
+    },
+    "explanation": {
+      "declared": {
+        "classes": [],
+        "classes_omitted": true,
+        "selection": {
+          "predicate": "open_item",
+          "selected": true
+        }
+      },
+      "observed": {
+        "disabled": false,
+        "draw_cause": "message delivered to update",
+        "last_event": {
+          "cause": "message delivered to update",
+          "kind": "draw",
+          "succeeded": true
+        },
+        "module_path": null,
+        "owner_has_error": false,
+        "reads": [],
+        "reads_omitted": false,
+        "selected": true,
+        "source_line": null
+      },
+      "unknown": [
+        "winning_style",
+        "allocated_bounds",
+        "presentation"
+      ],
+      "version": 1
+    }
+  }
+]

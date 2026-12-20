@@ -11,6 +11,11 @@ use {
 // keep-sorted start
 mod access;
 mod blocking;
+mod causal;
+mod causal_query;
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod causal_tests;
 mod document;
 mod embed;
 mod ends;
@@ -20,6 +25,8 @@ mod icon;
 mod input;
 mod instance;
 mod layout;
+mod layout_constraints;
+mod layout_hit;
 mod list_scroll;
 mod map;
 mod pointer;
@@ -27,18 +34,24 @@ mod read;
 mod revision_timeline;
 mod rows;
 mod snapshot;
+mod style_provenance;
 mod text_marks;
 mod tokens;
+mod transition;
 mod video;
+mod width;
 // keep-sorted end
 
 pub use {
-    blocking::*, document::*, embed::*, ends::*, font_size::*, gesture::*, icon::*, input::*,
-    instance::*, layout::*, list_scroll::*, map::*, pointer::*, revision_timeline::*, rows::*,
-    snapshot::*, tokens::*, video::*,
+    blocking::*, causal::*, document::*, embed::*, ends::*, font_size::*, gesture::*, icon::*,
+    input::*, instance::*, layout::*, layout_constraints::*, layout_hit::LayoutHit, list_scroll::*,
+    map::*, pointer::*, revision_timeline::*, rows::*, snapshot::*, style_provenance::*, tokens::*,
+    transition::*, video::*, width::WidthDecision,
 };
 
-pub(crate) use read::{CapturedList, MAX_NODES, element_keys, read, read_list_row, read_view};
+pub(crate) use read::{
+    CapturedList, CheckedRows, MAX_NODES, element_keys, read, read_list_row, read_view,
+};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Node {
@@ -88,13 +101,22 @@ impl Node {
     /// Calls `found` with each instance in the tree, outermost first. It does
     /// not look inside instances: each draws its own view.
     pub fn instances(&self, found: &mut dyn FnMut(&Instance)) {
-        let all = |nodes: &[Node], found: &mut dyn FnMut(&Instance)| {
+        self.mounts(&mut |node| {
+            if let Self::Instance(instance) = node {
+                found(instance);
+            }
+        });
+    }
+
+    /// Named mounts and instances in the same traversal, excluding sleeping panes.
+    pub(crate) fn mounts(&self, found: &mut dyn FnMut(&Node)) {
+        let all = |nodes: &[Node], found: &mut dyn FnMut(&Node)| {
             for node in nodes {
-                node.instances(found);
+                node.mounts(found);
             }
         };
         match self {
-            Self::Instance(instance) => found(instance),
+            Self::Instance(_) | Self::Mount(_) => found(self),
             Self::Stack(stack) => all(&stack.children, found),
             Self::Panel(panel) => {
                 all(&panel.actions, found);
@@ -107,9 +129,9 @@ impl Node {
             },
             Self::Popover(popover) => {
                 all(&popover.anchor, found);
-                popover.content.instances(found);
+                popover.content.mounts(found);
             },
-            Self::Overlay(overlay) => overlay.content.instances(found),
+            Self::Overlay(overlay) => overlay.content.mounts(found),
             Self::List(list) => all(&list.rows, found),
             Self::Image(image) => all(&image.overlay, found),
             _ => {},
@@ -167,10 +189,18 @@ impl Node {
     }
 }
 
+tokens! {
+    /// A closed presentation key for the enclosing action's disabled reason.
+    ReasonDisplay {
+        DisabledReasonPrefix = "disabled_reason_prefix",
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Text {
     pub look: Look,
     pub text: String,
+    pub reason_display: Option<ReasonDisplay>,
     pub tone: Option<Tone>,
     pub size: Option<FontSize>,
     pub weight: Option<Weight>,
@@ -199,6 +229,7 @@ impl Text {
         Self {
             look: Look::default(),
             text,
+            reason_display: None,
             tone: None,
             size: None,
             weight: None,
@@ -235,10 +266,41 @@ pub enum Action {
     Window(String),
 }
 
+/// A named click on a logical target. The drawing instance scopes the ID.
+/// The message stays on the control and is resolved again at dispatch time.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct SemanticAction {
+    pub id: String,
+    pub action: String,
+}
+
+impl Node {
+    pub fn semantic_action(&self) -> Option<&SemanticAction> {
+        self.control_extras()?.semantic.as_deref()
+    }
+
+    fn control_extras(&self) -> Option<&Extras> {
+        match self {
+            Self::Stack(stack) => Some(&stack.extras),
+            Self::Button(button) => Some(&button.extras),
+            Self::Item(item) => Some(&item.extras),
+            _ => None,
+        }
+    }
+}
+
 /// What an element does besides its click: on stacks, buttons and items,
 /// and on texts, badges, icons and images, which take no click.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Extras {
+    /// Explicit public metadata for a control's existing click.
+    pub semantic: Option<Box<SemanticAction>>,
+    /// Declared rows retain their public identity even without a click.
+    pub declaration: Option<Box<ActionDeclaration>>,
+    /// Only a declared predicate can explain a stack or item's selected bit.
+    pub selection: Option<SelectionPredicate>,
+    /// The width decision used to build this control, even if a child is absent.
+    pub layout: Option<WidthDecision>,
     /// Text shown under the pointer after it rests on the control.
     pub tooltip: Option<String>,
     /// What a right-click (or a two-finger click) does: open a context menu.
@@ -255,9 +317,68 @@ pub struct Extras {
     pub held: bool,
 }
 
+tokens! {
+    /// Which comparison determined selection, without its operands.
+    SelectionPredicate {
+        // keep-sorted start
+        KeyboardCursor = "keyboard_cursor",
+        OpenItem = "open_item",
+        SelectedItem = "selected_item",
+        // keep-sorted end
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct ActionDeclaration {
+    pub enabled: bool,
+    pub reason: AvailabilityReason,
+    pub effects: Vec<ActionEffect>,
+    pub line: Option<u32>,
+    /// Owner-local definition of the callback when recorded.
+    pub availability_line: Option<u32>,
+    pub(crate) guard_input: Option<Box<GuardInput>>,
+}
+
+#[derive(Clone, PartialEq)]
+pub(crate) struct GuardInput {
+    pub name: String,
+    pub value: bool,
+}
+
+impl std::fmt::Debug for GuardInput {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("GuardInput(..)")
+    }
+}
+
+tokens! {
+    AvailabilityReason {
+        // keep-sorted start
+        Available = "available",
+        Clean = "clean",
+        Dirty = "dirty",
+        NoText = "no_text",
+        Saving = "saving",
+        Unavailable = "unavailable",
+        // keep-sorted end
+    }
+}
+
+tokens! {
+    ActionEffect {
+        // keep-sorted start
+        Reload = "reload",
+        Send = "send",
+        Write = "write",
+        // keep-sorted end
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Button {
     pub look: Look,
+    /// Optional developer metadata. Never part of the click or public target.
+    pub declaration: Option<Box<ActionDeclaration>>,
     /// Empty for an icon-only button.
     pub label: String,
     /// Drawn before the label.

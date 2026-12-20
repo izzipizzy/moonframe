@@ -98,6 +98,15 @@ impl<'w> Draw<'w> for List {
         }
         let shown = rows_of.shown(scrolled, height, self.count);
         let built = self.start..self.start + self.rows.len();
+        moonframe_core::perf::list(
+            "gpui",
+            place.owner,
+            &self.id,
+            self.count,
+            height,
+            &shown,
+            &built,
+        );
         if shown.start < built.start || shown.end > built.end {
             painter
                 .list_requests

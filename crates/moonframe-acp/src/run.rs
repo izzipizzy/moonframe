@@ -336,7 +336,7 @@ impl Run {
         let servers = if self.allow == Allow::None {
             Vec::new()
         } else {
-            moonframe_providers::mcp::servers(&self.id, self.agent.name)
+            moonframe_providers::mcp::for_owner(&self.owner, &self.id, self.agent.name)
         };
         self.request_rpc(
             "session/new",

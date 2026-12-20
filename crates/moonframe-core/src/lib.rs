@@ -32,6 +32,7 @@ mod data;
 mod diagnostic;
 pub mod entries;
 mod error;
+mod file_drag;
 mod keys;
 mod menus;
 mod module;
@@ -46,11 +47,14 @@ mod roots;
 mod schema;
 mod scroll_follow;
 mod style;
+#[cfg(feature = "moondata")]
+pub mod transform;
 mod view_access;
 mod vm;
 mod window;
 pub mod words;
 mod workspace;
+pub mod xml;
 // keep-sorted end
 
 pub use {
@@ -58,6 +62,7 @@ pub use {
     data::{Data, ListSource, SharedList},
     diagnostic::{ViewDiagnostic, ViewLevel},
     error::Error,
+    file_drag::file_drag_paths,
     keys::{Chord, KeyAnswer, Keys, Once, Pressed},
     menus::{About, AppMenu, MenuCommand, MenuEntry},
     module::Meta,
@@ -67,12 +72,14 @@ pub use {
     read::MAX_DOCUMENT,
     request::{
         APP, AccessibilityRequest, AllowFiles, AllowHttp, AppIcon, Appearance, Awake, Capture,
-        Captured, CornerAt, CornerRequest, Devtools, DevtoolsPlace, Dock, Edit, EditChange,
-        FrontApp, FrontSelection, Guard, Hotkey, ICON_TYPES, MAX_DROPPED, MAX_SELECTION,
-        MAX_SOURCE, MAX_ZOOM, MIN_ZOOM, Notification, Paper, Pdf, PdfSource, Pick, PickBlock,
-        PickKind, PickedBlock, PrivacyPane, PrivacyRequest, Request, SOUND_TYPES, ScratchWindow,
-        Selected, SelectionRequest, Share, Sound, Splice, StatusEntry, StatusIcon, StatusItem,
-        StatusLook, TextOf, TextRequest, TryVariant, WindowRequest, public_address,
+        Captured, CornerAt, CornerRequest, DesktopCommand, DesktopComponent, DesktopComponentSize,
+        DesktopRequest, DesktopScope, DesktopStateSchema, Devtools, DevtoolsPlace, Dock, Edit,
+        EditChange, FrontApp, FrontSelection, Guard, Hotkey, ICON_TYPES, MAX_DROPPED,
+        MAX_SELECTION, MAX_SOURCE, MAX_ZOOM, MIN_ZOOM, Notification, NowPlaying, Paper, Pdf,
+        PdfSource, Pick, PickBlock, PickKind, PickedBlock, PrivacyPane, PrivacyRequest, Request,
+        SOUND_TYPES, ScratchWindow, Selected, SelectionRequest, Share, Sound, Splice, StatusEntry,
+        StatusIcon, StatusItem, StatusLook, TextOf, TextRequest, TryVariant, WindowRequest,
+        public_address,
     },
     roots::{AppLayer, Roots, mod_name},
     schema::{
@@ -84,15 +91,22 @@ pub use {
         Shade, Shadow, ShadowLayer, ShadowPreset, Sides, States, Style, Stylesheet, Token,
         Transition, TransitionKind,
     },
-    view_access::{Acting, MAX_VIEW_NODES, ViewAct, ViewNode, ViewTree},
+    view_access::{
+        Acting, MAX_VIEW_NODES, ViewAct, ViewList, ViewNode, ViewTree,
+        actions::{ActionCatalog, ActionError, ActionPermission, ActionScope, ViewAction},
+        query::{ActionSnapshot, ActionSubscription},
+    },
     vm::printable,
     window::{
         Chrome, Display, Material, ModWindowSize, Platform, ScreenCorner, Titlebar, WindowPlace,
         WindowState,
     },
     workspace::{
-        DEMO, DEVTOOLS, DEVTOOLS_ACTIVITY, FEEDBACK, FEEDBACK_WINDOW, PROVIDER, SHELL, Slot, TOPIC,
-        ViewContext, ViewDiagnostics, Workspace,
+        CaptureError, CaptureGrant, CapturePicker, ComponentCapture, ComponentReplay, DEMO,
+        DEVTOOLS, DEVTOOLS_ACTIVITY, EditPreview, EditUndo, FEEDBACK, FEEDBACK_WINDOW, InertView,
+        PROVIDER, PreparedCatalogue, PreparedShell, ReplayJob, ReplayResult, ReplayedEdit, SHELL,
+        ShellLoader, ShellReload, Slot, TOPIC, ViewCause, ViewContext, ViewDiagnostics, ViewSample,
+        ViewWork, Workspace,
     },
 };
 

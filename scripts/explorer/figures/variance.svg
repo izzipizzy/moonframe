@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1090" height="630" role="img" aria-labelledby="title desc">
+<title id="title">The Luau view and checked reader varied together</title><desc id="desc">One dot per live launch. Horizontal position shows time spent in the view before traversal. Vertical position shows time spent reading the tree.</desc>
+<g font-family="Helvetica Neue, Arial, sans-serif">
+<rect x="0.00" y="0" width="1090.00" height="630" fill="#f9faf8"/>
+<text x="40" y="38" font-size="14" fill="#096c74" font-weight="700" text-anchor="start">MOONFRAME / LUAU / MACOS GUEST</text>
+<text x="38" y="86" font-size="37" fill="#132d42" font-weight="700" text-anchor="start">Slow reads often followed slow views</text>
+<text x="40" y="123" font-size="17" fill="#132d42" font-weight="400" text-anchor="start">Each dot is one launch. Both axes use medians of the same warm selection changes.</text>
+<circle cx="833.00" cy="117.00" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<text x="846" y="123" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Iterator</text>
+<circle cx="953.00" cy="117.00" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<text x="966" y="123" font-size="16" fill="#132d42" font-weight="400" text-anchor="start">Callback</text>
+<text x="92" y="185" font-size="23" fill="#132d42" font-weight="700" text-anchor="start">GPUI</text>
+<text x="502" y="185" font-size="18" fill="#486176" font-weight="600" text-anchor="end">r = 0.944</text>
+<text x="78" y="490.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0 ms</text>
+<rect x="92.00" y="485.0" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="78" y="445.6666666666667" font-size="15" fill="#486176" font-weight="400" text-anchor="end">1 ms</text>
+<rect x="92.00" y="440.6666666666667" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="78" y="401.3333333333333" font-size="15" fill="#486176" font-weight="400" text-anchor="end">2 ms</text>
+<rect x="92.00" y="396.3333333333333" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="78" y="357.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">3 ms</text>
+<rect x="92.00" y="352.0" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="78" y="312.66666666666663" font-size="15" fill="#486176" font-weight="400" text-anchor="end">4 ms</text>
+<rect x="92.00" y="307.66666666666663" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="78" y="268.33333333333337" font-size="15" fill="#486176" font-weight="400" text-anchor="end">5 ms</text>
+<rect x="92.00" y="263.33333333333337" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="78" y="224.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">6 ms</text>
+<rect x="92.00" y="219.0" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="92.0" y="513" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="92.00" y="219" width="1.00" height="266" fill="#d5e0e1"/>
+<text x="228.66666666666666" y="513" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1 ms</text>
+<rect x="228.67" y="219" width="1.00" height="266" fill="#d5e0e1"/>
+<text x="365.3333333333333" y="513" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2 ms</text>
+<rect x="365.33" y="219" width="1.00" height="266" fill="#d5e0e1"/>
+<text x="502.0" y="513" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">3 ms</text>
+<rect x="502.00" y="219" width="1.00" height="266" fill="#d5e0e1"/>
+<circle cx="295.77" cy="339.90" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="427.07" cy="265.19" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="397.80" cy="228.65" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="430.43" cy="266.83" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="382.54" cy="280.72" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="424.83" cy="271.23" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="432.47" cy="253.34" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="375.89" cy="270.68" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="355.19" cy="293.21" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="286.24" cy="348.30" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="290.16" cy="349.29" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="446.81" cy="238.54" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="303.71" cy="343.75" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="294.47" cy="338.66" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="277.00" cy="340.32" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="288.62" cy="348.34" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<text x="297" y="550" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Luau view time →</text>
+<text x="620" y="185" font-size="23" fill="#132d42" font-weight="700" text-anchor="start">Rune</text>
+<text x="1030" y="185" font-size="18" fill="#486176" font-weight="600" text-anchor="end">r = 0.967</text>
+<text x="606" y="490.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">0 ms</text>
+<rect x="620.00" y="485.0" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="445.6666666666667" font-size="15" fill="#486176" font-weight="400" text-anchor="end">1 ms</text>
+<rect x="620.00" y="440.6666666666667" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="401.3333333333333" font-size="15" fill="#486176" font-weight="400" text-anchor="end">2 ms</text>
+<rect x="620.00" y="396.3333333333333" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="357.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">3 ms</text>
+<rect x="620.00" y="352.0" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="312.66666666666663" font-size="15" fill="#486176" font-weight="400" text-anchor="end">4 ms</text>
+<rect x="620.00" y="307.66666666666663" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="268.33333333333337" font-size="15" fill="#486176" font-weight="400" text-anchor="end">5 ms</text>
+<rect x="620.00" y="263.33333333333337" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="606" y="224.0" font-size="15" fill="#486176" font-weight="400" text-anchor="end">6 ms</text>
+<rect x="620.00" y="219.0" width="410.00" height="1" fill="#d5e0e1"/>
+<text x="620.0" y="513" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">0 ms</text>
+<rect x="620.00" y="219" width="1.00" height="266" fill="#d5e0e1"/>
+<text x="756.6666666666666" y="513" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">1 ms</text>
+<rect x="756.67" y="219" width="1.00" height="266" fill="#d5e0e1"/>
+<text x="893.3333333333333" y="513" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">2 ms</text>
+<rect x="893.33" y="219" width="1.00" height="266" fill="#d5e0e1"/>
+<text x="1030.0" y="513" font-size="15" fill="#486176" font-weight="400" text-anchor="middle">3 ms</text>
+<rect x="1030.00" y="219" width="1.00" height="266" fill="#d5e0e1"/>
+<circle cx="915.42" cy="252.68" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="914.12" cy="268.61" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="912.53" cy="253.59" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="907.65" cy="271.01" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="926.74" cy="239.20" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="891.80" cy="268.06" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="916.39" cy="244.08" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="937.16" cy="262.00" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="847.74" cy="289.94" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="886.54" cy="295.09" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="802.95" cy="338.62" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="828.15" cy="325.88" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="793.52" cy="346.53" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="909.54" cy="272.63" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<circle cx="776.54" cy="362.43" r="6" fill="#b35a33" stroke="white" stroke-width="1.5"/>
+<circle cx="794.23" cy="350.17" r="6" fill="#096c74" stroke="white" stroke-width="1.5"/>
+<text x="825" y="550" font-size="17" fill="#132d42" font-weight="500" text-anchor="middle">Luau view time →</text>
+<text x="40" y="599" font-size="16" fill="#486176" font-weight="400" text-anchor="start">Vertical axis shows checked read time. Pearson’s r describes how the two clocks moved together across builds.</text>
+</g></svg>

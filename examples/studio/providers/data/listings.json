@@ -1,0 +1,6 @@
+[
+  {"listing": "Harbor", "price": 780, "description": "Camera, battery and original charger included.", "available": true},
+  {"listing": "Mission", "price": 690, "description": "Body only. Charger not included.", "available": true},
+  {"listing": "Sunset", "price": 815, "description": "Camera with accessories. Local pickup.", "available": true},
+  {"listing": "Glen", "price": 710, "description": "Sold yesterday.", "available": false}
+]

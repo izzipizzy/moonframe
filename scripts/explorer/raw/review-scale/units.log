@@ -1,0 +1,74 @@
+   Compiling moonframe-core v1.10.0 (<repo>/crates/moonframe-core)
+   Compiling moonframe-providers v1.10.0 (<repo>/crates/moonframe-providers)
+    Finished `test` profile [unoptimized] target(s) in 19.64s
+     Running unittests src/lib.rs (target/debug/build/moonframe-core/9130978ffbcfedf9/out/moonframe_core-9130978ffbcfedf9)
+
+running 58 tests
+test workspace::capture::collect::tests::denied_or_unrepresentable_input_never_becomes_a_partial_capture ... ok
+test workspace::capture::collect::tests::mounted_owner_keeps_its_own_state_props_list_rows_and_window ... ok
+test workspace::capture::collect::tests::old_revision_cannot_follow_a_remount_and_mutated_props_are_rejected ... ok
+test workspace::capture::collect::tests::only_granted_reads_from_the_live_draw_survive_without_files_or_redraws ... ok
+test workspace::capture::collect::tests::rejects_broad_reads_private_builtins_unsupported_state_and_broken_owners ... ok
+test workspace::capture::collect::tests::repeated_payloads_are_bounded_before_cloning_the_checked_tree ... ok
+test workspace::capture::collect::tests::sleeping_owner_rejects_unrendered_input_and_state_changes ... ok
+test workspace::capture::collect::tests::stateful_component_keeps_entry_library_and_inherited_window ... ok
+test workspace::capture::edit::library::tests::approval_rescans_membership_and_rejects_a_changed_peer_even_with_an_unchanged_pick ... ok
+test workspace::capture::edit::library::tests::direct_dynamic_and_transitive_membership_follows_the_cache_without_running_views ... ok
+test workspace::capture::edit::library::tests::discovery_cost ... ignored, manual release timings for plans/component-discovery.md
+test workspace::capture::edit::library::tests::no_partial_result_for_missing_duplicated_or_insufficient_grants ... ok
+test workspace::capture::edit::library::tests::replay_outlives_workspace_and_cannot_approve_new_consumers ... ok
+test workspace::capture::edit::library::tests::same_named_remount_cannot_inherit_a_picked_revision ... ok
+test workspace::capture::edit::library::tests::sleeping_instances_still_need_permission_and_a_current_draw ... ok
+test workspace::capture::edit::library::tests::stateful_consumers_replay_distinct_inputs_and_recheck_every_draw ... ok
+test workspace::capture::edit::library::tests::worker_rejects_a_baseline_that_depends_on_a_live_closure ... ok
+test workspace::capture::edit::picked::tests::exact_disabled_pick_needs_no_files_and_cannot_be_retargeted ... ok
+test workspace::capture::edit::picked::tests::identical_owner_in_another_workspace_and_swapped_source_fail_closed ... ok
+test workspace::capture::edit::picked::tests::new_input_invalidates_the_pick_even_if_the_command_survives ... ok
+test workspace::capture::edit::picked::tests::same_action_in_an_importer_or_sibling_cannot_borrow_the_grant ... ok
+test workspace::capture::edit::presentation::tests::allowed_differences_cannot_mask_other_changes ... ok
+test workspace::capture::edit::presentation::tests::layout_and_style_are_opt_in_even_when_text_changes ... ok
+test workspace::capture::edit::presentation::tests::only_built_rows_count_and_recovery_checks_the_new_window ... ok
+test workspace::capture::edit::recovery::tests::a_racing_update_requires_a_fresh_preview ... ok
+test workspace::capture::edit::recovery::tests::identical_draw_can_restore_code_for_later_interactions ... ok
+test workspace::capture::edit::recovery::tests::identical_reload_different_reload_and_remount_break_continuity ... ok
+test workspace::capture::edit::recovery::tests::new_live_reads_require_authorization_and_reverse_reads_must_match ... ok
+test workspace::capture::edit::recovery::tests::original_initializer_cannot_migrate_or_send_on_new_state ... ok
+test workspace::capture::edit::recovery::tests::recovery_honors_the_original_presentation_permission ... ok
+test workspace::capture::edit::recovery::tests::recovery_is_unavailable_while_current_or_after_strict_undo ... ok
+test workspace::capture::edit::recovery::tests::recovery_keeps_new_state_props_inputs_and_rows_without_reading_disk ... ok
+test workspace::capture::edit::tests::intervening_draw_reload_or_remount_invalidates_both_directions ... ok
+test workspace::capture::edit::tests::original_must_replay_before_a_candidate_can_replace_it ... ok
+test workspace::capture::edit::tests::private_swap_and_undo_preserve_original_closures_props_and_scrolled_rows ... ok
+test workspace::capture::edit::tests::rejects_invalid_noop_effectful_and_non_text_changes_without_touching_live_mod ... ok
+test workspace::capture::edit::tests::staged_row_closures_and_view_stay_live_after_apply ... ok
+test workspace::capture::edit::tests::stalled_worker_never_owns_either_workspace_or_authorizes_a_later_draw ... ok
+test workspace::capture::edit::tests::worker_cannot_substitute_a_new_capture_of_the_same_clamped_range ... ok
+test workspace::capture::edit::tests::worker_checks_current_grant_before_and_after_and_rejects_non_replayable_upvalues ... ok
+test workspace::capture::edit::tests::worker_uses_frozen_components_translations_and_formatter_after_files_disappear ... ok
+test workspace::capture::picker::tests::cancellation_and_denial_consume_the_grant_without_falling_back_to_shell ... ok
+test workspace::capture::picker::tests::changed_draw_wrong_instance_and_expired_picker_fail_closed ... ok
+test workspace::capture::picker::tests::only_decorations_inherit_an_ancestor_hit ... ok
+test workspace::capture::picker::tests::picks_the_exact_disabled_or_enabled_palette_command_without_dispatch ... ok
+test workspace::capture::picker::tests::private_and_owner_only_hits_never_infer_a_public_command ... ok
+test workspace::capture::picker::tests::rejects_duplicate_remote_and_clipboard_controls_even_when_disabled ... ok
+test workspace::capture::picker::tests::remount_and_unapproved_component_input_cannot_reuse_the_hit ... ok
+test workspace::capture::portable::tests::bytes_and_depth_are_bounded_across_both_inputs ... ok
+test workspace::capture::portable::tests::external_owners_and_broken_children_are_not_reproductions ... ok
+test workspace::capture::portable::tests::plain_input_rejects_lossy_and_unrepresentable_values ... ok
+test workspace::capture::replay::tests::candidate_cannot_cross_owners_or_widen_the_input_set ... ok
+test workspace::capture::replay::tests::fresh_vm_uses_loaded_text_and_exact_state_without_init ... ok
+test workspace::capture::replay::tests::invalid_code_errors_broken_children_and_runaway_views_fail_closed ... ok
+test workspace::capture::replay::tests::replay_cannot_recover_live_upvalues ... ok
+test workspace::capture::replay::tests::replay_sandboxes_top_level_and_view_and_skips_init ... ok
+test workspace::capture::replay::tests::same_label_with_different_message_or_reads_is_a_mismatch ... ok
+test workspace::capture::replay::tests::stateful_component_rebuilds_scrolled_rows_from_in_memory_library_and_inputs ... ok
+
+test result: ok. 57 passed; 0 failed; 1 ignored; 0 measured; 756 filtered out; finished in 0.97s
+
+     Running unittests src/lib.rs (target/debug/build/moonframe-providers/cce776294a4b7ea0/out/moonframe_providers-cce776294a4b7ea0)
+
+running 1 test
+test window_agent::proposal::module::tests::only_the_matching_replay_can_approve_and_every_input_is_rechecked ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 184 filtered out; finished in 0.03s
+

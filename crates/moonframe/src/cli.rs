@@ -187,6 +187,13 @@ pub(crate) fn main(mut launch: Moonframe) -> ExitCode {
     // The app's own options, before logging, the lock or any state: they
     // may choose where those go. The rest is Moonframe's to read.
     let argv = std::env::args().skip(1).collect();
+    let (argv, agent_config) = match crate::launch::agent::parse_cli(argv) {
+        Ok(parsed) => parsed,
+        Err(message) => {
+            eprintln!("{message}");
+            return ExitCode::from(2);
+        },
+    };
     let argv = match crate::launch::take_options(&mut launch, argv) {
         Ok(argv) => argv,
         Err(message) => {
@@ -195,7 +202,7 @@ pub(crate) fn main(mut launch: Moonframe) -> ExitCode {
         },
     };
     #[cfg(all(
-        any(feature = "diagram", feature = "tracks"),
+        any(feature = "diagram", feature = "tracks", feature = "fs"),
         any(feature = "acp", feature = "chat")
     ))]
     crate::mcp::offer();
@@ -283,6 +290,10 @@ pub(crate) fn main(mut launch: Moonframe) -> ExitCode {
             return ExitCode::from(2);
         },
     };
+    if agent_config.is_some() && !args.opens_window() {
+        eprintln!("{name}: --agent requires opening a window");
+        return ExitCode::from(2);
+    }
     if cfg!(feature = "studio")
         && let Some(Command::Init(words)) = &args.command
     {
@@ -471,11 +482,23 @@ pub(crate) fn main(mut launch: Moonframe) -> ExitCode {
     // An app that runs once: a second launch hands over and quits (unless
     // it did so already, early: `Moonframe::hand_over_if_running`).
     if launch.single_instance
+        && agent_config.is_none()
         && let Some(user) = &folders.user
         && let Some(code) =
             crate::instance::claim_or_hand_over(user, folders.profile.as_deref(), links.clone())
     {
         return code;
+    }
+    if let Some(config) = agent_config
+        && launch.capture.is_none()
+    {
+        match crate::launch::agent::attach(config) {
+            Ok(agent) => launch.capture = Some(crate::launch::InitialCapture::Agent(agent)),
+            Err(message) => {
+                eprintln!("{name}: {message}");
+                return ExitCode::from(2);
+            },
+        }
     }
     let application =
         gpui_kit::application().with_assets(crate::assets::Assets::new(launch.assets));
@@ -625,40 +648,52 @@ pub(crate) fn main(mut launch: Moonframe) -> ExitCode {
         };
         #[cfg(feature = "profiler")]
         let options = crate::frame_log::window_options(options);
-        let opened = cx.open_window(options, |window, cx| {
-            if panel {
-                crate::panel::attach(window, cx);
-            }
-            let view = cx.new(|cx| {
-                let mut app = MoonframeApp::new(
-                    workspace,
-                    chrome,
-                    folders.clone(),
-                    backends,
-                    views,
-                    window,
-                    cx,
-                );
-                if let Some(name) = &component {
-                    app.show_component(name, cx);
+        crate::opening::window(
+            options,
+            move |window, cx| {
+                if panel {
+                    crate::panel::attach(window, cx);
                 }
-                app
-            });
-            let kept = placement.map(|(path, _)| path);
-            let view = cx.new(|cx| crate::app::MainWindow::new(view, kept, window, cx));
-            cx.new(|cx| Root::new(view, window, cx))
-        });
-        if let Err(error) = opened {
-            eprintln!("{}: unable to open a window: {error}", paths::name());
-            cx.quit();
-        }
-        if !background && !panel {
-            cx.activate(true);
-        }
-        // After the window: nothing waits for it, and it takes a while.
-        if let Err(problem) = crate::dock::set_icon(icon.as_deref()) {
-            tracing::warn!("{problem}");
-        }
+                let view = cx.new(|cx| {
+                    let mut app = MoonframeApp::new(
+                        workspace,
+                        chrome,
+                        folders.clone(),
+                        backends,
+                        views,
+                        window,
+                        cx,
+                    );
+                    if let Some(name) = &component {
+                        app.show_component(name, cx);
+                    }
+                    app
+                });
+                let kept = placement.map(|(path, _)| path);
+                let view = cx.new(|cx| {
+                    let mut main = crate::app::MainWindow::new(view, kept, window, cx);
+                    if let Some(capture) = launch.capture {
+                        main.install_capture(capture, cx);
+                    }
+                    main
+                });
+                cx.new(|cx| Root::new(view, window, cx))
+            },
+            move |opened, cx| {
+                if let Err(error) = opened {
+                    eprintln!("{}: unable to open a window: {error}", paths::name());
+                    cx.quit();
+                }
+                if !background && !panel {
+                    cx.activate(true);
+                }
+                // After the window: nothing waits for it, and it takes a while.
+                if let Err(problem) = crate::dock::set_icon(icon.as_deref()) {
+                    tracing::warn!("{problem}");
+                }
+            },
+            cx,
+        );
     });
     ExitCode::SUCCESS
 }

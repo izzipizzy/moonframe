@@ -1,6 +1,6 @@
 use {
     super::{
-        BACKLOG, Browser, Browsers, Control, Data, Event, folder,
+        BACKLOG, Browser, Browsers, Control, Data, Event, folder, press_hits_page,
         room::{CREATE_WINDOW, CREATES_PER_MOD, CREATES_TOTAL, PER_MOD, Retry, TOTAL},
         shows,
     },
@@ -547,6 +547,17 @@ fn covered_or_clipped_pages_hide() {
     assert!(shows(page, &[at(100., 0., 20., 20.)]));
     assert!(!shows(page, &[at(90., 90., 20., 20.)]));
     assert!(!shows(at(0., 0., 0., 100.), &[]));
+}
+
+#[test]
+fn presses_outside_or_on_an_overlay_do_not_hit_a_page() {
+    let at = |x: f32, y: f32, w: f32, h: f32| Bounds::new(point(px(x), px(y)), size(px(w), px(h)));
+    let page = Some(at(10., 10., 100., 100.));
+    let cover = [at(50., 50., 40., 40.)];
+    assert!(press_hits_page(point(px(20.), px(20.)), page, &cover));
+    assert!(!press_hits_page(point(px(60.), px(60.)), page, &cover));
+    assert!(!press_hits_page(point(px(5.), px(5.)), page, &cover));
+    assert!(!press_hits_page(point(px(20.), px(20.)), None, &[]));
 }
 
 #[test]
