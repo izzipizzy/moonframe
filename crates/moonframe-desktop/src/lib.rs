@@ -6,6 +6,7 @@
 // keep-sorted start
 mod app;
 mod command;
+mod component;
 mod export;
 #[cfg(test)]
 mod fake;
@@ -13,6 +14,7 @@ mod object;
 mod operation;
 mod registry;
 mod shelf;
+mod subscription;
 #[cfg(unix)]
 pub mod transport;
 // keep-sorted end
@@ -25,6 +27,12 @@ pub use {
     command::{
         AdmittedInput, CommandHandler, CommandId, CommandRef, CommandSpec, Effect, InputSpec,
         InstanceId, Invocation, Offer, Scope,
+    },
+    component::{
+        ComponentExport, ComponentId, ComponentRegistry, ComponentSpec, ExportId, MountBinding,
+        MountId, MountedComponent, PLAYER_TRANSPORT_ID, PLAYER_TRANSPORT_VERSION, SizeConstraints,
+        StateSchema, TransportCommand, TransportCommandKind, TransportController,
+        TransportSnapshot, TransportState,
     },
     export::{
         ExportAdapter, ExportRegistry, ExportedPayload, PlainTextExportAdapter, WavExportAdapter,
@@ -42,6 +50,7 @@ pub use {
         MAX_PAGE_SIZE, MAX_SHELF_ITEMS, OwnerLease, Resolution, ResolvedObject, Shelf, ShelfCursor,
         ShelfItem, ShelfItemId, ShelfOwner, ShelfPage, ShelfState,
     },
+    subscription::TransportSubscription,
 };
 
 use std::sync::{Mutex, MutexGuard, PoisonError};

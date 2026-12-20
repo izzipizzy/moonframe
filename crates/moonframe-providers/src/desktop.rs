@@ -3,11 +3,13 @@
 // keep-sorted start
 mod drop_files;
 pub mod shelf;
+mod transport;
 mod wasm;
 // keep-sorted end
 
 pub use {
-    moonframe_desktop,
+    moonframe_desktop::{self, Error as DesktopError, State as DesktopState},
+    transport::{ControlledPlay, PlaybackControl, PlaybackStatus},
     wasm::{
         ACTIONS_CAPABILITY, CONTROL_LIMIT, DesktopBinding, DesktopCapabilities, OBJECTS_CAPABILITY,
     },
@@ -16,11 +18,12 @@ pub use {
 use {
     moonframe_core::{Data, DesktopRequest, DesktopScope, Workspace},
     moonframe_desktop::{
-        AdmittedInput, BytesSource, CommandHandler, CommandSpec, DesktopClient, Error, Invocation,
-        ObjectRef, Registry, Reporter, RequestId, State,
+        AdmittedInput, BytesSource, CommandHandler, CommandSpec, ComponentSpec, DesktopClient,
+        Error, Invocation, ObjectRef, Registry, Reporter, RequestId, State, TransportCommandKind,
+        TransportState,
     },
     std::{
-        collections::BTreeMap,
+        collections::{BTreeMap, BTreeSet},
         io::Read,
         sync::{
             Arc, Mutex,
@@ -28,6 +31,7 @@ use {
         },
         thread,
     },
+    transport::LiveTransport,
 };
 
 /// Constructed on dispatch, executed once on a worker.
@@ -45,6 +49,8 @@ pub struct DesktopHost {
     owner: String,
     capture: Capture,
     play: Play,
+    controlled_play: Option<ControlledPlay>,
+    has_transport: bool,
     busy: Arc<AtomicBool>,
     player_drop: Option<drop_files::PlayerDrop>,
 }
@@ -63,6 +69,31 @@ fn player_contract(ws: &Workspace) -> bool {
         && spec.effect == "preview"
 }
 
+fn player_transport_contract(ws: &Workspace) -> bool {
+    let expected = ComponentSpec::player_transport();
+    let expected_cmds: BTreeSet<TransportCommandKind> = expected.commands.iter().copied().collect();
+    ws.desktop_components().iter().any(|comp| {
+        if comp.id != expected.id.as_str()
+            || comp.version != expected.version
+            || comp.state_schema.name != expected.state_schema.name
+            || comp.state_schema.version != expected.state_schema.version
+            || comp.commands.len() != expected_cmds.len()
+        {
+            return false;
+        }
+        let mut declared = BTreeSet::new();
+        for cmd in &comp.commands {
+            let Some(kind) = TransportCommandKind::parse(cmd) else {
+                return false;
+            };
+            if !declared.insert(kind) {
+                return false;
+            }
+        }
+        declared == expected_cmds
+    })
+}
+
 impl DesktopHost {
     /// Bind only the installed Player contract known by this version of the host.
     pub fn player(
@@ -78,19 +109,35 @@ impl DesktopHost {
             owner: owner.into(),
             capture,
             play,
+            controlled_play: None,
+            has_transport: player_transport_contract(player),
             busy: Arc::default(),
             player_drop: None,
         })
     }
 
+    /// Opt in to live detachable transport controls (pause, resume, seek,
+    /// multi-view subscriptions) when the trusted Player declares `player.transport`.
+    pub fn with_controlled_play(mut self, play: ControlledPlay) -> Self {
+        self.controlled_play = Some(play);
+        self
+    }
+
     pub fn session(&self, ws: &mut Workspace) -> DesktopSession {
         let player_window = self.player_source(ws);
+        let transport_enabled = self.controlled_play.is_some() && self.has_transport;
         if player_window {
             if player_contract(ws) && ws.desktop_generation(moonframe_core::SHELL).is_some() {
-                ws.set_desktop(true, &["drop_playback"]);
+                if transport_enabled && player_transport_contract(ws) {
+                    ws.set_desktop(true, &["drop_playback", "transport"]);
+                } else {
+                    ws.set_desktop(true, &["drop_playback"]);
+                }
             } else {
                 ws.set_desktop(false, &[]);
             }
+        } else if transport_enabled {
+            ws.set_desktop(true, &["playback", "transport"]);
         } else {
             ws.set_desktop(true, &["playback"]);
         }
@@ -98,6 +145,7 @@ impl DesktopHost {
             host: self.clone(),
             player_window,
             active_drop: None,
+            live_transport: None,
             generation: None,
             requests: BTreeMap::new(),
         }
@@ -108,6 +156,7 @@ pub struct DesktopSession {
     host: DesktopHost,
     player_window: bool,
     active_drop: Option<Arc<Job>>,
+    live_transport: Option<Arc<LiveTransport>>,
     generation: Option<u64>,
     requests: BTreeMap<String, Arc<Job>>,
 }
@@ -182,12 +231,32 @@ impl Drop for DesktopSession {
         // selections may outlive their source window as before.
         if let Some(job) = &self.active_drop {
             job.stop.store(true, Ordering::Release);
+            if let Some(live) = &self.live_transport
+                && live.op() == job.op
+            {
+                live.cancel_backend();
+            }
         }
         self.discard_pending();
     }
 }
 
 impl DesktopSession {
+    /// Drop all connected component mounts owned by `owner` (such as when a
+    /// detached mod window closes). Leaves playback and sibling views running.
+    pub fn unmount_owner(&mut self, owner: &str) {
+        if let Some(live) = &self.live_transport {
+            live.unmount_owner(owner);
+        }
+    }
+
+    /// Explicitly revoke one mounted view without affecting playback or siblings.
+    pub fn revoke_mount(&mut self, mount_id: &str) -> bool {
+        self.live_transport
+            .as_ref()
+            .is_some_and(|live| live.revoke_mount(mount_id))
+    }
+
     // The player owns admitted playback after the source window goes away.
     fn discard_pending(&self) {
         for job in self.requests.values() {
@@ -224,6 +293,47 @@ impl DesktopSession {
                     && ws.desktop_generation(from) == Some(generation)
                 {
                     job.stop.store(true, Ordering::Release);
+                    if let Some(live) = &self.live_transport
+                        && live.op() == op
+                    {
+                        live.cancel_backend();
+                    }
+                }
+                return;
+            },
+            DesktopRequest::Mount { .. }
+            | DesktopRequest::Unmount { .. }
+            | DesktopRequest::Visibility { .. }
+            | DesktopRequest::Control { .. } => {
+                let send: SendReply = Arc::new(send);
+                if let Some(live) = &self.live_transport {
+                    live.handle_request(ws, from, request, send);
+                } else {
+                    match request {
+                        DesktopRequest::Mount { op, generation, .. }
+                            if ws.desktop_generation(from) == Some(generation) =>
+                        {
+                            send(transport::error_reply(
+                                from,
+                                generation,
+                                &op,
+                                None,
+                                Error::Unavailable,
+                            ));
+                        },
+                        DesktopRequest::Control {
+                            mount, generation, ..
+                        } if ws.desktop_generation(from) == Some(generation) => {
+                            send(transport::error_reply(
+                                from,
+                                generation,
+                                "",
+                                Some(&mount),
+                                Error::Unavailable,
+                            ));
+                        },
+                        _ => {},
+                    }
                 }
                 return;
             },
@@ -268,15 +378,16 @@ impl DesktopSession {
             return reject(Error::Busy);
         }
         self.requests.insert(request, job.clone());
+        let capture = self.host.capture;
         self.start(ws, &job, &send, || {
-            (self.host.capture)(ws, from, job.ticket.as_deref().ok_or(Error::Denied)?)
+            capture(ws, from, job.ticket.as_deref().ok_or(Error::Denied)?)
         });
     }
 
     /// Reserve before capturing so a rejected concurrent attempt neither
     /// touches the source nor replaces the running job's stop flag.
     fn start(
-        &self,
+        &mut self,
         ws: &Workspace,
         job: &Arc<Job>,
         send: &SendReply,
@@ -297,6 +408,27 @@ impl DesktopSession {
         if !ws.bind_desktop_preview(&job.owner, job.generation, &job.stop) {
             return reject(Error::Stale);
         }
+        let controlled_play = self
+            .host
+            .controlled_play
+            .filter(|_| self.host.has_transport);
+        let live = controlled_play.map(|_| {
+            LiveTransport::new(
+                job.op.clone(),
+                job.owner.clone(),
+                job.generation,
+                send.clone(),
+            )
+        });
+        let cancel_wake: Option<Arc<dyn Fn() + Send + Sync>> = live.as_ref().map(|live| {
+            let live = live.clone();
+            let wake: Arc<dyn Fn() + Send + Sync> = Arc::new(move || live.cancel_backend());
+            ws.bind_desktop_cancel(&job.owner, job.generation, &wake);
+            wake
+        });
+        if let Some(live) = &live {
+            self.live_transport = Some(live.clone());
+        }
         job.emit(send, 1, "accepted", None);
         let play = self.host.play;
         let worker = job.clone();
@@ -304,14 +436,47 @@ impl DesktopSession {
         if thread::Builder::new()
             .name("desktop-preview".into())
             .spawn(move || {
-                let result = run(&worker, &post, selection, play);
+                let _keep_wake = cancel_wake;
+                let result = run(
+                    &worker,
+                    &post,
+                    selection,
+                    play,
+                    controlled_play,
+                    live.as_ref(),
+                );
                 drop(lease);
                 match result {
-                    Ok(State::Completed) => worker.emit(&post, 3, "completed", None),
-                    Ok(State::Cancelled) => worker.emit(&post, 3, "cancelled", None),
-                    Ok(State::Unknown) => worker.emit(&post, 3, "unknown", None),
-                    Err(e) => worker.emit(&post, 3, "failed", Some(e)),
-                    _ => worker.emit(&post, 3, "failed", Some(Error::Invalid)),
+                    Ok(State::Completed) => {
+                        if let Some(live) = &live {
+                            live.finish(TransportState::Completed, None);
+                        }
+                        worker.emit(&post, 3, "completed", None);
+                    },
+                    Ok(State::Cancelled) => {
+                        if let Some(live) = &live {
+                            live.finish(TransportState::Cancelled, None);
+                        }
+                        worker.emit(&post, 3, "cancelled", None);
+                    },
+                    Ok(State::Unknown) => {
+                        if let Some(live) = &live {
+                            live.finish(TransportState::Unknown, Some(Error::Unavailable));
+                        }
+                        worker.emit(&post, 3, "unknown", None);
+                    },
+                    Err(e) => {
+                        if let Some(live) = &live {
+                            live.finish(TransportState::Failed, Some(e));
+                        }
+                        worker.emit(&post, 3, "failed", Some(e));
+                    },
+                    _ => {
+                        if let Some(live) = &live {
+                            live.finish(TransportState::Failed, Some(Error::Invalid));
+                        }
+                        worker.emit(&post, 3, "failed", Some(Error::Invalid));
+                    },
                 }
             })
             .is_err()
@@ -334,6 +499,8 @@ struct Receiver {
     job: Arc<Job>,
     send: SendReply,
     play: Play,
+    controlled_play: Option<ControlledPlay>,
+    live: Option<Arc<LiveTransport>>,
 }
 
 impl CommandHandler for Receiver {
@@ -353,12 +520,32 @@ impl CommandHandler for Receiver {
             bytes.extend_from_slice(&chunk[..n]);
         }
         drop(stream);
-        let result = (self.play)(&bytes, &op.id().to_string(), &self.job.stop, &|| {
-            self.job.running.store(true, Ordering::Release);
-            if op.running() {
-                self.job.emit(&self.send, 2, "running", None);
-            }
-        })?;
+        let result = if let (Some(controlled_play), Some(live)) =
+            (self.controlled_play, self.live.as_ref())
+        {
+            controlled_play(
+                &bytes,
+                &op.id().to_string(),
+                &self.job.stop,
+                &|control| {
+                    self.job.running.store(true, Ordering::Release);
+                    if op.running() {
+                        self.job.emit(&self.send, 2, "running", None);
+                    }
+                    live.activate(control);
+                },
+                &|status| {
+                    live.update_status(status);
+                },
+            )?
+        } else {
+            (self.play)(&bytes, &op.id().to_string(), &self.job.stop, &|| {
+                self.job.running.store(true, Ordering::Release);
+                if op.running() {
+                    self.job.emit(&self.send, 2, "running", None);
+                }
+            })?
+        };
         match result {
             State::Completed => op.complete(),
             State::Cancelled => op.cancelled(),
@@ -369,7 +556,14 @@ impl CommandHandler for Receiver {
     }
 }
 
-fn run(job: &Arc<Job>, send: &SendReply, selection: Selection, play: Play) -> Result<State, Error> {
+fn run(
+    job: &Arc<Job>,
+    send: &SendReply,
+    selection: Selection,
+    play: Play,
+    controlled_play: Option<ControlledPlay>,
+    live: Option<&Arc<LiveTransport>>,
+) -> Result<State, Error> {
     let bytes = (selection.read)(&job.stop);
     if job.stop.load(Ordering::Acquire) {
         return Ok(State::Cancelled);
@@ -384,6 +578,8 @@ fn run(job: &Arc<Job>, send: &SendReply, selection: Selection, play: Play) -> Re
             job: job.clone(),
             send: send.clone(),
             play,
+            controlled_play,
+            live: live.cloned(),
         }),
     )?;
     let (app, source_name) = if job.ticket.is_some() {

@@ -3687,8 +3687,12 @@ instead.
 | `just ci` | format check, lint, tests, types, providers, check |
 
 For optional Player integration see `docs/desktop-commands.md`. Gate UI
-on `app.desktop.available` and the playback flag. Use a local selection
-ticket, never a path. Route each new user action through a checked control.
+on `app.desktop.available` and the playback flag (`playback`, `drop_playback`,
+`transport`). Use a local selection ticket, never a path. Route each new user
+action through a checked control. When `app.desktop.features.transport` is true,
+use the bundled `player-transport` component for inline and detached mod-window
+controls (`mount`, `control`, `visibility`, `unmount`), keeping unknown schema
+versions in a safe unavailable state.
 
 The paired [Player example](../../../examples/player/README.md) exercises
 the same command on GPUI and Rune. Keep the ordinary Open route available

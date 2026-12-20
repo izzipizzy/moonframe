@@ -97,3 +97,105 @@ fn closed_palette_dispatch() {
     report("16 late subscriptions", subscribers);
     report("one 62-row viewport of 10,000", updates);
 }
+
+#[test]
+#[ignore = "release timing of connected transport fan-out and hidden views"]
+fn transport_fanout_and_hidden_views() {
+    use moonframe_desktop::{
+        ComponentRegistry, ComponentSpec, MountBinding, OperationId, PLAYER_TRANSPORT_VERSION,
+        TransportCommand, TransportCommandKind, TransportController, TransportSnapshot,
+        TransportState,
+    };
+
+    struct BenchPlayer(std::sync::Mutex<TransportSnapshot>);
+    impl TransportController for BenchPlayer {
+        fn snapshot(&self) -> TransportSnapshot {
+            self.0.lock().unwrap().clone()
+        }
+
+        fn control(&self, cmd: TransportCommand) -> Result<TransportSnapshot, Error> {
+            let mut s = self.0.lock().unwrap();
+            match cmd {
+                TransportCommand::Pause => s.state = TransportState::Paused,
+                TransportCommand::Resume => s.state = TransportState::Playing,
+                TransportCommand::Seek { frame } => s.position_frames = frame.min(s.total_frames),
+                TransportCommand::Stop => s.state = TransportState::Cancelled,
+            }
+            Ok(s.clone())
+        }
+    }
+
+    let registry = ComponentRegistry::new();
+    let op = OperationId::random();
+    let initial = TransportSnapshot::initial(
+        op,
+        PLAYER_TRANSPORT_VERSION,
+        TransportState::Playing,
+        0,
+        480_000,
+        48_000,
+    );
+    let controller = Arc::new(BenchPlayer(std::sync::Mutex::new(initial.clone())));
+    let export = registry
+        .export("player", ComponentSpec::player_transport(), op, controller)
+        .unwrap();
+
+    let all = [
+        TransportCommandKind::Pause,
+        TransportCommandKind::Resume,
+        TransportCommandKind::Seek,
+        TransportCommandKind::Stop,
+    ];
+    let mut visible_mounts = Vec::new();
+    let mut visible_subs = Vec::new();
+    for i in 0..16 {
+        let mount = registry
+            .mount(
+                &export,
+                MountBinding::controlled(&format!("view.{i}"), all).unwrap(),
+            )
+            .unwrap();
+        let mut sub = mount.subscribe(0).unwrap();
+        sub.recv().unwrap();
+        visible_mounts.push(mount);
+        visible_subs.push(sub);
+    }
+
+    let mut hidden_mounts = Vec::new();
+    let mut hidden_subs = Vec::new();
+    for i in 0..16 {
+        let mount = registry
+            .mount(
+                &export,
+                MountBinding::read_only(&format!("hidden.{i}"))
+                    .unwrap()
+                    .with_visible(false),
+            )
+            .unwrap();
+        let sub = mount.subscribe(0).unwrap();
+        hidden_mounts.push(mount);
+        hidden_subs.push(sub);
+    }
+
+    let mut fanout_times = Vec::with_capacity(500);
+    let mut hidden_wakeups = 0usize;
+    for step in 1..=500u64 {
+        let start = Instant::now();
+        let mut snap = initial.clone();
+        snap.position_frames = step * 480;
+        let published = export.publish(snap).unwrap();
+        for sub in &mut visible_subs {
+            assert_eq!(sub.try_recv().unwrap(), Some(published.clone()));
+        }
+        fanout_times.push(start.elapsed());
+        for sub in &mut hidden_subs {
+            if sub.try_recv().unwrap().is_some() {
+                hidden_wakeups += 1;
+            }
+        }
+    }
+    assert_eq!(hidden_wakeups, 0);
+    report("16 visible transport fan-out", fanout_times);
+    drop(visible_mounts);
+    drop(hidden_mounts);
+}

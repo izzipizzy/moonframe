@@ -729,5 +729,6 @@ removed, it is an unknown key whose suggestion still names the replacement.
 Unknown keys are never tolerated silently: an element that has one draws a
 warning sign and is reported.
 
-For Luau declarations, owner checks, cancellation and opt-in provider
-wiring, see [Desktop commands](desktop-commands.md).
+For Luau declarations, connected component descriptors, transport
+subscriptions, owner checks, cancellation and opt-in provider wiring, see
+[Desktop commands](desktop-commands.md).

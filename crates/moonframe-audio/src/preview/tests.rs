@@ -134,10 +134,21 @@ fn pause_releases_the_device_and_resume_plays_only_the_rest() {
     let sink = Sink::default();
     let mut player = PreviewPlayer::start(&sink, &wav()).unwrap();
     assert_eq!(sink.played(), [samples()]);
+    assert_eq!(
+        (
+            player.total_frames(),
+            player.sample_rate(),
+            player.is_playing()
+        ),
+        (10, RATE, true)
+    );
 
     sink.advance_to(4);
     player.pause();
-    assert_eq!((sink.open(), player.playhead_frame()), (0, 4));
+    assert_eq!(
+        (sink.open(), player.playhead_frame(), player.is_playing()),
+        (0, 4, false)
+    );
     assert_eq!(player.finished(), Ok(false));
 
     player.resume(&sink).unwrap();

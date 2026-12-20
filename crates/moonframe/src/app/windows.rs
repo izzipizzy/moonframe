@@ -31,6 +31,10 @@ impl MoonframeApp {
             self.devtools_window_closed(cx);
         }
         if closed {
+            #[cfg(feature = "desktop")]
+            if let Some(session) = &mut self.desktop {
+                session.unmount_owner(name);
+            }
             self.scratch_closed(name, cx);
         }
     }

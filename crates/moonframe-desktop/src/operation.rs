@@ -20,7 +20,7 @@ pub type Sequence = u64;
 pub struct OperationId(Uuid);
 
 impl OperationId {
-    pub(crate) fn random() -> Self {
+    pub fn random() -> Self {
         Self(Uuid::new_v4())
     }
 }
