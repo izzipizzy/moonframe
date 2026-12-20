@@ -19,7 +19,7 @@ struct Cabinet {
 }
 
 impl Cabinet {
-    fn new(path: &Path) -> Self {
+    fn empty(path: &Path) -> Self {
         let mut provider = Provider {
             active: path.into(),
             home: path.into(),
@@ -32,6 +32,11 @@ impl Cabinet {
             app: cabinet(),
         };
         cabinet.app.take_outbox();
+        cabinet
+    }
+
+    fn new(path: &Path) -> Self {
+        let mut cabinet = Self::empty(path);
         cabinet.read();
         cabinet
     }
@@ -290,4 +295,129 @@ fn a_moved_row_without_a_creation_time_clears_the_selection() {
     assert_eq!(cabinet.rows().len(), 2);
     cabinet.check(None);
     cabinet.pick(&path("b"));
+}
+
+#[test]
+fn selecting_a_provisional_zero_id_row_survives_metadata_completion() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name);
+    for name in ["b", "c"] {
+        fs::write(path(name), name).unwrap();
+    }
+    let complete = scan(dir.path(), || false).unwrap();
+    let provisional: Vec<_> = complete
+        .iter()
+        .cloned()
+        .map(|mut entry| {
+            entry.id = 0;
+            entry.born = 0;
+            entry.provisional = true;
+            entry.size = None;
+            entry.modified = None;
+            entry
+        })
+        .collect();
+    let mut partial = provisional.clone();
+    if let Some(other) = partial.iter_mut().find(|e| e.name == "c") {
+        *other = complete.iter().find(|e| e.name == "c").unwrap().clone();
+    }
+
+    let mut cabinet = Cabinet::empty(dir.path());
+    assert!(
+        cabinet
+            .provider
+            .cache
+            .store_partial(dir.path().into(), provisional)
+    );
+    cabinet.show();
+    cabinet.pick(&path("b"));
+
+    // Another row completes first while the selected row is still provisional.
+    assert!(
+        cabinet
+            .provider
+            .cache
+            .store_partial(dir.path().into(), partial)
+    );
+    cabinet.show();
+    assert_eq!(cabinet.settle(), 0);
+    cabinet.check(Some(&path("b")));
+
+    // Metadata arrives with the file's real identity at the same path and row.
+    cabinet
+        .provider
+        .cache
+        .store(dir.path().into(), Ok(complete));
+    cabinet.show();
+    assert_eq!(cabinet.settle(), 0);
+    cabinet.check(Some(&path("b")));
+
+    // Now that the selection carries the real identity, later moves follow it.
+    fs::write(path("a"), "").unwrap();
+    cabinet.read();
+    assert_eq!(cabinet.settle(), 1);
+    cabinet.check(Some(&path("b")));
+    fs::rename(path("b"), path("renamed")).unwrap();
+    cabinet.read();
+    cabinet.settle();
+    cabinet.check(Some(&path("renamed")));
+}
+
+#[test]
+fn zero_id_handoff_only_applies_to_provisional_rows_in_place() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name);
+    for name in ["b", "c"] {
+        fs::write(path(name), name).unwrap();
+    }
+    let complete = scan(dir.path(), || false).unwrap();
+
+    // A non-provisional row whose identity lookup failed must not adopt a new ID.
+    let unknown: Vec<_> = complete
+        .iter()
+        .cloned()
+        .map(|mut entry| {
+            entry.id = 0;
+            entry.born = 0;
+            entry
+        })
+        .collect();
+    let mut cabinet = Cabinet::empty(dir.path());
+    cabinet.provider.cache.store(dir.path().into(), Ok(unknown));
+    cabinet.show();
+    cabinet.pick(&path("b"));
+    cabinet
+        .provider
+        .cache
+        .store(dir.path().into(), Ok(complete.clone()));
+    cabinet.show();
+    assert_eq!(cabinet.settle(), 0);
+    cabinet.check(None);
+
+    // A provisional zero-ID row that shifts position before metadata arrives clears.
+    let provisional: Vec<_> = complete
+        .iter()
+        .cloned()
+        .map(|mut entry| {
+            entry.id = 0;
+            entry.born = 0;
+            entry.provisional = true;
+            entry.size = None;
+            entry.modified = None;
+            entry
+        })
+        .collect();
+    let mut moved = Cabinet::empty(dir.path());
+    assert!(
+        moved
+            .provider
+            .cache
+            .store_partial(dir.path().into(), provisional)
+    );
+    moved.show();
+    moved.pick(&path("b"));
+    fs::write(path("a"), "").unwrap();
+    moved.read();
+    assert_eq!(moved.settle(), 0);
+    moved.check(None);
 }

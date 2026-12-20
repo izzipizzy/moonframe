@@ -2,8 +2,10 @@
 //! inodes only (no stat), so a cold folder shows rows at once; phase two fills
 //! metadata in place and reports progress at doubling sizes.
 
+#[cfg(not(windows))]
+use crate::dir::has_hidden_flag;
 use {
-    crate::dir::{Entry, has_hidden_flag, kind_label},
+    crate::dir::{Entry, kind_label},
     std::{
         fs,
         path::Path,
@@ -81,27 +83,66 @@ fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
 }
 
 /// Fill size, date, hidden flag and the resolved kind of a provisional row.
+#[cfg(windows)]
 fn complete(entry: &mut Entry, package: Option<fn(&Path) -> bool>) {
     let path = Path::new(&entry.path);
-    #[cfg(windows)]
-    let sym_meta = match crate::identity::windows_metadata(path, &entry.name) {
-        Some((meta, id, born)) => {
-            entry.id = id;
-            entry.born = born;
-            Some(meta)
-        },
-        // Keep inaccessible rows visible without guessing an identity.
-        None => fs::symlink_metadata(path).ok(),
+    let (mut dir, symlink, mut size, mut modified) =
+        match crate::identity::windows_metadata(path, &entry.name) {
+            Some(meta) => {
+                entry.id = meta.id;
+                entry.born = meta.born;
+                (meta.dir, meta.symlink, Some(meta.size), meta.modified)
+            },
+            // Keep inaccessible rows visible without guessing an identity.
+            None => fs::symlink_metadata(path)
+                .ok()
+                .map_or((false, false, None, None), |meta| {
+                    (
+                        meta.is_dir(),
+                        meta.file_type().is_symlink(),
+                        Some(meta.len()),
+                        meta.modified().ok(),
+                    )
+                }),
+        };
+    entry.hidden = entry.name.starts_with('.');
+    entry.symlink = symlink;
+    if symlink && let Ok(target) = fs::metadata(path) {
+        dir = target.is_dir();
+        size = Some(target.len());
+        modified = target.modified().ok();
+    }
+    entry.package = !symlink && dir && package.is_some_and(|check| check(path));
+    if entry.package {
+        entry.kind = "Package".into();
+        entry.dir = false;
+        entry.modified = modified;
+        entry.provisional = false;
+        return;
+    }
+    entry.dir = dir;
+    entry.size = if dir {
+        None
+    } else {
+        size
     };
-    #[cfg(not(windows))]
-    let sym_meta = {
-        let meta = fs::symlink_metadata(path).ok();
-        entry.born = meta
-            .as_ref()
-            .map_or(0, |meta| crate::identity::born(meta, &entry.name));
-        meta
-    };
+    if dir {
+        entry.extension = None;
+    }
+    entry.modified = modified;
+    entry.kind = kind_label(entry.dir, entry.symlink, entry.extension.as_deref());
+    entry.provisional = false;
+}
+
+/// Fill size, date, hidden flag and the resolved kind of a provisional row.
+#[cfg(not(windows))]
+fn complete(entry: &mut Entry, package: Option<fn(&Path) -> bool>) {
+    let path = Path::new(&entry.path);
+    let sym_meta = fs::symlink_metadata(path).ok();
     entry.hidden = entry.name.starts_with('.') || has_hidden_flag(sym_meta.as_ref());
+    entry.born = sym_meta
+        .as_ref()
+        .map_or(0, |meta| crate::identity::born(meta, &entry.name));
     entry.symlink = sym_meta
         .as_ref()
         .is_some_and(|m| m.file_type().is_symlink());

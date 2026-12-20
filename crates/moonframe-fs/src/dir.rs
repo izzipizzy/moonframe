@@ -5,7 +5,6 @@ use {
     moonframe_core::Data,
     std::{
         cmp::Ordering,
-        fs,
         path::{Path, PathBuf},
         time::SystemTime,
     },
@@ -123,14 +122,14 @@ impl Entry {
 }
 
 #[cfg(target_os = "macos")]
-pub(super) fn has_hidden_flag(meta: Option<&fs::Metadata>) -> bool {
+pub(super) fn has_hidden_flag(meta: Option<&std::fs::Metadata>) -> bool {
     use std::os::macos::fs::MetadataExt as _;
     const UF_HIDDEN: u32 = 0x8000;
     meta.is_some_and(|m| m.st_flags() & UF_HIDDEN != 0)
 }
 
-#[cfg(not(target_os = "macos"))]
-pub(super) fn has_hidden_flag(_meta: Option<&fs::Metadata>) -> bool {
+#[cfg(not(any(target_os = "macos", windows)))]
+pub(super) fn has_hidden_flag(_meta: Option<&std::fs::Metadata>) -> bool {
     false
 }
 
