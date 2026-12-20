@@ -145,6 +145,10 @@ impl Render for MoonframeApp {
                 .is_some_and(|(shown, ..)| shown == id);
             toast(message.clone(), notice, cx)
         });
+        let (pages, retry_browsers) = self.browsers.pages();
+        if retry_browsers {
+            cx.on_next_frame(window, |_, _, cx| cx.notify());
+        }
         let theme = cx.theme();
         // Its keys and actions are the window's view's (`MainWindow`), which
         // the host views drawn over it are inside too.
@@ -164,7 +168,7 @@ impl Render for MoonframeApp {
             .children(problems)
             .children(layers)
             .children(toast)
-            .child(crate::browser::presenter(self.browsers.pages()))
+            .child(crate::browser::presenter(pages))
             .child(crate::video::sweep())
     }
 }
