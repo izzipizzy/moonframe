@@ -253,7 +253,8 @@ impl Backend for HerdrCore {
                 // The terminal opens OSC 8 hyperlinks on ⌘-click: say so, or
                 // programs (Claude Code, gh, ls --hyperlink=auto) print the
                 // text alone.
-                let mut env = BTreeMap::from([("COLORTERM", "truecolor"), ("FORCE_HYPERLINK", "1")]);
+                let mut env =
+                    BTreeMap::from([("COLORTERM", "truecolor"), ("FORCE_HYPERLINK", "1")]);
                 env.extend(
                     open.env
                         .iter()

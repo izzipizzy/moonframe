@@ -454,19 +454,48 @@ fn flood_cost() {
     }
 }
 
-
 #[test]
-fn a_cmd_click_finds_the_address_under_it() {
-    let text: Vec<char> = "see https://example.com/a_(b). ok".chars().collect();
-    assert_eq!(
-        crate::url_around(&text, 10),
-        Some("https://example.com/a_(b)".to_owned())
+#[ignore = "a timing, run by hand: cargo test --release -p moonframe-terminal hyperlink_snapshot_cost -- --ignored --nocapture"]
+fn hyperlink_snapshot_cost() {
+    let size = Size {
+        cols: 200,
+        rows: 60,
+        ..Size::default()
+    };
+    let mut emulator = Engine::Alacritty.emulator(size).unwrap();
+    // Fill every row with distinct OSC 8 hyperlinks (60 rows x 10 links = 600 unique links).
+    let mut payload = Vec::new();
+    for row in 0..size.rows {
+        for col in 0..10u16 {
+            let id = usize::from(row) * 10 + usize::from(col);
+            payload.extend_from_slice(
+                format!(
+                    "\x1b]8;;https://example.com/item/{id}\x07link-{id:04}       \x1b]8;;\x07 "
+                )
+                .as_bytes(),
+            );
+        }
+        if row + 1 < size.rows {
+            payload.extend_from_slice(b"\r\n");
+        }
+    }
+    emulator.feed(&payload);
+    // Warm up once and sanity-check the snapshot.
+    let sample = emulator.screen();
+    assert_eq!(sample.links.len(), 600);
+    let iterations = 500u32;
+    let started = Instant::now();
+    for _ in 0..iterations {
+        let screen = std::hint::black_box(emulator.screen());
+        assert_eq!(screen.rows, size.rows);
+    }
+    let elapsed = started.elapsed();
+    println!(
+        "hyperlink_snapshot_cost ({} unique links, {iterations} snapshots): {:?} ({:.1} us/snapshot)",
+        sample.links.len(),
+        elapsed,
+        elapsed.as_secs_f64() * 1_000_000.0 / f64::from(iterations),
     );
-    assert_eq!(crate::url_around(&text, 1), None);
-    let quoted: Vec<char> = "(http://x.io/y),".chars().collect();
-    assert_eq!(crate::url_around(&quoted, 5), Some("http://x.io/y".to_owned()));
-    let bare: Vec<char> = "https:// nothing".chars().collect();
-    assert_eq!(crate::url_around(&bare, 2), None);
 }
 
 #[test]
@@ -480,21 +509,32 @@ fn an_osc8_link_is_kept_with_its_cells() {
         ..Screen::default()
     };
     screen.cells[1].link = 1;
-    assert_eq!(screen.link_at(1, 0).as_deref(), Some("https://gitlab.example/mr/1939"));
+    assert_eq!(
+        screen.link_at(1, 0).as_deref(),
+        Some("https://gitlab.example/mr/1939")
+    );
     assert_eq!(screen.link_at(0, 0), None);
 }
 
 #[test]
 fn an_osc8_link_from_the_program_opens_its_address() {
     for (engine, mut emulator) in emulators() {
-        emulator.feed(b"MR \x1b]8;;https://gitlab.example/mr/1939\x07!1939\x1b]8;;\x07 ok");
+        emulator.feed(
+            b"MR \x1b]8;;https://gitlab.example/mr/1939\x07!1939\x1b]8;;\x07 \
+              \x1b]8;;file:///etc/passwd\x07f\x1b]8;;\x07 \
+              \x1b]8;;zoommtg://zoom.us/join\x07z\x1b]8;;\x07 ok",
+        );
         let screen = emulator.screen();
-        assert_eq!(text(&screen, 0), "MR !1939 ok", "{engine:?}");
+        assert_eq!(text(&screen, 0), "MR !1939 f z ok", "{engine:?}");
         if engine == Engine::Alacritty {
             assert_eq!(
                 screen.link_at(4, 0).as_deref(),
                 Some("https://gitlab.example/mr/1939")
             );
+            // Non-web OSC 8 targets are ignored and never stored.
+            assert_eq!(screen.link_at(9, 0), None);
+            assert_eq!(screen.link_at(11, 0), None);
+            assert_eq!(screen.links, vec!["https://gitlab.example/mr/1939"]);
         }
         assert_eq!(screen.link_at(0, 0), None, "{engine:?}");
     }

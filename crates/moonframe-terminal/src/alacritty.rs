@@ -10,7 +10,10 @@ use {
         term::{Config, TermMode, cell::Flags, color::Colors},
         vte::ansi::{self, CursorShape, NamedColor, Processor},
     },
-    std::sync::{Arc, Mutex},
+    std::{
+        collections::HashMap,
+        sync::{Arc, Mutex},
+    },
 };
 
 /// Lines kept above the screen.
@@ -100,6 +103,8 @@ impl Emulator for Alacritty {
         let mut cells = vec![Cell::default(); usize::from(cols) * usize::from(rows)];
         let mut wrapped = vec![false; usize::from(rows)];
         let mut links: Vec<String> = Vec::new();
+        let mut link_ids: HashMap<String, u16> = HashMap::new();
+        let mut last_link: Option<u16> = None;
         for indexed in content.display_iter {
             let (Ok(row), column) = (
                 usize::try_from(indexed.point.line.0 + offset),
@@ -141,11 +146,29 @@ impl Emulator for Alacritty {
                 wrap_spacer: flags.contains(Flags::LEADING_WIDE_CHAR_SPACER),
                 link: indexed.cell.hyperlink().map_or(0, |link| {
                     let uri = link.uri();
-                    let index = links.iter().position(|known| known == uri).unwrap_or_else(|| {
-                        links.push(uri.to_owned());
-                        links.len() - 1
-                    });
-                    u16::try_from(index + 1).unwrap_or(0)
+                    if let Some(id) = last_link
+                        && links
+                            .get(usize::from(id - 1))
+                            .is_some_and(|known| known == uri)
+                    {
+                        return id;
+                    }
+                    if !crate::links::is_http_url(uri) {
+                        return 0;
+                    }
+                    let id = if let Some(&id) = link_ids.get(uri) {
+                        id
+                    } else {
+                        let Ok(id) = u16::try_from(links.len() + 1) else {
+                            return 0;
+                        };
+                        let owned = uri.to_owned();
+                        links.push(owned.clone());
+                        link_ids.insert(owned, id);
+                        id
+                    };
+                    last_link = Some(id);
+                    id
                 }),
             };
         }

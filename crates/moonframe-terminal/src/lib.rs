@@ -19,6 +19,7 @@ mod alacritty;
 mod ghostty;
 mod integration;
 mod keys;
+mod links;
 #[cfg(feature = "alacritty")]
 mod palette;
 mod pane;
@@ -177,37 +178,11 @@ impl Screen {
         self.wrapped.get(usize::from(row)).copied().unwrap_or(false)
     }
 
-    /// The address to open for a ⌘-click at `column`, `row`: the cell's
-    /// hyperlink (OSC 8), else a web address written in the text there,
-    /// across rows that wrap.
+    /// The web address (`http` or `https`) to open for a click at `column`,
+    /// `row`: the cell's OSC 8 hyperlink, else an address written in the text
+    /// there, across rows that wrap.
     pub fn link_at(&self, column: u16, row: u16) -> Option<String> {
-        let cell = self.row(row).get(usize::from(column))?;
-        if cell.link > 0 {
-            return self.links.get(usize::from(cell.link) - 1).cloned();
-        }
-        // The logical line: rows joined while they wrap.
-        let mut first = row;
-        while first > 0 && self.is_wrapped(first - 1) {
-            first -= 1;
-        }
-        let mut last = row;
-        while last + 1 < self.rows && self.is_wrapped(last) {
-            last += 1;
-        }
-        let mut text: Vec<char> = Vec::new();
-        let mut at = None;
-        for r in first..=last {
-            for (c, cell) in self.row(r).iter().enumerate() {
-                if cell.spacer || cell.wrap_spacer {
-                    continue;
-                }
-                if r == row && c == usize::from(column) {
-                    at = Some(text.len());
-                }
-                text.push(cell.ch);
-            }
-        }
-        url_around(&text, at?)
+        links::link_at(self, column, row)
     }
 
     pub fn row(&self, row: u16) -> &[Cell] {
@@ -216,51 +191,6 @@ impl Screen {
             .get(start..start + usize::from(self.cols))
             .unwrap_or(&[])
     }
-}
-
-/// The web address in `text` that covers index `at`, trailing punctuation
-/// left out (a closing bracket stays when the address opened one).
-pub fn url_around(text: &[char], at: usize) -> Option<String> {
-    let stop = |c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"' | '\'' | '`' | '│');
-    if stop(*text.get(at)?) {
-        return None;
-    }
-    let mut start = at;
-    while start > 0 && !stop(text[start - 1]) {
-        start -= 1;
-    }
-    let mut end = at + 1;
-    while end < text.len() && !stop(text[end]) {
-        end += 1;
-    }
-    let word: String = text[start..end].iter().collect();
-    let begin = ["https://", "http://", "file://"]
-        .iter()
-        .filter_map(|scheme| word.find(scheme))
-        .min()?;
-    // The click must land on the address, not on what is glued before it.
-    if start + word[..begin].chars().count() > at {
-        return None;
-    }
-    let mut url = word[begin..].to_owned();
-    loop {
-        let Some(last) = url.chars().last() else { break };
-        let open = match last {
-            ')' => Some('('),
-            ']' => Some('['),
-            '}' => Some('{'),
-            _ => None,
-        };
-        let trim = match open {
-            Some(open) => url.matches(last).count() > url.matches(open).count(),
-            None => matches!(last, '.' | ',' | ';' | ':' | '!' | '?'),
-        };
-        if !trim {
-            break;
-        }
-        url.pop();
-    }
-    (url.len() > url.find("://")? + 3).then_some(url)
 }
 
 /// A terminal emulator: reads what the shell prints, answers its queries,
