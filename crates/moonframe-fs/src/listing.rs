@@ -8,7 +8,10 @@ mod bench;
 // keep-sorted end
 
 use {
-    crate::dir::{Entry, SortBy, compare},
+    crate::{
+        dir::{Entry, SortBy, compare},
+        identity::{Anchor, locate},
+    },
     moonframe_core::{Data, ListSource, SharedList},
     std::{
         collections::VecDeque,
@@ -34,6 +37,10 @@ impl Rows {
     /// authorization to fetch entries excluded by the current projection.
     pub(super) fn entry(&self, index: usize) -> Option<&Entry> {
         self.indices.get(index).map(|&slot| &self.entries[slot])
+    }
+
+    pub(super) fn locate(&self, anchor: &Anchor) -> Option<usize> {
+        locate(self.indices.iter().map(|&slot| &self.entries[slot]), anchor)
     }
 }
 
@@ -92,6 +99,29 @@ pub(super) struct Options {
     pub descending: bool,
     pub show_hidden: bool,
     pub query: String,
+}
+
+/// Every entry in display order.
+pub(super) fn arrange(entries: &[Entry], sort: SortBy, descending: bool) -> Vec<usize> {
+    let mut order: Vec<_> = (0..entries.len()).collect();
+    order.sort_unstable_by(|&a, &b| compare(&entries[a], &entries[b], sort));
+    if descending {
+        order.reverse();
+    }
+    order
+}
+
+/// The part of `order` that a filter keeps.
+pub(super) fn keep(entries: &[Entry], order: &[usize], hidden: bool, query: &str) -> Vec<usize> {
+    let needle = query.to_lowercase();
+    order
+        .iter()
+        .copied()
+        .filter(|&i| {
+            let e = &entries[i];
+            (hidden || !e.hidden) && e.folded.contains(&needle)
+        })
+        .collect()
 }
 
 struct Directory {
@@ -214,27 +244,17 @@ impl Cache {
         if d.view.as_ref().is_none_or(|v| {
             v.options.sort != options.sort || v.options.descending != options.descending
         }) {
-            let mut indices: Vec<_> = (0..d.entries.len()).collect();
-            indices.sort_unstable_by(|&a, &b| compare(&d.entries[a], &d.entries[b], options.sort));
-            if options.descending {
-                indices.reverse();
-            }
-            d.order = Arc::new(indices);
+            d.order = Arc::new(arrange(&d.entries, options.sort, options.descending));
         }
         let indices = if options.show_hidden && options.query.is_empty() {
             d.order.clone()
         } else {
-            let needle = options.query.to_lowercase();
-            Arc::new(
-                d.order
-                    .iter()
-                    .copied()
-                    .filter(|&i| {
-                        let e = &d.entries[i];
-                        (options.show_hidden || !e.hidden) && e.folded.contains(&needle)
-                    })
-                    .collect(),
-            )
+            Arc::new(keep(
+                &d.entries,
+                &d.order,
+                options.show_hidden,
+                &options.query,
+            ))
         };
         self.revision += 1;
         let rows = Arc::new(Rows {

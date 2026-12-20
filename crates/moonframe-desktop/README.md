@@ -92,6 +92,56 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
   or custom `ExportAdapter`s. `export_from_shelf` re-validates through the shelf
   and fails closed on offline, expired or revoked entries.
 
+## Collections
+
+A `CollectionRegistry` lets one app page through another's live collection.
+
+```rust,no_run
+use moonframe_desktop::*;
+
+# fn source() -> std::sync::Arc<dyn CollectionSource> { unimplemented!() }
+# fn main() -> Result<(), Error> {
+let registry = CollectionRegistry::new();
+let lease = registry.register(HostId::new("host")?, ProviderId::new("files")?, source())?;
+let scope = lease.scope(CollectionId::new("folder-1")?);
+let client = registry.client();
+// Only after the person agreed to share this exact collection.
+let _grant = registry.grant(&client, scope.clone(), CollectionAccess::default())?;
+
+// On a worker of the granted caller:
+let opened = client.open(CollectionQuery::all(scope.clone()))?;
+let page = client.page(&opened.handle, opened.revision, 0, MAX_COLLECTION_PAGE)?;
+if let Some(item) = page.items.first() {
+    let anchor = CollectionAnchor::new(scope, item.id.clone(), 0);
+    let event = client.watch(&opened.handle, opened.revision)?.recv()?;
+    match client.seek(&opened.handle, event.revision, &anchor)? {
+        Some(offset) => println!("the same object is now at {offset}"),
+        None => println!("gone or replaced: select nothing"),
+    }
+}
+client.close(&opened.handle)?;
+# Ok(())
+# }
+```
+
+- A scope, handle, query and anchor name things. Only a `CollectionGrant` held
+  by the host authorizes one client for one scope. Searching and hidden items
+  need `CollectionAccess` of their own. Dropping the grant ends its handles.
+- `page` takes 1 to 256 items at an exact revision. A reported change makes
+  that revision `Stale` at once, so a row number never means another object.
+  A start beyond the total is `Invalid`. Equal to the total is an empty page.
+- `CollectionEvent` carries no rows. After each one, page again and `seek`.
+  Events coalesce, and `gap` admits that revisions were skipped or that the
+  owner lost notifications. A change the query does not show makes no event.
+- A handle that was closed, revoked or lost its owner is `Stale`. Open again:
+  `Denied` or `Unavailable` says why it cannot. An owner that fails for now
+  serves no old rows, and a waiting watch reports the recovery.
+- `CollectionAnchor` is the only collection value meant to be persisted. It
+  holds an opaque item ID and a scroll hint, and needs a new grant to resolve.
+  Never select whatever now stands at its `offset`.
+- Build items in `CollectionSnapshot::item`, not when opening. `find` must
+  return `None` for a replaced or ambiguous object.
+
 ## Connected components and transport subscriptions
 
 - `ComponentRegistry::export` binds a validated `ComponentSpec` (ID, version,

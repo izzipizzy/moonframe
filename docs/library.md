@@ -40,6 +40,9 @@ consumers, approve a specific object revision for a chosen receiver, and observe
 cancellable operations. Use one client per authenticated connection on a worker.
 Registration and read grants stay in the trusted host. The crate alone leaves
 existing applications and provider interfaces unchanged.
+`CollectionRegistry` lets a host grant one app bounded, revisioned pages of
+another app's collection, such as Cabinet's open folder (see
+[Collections from another app](desktop-commands.md#collections-from-another-app)).
 With the optional `desktop` feature enabled, both GPUI and Rune hosts also
 support `.desktop_capabilities(DesktopCapabilities)` to expose per-instance
 `desktop.objects` and `desktop.actions` capabilities to Wasm and portable

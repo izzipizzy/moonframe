@@ -20,9 +20,9 @@ uuid.workspace       = true
 libc.workspace = true
 
 [dev-dependencies]
-moonframe-audio.workspace     = true
-moonframe-core.workspace      = true
-moonframe-fs                  = { features = ["desktop"], workspace = true }
-moonframe-providers.workspace = true
-serde_json.workspace          = true
-tempfile.workspace            = true
+moonframe-audio.workspace = true
+moonframe-core.workspace  = true
+moonframe-fs              = { features = ["desktop"], workspace = true }
+moonframe-providers       = { features = ["desktop"], workspace = true }
+serde_json.workspace      = true
+tempfile.workspace        = true
