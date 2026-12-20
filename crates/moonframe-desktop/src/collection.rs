@@ -11,6 +11,7 @@
 // keep-sorted start
 mod handle;
 mod types;
+mod view;
 mod watch;
 // keep-sorted end
 
@@ -21,6 +22,7 @@ pub use {
         CollectionScope, CollectionSort, CollectionState, ItemId, MAX_COLLECTION_HANDLES,
         MAX_COLLECTION_PAGE, MAX_QUERY_BYTES,
     },
+    view::CollectionView,
     watch::{CollectionWatch, CollectionWatchCanceller},
 };
 
@@ -364,16 +366,34 @@ impl CollectionClient {
 
     /// The latest revision and length, refreshing the projection if needed.
     pub fn current(&self, handle: &CollectionHandle) -> Result<CollectionState, Error> {
-        let latest = self.opened(handle)?.refresh()?.latest?;
-        Ok(CollectionState {
-            handle: handle.clone(),
-            revision: latest.revision,
-            total: latest.total,
-        })
+        Ok(self.latest(handle)?.state().clone())
     }
 
-    /// Up to [`MAX_COLLECTION_PAGE`] items from `start`. `start` may equal the
-    /// total, which gives an empty last page.
+    /// The newest contents, for reading several parts that must agree.
+    pub fn latest(&self, handle: &CollectionHandle) -> Result<CollectionView, Error> {
+        let open = self.opened(handle)?;
+        let latest = open.refresh()?.latest?;
+        let state = CollectionState {
+            handle: handle.clone(),
+            revision: latest.revision,
+            total: latest.snapshot.len() as u64,
+        };
+        Ok(CollectionView::new(open, state, latest.snapshot))
+    }
+
+    /// Exactly `revision`, or [`Error::Stale`].
+    fn at(&self, handle: &CollectionHandle, revision: u64) -> Result<CollectionView, Error> {
+        let open = self.opened(handle)?;
+        let snapshot = open.at(revision)?;
+        let state = CollectionState {
+            handle: handle.clone(),
+            revision,
+            total: snapshot.len() as u64,
+        };
+        Ok(CollectionView::new(open, state, snapshot))
+    }
+
+    /// [`CollectionView::page`] at exactly this revision.
     pub fn page(
         &self,
         handle: &CollectionHandle,
@@ -384,27 +404,10 @@ impl CollectionClient {
         if count == 0 || count > MAX_COLLECTION_PAGE {
             return Err(Error::Invalid);
         }
-        let snapshot = self.opened(handle)?.at(revision)?;
-        let total = snapshot.len();
-        let first = usize::try_from(start)
-            .ok()
-            .filter(|first| *first <= total)
-            .ok_or(Error::Invalid)?;
-        let last = first.saturating_add(count).min(total);
-        let items = (first..last)
-            .map(|index| snapshot.item(index).ok_or(Error::Unavailable))
-            .collect::<Result<Vec<_>, _>>()?;
-        Ok(CollectionPage {
-            revision,
-            start,
-            items,
-            next: (last < total).then_some(last as u64),
-            total: total as u64,
-        })
+        self.at(handle, revision)?.page(start, count)
     }
 
-    /// Where the anchored object is at this revision. `None` means it is gone
-    /// or was replaced: select nothing, and never the row at its old offset.
+    /// [`CollectionView::seek`] at exactly this revision.
     pub fn seek(
         &self,
         handle: &CollectionHandle,
@@ -412,12 +415,10 @@ impl CollectionClient {
         anchor: &CollectionAnchor,
     ) -> Result<Option<u64>, Error> {
         anchor.validate()?;
-        let open = self.opened(handle)?;
-        if open.scope != anchor.scope {
+        if self.opened(handle)?.scope != anchor.scope {
             return Err(Error::Invalid);
         }
-        let snapshot = open.at(revision)?;
-        Ok(snapshot.find(&anchor.item).map(|index| index as u64))
+        self.at(handle, revision)?.seek(anchor)
     }
 
     /// Wait for revisions newer than `after` on a worker.

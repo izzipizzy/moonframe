@@ -127,8 +127,7 @@ fn collection_bench() {
         let chosen = listing.get(rows / 2).unwrap();
         let field = |name| chosen.get(name).and_then(Data::as_str);
         let born = chosen.get("born").and_then(Data::as_i64).unwrap() as u64;
-        let followed =
-            Anchor::new(field("id").unwrap(), Some(born), field("path").unwrap()).unwrap();
+        let followed = Anchor::new(field("id").unwrap(), Some(born)).unwrap();
         for _ in 0..100 {
             assert_eq!(
                 time(&mut locate, || listing.locate(&followed)),

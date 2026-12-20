@@ -21,14 +21,13 @@ impl Follow {
 }
 
 impl Provider {
-    /// `{ request, id, born?, path }`, the fields of the selected row.
+    /// `{ request, id, born? }`, the fields of the selected row.
     pub(crate) fn follow_message(&mut self, msg: &Value) -> bool {
         self.follow.clear();
-        let field = |name| msg[name].as_str();
         if let Some(request) = msg["request"].as_i64()
-            && let Some(anchor) = field("id")
-                .zip(field("path"))
-                .and_then(|(id, path)| Anchor::new(id, msg["born"].as_u64(), path))
+            && let Some(anchor) = msg["id"]
+                .as_str()
+                .and_then(|id| Anchor::new(id, msg["born"].as_u64()))
         {
             self.follow.asked = Some((request, anchor));
         }

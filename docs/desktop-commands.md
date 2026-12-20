@@ -210,7 +210,10 @@ let list = CollectionProvider::new(client, CollectionQuery::all(scope), "picker"
 `FolderCollections` needs the `desktop` feature of `moonframe-fs` on Unix.
 It serves the listing Cabinet has already read: no second scan or watcher.
 Leaving the folder ends access. Item IDs survive a rename and a restart. An
-atomic save or a new file under an old name gets a new ID.
+atomic save or a new file under an old name gets a new ID. On a volume that
+records no creation times, IDs last for one listing and the folder's scope for
+one visit: rows still show, but a selection or grant never passes to a
+replacement.
 
 `CollectionProvider` (`moonframe_providers::desktop::collection`) is a native
 provider that shows the result in the receiving app. Register it under a name
