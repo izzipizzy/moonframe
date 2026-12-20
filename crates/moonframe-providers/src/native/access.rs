@@ -3,18 +3,29 @@
 //! provider behave the same compiled in.
 
 use {
-    crate::{Caller, Capabilities, Capability, Context},
-    std::sync::{Arc, atomic::AtomicBool},
+    crate::{Caller, Capabilities, Capability, Context, capability::DispatchContext},
+    std::sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 pub(super) struct Access {
     declared: Vec<Capability>,
     host: Capabilities,
     caller: Caller,
+    dispatch: DispatchContext,
     busy: Arc<AtomicBool>,
     stop: Arc<AtomicBool>,
     #[cfg(feature = "system")]
     system: std::sync::Mutex<Option<crate::system::SystemLoad>>,
+}
+
+impl Drop for Access {
+    fn drop(&mut self) {
+        self.dispatch.alive.store(false, Ordering::Release);
+        self.host.detach_instance(self.dispatch.epoch);
+    }
 }
 
 impl Access {
@@ -23,6 +34,12 @@ impl Access {
             declared: context.manifest.capabilities.clone(),
             host: context.capabilities.clone(),
             caller: context.caller.clone(),
+            dispatch: DispatchContext {
+                epoch: context.instance_epoch,
+                stop: Arc::clone(&context.stop),
+                alive: Arc::new(AtomicBool::new(true)),
+                inbox: context.inbox.clone(),
+            },
             busy: Arc::default(),
             stop: Arc::clone(&context.stop),
             #[cfg(feature = "system")]
@@ -36,11 +53,17 @@ impl Access {
         method: &str,
         args: &str,
     ) -> Result<String, String> {
-        if self.stop.load(std::sync::atomic::Ordering::Relaxed) {
+        if self.stop.load(Ordering::Relaxed) {
             return Err("provider is stopping".into());
         }
-        self.host
-            .call(&self.caller, &self.busy, capability, method, args)
+        self.host.call_with_context(
+            &self.caller,
+            Some(&self.dispatch),
+            &self.busy,
+            capability,
+            method,
+            args,
+        )
     }
 
     pub(super) fn system_load(&self) -> Result<serde_json::Value, String> {

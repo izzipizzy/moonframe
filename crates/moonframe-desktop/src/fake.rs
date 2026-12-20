@@ -407,3 +407,21 @@ fn wire_ids_are_bounded_and_counters_are_exact_decimal_strings() {
     value["principal"] = "somebody".into();
     assert!(serde_json::from_value::<Invocation>(value).is_err());
 }
+
+#[test]
+fn watch_canceller_wakes_only_its_subscription_without_cancelling_operation() {
+    let f = Fixture::new();
+    let id = f.client.invoke(f.call).unwrap();
+    let (_, reporter) = f.receiver.take();
+    assert!(reporter.running());
+    let mut first = f.client.watch(id, 2).unwrap();
+    let mut second = f.client.watch(id, 2).unwrap();
+    let canceller = first.canceller();
+    let waiter = thread::spawn(move || first.recv());
+    thread::sleep(Duration::from_millis(15));
+    canceller.cancel();
+    assert_eq!(waiter.join().unwrap(), Err(Error::Unavailable));
+    assert!(!reporter.cancel_requested());
+    assert!(reporter.complete());
+    assert_eq!(second.recv().unwrap().state, State::Completed);
+}

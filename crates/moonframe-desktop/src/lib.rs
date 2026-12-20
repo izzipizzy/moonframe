@@ -34,7 +34,9 @@ pub use {
         BoundedReader, BytesSource, DescribePermit, Description, HostId, Kind, MAX_BYTES, ObjectId,
         ObjectRef, ObjectSource, ProviderId, ReadOnce, Revision,
     },
-    operation::{OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription},
+    operation::{
+        OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription, WatchCanceller,
+    },
     registry::{Client, Grant, Registration, Registry},
     shelf::{
         MAX_PAGE_SIZE, MAX_SHELF_ITEMS, OwnerLease, Resolution, ResolvedObject, Shelf, ShelfCursor,

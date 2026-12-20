@@ -3,7 +3,15 @@
 // keep-sorted start
 mod drop_files;
 pub mod shelf;
+mod wasm;
 // keep-sorted end
+
+pub use {
+    moonframe_desktop,
+    wasm::{
+        ACTIONS_CAPABILITY, CONTROL_LIMIT, DesktopBinding, DesktopCapabilities, OBJECTS_CAPABILITY,
+    },
+};
 
 use {
     moonframe_core::{Data, DesktopRequest, DesktopScope, Workspace},

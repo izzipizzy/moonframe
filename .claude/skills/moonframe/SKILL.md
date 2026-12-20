@@ -2828,8 +2828,13 @@ terminal log. There are four kinds:
     `clear`), `"secrets"` (its own sign-in secrets in the system's keyring:
     `get`, `set`, `delete`, `names`), `"files"` (reads files the user
     picked, once a mod its `[files] grants` names hands them over with
-    `app:allow-files`: `read`, `list`), and namespaced APIs the embedding host
-    registers with `Moonframe::capability` (or `capability_async`, on `.tokio`).
+    `app:allow-files`: `read`, `list`), namespaced APIs the embedding host
+    registers with `Moonframe::capability` (or `capability_async`, on `.tokio`),
+    and optional `desktop.objects` / `desktop.actions`
+    (`Moonframe::desktop_capabilities` with the `desktop` feature on GPUI and
+    Rune; typed wrappers in `moonframe_provider::desktop`, strict 64 KiB JSON
+    v1 envelopes, per-load epoch bindings, host-only `desktop_event` queue
+    notifications, no WIT change).
     Installing a package asks the user about each capability but `system`,
     `storage` and `secrets` (again when its reach changes), and `on = false`
     in the profile's `capabilities.toml` takes it away: its calls answer that
@@ -2845,8 +2850,8 @@ terminal log. There are four kinds:
     dependencies minimal. Something from elsewhere should come as
     `provider.wasm` alone.
     The host refuses to build a folder with a `build.rs` or a `.cargo/`.
-  - `examples/portable` (both builds), `app/providers/system` and
-    `examples/capability-provider` and `examples/http-provider` are examples. For a complete walkthrough,
+  - `examples/portable` (both builds), `app/providers/system`,
+    `examples/capability-provider`, `examples/desktop-provider` and `examples/http-provider` are examples. For a complete walkthrough,
     read [Building WebAssembly (WASM) providers](https://docs.moonframe.dev/wasm-providers/)
     ([Markdown for agents](https://raw.githubusercontent.com/moonframehq/moonframe/main/docs/wasm-providers.md)):
     crate setup, the WIT interface, JSON messages, a Luau view, checks and packaging.
