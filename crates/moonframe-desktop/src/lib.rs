@@ -5,11 +5,13 @@
 
 // keep-sorted start
 mod command;
+mod component;
 #[cfg(test)]
 mod fake;
 mod object;
 mod operation;
 mod registry;
+mod subscription;
 #[cfg(unix)]
 pub mod transport;
 // keep-sorted end
@@ -19,12 +21,19 @@ pub use {
         AdmittedInput, CommandHandler, CommandId, CommandRef, CommandSpec, Effect, InputSpec,
         InstanceId, Invocation, Offer, Scope,
     },
+    component::{
+        ComponentExport, ComponentId, ComponentRegistry, ComponentSpec, ExportId, MountBinding,
+        MountId, MountedComponent, PLAYER_TRANSPORT_ID, PLAYER_TRANSPORT_VERSION, SizeConstraints,
+        StateSchema, TransportCommand, TransportCommandKind, TransportController,
+        TransportSnapshot, TransportState,
+    },
     object::{
         BoundedReader, BytesSource, DescribePermit, Description, HostId, Kind, MAX_BYTES, ObjectId,
         ObjectRef, ObjectSource, ProviderId, ReadOnce, Revision,
     },
     operation::{OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription},
     registry::{Client, Grant, Registration, Registry},
+    subscription::TransportSubscription,
 };
 
 use std::sync::{Mutex, MutexGuard, PoisonError};

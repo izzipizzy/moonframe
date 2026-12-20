@@ -33,6 +33,7 @@ use {
     },
 };
 
+mod controls;
 mod drop;
 
 const TIMEOUT: Duration = Duration::from_secs(15);

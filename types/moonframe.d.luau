@@ -4343,10 +4343,39 @@ export type DesktopCommand = {
 	effect: "preview",
 }
 
+export type DesktopComponentSize = {
+	min_width: number,
+	min_height: number,
+	default_width: number,
+	default_height: number,
+	max_width: number?,
+	max_height: number?,
+}
+
+export type DesktopStateSchema = {
+	name: string,
+	version: number,
+	fields: { string },
+}
+
+export type DesktopComponent = {
+	id: string,
+	version: number,
+	title_key: string,
+	size: DesktopComponentSize,
+	state_schema: DesktopStateSchema,
+	commands: { "pause" | "resume" | "seek" | "stop" },
+}
+
 -- The ticket identifies a selection in the host's current projection.
 export type DesktopMsg =
 	{ method: "choose", request: string, ticket: string, command: string }
 	| { method: "cancel", request: string, op: string }
+	| { method: "mount", component: string, op: string, target: string?, read_only: boolean? }
+	| { method: "unmount", mount: string }
+	| { method: "visibility", mount: string, visible: boolean }
+	| { method: "control", mount: string, command: "pause" | "resume" | "stop" }
+	| { method: "control", mount: string, command: "seek", frame: number }
 
 -- Private operation progress arrives in update as { desktop = ... }.
 export type DesktopProgress = {
@@ -4354,6 +4383,20 @@ export type DesktopProgress = {
 	op: string,
 	seq: string,
 	state: "accepted" | "running" | "completed" | "failed" | "cancelled" | "unknown",
+	code: string?,
+}
+
+-- Private connected transport projection arrives as { desktop = { transport = ... } }.
+export type DesktopTransport = {
+	mount: string?,
+	op: string,
+	seq: string,
+	version: number,
+	state: "idle" | "playing" | "paused" | "completed" | "cancelled" | "failed" | "unknown" | "unavailable",
+	position: number,
+	duration: number,
+	sample_rate: number,
+	commands: { [string]: boolean },
 	code: string?,
 }
 
@@ -5231,8 +5274,8 @@ export type Mod<State> = {
 	-- Only in main.luau: menus after the app menu (a "View" one merges into
 	-- the host's), and what About says.
 	menus: { AppMenu }?,
-	-- Only the root main.luau may register desktop commands.
-	desktop: { commands: { DesktopCommand } }?,
+	-- Only the root main.luau may register desktop commands or connected components.
+	desktop: { commands: { DesktopCommand }?, components: { DesktopComponent }? }?,
 	about: About?,
 }
 
@@ -7383,6 +7426,29 @@ type UsePixelIconProps = {
 	read mirror: boolean?,
 	read tooltip: string?,
 }
+type UsePlayerTransportProps = {
+	read version: number?,
+	read state: string?,
+	read position: number?,
+	read duration: number?,
+	read sample_rate: number?,
+	read title: string?,
+	read code: string?,
+	read commands: { [string]: boolean }?,
+	read compact: boolean?,
+	read detached: boolean?,
+	read hidden: boolean?,
+	read pause_msg: any,
+	read resume_msg: any,
+	read seek_msg: any,
+	read seek_back_msg: any,
+	read seek_forward_msg: any,
+	read stop_msg: any,
+	read detach_msg: any,
+	read toggle_visibility_msg: any,
+	read close_msg: any,
+	read to: string?,
+}
 type UsePollCardVoter = any
 type UsePollCardOption = any
 type UsePollCardProps = {
@@ -8858,6 +8924,7 @@ type UseProps = {
 	["pill"]: UsePillProps,
 	["pinned-banner"]: UsePinnedBannerProps,
 	["pixel-icon"]: UsePixelIconProps,
+	["player-transport"]: UsePlayerTransportProps,
 	["poll-card"]: UsePollCardProps,
 	["pr-badge"]: UsePrBadgeProps,
 	["pr-row"]: UsePrRowProps,

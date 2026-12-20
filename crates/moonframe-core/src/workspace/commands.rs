@@ -2,9 +2,9 @@
 
 use {
     super::*,
-    crate::DesktopCommand,
+    crate::{DesktopCommand, DesktopComponent},
     std::{
-        cell::Cell,
+        cell::{Cell, RefCell},
         hash::BuildHasher,
         sync::{
             Arc, Weak,
@@ -12,6 +12,8 @@ use {
         },
     },
 };
+
+type CancelWake = dyn Fn() + Send + Sync;
 
 /// Only a replacement or unmount loses its controls. Dropping a whole
 /// workspace detaches the source window and leaves admitted playback alone.
@@ -21,12 +23,22 @@ pub(super) struct PreviewOwner {
     /// the diagnostic load count but keeps the previous owner and stop flag.
     pub(super) load: u64,
     stop: Cell<Weak<AtomicBool>>,
+    wake: RefCell<Option<Weak<CancelWake>>>,
 }
 
 impl Slot {
     pub(super) fn stop_desktop_preview(&self) {
         if let Some(stop) = self.desktop_preview.stop.take().upgrade() {
             stop.store(true, Ordering::Release);
+        }
+        if let Some(wake) = self
+            .desktop_preview
+            .wake
+            .borrow_mut()
+            .take()
+            .and_then(|weak| weak.upgrade())
+        {
+            wake();
         }
     }
 }
@@ -53,13 +65,21 @@ impl Workspace {
         self.set_host("desktop", flags(available, features))
     }
 
-    /// The active root declaration. A rejected reload retains the last good
-    /// module, including its declarations.
+    /// The active root command declarations. A rejected reload retains the last
+    /// good module, including its declarations.
     pub fn desktop_commands(&self) -> &[DesktopCommand] {
         self.shell
             .module
             .as_ref()
             .map_or(&[], Module::desktop_commands)
+    }
+
+    /// The active root connected component declarations.
+    pub fn desktop_components(&self) -> &[DesktopComponent] {
+        self.shell
+            .module
+            .as_ref()
+            .map_or(&[], Module::desktop_components)
     }
 
     /// Captured before the requesting update can redraw or unmount its owner.
@@ -97,6 +117,24 @@ impl Workspace {
         };
         slot.stop_desktop_preview();
         slot.desktop_preview.stop.set(Arc::downgrade(stop));
+        true
+    }
+
+    /// Bind an optional wake callback invoked alongside the stop flag on owner
+    /// reload or unmount so a paused peer wakes immediately without polling.
+    pub fn bind_desktop_cancel(
+        &self,
+        owner: &str,
+        generation: u64,
+        wake: &Arc<dyn Fn() + Send + Sync>,
+    ) -> bool {
+        if self.desktop_generation(owner) != Some(generation) {
+            return false;
+        }
+        let Some(slot) = self.slot(owner) else {
+            return false;
+        };
+        *slot.desktop_preview.wake.borrow_mut() = Some(Arc::downgrade(wake));
         true
     }
 

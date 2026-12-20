@@ -48,6 +48,12 @@ impl Ui {
         );
     }
 
+    pub(crate) fn unmount_desktop_owner(&mut self, owner: &str) {
+        if let Some(session) = &mut self.desktop {
+            session.unmount_owner(owner);
+        }
+    }
+
     fn route_desktop(
         &mut self,
         from: &str,
@@ -132,5 +138,26 @@ mod tests {
         main.shared.workspace_mut().reload();
         assert!(!main.desktop_reply(reply));
         assert!(!sibling.others_changed());
+    }
+
+    #[test]
+    fn rune_mod_window_unmount_cleans_up_transport_subscription_safely() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::write(dir.path().join("main.luau"), PLAYER).unwrap();
+        let mut main = Ui::open(dir.path().to_owned(), None);
+        let host = DesktopHost::player(
+            &main.workspace(),
+            SHELL,
+            |_, _, _| unreachable!(),
+            |_, _, _, _| unreachable!(),
+        )
+        .unwrap();
+        main.install_desktop(&ProviderOptions {
+            desktop: Some(host),
+            ..ProviderOptions::default()
+        });
+        // Unmounting a closed mod window is idempotent and never disturbs main state.
+        main.unmount_desktop_owner("transport");
+        assert!(main.desktop.is_some());
     }
 }

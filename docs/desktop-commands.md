@@ -141,3 +141,60 @@ has no effect on Player. Each process owns its own playback slot.
 
 This adapter handles local files. Virtual documents and arbitrary Luau
 tables have no external representation here. No Wasm imports or WIT changes.
+
+## Detachable playback controls
+
+A root `main.luau` may also declare up to 16 unique connected component
+descriptors under `desktop.components`. Each descriptor carries an ID,
+version, title key, bounded size constraints, a public read-only state schema
+and the transport commands it accepts (`pause`, `resume`, `seek`, `stop`).
+
+```lua
+desktop = {
+    commands = { ... },
+    components = {
+        {
+            id = "player.transport",
+            version = 1,
+            title_key = "player.transport",
+            size = { min_width = 280, min_height = 160, default_width = 360, default_height = 180 },
+            state_schema = {
+                name = "player.transport",
+                version = 1,
+                fields = { "state", "position", "duration", "sample_rate", "op", "seq" },
+            },
+            commands = { "pause", "resume", "seek", "stop" },
+        },
+    },
+}
+```
+
+When a host opts in with `DesktopHost::with_controlled_play` (and the
+`--desktop-player-transport-peer` helper using `transport::serve_controlled`),
+`app.desktop.features.transport` is true. Existing `serve` and `Peer::play`
+callers remain unchanged. While playback is paused, both parent and child
+block on the private Unix socket pair with zero idle polling.
+
+The host exports `player.transport` bound to the single active preview session
+and mounts the initiating owner automatically. A view receives read-only state
+privately as `{ desktop = { transport = { mount, op, seq, version, state,
+position, duration, sample_rate, commands, code? } } }`. The bundled
+`player-transport` component renders the same presentation in Player, in a
+detached mod window (`transport`), and inline in Cabinet. Unknown versions
+render a safe unavailable view without interactive controls.
+
+- `mount`: `{ method = "mount", component = "player.transport", op = op, target = "transport", read_only = false }`.
+  Requires a user gesture; mounting into another mod requires being the preview
+  owner. Read-only mounts receive live snapshots and get `denied` on mutations.
+- `control`: `{ method = "control", mount = mount, command = "pause" | "resume" | "stop" }`
+  or `{ method = "control", mount = mount, command = "seek", frame = n }`.
+  Requires a user gesture, active mount ownership and host command allowance.
+  Dispatched off the UI thread; the resulting state fans out to all visible views.
+- `visibility`: `{ method = "visibility", mount = mount, visible = false | true }`.
+  Hidden mounts receive zero updates and produce zero redraws; unhiding
+  delivers one coalesced latest snapshot.
+- `unmount`: `{ method = "unmount", mount = mount }`. Closing a detached mod
+  window also calls `DesktopSession::unmount_owner` automatically on GPUI and
+  Rune. Unmounting or revoking one mount leaves sibling views and audio
+  playback running. Disconnecting marks views `unknown` without replay, and
+  reconnecting after restart requires a fresh mount against the new session.

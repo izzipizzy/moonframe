@@ -5,6 +5,7 @@ local cabinet_error = use "cabinet-error"
 local cabinet_quicklook = use "cabinet-quicklook"
 local cabinet_modal = use "cabinet-modal"
 local cabinet_shelf = use "cabinet-shelf"
+local player_transport = use "player-transport"
 
 local play = ui.declare_action {
 	action = "desktop.play", id = "selection", effects = { "send" },
@@ -13,7 +14,39 @@ local play = ui.declare_action {
 	end,
 }
 
-local function playback_bar(active: any, playable: boolean): Child
+local function playback_bar(state: any, playable: boolean, narrow: boolean): Child
+	local active = state.playing
+	local t = state.transport
+	if t and (t.state == "playing" or t.state == "paused") then
+		local controls = player_transport {
+			version = t.version,
+			state = t.state,
+			position = t.position,
+			duration = t.duration,
+			sample_rate = t.sample_rate,
+			title = if active then active.name else nil,
+			code = t.code,
+			commands = t.commands,
+			compact = not narrow,
+			detached = state.detached == true,
+			hidden = state.transport_hidden == true,
+			pause_msg = { action = "desktop.transport", command = "pause" },
+			resume_msg = { action = "desktop.transport", command = "resume" },
+			seek_msg = { action = "desktop.transport", command = "seek" },
+			seek_back_msg = { action = "desktop.transport", command = "step-back" },
+			seek_forward_msg = { action = "desktop.transport", command = "step-forward" },
+			stop_msg = { action = "desktop.transport", command = "stop" },
+			detach_msg = { action = "desktop.detach" },
+			toggle_visibility_msg = { action = "desktop.transport", command = "visibility" },
+		}
+		if narrow then
+			return ui.column {
+				width = 356, shrink = false, height = if state.transport_hidden then 100 else 156,
+				controls,
+			}
+		end
+		return controls
+	end
 	local busy = active and active.busy
 	local status = if playable then "Ready to play" else "Select one WAV file"
 	if active then
@@ -25,7 +58,7 @@ local function playback_bar(active: any, playable: boolean): Child
 		status = (if busy and active.stopping then "Stopping…" else labels[active.state] or "Unavailable") .. " · " .. active.name
 	end
 	return ui.row {
-		align = "center", gap = "small", style = { padding = { 5, 12 } },
+		align = "center", gap = "small", width = if narrow then 356 else nil, style = { padding = { 5, 12 } },
 		ui.text { status, size = "small", tone = "muted", truncate = true },
 		ui.spacer(),
 		if busy then ui.button {
@@ -56,7 +89,9 @@ return component {
 		local operations = if fs and (fs.operation or fs.chooser) then cabinet_operations {
 			job = fs.operation, choice = fs.chooser, details = state.details,
 		} else nil
-		local playback = if state.playback then playback_bar(state.playing, props.playable == true and not (dir and dir.error)) else nil
+		-- Keep every control reachable beside the sidebar in a narrow window.
+		local narrow = app.window ~= nil and app.window.width ~= nil and app.window.width < 1000
+		local playback = if state.playback then playback_bar(state, props.playable == true and not (dir and dir.error), narrow) else nil
 		if dir and dir.error then
 			return ui.column {
 				grow = true,

@@ -19,6 +19,12 @@ pub type Sequence = u64;
 #[serde(try_from = "String", into = "String")]
 pub struct OperationId(Uuid);
 
+impl OperationId {
+    pub fn random() -> Self {
+        Self(Uuid::new_v4())
+    }
+}
+
 impl TryFrom<String> for OperationId {
     type Error = Error;
 

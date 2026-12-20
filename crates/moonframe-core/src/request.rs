@@ -43,7 +43,10 @@ pub use {
     awake::Awake,
     capture::{Capture, Captured},
     corner::{CornerAt, CornerRequest},
-    desktop::{DesktopCommand, DesktopRequest, DesktopScope},
+    desktop::{
+        DesktopCommand, DesktopComponent, DesktopComponentSize, DesktopRequest, DesktopScope,
+        DesktopStateSchema,
+    },
     devtools::{Devtools, DevtoolsPlace, MAX_SOURCE},
     dock::Dock,
     edit::{Edit, EditChange, Splice},

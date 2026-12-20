@@ -17,6 +17,8 @@ mod click_held_bench;
 mod command_palette;
 mod component_capture;
 mod composer_field;
+#[cfg(feature = "desktop")]
+mod desktop_transport;
 #[cfg(feature = "studio")]
 pub(crate) mod devtools_save;
 mod divider_keys;

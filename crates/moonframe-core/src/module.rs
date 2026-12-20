@@ -654,7 +654,14 @@ impl Module {
         self.definition
             .desktop
             .as_ref()
-            .map_or(&[], |desktop| &desktop.0)
+            .map_or(&[], |desktop| &desktop.commands)
+    }
+
+    pub(crate) fn desktop_components(&self) -> &[crate::DesktopComponent] {
+        self.definition
+            .desktop
+            .as_ref()
+            .map_or(&[], |desktop| &desktop.components)
     }
 
     /// The menus the shell asks for.
