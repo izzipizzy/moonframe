@@ -139,6 +139,11 @@ client.close(&opened.handle)?;
 - `CollectionAnchor` is the only collection value meant to be persisted. It
   holds an opaque item ID and a scroll hint, and needs a new grant to resolve.
   Never select whatever now stands at its `offset`.
+- To read several pages and a seek that agree, use `client.latest(&handle)`.
+  Its `CollectionView` holds one revision still, so it needs no retry however
+  often the owner reports changes. It ends with its handle.
+- An object the owner cannot tell from a later replacement gets an ID that is
+  good for one snapshot only. Show it, but expect `seek` to lose it.
 - Build items in `CollectionSnapshot::item`, not when opening. `find` must
   return `None` for a replaced or ambiguous object.
 

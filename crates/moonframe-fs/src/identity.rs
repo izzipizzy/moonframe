@@ -2,7 +2,7 @@
 //! inode can be reused, so neither alone may carry a selection across listings.
 use {
     crate::dir::Entry,
-    std::{fs::Metadata, path::Path, time::SystemTime},
+    std::{fs::Metadata, time::SystemTime},
 };
 
 /// FNV-1a. Stable across launches and releases, which persisted IDs rely on.
@@ -28,20 +28,27 @@ fn linked(_: &Metadata) -> bool {
 /// Largest integer a Luau number holds exactly.
 const EXACT: u64 = (1 << 53) - 1;
 
-/// From the creation time, never 0. Without one, or where several names share the
-/// file, the name takes part: a rename then loses the identity instead of
-/// risking a wrong match.
+/// From the creation time. 0 without one: the name and inode of a deleted file
+/// can both come back for another, so nothing then tells the two apart.
 pub(crate) fn born(meta: &Metadata, name: &str) -> u64 {
     let time = meta
         .created()
         .ok()
         .and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok())
         .map_or(0, |age| age.as_nanos() as u64);
+    token(time, linked(meta).then_some(name))
+}
+
+/// Where several names share the file, `name` takes part, so that each row is
+/// an object of its own. A rename then loses the identity.
+fn token(time: u64, name: Option<&str>) -> u64 {
+    if time == 0 {
+        return 0;
+    }
     let bytes = time.to_le_bytes();
-    let token = if time == 0 || linked(meta) {
-        hash(&[&bytes, name.as_bytes()])
-    } else {
-        hash(&[&bytes])
+    let token = match name {
+        Some(name) => hash(&[&bytes, name.as_bytes()]),
+        None => hash(&[&bytes]),
     };
     (token & EXACT) | 1
 }
@@ -51,27 +58,20 @@ pub(crate) fn born(meta: &Metadata, name: &str) -> u64 {
 pub(crate) struct Anchor {
     id: u64,
     born: u64,
-    path: String,
 }
 
 impl Anchor {
-    /// From a row's `id`, `born` (absent while provisional) and `path`.
-    pub fn new(id: &str, born: Option<u64>, path: &str) -> Option<Self> {
+    /// From a row's `id` and `born`. Without `born` it matches no row.
+    pub fn new(id: &str, born: Option<u64>) -> Option<Self> {
         let id = u64::from_str_radix(id, 16).ok().filter(|id| *id != 0)?;
         Some(Self {
             id,
             born: born.unwrap_or(0),
-            path: path.to_owned(),
         })
     }
 
     fn matches(&self, entry: &Entry) -> bool {
-        entry.id == self.id
-            && if self.born == 0 || entry.born == 0 {
-                Path::new(&entry.path) == Path::new(&self.path)
-            } else {
-                entry.born == self.born
-            }
+        self.born != 0 && entry.id == self.id && entry.born == self.born
     }
 }
 
@@ -104,5 +104,19 @@ impl Entry {
     #[cfg(all(feature = "desktop", unix))]
     pub(crate) fn item(&self) -> Option<String> {
         (self.id != 0 && self.born != 0).then(|| format!("{:016x}-{:016x}", self.id, self.born))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::token;
+
+    #[test]
+    fn no_creation_time_is_no_identity() {
+        assert_eq!(token(0, None), 0);
+        assert_eq!(token(0, Some("linked")), 0);
+        assert_ne!(token(1, None), 0);
+        assert_ne!(token(1, None), token(2, None));
+        assert_ne!(token(1, Some("a")), token(1, Some("b")));
     }
 }

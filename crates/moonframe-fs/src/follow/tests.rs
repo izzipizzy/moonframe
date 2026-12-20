@@ -247,16 +247,13 @@ fn only_a_writer_may_ask_and_leaving_the_folder_forgets() {
     let inner = dir.path().join("inner");
     fs::create_dir(&inner).unwrap();
     let mut cabinet = Cabinet::new(dir.path());
-    let ask = json!({ "follow": { "request": 1, "id": "1", "path": "/x" } });
+    let ask = json!({ "follow": { "request": 1, "id": "1" } });
     let provider = &mut cabinet.provider;
     assert!(provider.apply_message("other", &ask).is_err());
     assert!(provider.follow.asked.is_none());
     provider.apply_message("browser", &ask).unwrap();
     assert!(provider.snapshot().get("follow").unwrap().get("index") == Some(&Data::Nil));
-    for malformed in [
-        json!(null),
-        json!({ "request": 2, "id": "zz", "path": "/x" }),
-    ] {
+    for malformed in [json!(null), json!({ "request": 2, "id": "zz" })] {
         provider
             .apply_message("browser", &json!({ "follow": malformed }))
             .unwrap();
@@ -267,4 +264,30 @@ fn only_a_writer_may_ask_and_leaving_the_folder_forgets() {
         .apply_message("browser", &json!({ "open_dir": inner.to_str().unwrap() }))
         .unwrap();
     assert!(provider.follow.asked.is_none());
+}
+
+/// The volume records no creation times, so a new file with the old inode and
+/// name looks exactly like the selected one. Its rows still show.
+#[test]
+fn a_moved_row_without_a_creation_time_clears_the_selection() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = |name: &str| dir.path().join(name);
+    fs::write(path("b"), "").unwrap();
+    let mut cabinet = Cabinet::new(dir.path());
+    let read = |cabinet: &mut Cabinet| {
+        let mut listing = scan(dir.path(), || false).unwrap();
+        for entry in &mut listing {
+            entry.born = 0;
+        }
+        cabinet.provider.cache.store(dir.path().into(), Ok(listing));
+        cabinet.show();
+    };
+    read(&mut cabinet);
+    cabinet.pick(&path("b"));
+    fs::write(path("a"), "").unwrap();
+    read(&mut cabinet);
+    assert_eq!(cabinet.settle(), 1, "asked, and answered");
+    assert_eq!(cabinet.rows().len(), 2);
+    cabinet.check(None);
+    cabinet.pick(&path("b"));
 }

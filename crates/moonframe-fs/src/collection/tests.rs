@@ -1,6 +1,6 @@
 #![allow(clippy::unwrap_used)]
 use {
-    super::{FolderCollections, Publisher},
+    super::{FolderCollections, Place, Publisher},
     crate::{Provider, dir::scan, listing::Cache, watch::DirWatcher, workers::Event},
     moonframe_core::Data,
     moonframe_desktop::{
@@ -342,4 +342,76 @@ fn lost_events_reach_the_next_listing_as_a_gap() {
     );
     let mut watch = shared.client.watch(&handle, 1).unwrap();
     assert!(watch.recv().unwrap().gap);
+}
+
+/// A volume without creation times, and a file that took over another's inode.
+#[test]
+fn files_without_a_creation_time_are_shown_but_never_followed() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path();
+    for name in ["a.txt", "b.txt"] {
+        fs::write(path.join(name), name).unwrap();
+    }
+    let listing = || {
+        let mut entries = scan(path, || false).unwrap();
+        for entry in &mut entries {
+            entry.born = 0;
+        }
+        Some(Arc::new(entries))
+    };
+    let mut shared = Shared::new(path);
+    let place = Place::of(path);
+    shared.publisher.publish_as(path, place, listing());
+    let _grant = shared.grant();
+    let mut query = CollectionQuery::all(shared.scope());
+    query.text = "txt".into();
+    let handle = shared.client.open(query).unwrap().handle;
+    assert_eq!(shared.labels(&handle), ["a.txt", "b.txt"]);
+    let page = shared.client.page(&handle, 1, 0, 256).unwrap();
+    assert_ne!(page.items[0].id, page.items[1].id);
+    // The row is this object for as long as this listing is shown.
+    let anchor = shared.anchor(&handle, "b.txt");
+    assert_eq!(shared.seek(&handle, &anchor), Some(1));
+    // The same name, inode, size and date may be another file by now.
+    shared.publisher.publish_as(path, place, listing());
+    assert_eq!(shared.labels(&handle), ["a.txt", "b.txt"]);
+    assert_eq!(shared.seek(&handle, &anchor), None);
+    let after = shared.anchor(&handle, "b.txt");
+    assert_ne!(after.item, anchor.item);
+}
+
+#[test]
+fn a_folder_without_a_creation_time_is_shared_for_one_visit() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path();
+    let mut shared = Shared::new(path);
+    shared.publisher.leave();
+    let place = Some(Place {
+        device: 1,
+        inode: 2,
+        born: 0,
+    });
+    let listing = || Some(Arc::new(scan(path, || false).unwrap()));
+    shared.publisher.publish_as(path, place, listing());
+    let visit = shared.scope();
+    let _grant = shared.grant();
+    let all = CollectionQuery::all(visit.clone());
+    let handle = shared.client.open(all.clone()).unwrap().handle;
+    // An ordinary change keeps it, and so does a failure while it lasts.
+    shared.publisher.publish_as(path, place, listing());
+    assert!(shared.client.current(&handle).is_ok());
+    for place in [place, None] {
+        shared.publisher.publish_as(path, place, None);
+        assert_eq!(shared.client.current(&handle), Err(Error::Unavailable));
+        assert_eq!(shared.scope(), visit);
+    }
+    // What can be read again may have been replaced in between.
+    shared.publisher.publish_as(path, place, listing());
+    assert_ne!(shared.scope(), visit);
+    assert_eq!(shared.client.current(&handle), Err(Error::Stale));
+    assert_eq!(shared.client.open(all), Err(Error::Unavailable));
+    let second = shared.scope();
+    shared.publisher.leave();
+    shared.publisher.publish_as(path, place, listing());
+    assert_ne!(shared.scope(), second);
 }
