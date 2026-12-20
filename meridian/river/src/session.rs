@@ -70,6 +70,7 @@ struct Client {
     id: WindowId,
     window: Window,
     node: Node,
+    needs_capabilities: bool,
     proposed: Option<(i32, i32)>,
     actual: Option<(i32, i32)>,
     mapped: bool,
@@ -99,6 +100,15 @@ impl Session {
             return;
         }
         self.needs_render = true;
+        // River defaults to advertising all controls. Set policy in the first
+        // manage sequence, even if there is no output to configure yet.
+        for client in &mut self.windows {
+            if std::mem::take(&mut client.needs_capabilities) {
+                client
+                    .window
+                    .set_capabilities(window::Capabilities::empty());
+            }
+        }
         let Some(&(_, bounds)) = self.outputs.first() else {
             for seat in &self.seats {
                 seat.clear_focus();
@@ -231,6 +241,7 @@ impl Dispatch<Manager, ()> for Session {
                     id: key,
                     node: id.get_node(qh, ()),
                     window: id,
+                    needs_capabilities: true,
                     actual: None,
                     proposed: None,
                     mapped: false,

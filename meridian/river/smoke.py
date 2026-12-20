@@ -151,6 +151,8 @@ def run(binary, logs, root, processes):
     for name, lines in [("one", ["first", "restored", "quit"]), ("two", ["second", "quit"])]:
         received = (root / f"{name}.input").read_text().splitlines()
         require(received == lines, f"{name} received {received}")
+        caps = re.findall(r"xdg_toplevel[#@]\d+\.wm_capabilities\(array\[(\d+)\]\)", read(name))
+        require(set(caps) == {"0"}, f"{name} expected only empty WM capabilities, got {caps}")
         (logs / f"{name}.input").write_text("\n".join(received) + "\n")
         require(re.search(r"wl_keyboard[#@]\d+\.enter", read(name)), f"no keyboard enter for {name}")
         require(re.search(r"xdg_toplevel[#@]\d+\.destroy", read(name)), f"no destroy for {name}")

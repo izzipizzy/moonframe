@@ -60,6 +60,9 @@ is **6**. The generated client negotiates 2 through 6 because clipping needs
 version 2. The smoke test checks the release and live version 6 binding.
 River Classic has no compatible manager global.
 
+* On first manage, advertise empty capabilities for each window. The WM
+  does not implement maximize, minimize, fullscreen or the window menu.
+  The smoke test checks the capability arrays received by both clients.
 * During manage, propose equal columns in creation order. Use M01 for
   translated geometry, clipping, stacking and focus. New windows and seat
   interactions request focus. After close, restore the top surviving window.
