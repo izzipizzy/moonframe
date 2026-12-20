@@ -14,8 +14,12 @@ use {
 
 identifiers!(HostId, Kind, ObjectId, ProviderId, Revision);
 impl Kind {
-    pub(crate) fn audio() -> Self {
+    pub fn audio() -> Self {
         Self("audio".into())
+    }
+
+    pub fn text() -> Self {
+        Self("text".into())
     }
 }
 
@@ -72,6 +76,13 @@ pub struct Description {
 }
 
 impl Description {
+    pub fn new(label: impl Into<String>, representations: Vec<String>) -> Self {
+        Self {
+            label: label.into(),
+            representations,
+        }
+    }
+
     pub fn wav(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -88,10 +99,13 @@ pub trait ObjectSource: Send + Sync {
 /// Maximum size of the first, audio/wav, representation.
 pub const MAX_BYTES: usize = 256 * 1024 * 1024;
 
+type ReadCheck = Box<dyn Fn() -> Result<(), Error> + Send + Sync>;
+
 /// An immutable snapshot. Cloning a reader would allow a second consumption.
 pub struct BoundedReader {
     data: Cursor<Arc<Vec<u8>>>,
     guard: Option<(Arc<AtomicBool>, ReadGuard)>,
+    extra_check: Option<ReadCheck>,
 }
 
 impl BoundedReader {
@@ -102,16 +116,29 @@ impl BoundedReader {
         Ok(Self {
             data: Cursor::new(Arc::new(bytes)),
             guard: None,
+            extra_check: None,
         })
     }
 
     pub(crate) fn bind(&mut self, revoked: Arc<AtomicBool>, operation: ReadGuard) {
         self.guard = Some((revoked, operation));
     }
+
+    pub(crate) fn bind_check(
+        &mut self,
+        check: impl Fn() -> Result<(), Error> + Send + Sync + 'static,
+    ) {
+        self.extra_check = Some(Box::new(check));
+    }
 }
 
 impl Read for BoundedReader {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if let Some(check) = &self.extra_check
+            && let Err(err) = check()
+        {
+            return Err(io::Error::new(io::ErrorKind::PermissionDenied, err));
+        }
         if self.guard.as_ref().is_some_and(|(revoked, operation)| {
             revoked.load(Ordering::Acquire) || operation.stopped()
         }) {
@@ -135,14 +162,18 @@ pub struct BytesSource {
 }
 
 impl BytesSource {
-    pub fn wav(label: impl Into<String>, bytes: Vec<u8>) -> Result<Self, Error> {
+    pub fn new(description: Description, bytes: Vec<u8>) -> Result<Self, Error> {
         if bytes.len() > MAX_BYTES {
             return Err(Error::TooLarge);
         }
         Ok(Self {
             bytes: Arc::new(bytes),
-            description: Description::wav(label),
+            description,
         })
+    }
+
+    pub fn wav(label: impl Into<String>, bytes: Vec<u8>) -> Result<Self, Error> {
+        Self::new(Description::wav(label), bytes)
     }
 }
 
@@ -155,6 +186,7 @@ impl ObjectSource for BytesSource {
         Ok(BoundedReader {
             data: Cursor::new(self.bytes.clone()),
             guard: None,
+            extra_check: None,
         })
     }
 }

@@ -49,10 +49,24 @@ cargo run --locked -p moonframe-app --no-default-features --features rune,deskto
 ```
 
 Select a single WAV. Choose **Play with Player** from Actions & Tools, use
-Option-Command-P on macOS or Ctrl-Alt-P on Linux, or press the browser button.
-Cabinet shows the status and Stop control for that preview. Changing the
-selection leaves the original snapshot playing. Ordinary **Open** continues
-to use Cabinet’s existing route.
+Option-Command-P on macOS or Ctrl-Alt-P elsewhere, or press the browser button.
+Cabinet shows the bundled `player-transport` controls above the file list.
+Pause, resume, drag the playhead, step by five seconds or stop the preview.
+Choose **Detach** to open a second view of the same stream. Try pausing in
+the floating window and seeking in Cabinet. Both views show the same time.
+
+![Cabinet and the detached controls paused at 2:34](../../docs/screenshots/desktop-cabinet-transport.png)
+
+**Hide** pauses updates to one view. **Show** restores its current position.
+Closing the controls window leaves playback running. Changing the selection
+keeps the original recording playing. Ordinary **Open** keeps its existing
+behavior.
+
+Player also has a **Detach** button when a dropped recording is playing.
+
+![Player and the detached controls paused at 1:33.5](../../docs/screenshots/desktop-transport.png)
+
+These macOS captures use a synthetic WAV and simulated audio output.
 
 ## Boundaries
 

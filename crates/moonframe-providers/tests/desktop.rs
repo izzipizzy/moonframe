@@ -406,3 +406,221 @@ fn reload_while_reading_never_starts_the_old_selection() {
     deliver(&rx, &mut ws, SHELL, "completed");
     assert_eq!(STARTS.load(Ordering::Relaxed), 1);
 }
+
+#[test]
+fn transport_descriptor_requires_exact_supported_commands() {
+    use std::sync::atomic::AtomicBool;
+
+    static CONTROLLED_RUNS: AtomicUsize = AtomicUsize::new(0);
+    static FALLBACK_RUNS: AtomicUsize = AtomicUsize::new(0);
+
+    fn player_with_commands(commands_luau: &str) -> (tempfile::TempDir, Workspace) {
+        let dir = tempfile::tempdir().unwrap();
+        let src = format!(
+            r#"
+return mod {{
+    desktop = {{
+        commands = {{ {{
+            id = "audio.play-object", title_key = "player.play", scope = "app",
+            accepts = {{ kind = "audio", representation = "audio/wav" }}, effect = "preview",
+        }} }},
+        components = {{ {{
+            id = "player.transport",
+            version = 1,
+            title_key = "player.transport",
+            size = {{ min_width = 280, min_height = 160, default_width = 360, default_height = 180 }},
+            state_schema = {{
+                name = "player.transport",
+                version = 1,
+                fields = {{ "state", "position", "duration", "sample_rate", "op", "seq" }},
+            }},
+            commands = {commands_luau},
+        }} }},
+    }},
+    subscribe = {{ "provider/desktop" }},
+    init = function() return {{ drop_playback = false, transport = false }} end,
+    update = function(state, msg)
+        if type(msg) == "table" and msg.topic == "provider/desktop" then
+            local flags = msg.value
+            state.drop_playback = flags ~= nil and flags.available == true and flags.features.drop_playback == true
+            state.transport = flags ~= nil and flags.available == true and flags.features.transport == true
+        elseif msg == "choose" then
+            return state, {{ {{ to = "app:desktop", msg = {{
+                method = "choose", request = "r1", command = "audio.play-object", ticket = "42.1.row",
+            }} }} }}
+        elseif type(msg) == "table" and msg.desktop then
+            state.reply = msg.desktop
+        end
+    end,
+    view = function() return ui.text "player" end,
+}}
+"#
+        );
+        fs::write(dir.path().join("main.luau"), src).unwrap();
+        let ws = Workspace::open(dir.path(), false);
+        assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+        (dir, ws)
+    }
+
+    fn client_ws() -> (tempfile::TempDir, Workspace) {
+        let dir = tempfile::tempdir().unwrap();
+        let src = r#"
+return mod {
+    subscribe = { "provider/desktop" },
+    init = function() return { playback = false, transport = false } end,
+    update = function(state, msg)
+        if type(msg) == "table" and msg.topic == "provider/desktop" then
+            local flags = msg.value
+            state.playback = flags ~= nil and flags.available == true and flags.features.playback == true
+            state.transport = flags ~= nil and flags.available == true and flags.features.transport == true
+        elseif msg == "choose" then
+            return state, { { to = "app:desktop", msg = {
+                method = "choose", request = "r1", command = "audio.play-object", ticket = "42.1.row",
+            } } }
+        elseif type(msg) == "table" and msg.desktop and msg.desktop.request then
+            state.reply = msg.desktop
+        end
+    end,
+    view = function() return ui.text "client" end,
+}
+"#;
+        fs::write(dir.path().join("main.luau"), src).unwrap();
+        let ws = Workspace::open(dir.path(), false);
+        assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+        (dir, ws)
+    }
+
+    struct NoopControl;
+    impl moonframe_providers::desktop::PlaybackControl for NoopControl {
+        fn pause(&self) -> Result<(), Error> {
+            Ok(())
+        }
+
+        fn resume(&self) -> Result<(), Error> {
+            Ok(())
+        }
+
+        fn seek(&self, _: u64) -> Result<(), Error> {
+            Ok(())
+        }
+
+        fn cancel(&self) {}
+    }
+
+    fn controlled_stub(
+        _: &[u8],
+        _: &str,
+        _: &AtomicBool,
+        on_start: &dyn Fn(std::sync::Arc<dyn moonframe_providers::desktop::PlaybackControl>),
+        _: &dyn Fn(moonframe_providers::desktop::PlaybackStatus),
+    ) -> Result<State, Error> {
+        CONTROLLED_RUNS.fetch_add(1, Ordering::Relaxed);
+        on_start(std::sync::Arc::new(NoopControl));
+        Ok(State::Completed)
+    }
+
+    fn fallback_stub(
+        _: &[u8],
+        _: &str,
+        _: &AtomicBool,
+        started: &dyn Fn(),
+    ) -> Result<State, Error> {
+        FALLBACK_RUNS.fetch_add(1, Ordering::Relaxed);
+        started();
+        Ok(State::Completed)
+    }
+
+    // Subsets or empty command declarations must NOT enable transport controls.
+    for commands in ["{}", r#"{ "pause" }"#, r#"{ "pause", "resume", "seek" }"#] {
+        let before_ctrl = CONTROLLED_RUNS.load(Ordering::Relaxed);
+        let before_fallback = FALLBACK_RUNS.load(Ordering::Relaxed);
+        let (player_dir, mut player_ws) = player_with_commands(commands);
+        let (_client_dir, mut client) = client_ws();
+        let player_main = player_dir.path().join("main.luau");
+        let host = DesktopHost::player(&player_ws, SHELL, capture, fallback_stub)
+            .unwrap()
+            .with_player_drop(player_main, |_| unreachable!("no drop"))
+            .with_controlled_play(controlled_stub);
+
+        let _player_session = host.session(&mut player_ws);
+        assert_eq!(
+            player_ws.slot(SHELL).unwrap().state_field("drop_playback"),
+            Some(Data::Bool(true)),
+        );
+        assert_eq!(
+            player_ws.slot(SHELL).unwrap().state_field("transport"),
+            Some(Data::Bool(false)),
+            "player window must not advertise transport for {commands}"
+        );
+
+        let mut client_session = host.session(&mut client);
+        assert_eq!(
+            client.slot(SHELL).unwrap().state_field("playback"),
+            Some(Data::Bool(true)),
+        );
+        assert_eq!(
+            client.slot(SHELL).unwrap().state_field("transport"),
+            Some(Data::Bool(false)),
+            "client window must not advertise transport for {commands}"
+        );
+
+        let call = choose(&mut client);
+        let rx = dispatch(&mut client_session, &client, SHELL, call);
+        deliver(&rx, &mut client, SHELL, "accepted");
+        deliver(&rx, &mut client, SHELL, "running");
+        deliver(&rx, &mut client, SHELL, "completed");
+        assert_eq!(CONTROLLED_RUNS.load(Ordering::Relaxed), before_ctrl);
+        assert_eq!(FALLBACK_RUNS.load(Ordering::Relaxed), before_fallback + 1);
+    }
+
+    // Exact supported command set (canonical or reordered) enables transport.
+    for commands in [
+        r#"{ "pause", "resume", "seek", "stop" }"#,
+        r#"{ "stop", "seek", "resume", "pause" }"#,
+    ] {
+        let before_ctrl = CONTROLLED_RUNS.load(Ordering::Relaxed);
+        let before_fallback = FALLBACK_RUNS.load(Ordering::Relaxed);
+        let (player_dir, mut player_ws) = player_with_commands(commands);
+        let (_client_dir, mut client) = client_ws();
+        let player_main = player_dir.path().join("main.luau");
+        let host = DesktopHost::player(&player_ws, SHELL, capture, fallback_stub)
+            .unwrap()
+            .with_player_drop(player_main, |_| unreachable!("no drop"))
+            .with_controlled_play(controlled_stub);
+
+        let _player_session = host.session(&mut player_ws);
+        assert_eq!(
+            player_ws.slot(SHELL).unwrap().state_field("drop_playback"),
+            Some(Data::Bool(true)),
+        );
+        assert_eq!(
+            player_ws.slot(SHELL).unwrap().state_field("transport"),
+            Some(Data::Bool(true)),
+            "player window should advertise transport for {commands}"
+        );
+
+        let mut client_session = host.session(&mut client);
+        assert_eq!(
+            client.slot(SHELL).unwrap().state_field("playback"),
+            Some(Data::Bool(true)),
+        );
+        assert_eq!(
+            client.slot(SHELL).unwrap().state_field("transport"),
+            Some(Data::Bool(true)),
+            "client window should advertise transport for {commands}"
+        );
+
+        let call = choose(&mut client);
+        let rx = dispatch(&mut client_session, &client, SHELL, call);
+        loop {
+            assert!(rx.recv_timeout(TIMEOUT).unwrap().deliver(&mut client));
+            if let Some(reply) = client.slot(SHELL).unwrap().state_field("reply")
+                && reply.get("state").and_then(Data::as_str) == Some("completed")
+            {
+                break;
+            }
+        }
+        assert_eq!(CONTROLLED_RUNS.load(Ordering::Relaxed), before_ctrl + 1);
+        assert_eq!(FALLBACK_RUNS.load(Ordering::Relaxed), before_fallback);
+    }
+}

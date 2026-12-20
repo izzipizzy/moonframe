@@ -140,7 +140,8 @@ impl Workspace {
                 match Request::parse(what, &msg) {
                     Ok(mut request) => {
                         if let Request::Desktop(desktop) = &mut request {
-                            if actor != Some(from.as_str())
+                            if desktop.requires_gesture()
+                                && actor != Some(from.as_str())
                                 && menu_target.as_deref() != Some(from.as_str())
                             {
                                 continue;
@@ -198,11 +199,11 @@ impl Workspace {
                     menu_target = Some(to.clone());
                 }
             }
-            // Only reply_desktop addresses progress to a module. Keep
-            // Cabinet's existing desktop.id file chooser messages intact.
+            // Only reply_desktop addresses progress or transport snapshots to a module.
+            // Keep Cabinet's existing desktop.id file chooser messages intact.
             if from != "app:desktop"
                 && let Some(desktop) = msg.get("desktop")
-                && ["request", "op", "seq", "state", "code"]
+                && ["request", "op", "seq", "state", "code", "transport"]
                     .iter()
                     .any(|key| desktop.get(key).is_some())
             {

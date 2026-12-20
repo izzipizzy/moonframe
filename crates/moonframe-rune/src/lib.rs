@@ -65,6 +65,8 @@ mod watch;
 mod windows;
 // keep-sorted end
 
+#[cfg(feature = "desktop")]
+pub use moonframe_providers::desktop::{DesktopBinding, DesktopCapabilities};
 use {
     launch::setup,
     moonframe_core::{
@@ -91,7 +93,8 @@ pub use {
     launch::{Moonframe, View},
     moonframe_core::{self, Data, ListSource, SharedList},
     moonframe_providers::{
-        AsyncNative, Handle, Native,
+        AsyncHostCapability, AsyncNative, Caller, Capabilities, Handle, HostCallLimits,
+        HostCapability, Native, Portable,
         window_agent::{AgentClient, EditPermission, WindowAgent},
     },
     rune, rust_embed,

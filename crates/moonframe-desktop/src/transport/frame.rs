@@ -20,17 +20,39 @@ pub(super) enum Control {
     // keep-sorted start
     Accepted {},
     Alive {},
-    Begin { operation: String, size: usize },
+    Begin {
+        operation: String,
+        size: usize,
+    },
     Cancel {},
     Cancelled {},
     Completed {},
-    End { operation: String },
-    Failed { code: String },
-    Hello { version: u8 },
+    End {
+        operation: String,
+    },
+    Failed {
+        code: String,
+    },
+    Hello {
+        version: u8,
+    },
+    Pause {},
     Ready {},
-    Received { size: usize },
+    Received {
+        size: usize,
+    },
+    Resume {},
     Running {},
+    Seek {
+        frame: u64,
+    },
     Start {},
+    Status {
+        playing: bool,
+        position: u64,
+        total: u64,
+        sample_rate: u32,
+    },
     // keep-sorted end
 }
 
@@ -47,6 +69,10 @@ pub(super) struct Channel(UnixStream);
 impl Channel {
     pub(super) fn new(socket: UnixStream) -> Self {
         Self(socket)
+    }
+
+    pub(super) fn try_clone(&self) -> io::Result<Self> {
+        Ok(Self(self.0.try_clone()?))
     }
 
     pub(super) fn send(&mut self, value: Control) -> io::Result<()> {
@@ -91,6 +117,25 @@ impl Channel {
             .ok_or_else(|| io::ErrorKind::TimedOut.into())
     }
 
+    /// Block without a polling timeout while idle (such as paused playback).
+    /// Once the first header byte arrives, the rest of the frame must finish
+    /// within `TIMEOUT`. Peer exit delivers EOF immediately.
+    pub(super) fn recv_blocking(&mut self) -> io::Result<Frame> {
+        self.clear_read_timeout()?;
+        let mut header = [0; 5];
+        let first = loop {
+            match self.0.read(&mut header) {
+                Ok(0) => return Err(io::ErrorKind::UnexpectedEof.into()),
+                Ok(n) => break n,
+                Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+                Err(e) => return Err(e),
+            }
+        };
+        let deadline = Instant::now() + TIMEOUT;
+        self.read(&mut header[first..], deadline)?;
+        self.finish_frame(header, deadline)
+    }
+
     /// Only an idle channel may yield None. A partial frame has to finish
     /// within the same deadline, or the entire connection is discarded.
     pub(super) fn until(&mut self, deadline: Instant, idle: Duration) -> io::Result<Option<Frame>> {
@@ -111,6 +156,10 @@ impl Channel {
             },
             Err(e) => return Err(e),
         }
+        self.finish_frame(header, deadline).map(Some)
+    }
+
+    fn finish_frame(&mut self, header: [u8; 5], deadline: Instant) -> io::Result<Frame> {
         let [a, b, c, d, kind] = header;
         let size = u32::from_be_bytes([a, b, c, d]) as usize;
         if !(2..=CHUNK + 1).contains(&size) || !matches!(kind, JSON | DATA) {
@@ -119,11 +168,19 @@ impl Channel {
         let mut payload = vec![0; size - 1];
         self.read(&mut payload, deadline)?;
         match kind {
-            JSON => Ok(Some(Frame::Control(
+            JSON => Ok(Frame::Control(
                 serde_json::from_slice(&payload).map_err(|_| invalid())?,
-            ))),
-            DATA => Ok(Some(Frame::Data(payload))),
+            )),
+            DATA => Ok(Frame::Data(payload)),
             _ => Err(invalid()),
+        }
+    }
+
+    fn clear_read_timeout(&self) -> io::Result<()> {
+        match self.0.set_read_timeout(None) {
+            #[cfg(target_os = "macos")]
+            Err(e) if e.kind() == io::ErrorKind::InvalidInput => self.0.set_nonblocking(true),
+            result => result,
         }
     }
 

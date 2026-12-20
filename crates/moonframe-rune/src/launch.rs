@@ -14,7 +14,10 @@ use {
         IDENTITY, Identity, packages,
         paths::{self, Folders},
     },
-    moonframe_providers::{Native, Natives, ProviderOptions, Providers, window_agent::WindowAgent},
+    moonframe_providers::{
+        AsyncHostCapability, HostCallLimits, HostCapability, Native, Natives, ProviderOptions,
+        Providers, window_agent::WindowAgent,
+    },
     rune::{App, AppSpec, El, ImageCache, Waker, WindowHandle},
     std::{
         cell::RefCell,
@@ -117,7 +120,8 @@ pub struct Moonframe {
     app: Option<AppSource>,
     keep: Vec<String>,
     natives: Natives,
-    provider_options: ProviderOptions,
+    pub(crate) provider_options: ProviderOptions,
+    pub(crate) errors: Vec<String>,
     views: HashMap<String, View>,
     log: String,
 }
@@ -149,6 +153,50 @@ impl Moonframe {
     #[must_use]
     pub fn desktop(mut self, host: moonframe_providers::desktop::DesktopHost) -> Self {
         self.provider_options.desktop = Some(host);
+        self
+    }
+
+    /// Registers a namespaced host capability for Wasm and portable providers.
+    #[must_use]
+    pub fn capability(mut self, name: &str, cap: impl HostCapability) -> Self {
+        if let Err(error) = self.provider_options.capabilities.capability(name, cap) {
+            self.errors.push(error);
+        }
+        self
+    }
+
+    /// Registers an asynchronous namespaced host capability for Wasm and
+    /// portable providers.
+    #[must_use]
+    pub fn capability_async(mut self, name: &str, cap: impl AsyncHostCapability) -> Self {
+        if let Err(error) = self
+            .provider_options
+            .capabilities
+            .capability_async(name, cap)
+        {
+            self.errors.push(error);
+        }
+        self
+    }
+
+    /// Sets size, timeout and concurrency limits for provider host-calls.
+    #[must_use]
+    pub fn host_call_limits(mut self, limits: HostCallLimits) -> Self {
+        self.provider_options.capabilities.limits = limits;
+        self
+    }
+
+    /// Registers the optional `desktop.objects` and `desktop.actions` host
+    /// capabilities for Wasm and portable providers.
+    #[cfg(feature = "desktop")]
+    #[must_use]
+    pub fn desktop_capabilities(
+        mut self,
+        desktop: moonframe_providers::desktop::DesktopCapabilities,
+    ) -> Self {
+        if let Err(error) = self.provider_options.capabilities.register_desktop(desktop) {
+            self.errors.push(error);
+        }
         self
     }
 
@@ -199,6 +247,7 @@ impl Moonframe {
             keep: Vec::new(),
             natives: crate::natives::natives(),
             provider_options: ProviderOptions::default(),
+            errors: Vec::new(),
             views: HashMap::new(),
         }
     }
@@ -334,6 +383,12 @@ impl Moonframe {
             )
             .with_writer(io::stderr)
             .init();
+        if !self.errors.is_empty() {
+            for error in &self.errors {
+                eprintln!("{error}");
+            }
+            return ExitCode::FAILURE;
+        }
         let name = self.identity.name.clone();
         if !packages::valid_name(&name) {
             eprintln!("`{name}` cannot name an app: use a-z, 0-9, - and _");
@@ -592,5 +647,110 @@ mod tests {
     fn a_profile_name_is_checked_before_a_path_is_made_of_it() {
         assert!(read(&["--profile", "../up"]).is_err());
         assert!(read(&["--user"]).is_err());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn rune_configured_startup_wires_host_capabilities_and_preserves_default_options() {
+        struct Echo;
+        impl HostCapability for Echo {
+            fn call(
+                &self,
+                caller: &moonframe_providers::Caller,
+                method: &str,
+                args: &str,
+            ) -> Result<String, String> {
+                assert_eq!(caller.provider, "echo");
+                assert_eq!(method, "echo");
+                Ok(args.to_owned())
+            }
+        }
+        let default_app = Moonframe::new("plain");
+        assert!(default_app.errors.is_empty());
+        assert!(
+            !default_app
+                .provider_options
+                .capabilities
+                .contains("acme.echo")
+        );
+
+        let configured = Moonframe::new("configured").capability("acme.echo", Echo);
+        assert!(configured.errors.is_empty());
+        assert!(
+            configured
+                .provider_options
+                .capabilities
+                .contains("acme.echo")
+        );
+
+        let guest_wat = r#"(component
+          (import "moonframe:provider/host" (instance $host
+            (export "host-call" (func (param "capability" string) (param "method" string)
+              (param "args" string) (result (result string (error string)))))))
+          (alias export $host "host-call" (func $call))
+          (core module $mem
+            (memory (export "memory") 1)
+            (global $heap (mut i32) (i32.const 4096))
+            (func (export "realloc") (param i32 i32 i32 i32) (result i32)
+              (local $old i32) (local.set $old (global.get $heap))
+              (global.set $heap (i32.add (global.get $heap) (local.get 3))) (local.get $old)))
+          (core instance $mem (instantiate $mem))
+          (alias core export $mem "memory" (core memory $memory))
+          (alias core export $mem "realloc" (core func $realloc))
+          (core func $call (canon lower (func $call) (memory $memory) (realloc $realloc)))
+          (core module $guest
+            (import "mem" "memory" (memory 1))
+            (import "host" "call" (func $call (param i32 i32 i32 i32 i32 i32 i32)))
+            (data (i32.const 100) "acme.echo")
+            (data (i32.const 120) "echo")
+            (data (i32.const 128) "{\22ok\22:true}")
+            (func (export "start") (param i32 i32) (result i32) (i32.const 0))
+            (func (export "tick") (result i32)
+              (call $call (i32.const 100) (i32.const 9) (i32.const 120) (i32.const 4)
+                (i32.const 128) (i32.const 11) (i32.const 16))
+              (i32.store (i32.const 32) (i32.const 1))
+              (i32.store (i32.const 36) (i32.load (i32.const 20)))
+              (i32.store (i32.const 40) (i32.load (i32.const 24)))
+              (i32.const 32))
+            (func (export "receive") (param i32 i32) (result i32) (i32.const 48)))
+          (core instance $guest (instantiate $guest
+            (with "mem" (instance $mem))
+            (with "host" (instance (export "call" (func $call))))))
+          (func (export "start") (param "settings" string) (result (result (error string)))
+            (canon lift (core func $guest "start") (memory $memory) (realloc $realloc)))
+          (func (export "tick") (result (option string))
+            (canon lift (core func $guest "tick") (memory $memory) (realloc $realloc)))
+          (func (export "receive") (param "message" string) (result (option string))
+            (canon lift (core func $guest "receive") (memory $memory) (realloc $realloc))))"#;
+
+        let dir = crate::tests::folder(
+            r#"return mod { view = function(_, app)
+                return ui.text(app.echo and app.echo.ok and "echo-ok" or "waiting")
+            end }"#,
+        );
+        let provider = dir.path().join("providers/echo");
+        fs::create_dir_all(&provider).unwrap();
+        fs::write(provider.join("provider.wasm"), guest_wat).unwrap();
+        fs::write(
+            provider.join("provider.toml"),
+            "kind = 'wasm'\ninterval = 60\ncapabilities = ['acme.echo']\n",
+        )
+        .unwrap();
+        let mut window = crate::tests::open(dir.path());
+        window.poll = Some(crate::poll);
+        window.state.provider_options = Some(configured.provider_options);
+        setup(&mut window.state, Arc::new(|| {}));
+        let deadline = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        loop {
+            window.frame(crate::tests::FRAME);
+            if crate::tests::shows(&window, "echo-ok") {
+                break;
+            }
+            assert!(
+                std::time::Instant::now() < deadline,
+                "Rune configured capability did not reach Wasm provider"
+            );
+            std::thread::sleep(std::time::Duration::from_millis(15));
+        }
     }
 }

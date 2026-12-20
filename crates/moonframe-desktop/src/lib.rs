@@ -4,27 +4,53 @@
 //! A transport receives a bound client and never chooses its own identity.
 
 // keep-sorted start
+mod app;
 mod command;
+mod component;
+mod export;
 #[cfg(test)]
 mod fake;
 mod object;
 mod operation;
 mod registry;
+mod shelf;
+mod subscription;
 #[cfg(unix)]
 pub mod transport;
 // keep-sorted end
 
 pub use {
+    app::{
+        AppCandidate, AppDescriptor, AppDirectory, AppId, AppIdentity, AppLease, AppPolicy, Choice,
+        Shortcut,
+    },
     command::{
         AdmittedInput, CommandHandler, CommandId, CommandRef, CommandSpec, Effect, InputSpec,
         InstanceId, Invocation, Offer, Scope,
+    },
+    component::{
+        ComponentExport, ComponentId, ComponentRegistry, ComponentSpec, ExportId, MountBinding,
+        MountId, MountedComponent, PLAYER_TRANSPORT_ID, PLAYER_TRANSPORT_VERSION, SizeConstraints,
+        StateSchema, TransportCommand, TransportCommandKind, TransportController,
+        TransportSnapshot, TransportState,
+    },
+    export::{
+        ExportAdapter, ExportRegistry, ExportedPayload, PlainTextExportAdapter, WavExportAdapter,
+        sanitize_name,
     },
     object::{
         BoundedReader, BytesSource, DescribePermit, Description, HostId, Kind, MAX_BYTES, ObjectId,
         ObjectRef, ObjectSource, ProviderId, ReadOnce, Revision,
     },
-    operation::{OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription},
+    operation::{
+        OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription, WatchCanceller,
+    },
     registry::{Client, Grant, Registration, Registry},
+    shelf::{
+        MAX_PAGE_SIZE, MAX_SHELF_ITEMS, OwnerLease, Resolution, ResolvedObject, Shelf, ShelfCursor,
+        ShelfItem, ShelfItemId, ShelfOwner, ShelfPage, ShelfState,
+    },
+    subscription::TransportSubscription,
 };
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -79,11 +105,75 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
+type ChangeCallback = std::sync::Arc<dyn Fn() + Send + Sync>;
+
+#[derive(Default)]
+pub(crate) struct ChangeListeners {
+    next_id: u64,
+    entries: std::collections::BTreeMap<u64, ChangeCallback>,
+}
+
+impl ChangeListeners {
+    pub(crate) fn subscribe(
+        target: &std::sync::Arc<Mutex<Self>>,
+        callback: ChangeCallback,
+    ) -> ChangeGuard {
+        let mut guard = lock(target);
+        guard.next_id += 1;
+        let id = guard.next_id;
+        guard.entries.insert(id, callback);
+        drop(guard);
+        ChangeGuard {
+            id,
+            listeners: std::sync::Arc::downgrade(target),
+        }
+    }
+
+    pub(crate) fn notify(target: &Mutex<Self>) {
+        let callbacks: Vec<ChangeCallback> = lock(target).entries.values().cloned().collect();
+        for callback in callbacks {
+            callback();
+        }
+    }
+}
+
+/// Active subscription to host shelf or directory changes. Drop to unsubscribe.
+pub struct ChangeGuard {
+    id: u64,
+    listeners: std::sync::Weak<Mutex<ChangeListeners>>,
+}
+
+impl Drop for ChangeGuard {
+    fn drop(&mut self) {
+        if let Some(listeners) = self.listeners.upgrade() {
+            lock(&listeners).entries.remove(&self.id);
+        }
+    }
+}
+
 fn valid(value: &str) -> bool {
     (1..=128).contains(&value.len())
         && value
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"-_.:".contains(&b))
+}
+
+fn valid_label(value: &str) -> bool {
+    let trimmed = value.trim();
+    !trimmed.is_empty() && value.len() <= 128 && !value.chars().any(char::is_control)
+}
+
+fn valid_media_type(value: &str) -> bool {
+    let valid_part = |part: &str| {
+        !part.is_empty()
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-+._".contains(&b))
+    };
+    value.len() <= 128
+        && value
+            .split_once('/')
+            .is_some_and(|(a, b)| valid_part(a) && valid_part(b))
 }
 
 mod decimal {

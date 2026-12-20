@@ -19,6 +19,12 @@ pub type Sequence = u64;
 #[serde(try_from = "String", into = "String")]
 pub struct OperationId(Uuid);
 
+impl OperationId {
+    pub fn random() -> Self {
+        Self(Uuid::new_v4())
+    }
+}
+
 impl TryFrom<String> for OperationId {
     type Error = Error;
 
@@ -247,15 +253,46 @@ impl Reporter {
     }
 }
 
+/// A handle that wakes a blocked [`Subscription::recv`] without affecting the
+/// operation or other subscribers.
+#[derive(Clone)]
+pub struct WatchCanceller {
+    operation: Arc<Operation>,
+    cancelled: Arc<AtomicBool>,
+}
+
+impl WatchCanceller {
+    /// Stops this subscription and wakes any thread blocked in `recv`.
+    pub fn cancel(&self) {
+        self.cancelled.store(true, Ordering::Release);
+        let _latest = lock(&self.operation.latest);
+        self.operation.changed.notify_all();
+    }
+}
+
 /// Blocking reads belong on workers. A slow consumer can observe sequence gaps.
 pub struct Subscription {
     operation: Arc<Operation>,
     after: Sequence,
+    // Most subscriptions never need an external wake-up handle.
+    cancelled: Option<Arc<AtomicBool>>,
 }
 
 impl Subscription {
     pub(crate) fn new(operation: Arc<Operation>, after: Sequence) -> Self {
-        Self { operation, after }
+        Self {
+            operation,
+            after,
+            cancelled: None,
+        }
+    }
+
+    /// Returns a handle that cancels this subscription from another thread.
+    pub fn canceller(&mut self) -> WatchCanceller {
+        WatchCanceller {
+            operation: self.operation.clone(),
+            cancelled: self.cancelled.get_or_insert_with(Default::default).clone(),
+        }
     }
 
     pub fn try_recv(&mut self) -> Result<Option<Snapshot>, Error> {
@@ -269,7 +306,12 @@ impl Subscription {
     fn next_snapshot(&mut self, wait: bool) -> Result<Option<Snapshot>, Error> {
         let mut latest = lock(&self.operation.latest);
         loop {
-            if latest.detached {
+            if latest.detached
+                || self
+                    .cancelled
+                    .as_ref()
+                    .is_some_and(|flag| flag.load(Ordering::Acquire))
+            {
                 return Err(Error::Unavailable);
             }
             if latest.snapshot.seq > self.after {

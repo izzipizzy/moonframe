@@ -19,6 +19,7 @@ pub struct PreviewPlayer {
     source: Vec<u8>,
     position: usize,
     frames: usize,
+    sample_rate: u32,
 }
 
 impl PreviewPlayer {
@@ -36,16 +37,18 @@ impl PreviewPlayer {
         }
         let wav = decode_wav(&source).map_err(|_| PreviewError::Invalid)?;
         let frames = wav.channels.first().map_or(0, Vec::len);
-        if frames == 0 || wav.sample_rate == 0 {
+        let sample_rate = wav.sample_rate;
+        if frames == 0 || sample_rate == 0 {
             return Err(PreviewError::Invalid);
         }
         let stream = backend
-            .start_play(wav.channels, wav.sample_rate, 0, frames, false)
+            .start_play(wav.channels, sample_rate, 0, frames, false)
             .map_err(|_| PreviewError::Device)?;
         Ok(Self {
             stream: Some(stream),
             source,
             frames,
+            sample_rate,
             position: 0,
         })
     }
@@ -61,9 +64,21 @@ impl PreviewPlayer {
     }
 
     pub fn playhead_frame(&self) -> usize {
-        self.stream
-            .as_ref()
-            .map_or(self.position, |stream| stream.playhead_frame())
+        self.stream.as_ref().map_or(self.position, |stream| {
+            stream.playhead_frame().min(self.frames)
+        })
+    }
+
+    pub fn total_frames(&self) -> usize {
+        self.frames
+    }
+
+    pub fn sample_rate(&self) -> u32 {
+        self.sample_rate
+    }
+
+    pub fn is_playing(&self) -> bool {
+        self.stream.is_some()
     }
 
     pub fn pause(&mut self) {

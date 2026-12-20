@@ -19,9 +19,14 @@ use moonframe_rune::Moonframe;
 
 fn main() -> std::process::ExitCode {
     #[cfg(all(feature = "desktop", unix))]
-    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--desktop-player-peer"))
-    {
-        return desktop::serve();
+    match std::env::args_os().nth(1).as_deref() {
+        Some(arg) if arg == std::ffi::OsStr::new("--desktop-player-peer") => {
+            return desktop::serve();
+        },
+        Some(arg) if arg == std::ffi::OsStr::new("--desktop-player-transport-peer") => {
+            return desktop::serve_controlled();
+        },
+        _ => {},
     }
     let app = Moonframe::starter();
     #[cfg(all(feature = "desktop", unix))]

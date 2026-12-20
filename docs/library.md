@@ -33,10 +33,18 @@ The new crate is [examples/host](../examples/host), renamed.
 ## Desktop commands from Rust
 
 The optional [moonframe-desktop contracts](../crates/moonframe-desktop/README.md)
-let a host register commands, approve a specific object revision for a chosen
-receiver, and observe cancellable operations. Use one client per authenticated
-connection on a worker. Registration and read grants stay in the trusted host.
-The crate alone leaves existing applications and provider interfaces unchanged.
+let a host register commands and authenticated applications (`AppDirectory`),
+stage ordered display references on a host-scoped typed `Shelf` with independent
+owners, export standard representations (`ExportRegistry`) to unprivileged
+consumers, approve a specific object revision for a chosen receiver, and observe
+cancellable operations. Use one client per authenticated connection on a worker.
+Registration and read grants stay in the trusted host. The crate alone leaves
+existing applications and provider interfaces unchanged.
+With the optional `desktop` feature enabled, both GPUI and Rune hosts also
+support `.desktop_capabilities(DesktopCapabilities)` to expose per-instance
+`desktop.objects` and `desktop.actions` capabilities to Wasm and portable
+providers without changing WIT (see
+[Desktop objects and actions](wasm-providers.md#desktop-objects-and-actions)).
 
 ## The dependency
 
@@ -116,6 +124,7 @@ ship only their selected components.
 | `chat-ui-primitives` | Compatibility feature kept alongside `chat-ui` (Moonframe now bundles the full Lucide icon catalog directly). Off by default; enabled by `chat-ui`. |
 | `chat-ui-voice` | Voice channel, huddle bar and call stage components (`voice-channel-item`, `huddle-bar`, `call-stage`) and their demos in the embedded toolbox. Off by default; enabled by `chat-ui`. |
 | `crash` | A panic leaves a report in the state folder, and the next launch offers it as `app.crash`. Off by default. |
+| `desktop` | Optional session-scoped desktop commands (`Moonframe::desktop`) and Wasm capabilities `desktop.objects` / `desktop.actions` (`Moonframe::desktop_capabilities`) on GPUI and Rune. Off by default. |
 | `displays` | `app.displays`, and a mod's window placed with `display` and `fullscreen`. Off by default; without it such a window opens where it would have, and the mod hears why. |
 | `dock` | `app:dock`: a badge and a progress bar on the Dock icon (macOS). Off by default. |
 | `guard` | `app:guard`: a mod holds back closing and quitting. Off by default. |
@@ -720,5 +729,6 @@ removed, it is an unknown key whose suggestion still names the replacement.
 Unknown keys are never tolerated silently: an element that has one draws a
 warning sign and is reported.
 
-For Luau declarations, owner checks, cancellation and opt-in provider
-wiring, see [Desktop commands](desktop-commands.md).
+For Luau declarations, connected component descriptors, transport
+subscriptions, owner checks, cancellation and opt-in provider wiring, see
+[Desktop commands](desktop-commands.md).

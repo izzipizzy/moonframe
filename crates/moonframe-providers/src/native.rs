@@ -224,13 +224,28 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
         context.ended(problem, crate::RunEnd::Failed, false);
         return;
     };
+    // Tie desktop/instance cleanup to this worker's exit rather than the last
+    // `Handle` clone, which background threads may retain past worker exit.
+    struct WorkerExit(Arc<access::Access>);
+    impl WorkerExit {
+        fn detach(&self) {
+            self.0.detach();
+        }
+    }
+    impl Drop for WorkerExit {
+        fn drop(&mut self) {
+            self.detach();
+        }
+    }
+    let access = Arc::new(access::Access::of(context));
+    let exit = WorkerExit(Arc::clone(&access));
     let host = Handle {
         name: context.name.clone(),
         dir: context.dir.clone(),
         settings: json::from_json(&context.manifest.settings).unwrap_or(Data::Nil),
         events: Arc::clone(&context.events),
         publisher: crate::Publisher::of(context),
-        access: Some(Arc::new(access::Access::of(context))),
+        access: Some(access),
     };
     // A panic in the provider is its own failure; the app goes on.
     let guarded = |call: &mut dyn FnMut() -> Result<(), String>| {
@@ -257,16 +272,18 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
         ticking = provider.needs_tick();
         Ok(())
     }) {
+        exit.detach();
         context.ended(format!("start: {problem}"), crate::RunEnd::Failed, false);
         return;
     }
     tracing::info!(provider = %context.name, "running");
     context.status(moonframe_core::entries::EntryState::Ok, None);
+    let guards_desktop = context.builtin.guards_desktop;
     loop {
         if context.stopped() {
             return;
         }
-        // Running owns the sender: dropping it wakes either wait at shutdown.
+        // Running::drop wakes either wait even if a callback owns a sender.
         let next = if ticking {
             context.messages.recv_timeout(context.manifest.interval)
         } else {
@@ -275,7 +292,23 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
                 .recv()
                 .map_err(|_| RecvTimeoutError::Disconnected)
         };
+        // Neither the shutdown wake nor queued work can reach the provider
+        // once the worker observes cancellation.
+        if context.stopped() {
+            return;
+        }
         let result = match next {
+            Ok(message) if guards_desktop && crate::capability::forged_desktop_event(&message) => {
+                tracing::warn!(provider = %context.name, from = %message.from, "dropped a mod's message shaped as a desktop_event");
+                continue;
+            },
+            Ok(message)
+                if guards_desktop
+                    && crate::capability::stale_desktop_event(&message, context.instance_epoch) =>
+            {
+                tracing::debug!(provider = %context.name, epoch = context.instance_epoch, "dropped stale desktop_event");
+                continue;
+            },
             Ok(message) => {
                 // `guarded` takes an `FnMut`; the message is moved in once.
                 let mut data = Some(message.data);
@@ -302,6 +335,7 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
             Err(RecvTimeoutError::Disconnected) => return,
         };
         if let Err(problem) = result {
+            exit.detach();
             context.ended(problem, crate::RunEnd::Trapped, false);
             return;
         }

@@ -29,7 +29,7 @@ pub enum Outcome {
 /// A single operation consumes its own process and channel.
 pub struct Peer {
     child: Child,
-    channel: Channel,
+    pub(super) channel: Channel,
 }
 
 impl Peer {
