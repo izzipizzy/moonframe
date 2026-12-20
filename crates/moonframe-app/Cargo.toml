@@ -22,16 +22,16 @@ path              = "src/patterns.rs"
 required-features = ["patterns"]
 
 [[example]]
+name              = "desktop_workbench"
+required-features = ["desktop", "gpui"]
+
+[[example]]
 name              = "desktop_session"
 required-features = ["desktop"]
 
 [[example]]
 name              = "desktop_shelf"
 required-features = ["desktop"]
-
-[[example]]
-name              = "desktop_workbench"
-required-features = ["desktop", "gpui"]
 
 [features]
 # Keep the starter's full experience, while allowing an explicitly lean build.

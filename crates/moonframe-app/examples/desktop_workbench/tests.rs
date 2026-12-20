@@ -137,6 +137,48 @@ fn row(state: &Data, list: &str, name: &str, key: &str) -> String {
 }
 
 #[test]
+fn a_failed_scan_clears_the_selection_until_the_folder_recovers() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().canonicalize().unwrap();
+    let mut desk = Desk::new(&data);
+    desk.select("Pacific.wav");
+    let name = data.to_str().unwrap();
+    let error = Data::map([
+        ("error", "private OS diagnostic".into()),
+        ("partial", false.into()),
+    ]);
+    let scan = Data::map([
+        ("path", name.into()),
+        ("directories", Data::map([(name, error)])),
+    ]);
+    let catalog = super::cabinet::Catalog::default();
+    let failure = catalog.listing(&data, &scan).unwrap();
+    assert!(!format!("{failure:?}").contains("private OS diagnostic"));
+    desk.send(failure);
+    assert_eq!(desk.state().get("unavailable"), Some(&true.into()));
+    assert!(word(&desk.state(), "selected").is_empty());
+    // An empty Luau table round-trips as a map.
+    assert!(matches!(desk.state().get("files"), Some(Data::Map(v)) if v.is_empty()));
+    desk.ws.set_host("workbench", 99_i64.into());
+    desk.flush();
+    desk.until(|s| !row(s, "files", "Pacific.wav", "key").is_empty());
+    assert_ne!(desk.state().get("unavailable"), Some(&true.into()));
+}
+
+#[test]
+fn shell_requests_the_initial_listing_after_native_start() {
+    let dir = tempfile::tempdir().unwrap();
+    let data = dir.path().canonicalize().unwrap();
+    let root = profile(&data).unwrap();
+    let mut ws = Workspace::open(root, false);
+    // A retained provider revision can arrive without any direct messages.
+    ws.set_host("workbench", 1_i64.into());
+    assert!(ws.take_outbox().iter().any(|(to, from, msg)| {
+        to == "workbench" && from == SHELL && word(msg, "action") == "sync"
+    }));
+}
+
+#[test]
 fn cabinet_player_and_draft() {
     let dir = tempfile::tempdir().unwrap();
     let data = dir.path().canonicalize().unwrap();

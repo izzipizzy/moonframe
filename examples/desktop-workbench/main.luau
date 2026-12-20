@@ -5,7 +5,7 @@ type Document = { status: string?, state: string?, edit: number, gone: boolean, 
 type State = {
 	epoch: string?, ready: boolean, problem: string?, note: Document, text: string,
 	request: number, note_request: number, loaded: boolean, retry: boolean,
-	files: {any}, total: number, selected: string?, shelf: {any}, pinned: string?, receiver: string?,
+	files: {any}, unavailable: boolean?, total: number, selected: string?, shelf: {any}, pinned: string?, receiver: string?,
 	title: string?, sound: any, silent: boolean, error: string?, online: boolean,
 }
 
@@ -124,13 +124,13 @@ local function editor(state: State): Child
 	return ui.column {
 		grow = true, gap = "small",
 		ui.row {
-			align = "center", gap = "small",
+			align = "center", shrink = false, gap = "small",
 			ui.text { "Listening notes", weight = "semibold" }, badge(note), ui.spacer(), table.unpack(choices),
 		},
 		if why then ui.text { why, tone = "warning", size = "small" } else nil,
 		if note.state and state.loaded then ui.input {
 			id = "note", value = state.text, change = { typed = true }, submit = { note = "save" },
-			multiline = true, rows = 12, placeholder = "Write something…",
+			multiline = true, rows = 9, placeholder = "Write something…",
 		} else nil,
 	}
 end
@@ -179,7 +179,10 @@ local function action(state: State, msg: any): {any}?
 	elseif msg.move and #state.files > 0 then
 		state.selected = state.files[math.clamp(index + msg.move, 1, #state.files)].key
 	elseif msg.action == "stage" or msg.action == "play" then
-		if not row or not row.wav then state.error = "unsupported" return nil end
+		if not row or not row.wav then
+			state.error = "unsupported"
+			return nil
+		end
 		return send({ action = msg.action, key = msg.key or row.key })
 	elseif msg.action == "listen" or msg.action == "remove" or msg.action == "cite" then
 		local id = msg.id or state.pinned
@@ -203,7 +206,7 @@ local function action(state: State, msg: any): {any}?
 end
 
 local function cabinet(state: State): Child
-	local rows = {}
+	local rows: {Child} = {}
 	for _, file in state.files do
 		local picked = file.key == state.selected
 		table.insert(rows, ui.row {
@@ -224,7 +227,8 @@ local function cabinet(state: State): Child
 		},
 		ui.column { grow = true, scroll = "y", scroll_to = if row then row.key else nil, gap = "none", table.unpack(rows) },
 		ui.text {
-			if state.total > #rows then "Showing the first 128 entries"
+			if state.unavailable then "Can’t read Recordings. Check the folder and its permissions."
+			elseif state.total > #rows then "Showing the first 128 entries"
 			elseif row and not playable then "Only regular WAV files can be previewed."
 			elseif not row then "Select a recording to stage or play."
 			else "Play adds a reference to the shelf.", tone = "muted", size = "small",
@@ -261,7 +265,7 @@ local function player(state: State): Child
 end
 
 local function shelf(state: State): Child
-	local rows = {}
+	local rows: {Child} = {}
 	for _, item in state.shelf do
 		table.insert(rows, ui.row {
 			key = item.id, align = "center", height = 38, shrink = false, gap = "small",
@@ -308,7 +312,7 @@ end
 return mod<<State>> {
 	about = { version = "0.1", description = "A listening notebook with live Cabinet recordings and one isolated Player." },
 	window = { size = { width = 1040, height = 760 } },
-	subscribe = { "provider/desktop_session" },
+	subscribe = { "provider/desktop_session", "provider/workbench" },
 	keys = {
 		["secondary-up"] = { move = -1 }, ["secondary-down"] = { move = 1 },
 		["secondary-enter"] = { action = "play" }, ["secondary-d"] = { action = "stage" },
@@ -326,7 +330,9 @@ return mod<<State>> {
 	end,
 	update = function(state: State, msg: any): ...any
 		if type(msg) ~= "table" then return end
-		if msg.topic == "provider/desktop_session" then
+		if msg.topic == "provider/workbench" then
+			return state, send({ action = "sync" })
+		elseif msg.topic == "provider/desktop_session" then
 			local host = msg.value
 			if type(host) ~= "table" or not host.epoch or host.epoch == state.epoch then return end
 			state.epoch, state.ready, state.problem = host.epoch, false, host.problem
@@ -335,7 +341,10 @@ return mod<<State>> {
 		elseif type(msg.desktop_session) == "table" then
 			return state, answer(state, msg.desktop_session)
 		elseif msg.typed and state.loaded then
-			if state.retry then state.text = msg.value return state end
+			if state.retry then
+				state.text = msg.value
+				return state
+			end
 			return state, replace_text(state, msg.value)
 		elseif msg.retry and state.loaded and state.retry then
 			return state, replace_text(state, state.text)
@@ -347,6 +356,7 @@ return mod<<State>> {
 			return state, replace_text(state, state.text .. "\n♪ " .. msg.citation .. "\n")
 		elseif msg.cabinet then
 			state.files, state.total = msg.cabinet.files, msg.cabinet.total
+			state.unavailable = msg.cabinet.unavailable
 			if not selected(state) then state.selected = nil end
 		elseif msg.shelf then
 			state.shelf, state.receiver, state.silent, state.online = msg.shelf, msg.receiver, msg.silent, true

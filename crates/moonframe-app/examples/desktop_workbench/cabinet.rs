@@ -59,11 +59,26 @@ impl ObjectSource for Row {
 }
 
 #[derive(Default)]
-pub(super) struct Catalog(Mutex<BTreeMap<String, Row>>);
+pub(super) struct Catalog {
+    rows: Mutex<BTreeMap<String, Row>>,
+    latest: Mutex<(i64, Option<Data>)>,
+}
 
 impl Catalog {
     fn rows(&self) -> MutexGuard<'_, BTreeMap<String, Row>> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+        self.rows.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn send_listing(&self, ui: &Handle) {
+        let message = self
+            .latest
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .1
+            .clone();
+        if let Some(message) = message {
+            ui.send(SHELL, message);
+        }
     }
 
     pub fn selected(&self, key: &str) -> Result<Row, Error> {
@@ -79,6 +94,9 @@ impl Catalog {
             .get("directories")
             .and_then(|v| v.get(dir))
             .ok_or(Error::Busy)?;
+        if listing.get("error").and_then(Data::as_str).is_some() {
+            return Err(Error::Unavailable);
+        }
         let Some(Data::VirtualList(files)) = listing.get("entries") else {
             return Err(Error::Busy);
         };
@@ -129,6 +147,23 @@ impl Catalog {
         ]))
     }
 
+    pub fn listing(&self, root: &Path, data: &Data) -> Option<Data> {
+        let snapshot = match self.project(root, data) {
+            Ok(snapshot) => snapshot,
+            Err(Error::Busy) => return None,
+            Err(_) => {
+                // Drop stale offers without forwarding paths or OS errors.
+                self.rows().clear();
+                Data::map([
+                    ("files", Data::List(Vec::new())),
+                    ("total", 0_i64.into()),
+                    ("unavailable", true.into()),
+                ])
+            },
+        };
+        Some(Data::map([("cabinet", snapshot)]))
+    }
+
     pub fn watch(
         self: &Arc<Self>,
         root: PathBuf,
@@ -143,14 +178,21 @@ impl Catalog {
             settings,
             Arc::new(move |event| {
                 if let Event::Published { data, .. } = event {
-                    match catalog.project(&root, &data) {
-                        Ok(snapshot) => ui.send(SHELL, Data::map([("cabinet", snapshot)])),
-                        Err(Error::Busy) => {},
-                        Err(e) => {
-                            catalog.rows().clear();
-                            ui.send(SHELL, Data::map([("problem", e.code().into())]))
-                        },
-                    }
+                    let Some(message) = catalog.listing(&root, &data) else {
+                        return;
+                    };
+                    // A native start can precede the shell. Publish a retained
+                    // revision only, then send the listing privately on request.
+                    let revision = {
+                        let mut latest = catalog
+                            .latest
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner);
+                        latest.0 += 1;
+                        latest.1 = Some(message);
+                        latest.0
+                    };
+                    ui.publish(revision.into());
                 }
             }),
         );

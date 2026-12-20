@@ -174,6 +174,10 @@ impl Session {
         let word = |k| msg.get(k).and_then(Data::as_str).ok_or(Error::Invalid);
         let action = word("action")?;
         match action {
+            "sync" => {
+                self.snapshot(ui, silent)?;
+                self.catalog.send_listing(ui);
+            },
             "stage" | "play" => {
                 if action == "play" {
                     self.check_idle()?
@@ -235,9 +239,6 @@ impl Host {
 impl Native for Host {
     fn start(&mut self, ui: &Handle) -> Result<(), String> {
         let session = Session::open(self.root.clone(), ui).map_err(|e| e.to_string())?;
-        session
-            .snapshot(ui, self.silent)
-            .map_err(|e| e.to_string())?;
         self.session = Some(session);
         Ok(())
     }
