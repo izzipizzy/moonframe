@@ -21,6 +21,10 @@ name              = "moonframe-patterns"
 path              = "src/patterns.rs"
 required-features = ["patterns"]
 
+[[example]]
+name              = "desktop_shelf"
+required-features = ["desktop"]
+
 [features]
 # Keep the starter's full experience, while allowing an explicitly lean build.
 default = [

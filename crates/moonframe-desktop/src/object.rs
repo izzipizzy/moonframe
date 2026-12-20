@@ -14,8 +14,12 @@ use {
 
 identifiers!(HostId, Kind, ObjectId, ProviderId, Revision);
 impl Kind {
-    pub(crate) fn audio() -> Self {
+    pub fn audio() -> Self {
         Self("audio".into())
+    }
+
+    pub fn text() -> Self {
+        Self("text".into())
     }
 }
 
@@ -72,6 +76,13 @@ pub struct Description {
 }
 
 impl Description {
+    pub fn new(label: impl Into<String>, representations: Vec<String>) -> Self {
+        Self {
+            label: label.into(),
+            representations,
+        }
+    }
+
     pub fn wav(label: impl Into<String>) -> Self {
         Self {
             label: label.into(),
@@ -135,14 +146,18 @@ pub struct BytesSource {
 }
 
 impl BytesSource {
-    pub fn wav(label: impl Into<String>, bytes: Vec<u8>) -> Result<Self, Error> {
+    pub fn new(description: Description, bytes: Vec<u8>) -> Result<Self, Error> {
         if bytes.len() > MAX_BYTES {
             return Err(Error::TooLarge);
         }
         Ok(Self {
             bytes: Arc::new(bytes),
-            description: Description::wav(label),
+            description,
         })
+    }
+
+    pub fn wav(label: impl Into<String>, bytes: Vec<u8>) -> Result<Self, Error> {
+        Self::new(Description::wav(label), bytes)
     }
 }
 

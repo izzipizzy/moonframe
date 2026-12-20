@@ -4,20 +4,31 @@
 //! A transport receives a bound client and never chooses its own identity.
 
 // keep-sorted start
+mod app;
 mod command;
+mod export;
 #[cfg(test)]
 mod fake;
 mod object;
 mod operation;
 mod registry;
+mod shelf;
 #[cfg(unix)]
 pub mod transport;
 // keep-sorted end
 
 pub use {
+    app::{
+        AppCandidate, AppDescriptor, AppDirectory, AppId, AppIdentity, AppLease, AppPolicy, Choice,
+        Shortcut,
+    },
     command::{
         AdmittedInput, CommandHandler, CommandId, CommandRef, CommandSpec, Effect, InputSpec,
         InstanceId, Invocation, Offer, Scope,
+    },
+    export::{
+        ExportAdapter, ExportRegistry, ExportedPayload, PlainTextExportAdapter, WavExportAdapter,
+        sanitize_name,
     },
     object::{
         BoundedReader, BytesSource, DescribePermit, Description, HostId, Kind, MAX_BYTES, ObjectId,
@@ -25,6 +36,10 @@ pub use {
     },
     operation::{OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription},
     registry::{Client, Grant, Registration, Registry},
+    shelf::{
+        MAX_PAGE_SIZE, MAX_SHELF_ITEMS, OwnerLease, Resolution, ResolvedObject, Shelf, ShelfCursor,
+        ShelfItem, ShelfItemId, ShelfOwner, ShelfPage, ShelfState,
+    },
 };
 
 use std::sync::{Mutex, MutexGuard, PoisonError};
@@ -84,6 +99,24 @@ fn valid(value: &str) -> bool {
         && value
             .bytes()
             .all(|b| b.is_ascii_alphanumeric() || b"-_.:".contains(&b))
+}
+
+fn valid_label(value: &str) -> bool {
+    let trimmed = value.trim();
+    !trimmed.is_empty() && value.len() <= 128 && !value.chars().any(char::is_control)
+}
+
+fn valid_media_type(value: &str) -> bool {
+    let valid_part = |part: &str| {
+        !part.is_empty()
+            && part
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"-+._".contains(&b))
+    };
+    value.len() <= 128
+        && value
+            .split_once('/')
+            .is_some_and(|(a, b)| valid_part(a) && valid_part(b))
 }
 
 mod decimal {
