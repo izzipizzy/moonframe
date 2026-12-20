@@ -222,10 +222,12 @@ fn wait_until(
 ) {
     let deadline = Instant::now() + TIMEOUT;
     while !check(ws) {
-        let rem = deadline
-            .checked_duration_since(Instant::now())
-            .expect("timed out waiting for two-process transport update");
-        let reply = rx.recv_timeout(rem).expect("timed out waiting for reply");
+        let Some(rem) = deadline.checked_duration_since(Instant::now()) else {
+            panic!("timed out waiting for two-process transport update");
+        };
+        let reply = rx
+            .recv_timeout(rem)
+            .unwrap_or_else(|err| panic!("transport reply failed: {err}"));
         reply.deliver(ws);
     }
 }

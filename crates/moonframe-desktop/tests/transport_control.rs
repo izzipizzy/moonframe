@@ -10,11 +10,7 @@ use {
     std::{
         env, io,
         process::{self, Command, Stdio},
-        sync::{
-            Arc,
-            atomic::{AtomicBool, Ordering},
-            mpsc,
-        },
+        sync::{Arc, atomic::AtomicBool, mpsc},
         thread,
         time::Duration,
     },

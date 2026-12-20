@@ -246,10 +246,12 @@ fn wait_until(
 ) {
     let deadline = Instant::now() + TIMEOUT;
     while !predicate(ws) {
-        let rem = deadline
-            .checked_duration_since(Instant::now())
-            .expect("timed out waiting for expected transport state");
-        let reply = rx.recv_timeout(rem).expect("timed out waiting for reply");
+        let Some(rem) = deadline.checked_duration_since(Instant::now()) else {
+            panic!("timed out waiting for expected transport state");
+        };
+        let reply = rx
+            .recv_timeout(rem)
+            .unwrap_or_else(|err| panic!("transport reply failed: {err}"));
         reply.deliver(ws);
     }
 }
