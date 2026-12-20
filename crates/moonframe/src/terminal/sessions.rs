@@ -16,10 +16,9 @@ mod selection;
 mod shell_events;
 
 pub(crate) use selection::{Selection, Spot};
-use crate::paste::TerminalPaste;
 
 use {
-    crate::app::MoonframeApp,
+    crate::{app::MoonframeApp, paste::TerminalPaste},
     gpui_kit::*,
     moonframe_core::Data,
     moonframe_mux::{Backends, Preference},
@@ -593,10 +592,10 @@ impl MoonframeApp {
                     cx.notify();
                 }
                 match pasted {
+                    TerminalPaste::ControlV => session.write(&[0x16]),
                     TerminalPaste::Text(text) => {
                         session.write(&paste(&text, screen.bracketed_paste));
                     },
-                    TerminalPaste::ControlV => session.write(&[0x16]),
                 }
                 return true;
             }
