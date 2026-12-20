@@ -66,3 +66,28 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
 - Never serialize clients, grants or permits. IDs and decimal counters can be
   serialized. They convey no authority. The crate does not install a host
   adapter, launch a helper or extend Luau or WIT on its own.
+
+## Application discovery, typed shelf and foreign exports
+
+- `AppDirectory` wraps a host `Registry` with an `AppPolicy` admitting
+  `AppIdentity::TrustedChild` or exact `AppIdentity::AuthenticatedPackage`
+  records (never a raw socket path, process name or Unix UID). `AppLease::reload`
+  validates every command and handler before swapping generations, keeping the
+  previous registrations intact on error.
+- `AppDirectory::choose` sorts equal titles by stable ID and returns
+  `Choice::Ambiguous` when two or more eligible receivers match without a saved
+  preference. Mint a fresh recipient-bound `Grant` strictly for the chosen
+  receiver via `AppDirectory::offer_to`; never infer a receiver from window focus.
+  Resolve durable `Shortcut` values against live instances on use.
+- `Shelf` stores ordered display references only (`stage`, `list`, `remove`,
+  `revoke`, `resolve`, `relink`), never paths, bytes or stored permits. Each
+  independent source registers a `ShelfOwner` under its `(HostId, ProviderId)`
+  `OwnerLease`. Dropping the lease marks staged items `Offline`; TTL expiry or
+  owner staleness marks them `Expired` (removable or relinkable); explicit
+  revocation marks them `Revoked`. `resolve` releases the shelf lock before
+  asking the owner again.
+- `ExportRegistry` converts a freshly resolved object into a standard
+  `ExportedPayload` (`media_type`, sanitized basename and bounded bytes) for
+  unprivileged foreign consumers via `WavExportAdapter`, `PlainTextExportAdapter`
+  or custom `ExportAdapter`s. `export_from_shelf` re-validates through the shelf
+  and fails closed on offline, expired or revoked entries.

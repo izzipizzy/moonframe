@@ -142,6 +142,51 @@ has no effect on Player. Each process owns its own playback slot.
 This adapter handles local files. Virtual documents and arbitrary Luau
 tables have no external representation here. No Wasm imports or WIT changes.
 
+## Wasm capabilities
+
+Hosts with the optional `desktop` feature can also register `desktop.objects`
+(`describe`) and `desktop.actions` (`discover`, `invoke`, `status`, `cancel`,
+`watch`, `unwatch`) on both GPUI and Rune via
+`Moonframe::desktop_capabilities(DesktopCapabilities::new(...))` over the
+existing `host-call` WIT import. Each loaded provider instance receives a
+private epoch-scoped `DesktopBinding` with opaque aliases, strict 64 KiB JSON
+v1 validation (rejecting duplicate keys, unknown fields and unsupported
+versions), and host-only `desktop_event` notifications delivered through the
+worker queue with forgery and active-epoch checks. Use
+`moonframe_provider::desktop` in Rust guests (`examples/desktop-provider`);
+see [Desktop objects and actions](wasm-providers.md#desktop-objects-and-actions).
+
+
+## Application discovery, typed shelf and foreign exports
+
+A host session can pair multiple independent owners and receivers without a
+global service or ambient filesystem access:
+
+- **`AppDirectory`** (`moonframe-desktop`) validates `AppDescriptor` records
+  against an `AppPolicy` requiring either `AppIdentity::TrustedChild` or an
+  exact `AppIdentity::AuthenticatedPackage` digest. Valid reloads swap
+  generations atomically; invalid reloads preserve the previous registrations.
+  `AppDirectory::choose` returns `Choice::Ambiguous` when two or more eligible
+  players match without a saved preference; only the explicitly chosen receiver
+  gets a fresh `Grant` from `AppDirectory::offer_to`.
+- **`Shelf`** (`moonframe-desktop`) keeps ordered display references only
+  (`stage`, `list(cursor, limit)`, `remove`, `revoke`, `resolve`, `relink`).
+  Independent owners register via `Shelf::register_owner` and are always asked
+  afresh on `resolve` outside the shelf lock. Dropping an owner marks its items
+  `offline`; TTL expiry or file replacement marks them `expired` (removable or
+  relinkable); revocation marks them `revoked`. Cabinet's local path shelf
+  (`examples/cabinet/components/cabinet-shelf.luau`) stays separate and intact.
+- **`ExportRegistry`** (`moonframe-desktop`) exports a deliberately chosen
+  object into a standard `ExportedPayload` (`audio/wav`, `text/plain` or a
+  registered standard `ExportAdapter`) with a sanitized basename and bounded
+  bytes for unprivileged foreign consumers — never paths, `ObjectRef`s or grants.
+- **`DesktopShelfHost`** (`moonframe-providers::desktop::shelf`, behind the
+  `desktop` feature) bridges these contracts to an opted-in native provider and
+  converts loaded root declarations via `descriptor_from_workspace`. See
+  [examples/desktop-shelf](../examples/desktop-shelf/README.md) and
+  `cargo run -p moonframe-desktop --example shared_shelf`. No WIT change.
+
+
 ## Detachable playback controls
 
 A root `main.luau` may also declare up to 16 unique connected component

@@ -147,6 +147,8 @@ use studio_window::{edit, journey, review};
 
 #[cfg(feature = "tokio")]
 pub use moonframe_providers::AsyncHostCapability;
+#[cfg(feature = "desktop")]
+pub use moonframe_providers::desktop::{DesktopBinding, DesktopCapabilities};
 #[cfg(feature = "tokio")]
 pub use moonframe_providers::{AsyncNative, on_runtime, runtime, tokio};
 /// What an app needs to answer dictation itself ([`Moonframe::speech_engine`]).

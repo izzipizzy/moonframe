@@ -76,6 +76,10 @@ impl Ui {
 
 #[cfg(all(test, unix))]
 #[allow(clippy::unwrap_used)]
+mod wasm_tests;
+
+#[cfg(all(test, unix))]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use {
         super::*,
