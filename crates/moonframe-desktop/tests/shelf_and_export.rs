@@ -5,22 +5,16 @@
 #![allow(clippy::unwrap_used)]
 
 use {
-    moonframe_audio::{
-        AudioBackend, BitDepth, CaptureStream, DeviceInfo, PlaybackStream, PreviewPlayer,
-        encode_wav,
-    },
-    moonframe_core::{AppLayer, Data, Roots, Workspace},
+    moonframe_audio::{BitDepth, encode_wav},
+    moonframe_core::{AppLayer, Roots, Workspace},
     moonframe_desktop::{
-        AdmittedInput, AppDescriptor, AppDirectory, AppId, AppIdentity, AppPolicy, BoundedReader,
-        BytesSource, Choice, CommandHandler, CommandId, CommandSpec, Description, DesktopClient,
-        Error, ExportAdapter, ExportRegistry, ExportedPayload, HostId, Invocation, Kind, MAX_BYTES,
-        MAX_PAGE_SIZE, ObjectRef, PlainTextExportAdapter, ProviderId, Registry, Reporter,
-        RequestId, Resolution, ResolvedObject, Revision, Shelf, ShelfItemId, ShelfOwner,
-        ShelfState, State, sanitize_name,
+        BoundedReader, BytesSource, Description, Error, ExportAdapter, ExportRegistry,
+        ExportedPayload, HostId, Kind, MAX_BYTES, MAX_PAGE_SIZE, ObjectRef, PlainTextExportAdapter,
+        ProviderId, Resolution, ResolvedObject, Revision, Shelf, ShelfItemId, ShelfOwner,
+        ShelfState, sanitize_name,
     },
     std::{
         collections::BTreeMap,
-        io::Read,
         path::Path,
         sync::{
             Arc, Mutex,
@@ -503,10 +497,17 @@ fn cabinet_path_shelf_remains_intact_alongside_typed_shelf() {
 #[test]
 fn real_cabinet_wav_crosses_app_boundary_via_chosen_player_and_relinks_on_replace() {
     use {
+        moonframe_audio::{AudioBackend, CaptureStream, DeviceInfo, PlaybackStream, PreviewPlayer},
+        moonframe_core::Data,
+        moonframe_desktop::{
+            AdmittedInput, AppDescriptor, AppDirectory, AppId, AppIdentity, AppPolicy, Choice,
+            CommandHandler, CommandId, CommandSpec, DesktopClient, Invocation, Registry, Reporter,
+            RequestId, State,
+        },
         moonframe_fs::offer::WavOffer,
         moonframe_providers::{Event, Handle, from_json},
         serde_json::json,
-        std::{fs, sync::mpsc},
+        std::{fs, io::Read, sync::mpsc},
     };
 
     struct Ended;
