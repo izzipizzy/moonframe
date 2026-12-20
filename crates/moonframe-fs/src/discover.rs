@@ -225,6 +225,18 @@ pub(crate) fn discover(
 ) -> std::io::Result<(Vec<Entry>, ScanStats)> {
     scan_with_packages(path, None, cancelled, emit)
 }
+fn read_dir_fallback(path: &Path, cancelled: impl Fn() -> bool) -> std::io::Result<Vec<Entry>> {
+    let dev = device(path);
+    let mut entries = Vec::new();
+    for item in fs::read_dir(path)? {
+        if cancelled() {
+            return Err(std::io::ErrorKind::Interrupted.into());
+        }
+        entries.push(provisional(&item?, dev));
+    }
+    Ok(entries)
+}
+
 pub(crate) fn scan_with_packages(
     path: &Path,
     package: Option<fn(&Path) -> bool>,
@@ -232,32 +244,22 @@ pub(crate) fn scan_with_packages(
     mut emit: impl FnMut(Vec<Entry>, bool),
 ) -> std::io::Result<(Vec<Entry>, ScanStats)> {
     let start = Instant::now();
-    let mut entries = Vec::new();
     #[cfg(windows)]
-    let enumerated =
+    let mut entries =
         if let Some((volume, raw_entries)) = crate::identity::windows_read_dir(path, &cancelled)? {
-            entries.reserve(raw_entries.len());
+            let mut entries = Vec::with_capacity(raw_entries.len());
             for raw in raw_entries {
                 if cancelled() {
                     return Err(std::io::ErrorKind::Interrupted.into());
                 }
                 entries.push(provisional_windows(path, volume, raw));
             }
-            true
+            entries
         } else {
-            false
+            read_dir_fallback(path, &cancelled)?
         };
     #[cfg(not(windows))]
-    let enumerated = false;
-    if !enumerated {
-        let dev = device(path);
-        for item in fs::read_dir(path)? {
-            if cancelled() {
-                return Err(std::io::ErrorKind::Interrupted.into());
-            }
-            entries.push(provisional(&item?, dev));
-        }
-    }
+    let mut entries = read_dir_fallback(path, &cancelled)?;
     let mut stats = ScanStats {
         entries: entries.len(),
         first: start.elapsed(),
