@@ -3,6 +3,9 @@
 //! Set MOONFRAME_SESSION_CABINET=1 for Cabinet, and MOONFRAME_SESSION_DIR to keep it elsewhere.
 //! Quit and run it again to restore. Sound plays only after Allow and Play.
 
+#[path = "desktop_session/storage.rs"]
+mod storage;
+
 #[cfg(not(feature = "rune"))]
 use moonframe::Moonframe;
 #[cfg(feature = "rune")]
@@ -19,7 +22,7 @@ use {
         desktop::session::{DesktopSessionHost, SessionSource},
     },
     std::{
-        env, fs, io,
+        env, io,
         path::{Path, PathBuf},
         process::ExitCode,
         sync::{
@@ -158,37 +161,13 @@ impl Native for Player {
     }
 }
 
-fn copy(from: &Path, to: &Path) -> io::Result<()> {
-    fs::create_dir_all(to)?;
-    for entry in fs::read_dir(from)? {
-        let entry = entry?;
-        let target = to.join(entry.file_name());
-        if entry.file_type()?.is_dir() {
-            copy(&entry.path(), &target)?;
-        } else {
-            fs::copy(entry.path(), target)?;
-        }
-    }
-    Ok(())
-}
-
 /// The app's folder with the providers only this host has. The same profile
 /// still opens elsewhere without them.
 fn app_dir(data: &Path, app: &str, natives: &[&str]) -> io::Result<PathBuf> {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../examples")
         .join(app);
-    let target = data.join("apps").join(app);
-    copy(&source, &target)?;
-    for native in natives {
-        let provider = target.join("providers").join(native);
-        fs::create_dir_all(&provider)?;
-        fs::write(
-            provider.join("provider.toml"),
-            "kind = \"native\"\ninterval = 0.1\n",
-        )?;
-    }
-    Ok(target)
+    storage::stage(&source, data, app, natives)
 }
 
 fn object(provider: &str, kind: Kind) -> Result<ObjectRef, Error> {
@@ -203,9 +182,8 @@ fn object(provider: &str, kind: Kind) -> Result<ObjectRef, Error> {
 
 fn notes(data: &Path) -> Result<Moonframe, Box<dyn std::error::Error>> {
     let note = data.join("Session notes.md");
-    if !note.exists() {
-        fs::write(&note, "Change me, then quit without saving.\n")?;
-    }
+    let session = data.join("session.json");
+    storage::seed(&session, &note, b"Change me, then quit without saving.\n")?;
     let (origin, notes, audio) = (
         HostId::new(ORIGIN)?,
         ProviderId::new("notes")?,
@@ -231,7 +209,7 @@ fn notes(data: &Path) -> Result<Moonframe, Box<dyn std::error::Error>> {
     policy
         .allow_view(ViewSchema::new("player.transport", 1)?.field("position", FieldKind::Number))?;
     let recording = Arc::new(Recording::default());
-    let host = DesktopSessionHost::new(SessionFile::new(data.join("session.json"), policy))
+    let host = DesktopSessionHost::new(SessionFile::new(session, policy))
         .with_object(EntryId::new("note")?, object("notes", Kind::text())?)
         .with_object(EntryId::new("song")?, object("audio", Kind::audio())?)
         .with_documents(origin.clone(), notes, documents)
@@ -265,11 +243,8 @@ fn cabinet(data: &Path) -> Result<Moonframe, Box<dyn std::error::Error>> {
 
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     // The app itself reads the command line.
-    let data = env::var_os("MOONFRAME_SESSION_DIR").map_or_else(
-        || env::temp_dir().join("moonframe-desktop-session"),
-        PathBuf::from,
-    );
-    fs::create_dir_all(&data)?;
+    let data = storage::default_folder(env::var_os("MOONFRAME_SESSION_DIR"))?;
+    let data = storage::private_folder(&data)?;
     println!("Session in {}", data.display());
     let app = if env::var_os("MOONFRAME_SESSION_CABINET").is_some_and(|on| on == "1") {
         cabinet(&data)?

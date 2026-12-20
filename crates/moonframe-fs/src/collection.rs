@@ -23,6 +23,7 @@ use {
 struct Folder {
     collection: CollectionId,
     path: PathBuf,
+    place: Place,
     /// `None` while the folder cannot be read.
     entries: Option<Arc<Vec<Entry>>>,
 }
@@ -103,24 +104,38 @@ impl Publisher {
 
     /// Serve a complete listing. Runs on the coordinator, never the UI thread.
     pub fn publish(&mut self, path: &Path, cache: &Cache) {
-        let Some(shared) = self.folders.as_ref().map(|folders| &folders.0) else {
+        if self.folders.is_none() {
             return;
-        };
+        }
         let Some((entries, error)) = cache.raw(path) else {
             return;
         };
-        let missed = std::mem::take(&mut self.missed);
         let entries = error.is_none().then_some(entries);
-        let id = folder_id(path);
+        self.publish_as(path, Place::of(path), entries);
+    }
+
+    fn publish_as(&mut self, path: &Path, place: Option<Place>, entries: Option<Arc<Vec<Entry>>>) {
+        let Some(shared) = self.folders.as_ref().map(|folders| &folders.0) else {
+            return;
+        };
+        let missed = std::mem::take(&mut self.missed);
         // The folder at this path can itself be replaced. An unreadable one
         // keeps its name, so a client sees the failure and the recovery.
         let same = shared.state.lock().as_ref().is_some_and(|folder| {
-            folder.path == path && id.as_ref().is_none_or(|id| *id == folder.collection)
+            // Without a creation time, a folder that was unreadable in between
+            // may be another one.
+            let sure =
+                |place: &Place| place.born != 0 || folder.entries.is_some() || entries.is_none();
+            folder.path == path
+                && place
+                    .as_ref()
+                    .is_none_or(|place| *place == folder.place && sure(place))
         });
         if !same {
             shared.leave();
-            *shared.state.lock() = id.map(|collection| Folder {
-                collection,
+            *shared.state.lock() = place.map(|place| Folder {
+                collection: place.collection(),
+                place,
                 path: path.to_owned(),
                 entries,
             });
@@ -157,12 +172,39 @@ impl Drop for Publisher {
     }
 }
 
-/// Opaque, and the same after a restart or a rename of the folder.
-fn folder_id(path: &Path) -> Option<CollectionId> {
-    let meta = fs::metadata(path).ok()?;
-    let name = path.file_name().unwrap_or_default().to_string_lossy();
-    let born = identity::born(&meta, &name);
-    CollectionId::new(format!("{:x}-{:x}-{born:016x}", meta.dev(), meta.ino())).ok()
+#[derive(Clone, Copy, PartialEq)]
+struct Place {
+    device: u64,
+    inode: u64,
+    born: u64,
+}
+
+impl Place {
+    fn of(path: &Path) -> Option<Self> {
+        let meta = fs::metadata(path).ok()?;
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        Some(Self {
+            device: meta.dev(),
+            inode: meta.ino(),
+            born: identity::born(&meta, &name),
+        })
+    }
+
+    /// Opaque, and the same after a restart or a rename of the folder. Without
+    /// a creation time it lasts for this visit only, so that a kept scope or
+    /// grant cannot name a folder that took its place.
+    fn collection(&self) -> CollectionId {
+        let Self {
+            device,
+            inode,
+            born,
+        } = self;
+        match born {
+            0 => None,
+            born => CollectionId::new(format!("{device:x}-{inode:x}-{born:016x}")).ok(),
+        }
+        .unwrap_or_else(CollectionId::random)
+    }
 }
 
 struct Source(Arc<State>);
@@ -198,10 +240,17 @@ impl CollectionProjection for Projection {
         };
         let order = arrange(&entries, sort, self.query.descending);
         let rows = keep(&entries, &order, self.query.hidden, &self.query.text);
-        let next = Listing { entries, rows };
-        // Another file changed. This query shows what it did before.
+        let next = Listing {
+            entries,
+            rows,
+            nonce: ItemId::random(),
+        };
+        // Another file changed. This query shows what it did before. Equal
+        // metadata proves nothing about files without an identity.
         if let Some(last) = &self.last
             && last.rows.len() == next.rows.len()
+            && (Arc::ptr_eq(&last.entries, &next.entries)
+                || next.iter().all(|entry| entry.id != 0 && entry.born != 0))
             && last.iter().eq(next.iter())
         {
             return Ok(last.clone());
@@ -215,6 +264,8 @@ impl CollectionProjection for Projection {
 struct Listing {
     entries: Arc<Vec<Entry>>,
     rows: Vec<usize>,
+    /// Names rows without an identity, in this listing only.
+    nonce: ItemId,
 }
 
 impl Listing {
@@ -231,12 +282,12 @@ impl CollectionSnapshot for Listing {
     fn item(&self, index: usize) -> Option<CollectionItem> {
         let entry = &self.entries[*self.rows.get(index)?];
         Some(CollectionItem {
-            // A file that vanished during the scan has no creation time. It
-            // can be listed, but `find` will not vouch for it.
+            // Without a creation time the row can be shown and selected, but
+            // no later listing will vouch for it.
             id: ItemId::new(
                 entry
                     .item()
-                    .unwrap_or_else(|| format!("{:016x}-0", entry.id)),
+                    .unwrap_or_else(|| format!("{}.{index}", self.nonce)),
             )
             .ok()?,
             kind: Kind::new(if entry.symlink {
@@ -254,6 +305,11 @@ impl CollectionSnapshot for Listing {
     }
 
     fn find(&self, id: &ItemId) -> Option<usize> {
+        if let Some((nonce, index)) = id.as_str().split_once('.') {
+            let index = index.parse().ok()?;
+            let entry: &Entry = &self.entries[*self.rows.get(index)?];
+            return (nonce == self.nonce.as_str() && entry.item().is_none()).then_some(index);
+        }
         let (id, born) = parse(id.as_str()).filter(|(_, born)| *born != 0)?;
         identity::only(
             self.iter()

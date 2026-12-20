@@ -77,7 +77,7 @@ impl CollectionWatch {
         }
         let event = CollectionEvent {
             revision: latest.revision,
-            total: latest.total,
+            total: latest.snapshot.len() as u64,
             gap: latest.revision - self.after > 1 || latest.gap > self.after,
         };
         self.after = latest.revision;

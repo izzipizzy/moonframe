@@ -34,7 +34,7 @@ pub use {
         CollectionEvent, CollectionGrant, CollectionHandle, CollectionId, CollectionItem,
         CollectionLease, CollectionPage, CollectionProjection, CollectionQuery, CollectionRegistry,
         CollectionScope, CollectionSnapshot, CollectionSort, CollectionSource, CollectionState,
-        CollectionWatch, CollectionWatchCanceller, ItemId, MAX_COLLECTION_HANDLES,
+        CollectionView, CollectionWatch, CollectionWatchCanceller, ItemId, MAX_COLLECTION_HANDLES,
         MAX_COLLECTION_PAGE, MAX_QUERY_BYTES,
     },
     command::{
@@ -56,6 +56,7 @@ pub use {
         ExportAdapter, ExportRegistry, ExportedPayload, PlainTextExportAdapter, WavExportAdapter,
         sanitize_name,
     },
+    files::private_folder,
     object::{
         BoundedReader, BytesSource, DescribePermit, Description, HostId, Kind, MAX_BYTES, ObjectId,
         ObjectRef, ObjectSource, ProviderId, ReadOnce, Revision,

@@ -33,11 +33,13 @@ pub struct CollectionAccess {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CollectionSort {
+    // keep-sorted start
+    Kind,
+    Modified,
     #[default]
     Name,
-    Modified,
     Size,
-    Kind,
+    // keep-sorted end
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

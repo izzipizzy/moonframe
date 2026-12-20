@@ -210,7 +210,10 @@ let list = CollectionProvider::new(client, CollectionQuery::all(scope), "picker"
 `FolderCollections` needs the `desktop` feature of `moonframe-fs` on Unix.
 It serves the listing Cabinet has already read: no second scan or watcher.
 Leaving the folder ends access. Item IDs survive a rename and a restart. An
-atomic save or a new file under an old name gets a new ID.
+atomic save or a new file under an old name gets a new ID. On a volume that
+records no creation times, IDs last for one listing and the folder's scope for
+one visit: rows still show, but a selection or grant never passes to a
+replacement.
 
 `CollectionProvider` (`moonframe_providers::desktop::collection`) is a native
 provider that shows the result in the receiving app. Register it under a name
@@ -329,8 +332,10 @@ entries by ID and never an object, path or provider. `app.desktop_session` is
 Ask for `restore` when `epoch` changes, before the first `checkpoint`. Both
 `edit` values are decimal strings. A `status` is `ready`, `changed`, `missing`,
 `denied`, `offline` or `unsupported`. Show anything but the first two as a
-placeholder and offer `authorize`. A checkpoint of a view that another window
-changed is refused with `conflict` until the mod restores again. The first
+placeholder and offer `authorize`. A checkpoint is refused with `conflict` when
+another window changed that view, or which document it shows, until the mod
+restores again. Restoring reads the file again: a document another window
+replaced is closed here, with unsaved edits left in its draft. The first
 window to ask owns the session, and others get `busy`. Text is kept as a
 private draft at the provider's `interval` while someone types, and it ticks at
 no other time.

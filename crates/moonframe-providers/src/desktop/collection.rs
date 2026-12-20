@@ -9,7 +9,7 @@ use {
     moonframe_core::{Data, ListSource, SharedList},
     moonframe_desktop::{
         CollectionAnchor, CollectionClient, CollectionHandle, CollectionItem, CollectionQuery,
-        CollectionState, CollectionWatchCanceller, Error, MAX_COLLECTION_PAGE,
+        CollectionView, Error, MAX_COLLECTION_PAGE,
     },
     std::{
         collections::BTreeMap,
@@ -30,7 +30,8 @@ const PAGE: u64 = MAX_COLLECTION_PAGE as u64;
 ///
 /// Publishes `{ state, code?, revision, total, entries, selected?, item?, lost }`.
 /// A row that is not loaded yet is nil. `lost` says the selected object is
-/// gone or was replaced. An outdated `revision` is ignored.
+/// gone or was replaced. Send back the `revision` a row was drawn from: it
+/// never repeats, also after a reopen, and an outdated one is ignored.
 pub struct CollectionProvider {
     owner: String,
     model: Arc<Mutex<Model>>,
@@ -45,7 +46,10 @@ impl CollectionProvider {
                 client,
                 query,
                 open: None,
-                pages: BTreeMap::new(),
+                revision: None,
+                version: 0,
+                total: 0,
+                pages: Pages::new(),
                 shown: (0, 0),
                 anchor: None,
                 selected: None,
@@ -58,22 +62,32 @@ impl CollectionProvider {
     }
 }
 
+/// Owns the registry handle. Closing it also ends the watch, so every way of
+/// losing this value releases the slot and the thread.
 struct Opened {
-    state: CollectionState,
-    stop: CollectionWatchCanceller,
+    client: CollectionClient,
+    handle: CollectionHandle,
 }
 
 impl Drop for Opened {
     fn drop(&mut self) {
-        self.stop.cancel();
+        let _ = self.client.close(&self.handle);
     }
 }
+
+type Pages = BTreeMap<u64, Arc<Vec<CollectionItem>>>;
 
 struct Model {
     client: CollectionClient,
     query: CollectionQuery,
     open: Option<Opened>,
-    pages: BTreeMap<u64, Arc<Vec<CollectionItem>>>,
+    /// Registry revision the rows below came from. `None` without rows.
+    revision: Option<u64>,
+    /// What the mod sees instead. It also grows when a reopened query starts
+    /// counting again, so an old click can never pass for a current one.
+    version: u64,
+    total: u64,
+    pages: Pages,
     /// First and last wanted page.
     shown: (u64, u64),
     anchor: Option<CollectionAnchor>,
@@ -91,50 +105,65 @@ fn lock(model: &Mutex<Model>) -> MutexGuard<'_, Model> {
 
 impl Model {
     fn fail(&mut self, code: Error) {
-        if self.code == Some(code) && self.pages.is_empty() {
-            return; // The same empty list again.
-        }
-        self.pages.clear();
-        self.selected = None;
+        self.clear();
         self.code = Some(code);
-        self.sequence += 1;
     }
 
-    /// Read the wanted pages and find the selection, all at one revision. If
-    /// the contents move meanwhile, the watch reports it and this runs again.
-    fn load(&mut self, state: CollectionState) -> Result<(), Error> {
-        if let Some(open) = &mut self.open
-            && open.state.revision != state.revision
-        {
-            self.pages.clear();
-            open.state = state.clone();
+    /// Forget the rows, but not which object was selected.
+    fn clear(&mut self) {
+        self.pages.clear();
+        if self.revision.take().is_some() {
+            self.sequence += 1;
         }
+        self.total = 0;
+        self.selected = None;
+    }
+
+    /// Show the newest contents. Everything is read from one view first, so a
+    /// failure leaves the shown rows, revision and selection as they were.
+    /// A change reported meanwhile needs no retry: if it altered the contents,
+    /// the watch has an event for it, and otherwise these are the contents.
+    fn load(&mut self, view: &CollectionView) -> Result<(), Error> {
+        let state = view.state();
+        let moved = self.revision != Some(state.revision);
         let last = state.total.saturating_sub(1) / PAGE;
         let first = self.shown.0.min(last);
-        let wanted = first..=self.shown.1.clamp(first, last);
-        self.pages.retain(|page, _| wanted.contains(page));
-        let at = (&state.handle, state.revision);
-        for page in wanted {
-            if !self.pages.contains_key(&page) {
-                let loaded = self
-                    .client
-                    .page(at.0, at.1, page * PAGE, MAX_COLLECTION_PAGE)?;
-                self.pages.insert(page, Arc::new(loaded.items));
-            }
+        let mut pages = Pages::new();
+        for page in first..=self.shown.1.clamp(first, last) {
+            let kept = self.pages.get(&page).filter(|_| !moved).cloned();
+            let items = match kept {
+                Some(items) => items,
+                None => Arc::new(view.page(page * PAGE, MAX_COLLECTION_PAGE)?.items),
+            };
+            pages.insert(page, items);
         }
-        if let Some(anchor) = &mut self.anchor {
-            self.selected = self.client.seek(at.0, at.1, anchor)?;
-            match self.selected {
-                Some(offset) => anchor.offset = offset,
-                // Never the row that now stands at the old offset.
-                None => {
-                    self.anchor = None;
-                    self.lost = true;
-                },
-            }
+        let found = match &self.anchor {
+            Some(anchor) => Some(view.seek(anchor)?),
+            None => None,
+        };
+
+        if moved {
+            self.version += 1;
         }
+        // Told of a revision already shown: the same rows, and no redraw.
+        if moved || !pages.keys().eq(self.pages.keys()) {
+            self.sequence += 1;
+        }
+        self.revision = Some(state.revision);
+        self.total = state.total;
+        self.pages = pages;
         self.code = None;
-        self.sequence += 1;
+        match (found, &mut self.anchor) {
+            (Some(Some(offset)), Some(anchor)) => {
+                anchor.offset = offset;
+                self.selected = Some(offset);
+            },
+            // Never the row that now stands at the old offset.
+            (Some(None), _) => {
+                (self.anchor, self.selected, self.lost) = (None, None, true);
+            },
+            _ => {},
+        }
         Ok(())
     }
 
@@ -144,10 +173,10 @@ impl Model {
         };
         let result = self
             .client
-            .current(&open.state.handle)
-            .and_then(|state| self.load(state));
+            .latest(&open.handle)
+            .and_then(|view| self.load(&view));
         match result {
-            // Already outdated. The watch has the next revision waiting.
+            // The handle has ended. Its watch is about to say why.
             Ok(()) | Err(Error::Stale) => {},
             Err(code) => self.fail(code),
         }
@@ -158,11 +187,9 @@ impl Model {
             data.and_then(Data::as_i64)
                 .and_then(|row| u64::try_from(row).ok()?.checked_sub(1))
         };
-        let Some(open) = &self.open else {
-            return;
-        };
+        let version = self.revision.map(|_| self.version.to_string());
         let current = |data: &Data| {
-            data.get("revision").and_then(Data::as_str) == Some(&open.state.revision.to_string())
+            version.is_some() && data.get("revision").and_then(Data::as_str) == version.as_deref()
         };
         if let Some(show) = message.get("show").filter(|show| current(show)) {
             let Some((first, last)) = number(show.get("first")).zip(number(show.get("last")))
@@ -196,8 +223,7 @@ impl Model {
     }
 
     fn publish(&mut self, host: &Handle) {
-        let total = self.open.as_ref().map_or(0, |open| open.state.total);
-        let ready = self.open.is_some() && self.code.is_none();
+        let ready = self.revision.is_some();
         let unchanged = self.last.as_ref().and_then(|last| {
             let Some(Data::VirtualList(rows)) = last.get("entries") else {
                 return None;
@@ -207,11 +233,7 @@ impl Model {
         let entries = unchanged.unwrap_or_else(|| {
             SharedList::new(Arc::new(Rows {
                 sequence: self.sequence,
-                total: if ready {
-                    total as usize
-                } else {
-                    0
-                },
+                total: self.total as usize,
                 pages: self.pages.clone(),
             }))
         });
@@ -227,14 +249,7 @@ impl Model {
                 .into(),
             ),
             ("code", optional(self.code.map(|code| code.code().into()))),
-            (
-                "revision",
-                self.open
-                    .as_ref()
-                    .map_or(0, |open| open.state.revision)
-                    .to_string()
-                    .into(),
-            ),
+            ("revision", self.version.to_string().into()),
             ("total", (entries.len() as i64).into()),
             ("entries", Data::VirtualList(entries)),
             (
@@ -258,48 +273,57 @@ impl Model {
     }
 }
 
+type Job = Box<dyn FnOnce() + Send>;
+
+fn spawn(job: Job) -> std::io::Result<()> {
+    thread::Builder::new()
+        .name("collection-watch".into())
+        .spawn(job)
+        .map(drop)
+}
+
 /// Open the query and watch it from a thread of its own, which sleeps until
 /// the owner reports a change.
-fn open(shared: &Arc<Mutex<Model>>, host: &Handle) {
+fn open(shared: &Arc<Mutex<Model>>, host: &Handle, spawn: impl FnOnce(Job) -> std::io::Result<()>) {
     let mut model = lock(shared);
-    if let Some(old) = model.open.take() {
-        let _ = model.client.close(&old.state.handle);
-    }
-    let opened = model.client.open(model.query.clone()).and_then(|state| {
-        let watch = model.client.watch(&state.handle, state.revision)?;
-        Ok((state, watch))
-    });
-    match opened {
-        Err(code) => model.fail(code),
-        Ok((state, mut watch)) => {
-            let handle = state.handle.clone();
-            model.open = Some(Opened {
-                state: state.clone(),
-                stop: watch.canceller(),
-            });
-            model.pages.clear();
-            match model.load(state) {
-                Ok(()) | Err(Error::Stale) => {},
-                Err(code) => model.fail(code),
-            }
-            let (shared, host) = (Arc::downgrade(shared), host.clone());
-            let spawned = thread::Builder::new()
-                .name("collection-watch".into())
-                .spawn(move || {
-                    loop {
-                        let event = watch.recv().map(|_| ());
-                        if !changed(&shared, &handle, event, &host) {
-                            break;
-                        }
-                    }
-                });
-            if spawned.is_err() {
-                model.open = None;
-                model.fail(Error::Unavailable);
-            }
-        },
+    // Release the old slot first, so reopening works at the handle limit.
+    model.open = None;
+    model.clear();
+    if let Err(code) = start(&mut model, shared, host, spawn) {
+        model.open = None;
+        model.fail(code);
     }
     model.publish(host);
+}
+
+/// On any error the caller drops `model.open`, which closes the handle.
+fn start(
+    model: &mut Model,
+    shared: &Arc<Mutex<Model>>,
+    host: &Handle,
+    spawn: impl FnOnce(Job) -> std::io::Result<()>,
+) -> Result<(), Error> {
+    let state = model.client.open(model.query.clone())?;
+    let handle = state.handle;
+    // From here on the handle has an owner, whatever fails next.
+    model.open = Some(Opened {
+        client: model.client.clone(),
+        handle: handle.clone(),
+    });
+    let mut watch = model.client.watch(&handle, state.revision)?;
+    let (shared, sink) = (Arc::downgrade(shared), host.clone());
+    spawn(Box::new(move || {
+        loop {
+            let event = watch.recv().map(|_| ());
+            if !changed(&shared, &handle, event, &sink) {
+                break;
+            }
+        }
+    }))
+    .map_err(|_| Error::Unavailable)?;
+    // The thread waits for this lock, so it cannot publish before this load.
+    model.refresh();
+    Ok(())
 }
 
 /// Returns whether to keep watching.
@@ -317,7 +341,7 @@ fn changed(
     if model
         .open
         .as_ref()
-        .is_none_or(|open| open.state.handle != *handle)
+        .is_none_or(|open| open.handle != *handle)
     {
         return false;
     }
@@ -338,7 +362,7 @@ fn changed(
 
 impl Native for CollectionProvider {
     fn start(&mut self, host: &Handle) -> Result<(), String> {
-        open(&self.model, host);
+        open(&self.model, host, spawn);
         Ok(())
     }
 
@@ -353,7 +377,7 @@ impl Native for CollectionProvider {
             return;
         }
         if message.get("reopen").and_then(Data::as_bool) == Some(true) {
-            open(&self.model, host);
+            open(&self.model, host, spawn);
             return;
         }
         let mut model = lock(&self.model);
@@ -364,10 +388,8 @@ impl Native for CollectionProvider {
 
 impl Drop for CollectionProvider {
     fn drop(&mut self) {
-        let mut model = lock(&self.model);
-        if let Some(old) = model.open.take() {
-            let _ = model.client.close(&old.state.handle);
-        }
+        // The watch thread may still hold the model for a moment.
+        lock(&self.model).open = None;
     }
 }
 
@@ -406,3 +428,6 @@ impl ListSource for Rows {
         ]))
     }
 }
+
+#[cfg(test)]
+mod tests;

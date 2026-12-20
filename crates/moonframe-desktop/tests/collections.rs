@@ -508,3 +508,27 @@ fn restore_a_selection_by_identity_under_a_fresh_grant() {
     assert_eq!(view.seek_selection(&client, &fresh), Err(Error::Stale));
     assert_eq!(view.seek_selection(&client, &newer), Ok(None));
 }
+
+#[test]
+fn a_view_reads_one_revision_while_the_owner_keeps_changing() {
+    let f = Fixture::new(&["a", "b"]);
+    let grant = f.grant();
+    let opened = f.client.open(f.query()).unwrap();
+    let view = f.client.latest(&opened.handle).unwrap();
+    let anchor = f.anchor(&view.page(0, 2).unwrap(), 1);
+    f.set(Ok(rows(&["new", "b", "a"])));
+    // The exact-revision call refuses. The view still agrees with itself.
+    assert_eq!(f.client.page(&opened.handle, 1, 0, 2), Err(Error::Stale));
+    assert_eq!(view.page(1, 1).unwrap().items[0].id, anchor.item);
+    assert_eq!(view.seek(&anchor), Ok(Some(1)));
+    assert_eq!(view.state().total, 2);
+    assert_eq!(view.page(0, MAX_COLLECTION_PAGE + 1), Err(Error::Invalid));
+    assert_eq!(view.page(3, 1), Err(Error::Invalid));
+    let next = f.client.latest(&opened.handle).unwrap();
+    assert_eq!(next.state().revision, 2);
+    drop(grant);
+    for view in [view, next] {
+        assert_eq!(view.page(0, 1), Err(Error::Denied));
+        assert_eq!(view.seek(&anchor), Err(Error::Denied));
+    }
+}

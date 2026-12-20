@@ -309,10 +309,10 @@ pub struct FileDrafts {
 }
 
 impl FileDrafts {
-    /// Returns `Busy` while another process holds the folder.
-    pub fn open(folder: impl Into<PathBuf>) -> Result<Self, Error> {
-        let folder = folder.into();
-        files::folder(&folder)?;
+    /// Returns `Busy` while another process holds the folder, and `Denied`
+    /// when it is not private: see [`crate::private_folder`].
+    pub fn open(folder: impl AsRef<Path>) -> Result<Self, Error> {
+        let folder = files::private_folder(folder.as_ref())?;
         let lock = files::lock_file(&folder.join("lock"), false)?;
         Ok(Self {
             folder,

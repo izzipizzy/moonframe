@@ -309,7 +309,7 @@ local function follow_selection(state: State, answer: any, revision: number?): {
 	elseif not state.follow then
 		state.next_follow += 1
 		state.follow, state.seeking = state.next_follow, true
-		return { { to = "provider:fs", msg = { follow = { request = state.follow, id = was.id, born = was.born, path = was.path } } } }
+		return { { to = "provider:fs", msg = { follow = { request = state.follow, id = was.id, born = was.born } } } }
 	elseif not answer or answer.request ~= state.follow or answer.revision ~= revision then
 		state.seeking = true
 		return {}

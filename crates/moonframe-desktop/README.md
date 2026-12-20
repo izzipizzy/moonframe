@@ -139,6 +139,11 @@ client.close(&opened.handle)?;
 - `CollectionAnchor` is the only collection value meant to be persisted. It
   holds an opaque item ID and a scroll hint, and needs a new grant to resolve.
   Never select whatever now stands at its `offset`.
+- To read several pages and a seek that agree, use `client.latest(&handle)`.
+  Its `CollectionView` holds one revision still, so it needs no retry however
+  often the owner reports changes. It ends with its handle.
+- An object the owner cannot tell from a later replacement gets an ID that is
+  good for one snapshot only. Show it, but expect `seek` to lose it.
 - Build items in `CollectionSnapshot::item`, not when opening. `find` must
   return `None` for a replaced or ambiguous object.
 
@@ -202,8 +207,11 @@ assert_eq!(saved.state, DocumentState::Clean);
   `resolve` takes the external revision the person saw. `save_as` keeps both
   versions and never replaces a file.
 - Call `keep_draft` after a pause in typing. At launch, `recover` an ID before
-  `open`, which refuses to go past a waiting draft. Drafts hold private text.
-  They live in their own folder, readable by this user only.
+  `open`, which refuses to go past a waiting draft. `suspend` closes a document
+  and leaves its draft.
+- Drafts hold private text. `FileDrafts` makes a folder only this user can read.
+  It returns `Denied` for one that is a link, is another user's or can be
+  changed by others. `private_folder` is the same check for a host's own files.
 - `FileDocuments` compares bytes, so a rewrite that keeps the size and time is
   noticed, after a restart too: a draft privately holds the text it began from.
   An editor saving at the same moment keeps its file. If two did, the newest

@@ -27,7 +27,7 @@ struct Contents {
 
 pub(super) struct Latest {
     pub revision: u64,
-    pub total: u64,
+    pub snapshot: Arc<dyn CollectionSnapshot>,
     /// Newest revision reached through a gap.
     pub gap: u64,
 }
@@ -83,6 +83,11 @@ impl Open {
     fn alive(&self) -> Result<MutexGuard<'_, Signal>, Error> {
         let signal = lock(&self.signal);
         signal.ended.map_or(Ok(signal), Err)
+    }
+
+    /// Fails with the reason once this handle has ended.
+    pub fn check(&self) -> Result<(), Error> {
+        self.alive().map(drop)
     }
 
     pub fn mark(&self, missed: bool) {
@@ -151,17 +156,18 @@ impl Open {
                 },
             }
         }
-        let latest = Latest {
-            revision: contents.revision,
-            total: contents
-                .snapshot
-                .as_ref()
-                .map_or(0, |rows| rows.len() as u64),
-            gap: contents.gap,
+        let latest = match (contents.failed, &contents.snapshot) {
+            (Some(error), _) => Err(error),
+            (None, None) => Err(Error::Unavailable),
+            (None, Some(snapshot)) => Ok(Latest {
+                revision: contents.revision,
+                snapshot: snapshot.clone(),
+                gap: contents.gap,
+            }),
         };
         Ok(Refreshed {
             seen: contents.seen,
-            latest: contents.failed.map_or(Ok(latest), Err),
+            latest,
         })
     }
 
