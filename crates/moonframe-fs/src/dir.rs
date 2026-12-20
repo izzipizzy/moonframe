@@ -47,8 +47,8 @@ use discover::discover as discover_dir;
 
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Entry {
-    /// Stable file identity across rename and metadata changes. Zero when
-    /// unknown, including Windows rows before the metadata pass.
+    /// Stable file identity across rename and metadata changes, and the same
+    /// for provisional and complete rows. 0 = unknown.
     pub(crate) id: u64,
     /// Tells a file from a later one that got the same inode. 0 = not known:
     /// the row is provisional, or its volume records no creation times.

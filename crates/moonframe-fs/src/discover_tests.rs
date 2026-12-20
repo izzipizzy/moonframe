@@ -38,13 +38,11 @@ fn large_folders_emit_provisional_then_progress_with_stable_ids() {
         assert_eq!(snapshot.len(), rows.len());
         for (partial, complete) in snapshot.iter().zip(&rows) {
             assert_eq!(partial.path, complete.path);
-            if cfg!(windows) && partial.provisional {
-                assert_eq!(partial.id, 0);
-            } else {
-                assert_eq!(partial.id, complete.id);
-            }
+            assert_eq!(partial.id, complete.id);
         }
     }
+    #[cfg(any(unix, windows))]
+    assert!(rows.iter().all(|e| e.id != 0));
 }
 
 #[cfg(any(unix, windows))]

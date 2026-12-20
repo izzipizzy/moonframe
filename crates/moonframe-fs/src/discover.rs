@@ -49,12 +49,7 @@ fn mix(dev: u64, ino: u64) -> u64 {
     (ino ^ dev.rotate_left(40)).wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1
 }
 
-fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
-    let name = item.file_name().to_string_lossy().into_owned();
-    let ty = item.file_type().ok();
-    let symlink = ty.is_some_and(|t| t.is_symlink());
-    let dir = ty.is_some_and(|t| t.is_dir());
-    let path = item.path();
+fn provisional_entry(name: String, path: &Path, dir: bool, symlink: bool, id: u64) -> Entry {
     let extension = if dir {
         None
     } else {
@@ -63,7 +58,7 @@ fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
             .map(str::to_ascii_lowercase)
     };
     Entry {
-        id: identity(dev, item),
+        id,
         born: 0,
         #[cfg(all(feature = "desktop", unix))]
         stamp: None,
@@ -82,6 +77,33 @@ fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
     }
 }
 
+fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
+    let name = item.file_name().to_string_lossy().into_owned();
+    let ty = item.file_type().ok();
+    let symlink = ty.is_some_and(|t| t.is_symlink());
+    let dir = ty.is_some_and(|t| t.is_dir());
+    let path = item.path();
+    provisional_entry(name, &path, dir, symlink, identity(dev, item))
+}
+
+#[cfg(windows)]
+fn provisional_windows(dir_path: &Path, volume: u64, raw: crate::identity::RawDirEntry) -> Entry {
+    use std::{ffi::OsString, os::windows::ffi::OsStringExt as _};
+
+    const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x0000_0010;
+    const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0000_0400;
+    const IO_REPARSE_TAG_SYMLINK: u32 = 0xA000_000C;
+
+    let os_name = OsString::from_wide(&raw.name_utf16);
+    let path = dir_path.join(&os_name);
+    let name = os_name.to_string_lossy().into_owned();
+    let symlink =
+        raw.attributes & FILE_ATTRIBUTE_REPARSE_POINT != 0 && raw.ea_size == IO_REPARSE_TAG_SYMLINK;
+    let dir = raw.attributes & FILE_ATTRIBUTE_DIRECTORY != 0 && !symlink;
+    let id = crate::identity::windows_id(volume, raw.file_id);
+    provisional_entry(name, &path, dir, symlink, id)
+}
+
 /// Fill size, date, hidden flag and the resolved kind of a provisional row.
 #[cfg(windows)]
 fn complete(entry: &mut Entry, package: Option<fn(&Path) -> bool>) {
@@ -94,16 +116,20 @@ fn complete(entry: &mut Entry, package: Option<fn(&Path) -> bool>) {
                 (meta.dir, meta.symlink, Some(meta.size), meta.modified)
             },
             // Keep inaccessible rows visible without guessing an identity.
-            None => fs::symlink_metadata(path)
-                .ok()
-                .map_or((false, false, None, None), |meta| {
-                    (
-                        meta.is_dir(),
-                        meta.file_type().is_symlink(),
-                        Some(meta.len()),
-                        meta.modified().ok(),
-                    )
-                }),
+            None => {
+                entry.id = 0;
+                entry.born = 0;
+                fs::symlink_metadata(path)
+                    .ok()
+                    .map_or((false, false, None, None), |meta| {
+                        (
+                            meta.is_dir(),
+                            meta.file_type().is_symlink(),
+                            Some(meta.len()),
+                            meta.modified().ok(),
+                        )
+                    })
+            },
         };
     entry.hidden = entry.name.starts_with('.');
     entry.symlink = symlink;
@@ -206,13 +232,31 @@ pub(crate) fn scan_with_packages(
     mut emit: impl FnMut(Vec<Entry>, bool),
 ) -> std::io::Result<(Vec<Entry>, ScanStats)> {
     let start = Instant::now();
-    let dev = device(path);
     let mut entries = Vec::new();
-    for item in fs::read_dir(path)? {
-        if cancelled() {
-            return Err(std::io::ErrorKind::Interrupted.into());
+    #[cfg(windows)]
+    let enumerated =
+        if let Some((volume, raw_entries)) = crate::identity::windows_read_dir(path, &cancelled)? {
+            entries.reserve(raw_entries.len());
+            for raw in raw_entries {
+                if cancelled() {
+                    return Err(std::io::ErrorKind::Interrupted.into());
+                }
+                entries.push(provisional_windows(path, volume, raw));
+            }
+            true
+        } else {
+            false
+        };
+    #[cfg(not(windows))]
+    let enumerated = false;
+    if !enumerated {
+        let dev = device(path);
+        for item in fs::read_dir(path)? {
+            if cancelled() {
+                return Err(std::io::ErrorKind::Interrupted.into());
+            }
+            entries.push(provisional(&item?, dev));
         }
-        entries.push(provisional(&item?, dev));
     }
     let mut stats = ScanStats {
         entries: entries.len(),

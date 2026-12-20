@@ -8215,6 +8215,7 @@ dependencies = [
  "sha2 0.11.1",
  "tempfile",
  "winapi-util",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

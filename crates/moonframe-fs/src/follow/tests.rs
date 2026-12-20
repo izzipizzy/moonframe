@@ -298,7 +298,7 @@ fn a_moved_row_without_a_creation_time_clears_the_selection() {
 }
 
 #[test]
-fn selecting_a_provisional_zero_id_row_survives_metadata_completion() {
+fn selecting_a_provisional_row_survives_metadata_completion() {
     let dir = tempfile::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name);
     for name in ["b", "c"] {
@@ -309,7 +309,6 @@ fn selecting_a_provisional_zero_id_row_survives_metadata_completion() {
         .iter()
         .cloned()
         .map(|mut entry| {
-            entry.id = 0;
             entry.born = 0;
             entry.provisional = true;
             entry.size = None;
@@ -343,7 +342,7 @@ fn selecting_a_provisional_zero_id_row_survives_metadata_completion() {
     assert_eq!(cabinet.settle(), 0);
     cabinet.check(Some(&path("b")));
 
-    // Metadata arrives with the file's real identity at the same path and row.
+    // Metadata arrives with the same file identity and now carries `born`.
     cabinet
         .provider
         .cache
@@ -352,7 +351,7 @@ fn selecting_a_provisional_zero_id_row_survives_metadata_completion() {
     assert_eq!(cabinet.settle(), 0);
     cabinet.check(Some(&path("b")));
 
-    // Now that the selection carries the real identity, later moves follow it.
+    // Now that the selection carries `born`, later inserts and renames follow it.
     fs::write(path("a"), "").unwrap();
     cabinet.read();
     assert_eq!(cabinet.settle(), 1);
@@ -364,38 +363,46 @@ fn selecting_a_provisional_zero_id_row_survives_metadata_completion() {
 }
 
 #[test]
-fn zero_id_handoff_only_applies_to_provisional_rows_in_place() {
+fn replacing_a_provisional_row_before_metadata_arrives_clears_selection() {
     let dir = tempfile::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name);
     for name in ["b", "c"] {
         fs::write(path(name), name).unwrap();
     }
-    let complete = scan(dir.path(), || false).unwrap();
-
-    // A non-provisional row whose identity lookup failed must not adopt a new ID.
-    let unknown: Vec<_> = complete
+    let initial = scan(dir.path(), || false).unwrap();
+    let provisional: Vec<_> = initial
         .iter()
         .cloned()
         .map(|mut entry| {
-            entry.id = 0;
             entry.born = 0;
+            entry.provisional = true;
+            entry.size = None;
+            entry.modified = None;
             entry
         })
         .collect();
+
+    // Replacing the file during the metadata pass changes its ID; fail closed.
     let mut cabinet = Cabinet::empty(dir.path());
-    cabinet.provider.cache.store(dir.path().into(), Ok(unknown));
+    assert!(
+        cabinet
+            .provider
+            .cache
+            .store_partial(dir.path().into(), provisional)
+    );
     cabinet.show();
     cabinet.pick(&path("b"));
-    cabinet
-        .provider
-        .cache
-        .store(dir.path().into(), Ok(complete.clone()));
-    cabinet.show();
-    assert_eq!(cabinet.settle(), 0);
+    fs::write(path("new"), "replacement").unwrap();
+    fs::rename(path("new"), path("b")).unwrap();
+    cabinet.read();
+    cabinet.settle();
     cabinet.check(None);
+    cabinet.send("trash-selected");
+    assert!(messages(&mut cabinet.app).is_empty());
 
-    // A provisional zero-ID row that shifts position before metadata arrives clears.
-    let provisional: Vec<_> = complete
+    // A provisional row with unknown ID (fallback volume) never adopts a real ID.
+    let complete = scan(dir.path(), || false).unwrap();
+    let zero_id: Vec<_> = complete
         .iter()
         .cloned()
         .map(|mut entry| {
@@ -407,17 +414,20 @@ fn zero_id_handoff_only_applies_to_provisional_rows_in_place() {
             entry
         })
         .collect();
-    let mut moved = Cabinet::empty(dir.path());
+    let mut fallback = Cabinet::empty(dir.path());
     assert!(
-        moved
+        fallback
             .provider
             .cache
-            .store_partial(dir.path().into(), provisional)
+            .store_partial(dir.path().into(), zero_id)
     );
-    moved.show();
-    moved.pick(&path("b"));
-    fs::write(path("a"), "").unwrap();
-    moved.read();
-    assert_eq!(moved.settle(), 0);
-    moved.check(None);
+    fallback.show();
+    fallback.pick(&path("b"));
+    fallback
+        .provider
+        .cache
+        .store(dir.path().into(), Ok(complete));
+    fallback.show();
+    assert_eq!(fallback.settle(), 0);
+    fallback.check(None);
 }

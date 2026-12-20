@@ -541,7 +541,7 @@ return mod {
 				-- Don't retain an unverified secondary selection across revisions.
 				if changed and next(state.selection, (next(state.selection))) ~= nil then
 					return state, demand(state, clear_selection(state))
-				elseif not found or found.path ~= state.selected or (was and ((found.id ~= was.id and not (was.provisional and was.id == "0000000000000000" and not found.provisional)) or (found.born and was.born and found.born ~= was.born))) then
+				elseif not found or found.path ~= state.selected or (was and (found.id ~= was.id or (found.born and was.born and found.born ~= was.born))) then
 					return state, demand(state, follow_selection(state, fs.follow, revision))
 				end
 				state.selected_entry, state.seeking = found, nil
