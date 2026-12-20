@@ -58,6 +58,7 @@ pub(crate) fn pasted(item: &ClipboardItem) -> Option<Pasted> {
 }
 
 /// What ⌘V (Ctrl-V elsewhere) types into a terminal.
+#[cfg(feature = "terminal")]
 #[derive(Debug, PartialEq)]
 pub(crate) enum TerminalPaste {
     // keep-sorted start
@@ -74,6 +75,7 @@ pub(crate) enum TerminalPaste {
 /// paths, quoted for a shell and spaced (Finder's text beside them is only
 /// their names), a picture with no text beside it as Ctrl-V, else the text.
 /// `None` for nothing.
+#[cfg(feature = "terminal")]
 pub(crate) fn terminal_paste(item: &ClipboardItem) -> Option<TerminalPaste> {
     let entries = item.entries();
     if let Some(paths) = entries.iter().find_map(|entry| match entry {
@@ -105,6 +107,7 @@ pub(crate) fn terminal_paste(item: &ClipboardItem) -> Option<TerminalPaste> {
 /// reads, else in single quotes. Closes the quotes around both `'` (`'\''`)
 /// and `\` (`'\\'`), so POSIX shells and fish read the result alike (fish
 /// treats `\\` and `\'` as escapes inside single quotes).
+#[cfg(feature = "terminal")]
 fn push_shell_quoted(out: &mut String, text: &str) {
     let plain = !text.is_empty()
         && text.chars().all(|c| {
@@ -276,15 +279,19 @@ impl MoonframeApp {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "terminal")]
     use {
-        super::{MAX_BYTES, Pasted, TerminalPaste, pasted, payload, terminal_paste},
-        gpui_kit::{ClipboardEntry, ClipboardItem, ExternalPaths, Image, ImageFormat},
-        moonframe_core::Data,
+        super::{MAX_BYTES, TerminalPaste, terminal_paste},
         std::{
             hint::black_box,
-            path::PathBuf,
             time::{Duration, Instant},
         },
+    };
+    use {
+        super::{Pasted, pasted, payload},
+        gpui_kit::{ClipboardEntry, ClipboardItem, ExternalPaths, Image, ImageFormat},
+        moonframe_core::Data,
+        std::path::PathBuf,
     };
 
     #[test]
@@ -304,6 +311,7 @@ mod tests {
         assert_eq!(pasted(&ClipboardItem::new_string("hello".into())), None);
     }
 
+    #[cfg(feature = "terminal")]
     #[test]
     fn a_terminal_gets_text_paths_or_control_v() {
         assert_eq!(
@@ -352,6 +360,7 @@ mod tests {
         assert_eq!(terminal_paste(&ClipboardItem { entries: vec![] }), None);
     }
 
+    #[cfg(feature = "terminal")]
     #[test]
     fn terminal_paths_quote_backslashes_for_posix_and_fish() {
         let files = ClipboardItem {
@@ -379,6 +388,7 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "terminal")]
     #[test]
     fn a_terminal_pastes_oversized_pictures_as_control_v() {
         let huge = ClipboardItem {
@@ -396,6 +406,7 @@ mod tests {
     /// picture-only clipboards):
     ///
     ///   cargo test --release --locked -p moonframe --lib paste::tests::bench_terminal_paste -- --ignored --nocapture
+    #[cfg(feature = "terminal")]
     #[test]
     #[ignore = "performance benchmark; run with --release -- --ignored --nocapture"]
     fn bench_terminal_paste() {
@@ -500,20 +511,17 @@ mod tests {
             terminal_paste(black_box(&image_65m))
         });
 
-        #[cfg(feature = "terminal")]
-        {
-            bench("baseline text + bracketed paste (4 KiB)", 200, n, || {
-                black_box(&long_text)
-                    .text()
-                    .map(|text| moonframe_terminal::paste(&text, true))
-            });
-            bench("after    terminal_paste + bracket (4 KiB)", 200, n, || {
-                terminal_paste(black_box(&long_text)).map(|p| match p {
-                    TerminalPaste::ControlV => vec![0x16],
-                    TerminalPaste::Text(text) => moonframe_terminal::paste(&text, true),
-                })
-            });
-        }
+        bench("baseline text + bracketed paste (4 KiB)", 200, n, || {
+            black_box(&long_text)
+                .text()
+                .map(|text| moonframe_terminal::paste(&text, true))
+        });
+        bench("after    terminal_paste + bracket (4 KiB)", 200, n, || {
+            terminal_paste(black_box(&long_text)).map(|p| match p {
+                TerminalPaste::ControlV => vec![0x16],
+                TerminalPaste::Text(text) => moonframe_terminal::paste(&text, true),
+            })
+        });
     }
 
     #[test]
