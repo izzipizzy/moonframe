@@ -91,3 +91,25 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
   unprivileged foreign consumers via `WavExportAdapter`, `PlainTextExportAdapter`
   or custom `ExportAdapter`s. `export_from_shelf` re-validates through the shelf
   and fails closed on offline, expired or revoked entries.
+
+## Connected components and transport subscriptions
+
+- `ComponentRegistry::export` binds a validated `ComponentSpec` (ID, version,
+  bounded `SizeConstraints`, public read-only `StateSchema` and allowed
+  `TransportCommandKind`s) to one active `OperationId` and `TransportController`.
+  Dropping the `ComponentExport` lease revokes all mounts without replaying audio.
+- `ComponentRegistry::mount` attaches a viewer under an explicit `MountBinding`
+  whose allowed commands are intersected with the export's spec (empty for a
+  read-only mount). Unknown component versions mount as a safe read-only
+  `Unavailable(Unsupported)` view with zero allowed commands.
+- `MountedComponent::send` rejects terminal and `Unknown` exports before calling
+  the controller, rejects mismatched-`op` controller replies with `Invalid`, and
+  never allows a stale reply to overwrite a newer seek or terminal state.
+- `TransportSubscription` coalesces updates to the latest snapshot, delivers
+  zero wakeups while hidden (`set_visible(false)`), delivers one coalesced
+  snapshot on unhide, and wakes blocked hidden or incompatible subscribers
+  immediately with `Unavailable` on revoke, disconnect, drop, or terminal state.
+- On Unix, `transport::serve_controlled` and `Peer::play_controlled` opt into
+  interactive pause, resume, seek and status frames over the same private socket
+  pair while keeping `transport::serve` and `Peer::play` unchanged. While
+  paused, both peers block on socket `read()` with zero idle polling.

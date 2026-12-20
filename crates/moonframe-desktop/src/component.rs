@@ -631,11 +631,11 @@ impl MountedComponent {
     }
 
     pub fn snapshot(&self) -> Result<TransportSnapshot, Error> {
-        if !self.compatible {
-            return Ok(self.mount.unavailable_snapshot(Error::Unsupported));
-        }
         if !self.mount.is_active() {
             return Err(Error::Unavailable);
+        }
+        if !self.compatible {
+            return Ok(self.mount.unavailable_snapshot(Error::Unsupported));
         }
         Ok(self.shared.snapshot())
     }
@@ -664,7 +664,7 @@ impl MountedComponent {
             return Err(Error::Denied);
         }
         let before = self.shared.snapshot();
-        if before.state.is_terminal() {
+        if before.state.is_terminal() || before.state == TransportState::Unknown {
             return Err(Error::Unavailable);
         }
         // Never hold the registry or snapshot lock across a controller callback.

@@ -360,3 +360,60 @@ fn two_views_control_one_real_child_preview_player_without_replay() {
     });
     assert!(ws.problems().is_empty(), "{:?}", ws.problems());
 }
+
+#[test]
+fn real_child_preview_player_seek_to_end_completes_without_hanging() {
+    let scratch = tempfile::tempdir().unwrap();
+    let wav = encode_wav(&[samples()], 48_000, BitDepth::Float32).unwrap();
+    let mut command = Command::new(env::current_exe().unwrap());
+    command
+        .args([
+            "--ignored",
+            "--exact",
+            "desktop::tests::controls::player_controlled_child",
+        ])
+        .current_dir(scratch.path())
+        .env(CONTROLLED_CHILD_MODE, "1");
+    let peer = Peer::spawn(&mut command).unwrap();
+    let (ctrl_tx, ctrl_rx) = mpsc::channel();
+    let (status_tx, status_rx) = mpsc::channel();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let cancel_worker = cancel.clone();
+
+    let worker = std::thread::spawn(move || {
+        peer.play_controlled(
+            "ctrl.eof",
+            &wav,
+            &cancel_worker,
+            move |ctrl| {
+                let _ = ctrl_tx.send(ctrl);
+            },
+            move |status| {
+                let _ = status_tx.send(status);
+            },
+        )
+    });
+
+    let ctrl = ctrl_rx.recv_timeout(TIMEOUT).unwrap();
+    let initial = status_rx.recv_timeout(TIMEOUT).unwrap();
+    assert!(initial.playing);
+    assert_eq!(initial.total, FRAMES as u64);
+
+    // Seeking to the duration while playing drops PreviewPlayer's stream
+    // (`playing == false`, `finished() == true`); the child must finish cleanly
+    // rather than parking in the paused wait.
+    ctrl.seek(FRAMES as u64).unwrap();
+    let at_end = status_rx.recv_timeout(TIMEOUT).unwrap();
+    assert!(!at_end.playing);
+    assert_eq!(at_end.position, FRAMES as u64);
+
+    assert_eq!(worker.join().unwrap().unwrap(), Outcome::Completed);
+    assert_eq!(
+        fs::read_to_string(scratch.path().join("stream_open")).unwrap(),
+        "0"
+    );
+    assert_eq!(
+        fs::read_to_string(scratch.path().join("starts")).unwrap(),
+        "1:0"
+    );
+}

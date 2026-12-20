@@ -330,18 +330,19 @@ fn monitor_child(
     let mut last_alive = Instant::now();
 
     loop {
-        if last_status.playing {
-            match player.finished() {
-                Ok(true) => {
-                    let done = player.status();
-                    if done != last_status {
-                        channel.send(status_frame(done))?;
-                    }
-                    return Ok(Control::Completed {});
-                },
-                Err(code) => return Ok(failed(&code)),
-                Ok(false) => {},
-            }
+        // Check completion even when paused/stopped: seeking to the duration
+        // leaves PreviewPlayer without a stream (`playing == false`) while
+        // `finished()` is already true, so we must finish instead of parking.
+        match player.finished() {
+            Ok(true) => {
+                let done = player.status();
+                if done != last_status {
+                    channel.send(status_frame(done))?;
+                }
+                return Ok(Control::Completed {});
+            },
+            Err(code) => return Ok(failed(&code)),
+            Ok(false) => {},
         }
 
         let incoming = if last_status.playing {

@@ -18,12 +18,12 @@ pub use {
 use {
     moonframe_core::{Data, DesktopRequest, DesktopScope, Workspace},
     moonframe_desktop::{
-        AdmittedInput, BytesSource, CommandHandler, CommandSpec, DesktopClient, Error, Invocation,
-        ObjectRef, PLAYER_TRANSPORT_ID, PLAYER_TRANSPORT_VERSION, Registry, Reporter, RequestId,
-        State, TransportState,
+        AdmittedInput, BytesSource, CommandHandler, CommandSpec, ComponentSpec, DesktopClient,
+        Error, Invocation, ObjectRef, Registry, Reporter, RequestId, State, TransportCommandKind,
+        TransportState,
     },
     std::{
-        collections::BTreeMap,
+        collections::{BTreeMap, BTreeSet},
         io::Read,
         sync::{
             Arc, Mutex,
@@ -70,11 +70,27 @@ fn player_contract(ws: &Workspace) -> bool {
 }
 
 fn player_transport_contract(ws: &Workspace) -> bool {
+    let expected = ComponentSpec::player_transport();
+    let expected_cmds: BTreeSet<TransportCommandKind> = expected.commands.iter().copied().collect();
     ws.desktop_components().iter().any(|comp| {
-        comp.id == PLAYER_TRANSPORT_ID
-            && comp.version == PLAYER_TRANSPORT_VERSION
-            && comp.state_schema.name == PLAYER_TRANSPORT_ID
-            && comp.state_schema.version == PLAYER_TRANSPORT_VERSION
+        if comp.id != expected.id.as_str()
+            || comp.version != expected.version
+            || comp.state_schema.name != expected.state_schema.name
+            || comp.state_schema.version != expected.state_schema.version
+            || comp.commands.len() != expected_cmds.len()
+        {
+            return false;
+        }
+        let mut declared = BTreeSet::new();
+        for cmd in &comp.commands {
+            let Some(kind) = TransportCommandKind::parse(cmd) else {
+                return false;
+            };
+            if !declared.insert(kind) {
+                return false;
+            }
+        }
+        declared == expected_cmds
     })
 }
 

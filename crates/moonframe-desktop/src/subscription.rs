@@ -76,6 +76,7 @@ impl SharedExport {
         let mut latest = lock(&self.latest);
         if !latest.open
             || latest.snapshot.state.is_terminal()
+            || latest.snapshot.state == TransportState::Unknown
             || latest.snapshot.op != next.op
             || expected.is_some_and(|seq| seq != latest.snapshot.seq)
         {
@@ -92,11 +93,18 @@ impl SharedExport {
             return None;
         }
         next.seq = latest.snapshot.seq.saturating_add(1);
+        let terminal = next.state.is_terminal() || next.state == TransportState::Unknown;
         latest.snapshot = next.clone();
         let mounts: Vec<Arc<MountState>> = latest.mounts.iter().filter_map(Weak::upgrade).collect();
         drop(latest);
         for mount in mounts {
-            mount.notify_if_visible();
+            if terminal {
+                // Terminal transitions must wake hidden and incompatible mounts
+                // blocked in recv() so they unblock cleanly without hanging.
+                mount.wake_all();
+            } else {
+                mount.notify_if_visible();
+            }
         }
         Some(next)
     }
@@ -254,9 +262,20 @@ impl TransportSubscription {
                 if !flags.active || flags.revoked {
                     return Err(Error::Unavailable);
                 }
+                let (open, terminal) = {
+                    let latest = lock(&self.shared.latest);
+                    (
+                        latest.open,
+                        latest.snapshot.state.is_terminal()
+                            || latest.snapshot.state == TransportState::Unknown,
+                    )
+                };
                 if flags.visible && !self.delivered_incompatible {
                     self.delivered_incompatible = true;
                     return Ok(Some(self.mount.unavailable_snapshot(Error::Unsupported)));
+                }
+                if !open || terminal {
+                    return Err(Error::Unavailable);
                 }
                 match wait {
                     None => return Ok(None),
@@ -307,7 +326,7 @@ impl TransportSubscription {
                 self.after = snapshot.seq;
                 return Ok(Some(snapshot));
             }
-            if !open || snapshot.state.is_terminal() {
+            if !open || snapshot.state.is_terminal() || snapshot.state == TransportState::Unknown {
                 return Err(Error::Unavailable);
             }
             match wait {

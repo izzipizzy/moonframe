@@ -33,7 +33,10 @@ struct SyntheticPlayer {
 
 impl Playback for SyntheticPlayer {
     fn finished(&mut self) -> Result<bool, String> {
-        Ok(self.complete_on_resume && self.playing && self.position >= TOTAL)
+        Ok(
+            (self.complete_on_resume && self.playing && self.position >= TOTAL)
+                || (self.mode == "complete_at_end" && !self.playing && self.position >= TOTAL),
+        )
     }
 }
 
@@ -58,6 +61,11 @@ impl ControlledPlayback for SyntheticPlayer {
     }
 
     fn resume(&mut self) -> Result<TransportStatus, String> {
+        if self.mode == "complete_at_end" && self.position >= TOTAL {
+            // Mirrors PreviewPlayer::resume at EOF: stays stopped with finished() == true.
+            self.playing = false;
+            return Ok(self.status());
+        }
         self.playing = true;
         if self.mode == "complete_on_resume" {
             self.position = TOTAL;
@@ -68,6 +76,11 @@ impl ControlledPlayback for SyntheticPlayer {
 
     fn seek(&mut self, frame: u64) -> Result<TransportStatus, String> {
         self.position = frame.min(TOTAL);
+        if self.mode == "complete_at_end" && self.position >= TOTAL {
+            // Mirrors PreviewPlayer::seek at EOF: drops stream (`playing = false`)
+            // while `finished()` is now true.
+            self.playing = false;
+        }
         Ok(self.status())
     }
 }
@@ -218,5 +231,93 @@ fn child_loss_while_paused_reports_unknown_immediately() -> io::Result<()> {
     let _initial = status_rx.recv_timeout(Duration::from_secs(5)).unwrap();
     ctrl.pause()?;
     assert_eq!(worker.join().unwrap()?, Outcome::Unknown);
+    Ok(())
+}
+
+#[test]
+fn seek_to_end_while_playing_completes_without_hanging() -> io::Result<()> {
+    let peer = launch("complete_at_end")?;
+    let (ctrl_tx, ctrl_rx) = mpsc::channel::<PeerControl>();
+    let (status_tx, status_rx) = mpsc::channel::<TransportStatus>();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let cancel_worker = cancel.clone();
+
+    let worker = thread::spawn(move || {
+        peer.play_controlled(
+            "ctrl.4",
+            &wav_fixture(),
+            &cancel_worker,
+            move |ctrl| {
+                let _ = ctrl_tx.send(ctrl);
+            },
+            move |status| {
+                let _ = status_tx.send(status);
+            },
+        )
+    });
+
+    let ctrl = ctrl_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    let initial = status_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(initial.playing);
+
+    // Seeking to the duration while playing leaves no active stream (`playing == false`)
+    // and `finished() == true`; child must finish immediately instead of parking.
+    ctrl.seek(TOTAL)?;
+    let at_end = status_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(!at_end.playing);
+    assert_eq!(at_end.position, TOTAL);
+
+    assert_eq!(worker.join().unwrap()?, Outcome::Completed);
+    Ok(())
+}
+
+#[test]
+fn seek_past_end_while_paused_clamps_and_completes_without_hanging() -> io::Result<()> {
+    let peer = launch("complete_at_end")?;
+    let (ctrl_tx, ctrl_rx) = mpsc::channel::<PeerControl>();
+    let (status_tx, status_rx) = mpsc::channel::<TransportStatus>();
+    let cancel = Arc::new(AtomicBool::new(false));
+    let cancel_worker = cancel.clone();
+
+    let worker = thread::spawn(move || {
+        peer.play_controlled(
+            "ctrl.5",
+            &wav_fixture(),
+            &cancel_worker,
+            move |ctrl| {
+                let _ = ctrl_tx.send(ctrl);
+            },
+            move |status| {
+                let _ = status_tx.send(status);
+            },
+        )
+    });
+
+    let ctrl = ctrl_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    let _initial = status_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+
+    // Idempotent double-pause stays paused.
+    ctrl.pause()?;
+    assert!(
+        !status_rx
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap()
+            .playing
+    );
+    ctrl.pause()?;
+    assert!(
+        !status_rx
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap()
+            .playing
+    );
+
+    // Seeking past total clamps cleanly and completes immediately without starting playback.
+    ctrl.seek(u64::MAX)?;
+    let clamped = status_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(!clamped.playing);
+    assert_eq!(clamped.position, TOTAL);
+
+    assert_eq!(worker.join().unwrap()?, Outcome::Completed);
     Ok(())
 }
