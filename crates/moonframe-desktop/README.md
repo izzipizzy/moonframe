@@ -92,6 +92,56 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
   or custom `ExportAdapter`s. `export_from_shelf` re-validates through the shelf
   and fails closed on offline, expired or revoked entries.
 
+## Collections
+
+A `CollectionRegistry` lets one app page through another's live collection.
+
+```rust,no_run
+use moonframe_desktop::*;
+
+# fn source() -> std::sync::Arc<dyn CollectionSource> { unimplemented!() }
+# fn main() -> Result<(), Error> {
+let registry = CollectionRegistry::new();
+let lease = registry.register(HostId::new("host")?, ProviderId::new("files")?, source())?;
+let scope = lease.scope(CollectionId::new("folder-1")?);
+let client = registry.client();
+// Only after the person agreed to share this exact collection.
+let _grant = registry.grant(&client, scope.clone(), CollectionAccess::default())?;
+
+// On a worker of the granted caller:
+let opened = client.open(CollectionQuery::all(scope.clone()))?;
+let page = client.page(&opened.handle, opened.revision, 0, MAX_COLLECTION_PAGE)?;
+if let Some(item) = page.items.first() {
+    let anchor = CollectionAnchor::new(scope, item.id.clone(), 0);
+    let event = client.watch(&opened.handle, opened.revision)?.recv()?;
+    match client.seek(&opened.handle, event.revision, &anchor)? {
+        Some(offset) => println!("the same object is now at {offset}"),
+        None => println!("gone or replaced: select nothing"),
+    }
+}
+client.close(&opened.handle)?;
+# Ok(())
+# }
+```
+
+- A scope, handle, query and anchor name things. Only a `CollectionGrant` held
+  by the host authorizes one client for one scope. Searching and hidden items
+  need `CollectionAccess` of their own. Dropping the grant ends its handles.
+- `page` takes 1 to 256 items at an exact revision. A reported change makes
+  that revision `Stale` at once, so a row number never means another object.
+  A start beyond the total is `Invalid`. Equal to the total is an empty page.
+- `CollectionEvent` carries no rows. After each one, page again and `seek`.
+  Events coalesce, and `gap` admits that revisions were skipped or that the
+  owner lost notifications. A change the query does not show makes no event.
+- A handle that was closed, revoked or lost its owner is `Stale`. Open again:
+  `Denied` or `Unavailable` says why it cannot. An owner that fails for now
+  serves no old rows, and a waiting watch reports the recovery.
+- `CollectionAnchor` is the only collection value meant to be persisted. It
+  holds an opaque item ID and a scroll hint, and needs a new grant to resolve.
+  Never select whatever now stands at its `offset`.
+- Build items in `CollectionSnapshot::item`, not when opening. `find` must
+  return `None` for a replaced or ambiguous object.
+
 ## Connected components and transport subscriptions
 
 - `ComponentRegistry::export` binds a validated `ComponentSpec` (ID, version,
@@ -113,6 +163,81 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
   interactive pause, resume, seek and status frames over the same private socket
   pair while keeping `transport::serve` and `Peer::play` unchanged. While
   paused, both peers block on socket `read()` with zero idle polling.
+
+## Documents and session recovery
+
+`Documents` gives one owner `create`, `open`, `recover`, `save`, `save_as`,
+`refresh`, `resolve` and `close` over a `DocumentStore`. `FileDocuments` is the
+store for ordinary files: the host binds each opaque ID to a path.
+
+```rust
+use moonframe_desktop::*;
+use std::sync::Arc;
+
+# fn main() -> Result<(), Box<dyn std::error::Error>> {
+# let dir = tempfile::tempdir()?;
+# let path = dir.path().join("note.md");
+# std::fs::write(&path, "before")?;
+let mut object = ObjectRef::wav("app", "notes", "1")?;
+object.kind = Kind::text();
+let files = Arc::new(FileDocuments::new());
+files.bind(object.id.clone(), &path);
+let drafts = Arc::new(FileDrafts::open(dir.path().join("drafts"))?);
+let notes = Documents::new(
+    object.origin.clone(), object.provider.clone(), Kind::text(), files, Some(drafts),
+);
+let note = notes.open(&object)?;
+note.edit(note.snapshot().edit, b"after".to_vec())?;
+let saved = note.save(note.snapshot().saved.as_ref())?;
+assert_eq!(saved.state, DocumentState::Clean);
+# Ok(())
+# }
+```
+
+- Two revisions stay apart. `saved` names the stored content and is what `save`
+  expects. `edit` counts changes to the draft and is what `edit` expects. An
+  undo is an `edit` at the count its receipt recorded. Saving leaves it alone.
+- Typing during a save stays and leaves the document dirty. When the store
+  moved on, a save returns `Conflict`, writes nothing and keeps the draft.
+  `resolve` takes the external revision the person saw. `save_as` keeps both
+  versions and never replaces a file.
+- Call `keep_draft` after a pause in typing. At launch, `recover` an ID before
+  `open`, which refuses to go past a waiting draft. Drafts hold private text.
+  They live in their own folder, readable by this user only.
+- `FileDocuments` compares bytes, so a rewrite that keeps the size and time is
+  noticed, after a restart too: a draft privately holds the text it began from.
+  An editor saving at the same moment keeps its file. If two did, the newest
+  stays and the other is kept beside it as `.moonframe-<id>.kept`. Our own
+  saves take turns, across processes on Unix. A program still writing into the
+  replaced file through an open handle is not seen.
+
+`SessionFile` keeps a `Checkpoint`: providers, document references, views and
+placements. There is no field for a path, label, content, grant, operation,
+mount or receipt. `SessionPolicy` allows nothing until the host names each
+provider and `ViewSchema`.
+
+- `save(expected, checkpoint)` compares and swaps under a lock. After
+  `Conflict`, load again and add to what the other window kept.
+- `migrate` reads this version and the host's older `window.json`. A newer or
+  damaged file is refused and never written over. `set_aside` moves it away.
+- `RestoredSession::restore` asks the `RestoreHost` for providers, documents,
+  views, then placements. A missing, denied or offline document leaves its view
+  in the layout as a placeholder. `authorize` asks again for one document once
+  the person chose it. Nothing plays, opens a prompt or takes focus by itself.
+- A view keeps opaque `anchors`. Their owner resolves them. One it no longer knows is dropped, never guessed.
+
+Try it with `cargo run -p moonframe-desktop --example session_restore`.
+
+### Restoring a collection selection
+
+A host can put a `CollectionAnchor` in `ViewEntry.position`. Enable
+`ViewSchema::anchors()` and allow the origin and provider in `SessionPolicy`.
+Keep the collection handle, search text and file grant out of the checkpoint.
+On restore, the host must obtain fresh access and open a new listing. Call
+`view.seek_selection(&client, &listing)` in the owner's worker. A returned
+offset belongs to that revision only. Reopen on a stale revision, and leave
+the selection empty on `Ok(None)`. The old offset is only a scroll hint.
+The Cabinet tabs demo uses the separate ordered tab keys and active key.
 
 ## Undo receipts
 

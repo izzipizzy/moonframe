@@ -22,6 +22,10 @@ path              = "src/patterns.rs"
 required-features = ["patterns"]
 
 [[example]]
+name              = "desktop_session"
+required-features = ["desktop"]
+
+[[example]]
 name              = "desktop_shelf"
 required-features = ["desktop"]
 

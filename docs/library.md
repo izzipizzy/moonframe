@@ -37,10 +37,18 @@ let a host register commands and authenticated applications (`AppDirectory`),
 stage ordered display references on a host-scoped typed `Shelf` with independent
 owners, export standard representations (`ExportRegistry`) to unprivileged
 consumers, approve a specific object revision for a chosen receiver, and observe
-cancellable operations. An `UndoHistory` per document, layout or player keeps
-that owner's revision-checked undo and redo for the session. Use one client per authenticated connection on a worker.
+cancellable operations. `Documents` adds drafts, checked saves, conflicts and
+recovery, and `SessionFile` a versioned checkpoint of what was open, restored
+without playback. `desktop::session::DesktopSessionHost` in the providers crate
+gives one mod both (see [Documents and sessions](desktop-commands.md#documents-and-sessions)).
+An `UndoHistory` per document, layout or player keeps that owner's checked
+undo and redo for this session. See [undoing a draft](desktop-workflow.md).
+Use one client per authenticated connection on a worker.
 Registration and read grants stay in the trusted host. The crate alone leaves
 existing applications and provider interfaces unchanged.
+`CollectionRegistry` lets a host grant one app bounded, revisioned pages of
+another app's collection, such as Cabinet's open folder (see
+[Collections from another app](desktop-commands.md#collections-from-another-app)).
 With the optional `desktop` feature enabled, both GPUI and Rune hosts also
 support `.desktop_capabilities(DesktopCapabilities)` to expose per-instance
 `desktop.objects` and `desktop.actions` capabilities to Wasm and portable

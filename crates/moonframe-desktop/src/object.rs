@@ -13,6 +13,13 @@ use {
 };
 
 identifiers!(HostId, Kind, ObjectId, ProviderId, Revision);
+
+impl Revision {
+    pub(crate) fn from_edit(edit: crate::EditRevision) -> Self {
+        Self(edit.to_string())
+    }
+}
+
 impl Kind {
     pub fn audio() -> Self {
         Self("audio".into())

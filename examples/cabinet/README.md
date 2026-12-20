@@ -28,7 +28,9 @@ moonframe --profile cabinet
   and Control-Shift-Tab cycle tabs. ⌘W closes the active tab or the window
   when it is the last tab. ⌘N opens an independent window. Each tab keeps
   its history, filter, scroll position and selection. Cabinet drops stale
-  selections when the listing changes. Tabs last for the window session.
+  selections when the listing changes. Tabs last for the window session,
+  or come back after a restart in a host that keeps a
+  [desktop session](../desktop-session/README.md).
 - **Navigation:** type the start of a filename to select it. Use ⇧⌘G to
   enter a path or choose a folder suggestion. In an unfiltered List,
   click a disclosure arrow or use → and ← to expand and collapse folders
@@ -160,7 +162,10 @@ listing while a worker checks the disk. Cold discovery still enumerates names
 first. Large folders can show provisional rows while metadata is filled in.
 
 Sorting, filtering, and toggling hidden files reuse the scanned entries.
-Selection stays local unless a preview or active tool needs it. Previews and directory scans skip superseded requests;
+Selection stays local unless a preview or active tool needs it. When files are
+added, sorted or renamed, a single selection stays on the same file. If that
+file was deleted or replaced, even under the same name, the selection clears.
+Several selected files are cleared by any change to the folder. Previews and directory scans skip superseded requests;
 transfers run on a separate FIFO worker. The status bar shows pending file
 operations. The filter searches filenames in the current folder, not subfolders.
 

@@ -187,6 +187,52 @@ global service or ambient filesystem access:
   `cargo run -p moonframe-desktop --example shared_shelf`. No WIT change.
 
 
+## Collections from another app
+
+A host can let one app list what another has open, without copying it or
+handing over paths. `moonframe-desktop` holds the contract and
+[its README](../crates/moonframe-desktop/README.md#collections) the rules.
+Cabinet's folder is the first source. It is off until a host installs it:
+
+```rust,ignore
+let registry = CollectionRegistry::new();
+let folders = FolderCollections::register(&registry, host_id, provider_id)?;
+// The `fs` provider, as `with_services` makes it, plus the folder on screen.
+let fs = moonframe_fs::with_collections(images, board, services, moves, folders.clone());
+
+// After the person agrees to share the folder on screen:
+let client = registry.client();
+let scope = folders.current().ok_or(Error::Unavailable)?;
+let grant = registry.grant(&client, scope.clone(), CollectionAccess::default())?;
+let list = CollectionProvider::new(client, CollectionQuery::all(scope), "picker");
+```
+
+`FolderCollections` needs the `desktop` feature of `moonframe-fs` on Unix.
+It serves the listing Cabinet has already read: no second scan or watcher.
+Leaving the folder ends access. Item IDs survive a rename and a restart. An
+atomic save or a new file under an old name gets a new ID.
+
+`CollectionProvider` (`moonframe_providers::desktop::collection`) is a native
+provider that shows the result in the receiving app. Register it under a name
+of your choice, here `list`, with one approved owner mod. Keep the grant as
+long as the list should work. It sleeps between messages and changes.
+
+```lua
+local list = app.list
+-- list.state "ready" | "unavailable", list.code, list.total, list.revision
+-- list.entries[i] = { id, kind, label, size?, modified? }, nil until loaded
+-- list.selected = its row in this snapshot, list.lost = gone or replaced
+return state, {
+    { to = "provider:list", msg = { show = { first = 1, last = 40, revision = list.revision } } },
+    { to = "provider:list", msg = { select = 3, revision = list.revision } },
+}
+```
+
+Draw a placeholder for a nil row and send `show` when the visible range
+changes. It keeps at most four pages of 256 rows. Send `{ select = false }` to
+clear and `{ reopen = true }` after `unavailable`. Read `selected` from each
+snapshot instead of keeping a row number.
+
 ## Detachable playback controls
 
 A root `main.luau` may also declare up to 16 unique connected component
@@ -249,6 +295,55 @@ detaching a paused player, so it only orders snapshots within a mount.
   Rune. Unmounting or revoking one mount leaves sibling views and audio
   playback running. Disconnecting marks views `unknown` without replay, and
   reconnecting after restart requires a fresh mount against the new session.
+
+
+## Documents and sessions
+
+`moonframe_providers::desktop::session` (behind the `desktop` feature) keeps
+one window's session and its documents for one mod. It is a native provider,
+so an app without it is unchanged and keeps nothing.
+
+```rust
+let host = DesktopSessionHost::new(SessionFile::new(path, policy))
+    .with_object(EntryId::new("note")?, note_reference)
+    .with_documents(origin, notes_provider, documents)
+    .with_source(origin, audio_provider, recordings)   // a SessionSource
+    .with_save_target(pick_a_copy);                    // such as a save panel
+app.native("desktop_session", move || host.provider("shell"))
+```
+
+The host chooses the file, the owners, the policy and the mod. Luau names
+entries by ID and never an object, path or provider. `app.desktop_session` is
+`{ available, epoch, problem? }`. Everything else is a private reply,
+`{ desktop_session = { request, action, ok, code?, ... } }`:
+
+| `action` | Sends | Reply |
+| --- | --- | --- |
+| `restore` | nothing | `views` by ID (`component`, `version`, `status`, `document`, `anchors`, `selected`, `state`) and `documents` by ID (`status`, `state`, `edit`) |
+| `checkpoint` | `views` by ID, the same fields without `status` | `revision` |
+| `authorize` | `document` | its new `status`, after the person asked |
+| `open` | `document` | `state`, `edit`, `text`, `gone` |
+| `edit` | `document`, `edit` (the count it follows), `text` | the new `edit` |
+| `save`, `save_as`, `refresh`, `keep_mine`, `take_theirs` | `document` | `state`, `edit`, and `text` when it changed |
+
+Ask for `restore` when `epoch` changes, before the first `checkpoint`. Both
+`edit` values are decimal strings. A `status` is `ready`, `changed`, `missing`,
+`denied`, `offline` or `unsupported`. Show anything but the first two as a
+placeholder and offer `authorize`. A checkpoint of a view that another window
+changed is refused with `conflict` until the mod restores again. The first
+window to ask owns the session, and others get `busy`. Text is kept as a
+private draft at the provider's `interval` while someone types, and it ticks at
+no other time.
+
+A restored player shows its position, paused. No request in this table starts
+playback. [Cabinet](../examples/cabinet/mods/tabs/main.luau) keeps its tabs the
+same way: the session has a random key for each tab, and the folder behind a
+key stays in Cabinet's own saved state.
+
+The main window's place is still kept by the host itself in `window.json`.
+`DesktopSessionHost::with_place` receives the placements of other views.
+Run the [Desktop Session example](../examples/desktop-session/README.md) to try
+both. No WIT or Luau type changes.
 
 ## Reviewed layout edits and undo
 

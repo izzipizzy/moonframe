@@ -5,14 +5,18 @@
 
 // keep-sorted start
 mod app;
+mod collection;
 mod command;
 mod component;
+mod document;
 mod export;
 #[cfg(test)]
 mod fake;
+mod files;
 mod object;
 mod operation;
 mod registry;
+mod session;
 mod shelf;
 mod subscription;
 #[cfg(unix)]
@@ -25,6 +29,14 @@ pub use {
         AppCandidate, AppDescriptor, AppDirectory, AppId, AppIdentity, AppLease, AppPolicy, Choice,
         Shortcut,
     },
+    collection::{
+        COLLECTION_ANCHOR_VERSION, CollectionAccess, CollectionAnchor, CollectionClient,
+        CollectionEvent, CollectionGrant, CollectionHandle, CollectionId, CollectionItem,
+        CollectionLease, CollectionPage, CollectionProjection, CollectionQuery, CollectionRegistry,
+        CollectionScope, CollectionSnapshot, CollectionSort, CollectionSource, CollectionState,
+        CollectionWatch, CollectionWatchCanceller, ItemId, MAX_COLLECTION_HANDLES,
+        MAX_COLLECTION_PAGE, MAX_QUERY_BYTES,
+    },
     command::{
         AdmittedInput, CommandHandler, CommandId, CommandRef, CommandSpec, Effect, InputSpec,
         InstanceId, Invocation, Offer, Scope,
@@ -34,6 +46,11 @@ pub use {
         MountId, MountedComponent, PLAYER_TRANSPORT_ID, PLAYER_TRANSPORT_VERSION, SizeConstraints,
         StateSchema, TransportCommand, TransportCommandKind, TransportController,
         TransportSnapshot, TransportState,
+    },
+    document::{
+        ConflictChoice, Document, DocumentChange, DocumentHistory, DocumentSnapshot, DocumentState,
+        DocumentStore, Documents, Draft, DraftStore, EditRevision, FileDocuments, FileDrafts,
+        MAX_DOCUMENT_BYTES, Stored,
     },
     export::{
         ExportAdapter, ExportRegistry, ExportedPayload, PlainTextExportAdapter, WavExportAdapter,
@@ -47,6 +64,12 @@ pub use {
         OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription, WatchCanceller,
     },
     registry::{Client, Grant, Registration, Registry},
+    session::{
+        Availability, Checkpoint, DocumentEntry, EntryId, FieldKind, Frame, MAIN_WINDOW_ID,
+        MAX_SESSION_ENTRIES, Placement, ProviderEntry, RestoreHost, RestoredSession,
+        SESSION_VERSION, SessionFile, SessionPolicy, ViewEntry, ViewSchema, ViewValue, WindowState,
+        migrate,
+    },
     shelf::{
         MAX_PAGE_SIZE, MAX_SHELF_ITEMS, OwnerLease, Resolution, ResolvedObject, Shelf, ShelfCursor,
         ShelfItem, ShelfItemId, ShelfOwner, ShelfPage, ShelfState,
