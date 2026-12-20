@@ -75,7 +75,6 @@ pub(crate) struct DispatchContext {
     pub(crate) inbox: mpsc::Sender<crate::Message>,
 }
 
-#[cfg(feature = "desktop")]
 impl DispatchContext {
     pub(crate) fn is_active(&self) -> bool {
         !self.stop.load(Ordering::Acquire) && self.alive.load(Ordering::Acquire)

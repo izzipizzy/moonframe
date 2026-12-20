@@ -633,6 +633,250 @@ fn large_offer_list_roundtrips_and_over_node_limit_response_is_rejected_on_host(
 }
 
 #[test]
+fn native_worker_exit_and_panic_detach_desktop_even_with_surviving_handle() {
+    use {
+        moonframe_desktop::BoundedReader,
+        moonframe_providers::native::{Handle, Native},
+        std::{sync::atomic::AtomicBool, thread},
+    };
+
+    struct TrackedSource {
+        inner: BytesSource,
+        dropped: Arc<AtomicBool>,
+    }
+    impl Drop for TrackedSource {
+        fn drop(&mut self) {
+            self.dropped.store(true, Ordering::Release);
+        }
+    }
+    impl ObjectSource for TrackedSource {
+        fn describe(&self, permit: &DescribePermit) -> Result<Description, Error> {
+            self.inner.describe(permit)
+        }
+
+        fn open(&self, permit: ReadOnce) -> Result<BoundedReader, Error> {
+            self.inner.open(permit)
+        }
+    }
+
+    struct HoldReporter {
+        reporters: Arc<Mutex<Vec<Reporter>>>,
+    }
+    impl CommandHandler for HoldReporter {
+        fn start(&self, _: AdmittedInput, reporter: Reporter) -> Result<(), Error> {
+            reporter.running();
+            self.reporters.lock().unwrap().push(reporter);
+            Ok(())
+        }
+    }
+
+    struct LeakingNative {
+        leaked: Arc<Mutex<Option<Handle>>>,
+    }
+    impl Native for LeakingNative {
+        fn start(&mut self, host: &Handle) -> Result<(), String> {
+            *self.leaked.lock().unwrap() = Some(host.clone());
+            // Bind objects, discover, invoke, and start a watch so objects,
+            // grants and watches are all active in the desktop session.
+            let desc = host.host_call(
+                OBJECTS_CAPABILITY,
+                "describe",
+                r#"{"v":1,"object":"obj-tracked"}"#,
+            )?;
+            let desc_v: Value = serde_json::from_str(&desc).unwrap();
+            assert_eq!(desc_v["ok"], true, "{desc}");
+
+            let disc = host.host_call(
+                ACTIONS_CAPABILITY,
+                "discover",
+                r#"{"v":1,"object":"obj-tracked"}"#,
+            )?;
+            let disc_v: Value = serde_json::from_str(&disc).unwrap();
+            assert_eq!(disc_v["ok"], true, "{disc}");
+            let offer = disc_v["value"]["offers"][0]["offer"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+
+            let inv = host.host_call(
+                ACTIONS_CAPABILITY,
+                "invoke",
+                &json!({"v": 1, "request": "req-native-1", "offer": offer, "object": "obj-tracked"})
+                    .to_string(),
+            )?;
+            let inv_v: Value = serde_json::from_str(&inv).unwrap();
+            assert_eq!(inv_v["ok"], true, "{inv}");
+            let op = inv_v["value"]["op"].as_str().unwrap().to_owned();
+
+            let watch = host.host_call(
+                ACTIONS_CAPABILITY,
+                "watch",
+                &json!({"v": 1, "op": op, "after": "0"}).to_string(),
+            )?;
+            let watch_v: Value = serde_json::from_str(&watch).unwrap();
+            assert_eq!(watch_v["ok"], true, "{watch}");
+
+            host.publish(Data::map([("ready", Data::Bool(true))]));
+            Ok(())
+        }
+
+        fn needs_tick(&self) -> bool {
+            false
+        }
+
+        fn tick(&mut self, _: &Handle) {}
+
+        fn receive(&mut self, _: &Handle, _: &str, message: Data) {
+            if message.get("cmd").and_then(Data::as_str) == Some("panic") {
+                panic!("simulated worker panic");
+            }
+        }
+    }
+
+    let run_case = |trigger_panic: bool| {
+        let registry = Registry::new();
+        let reporters = Arc::new(Mutex::new(Vec::new()));
+        let reg = Arc::new(
+            registry
+                .register(
+                    "player",
+                    CommandSpec::play_wav(),
+                    Arc::new(HoldReporter {
+                        reporters: reporters.clone(),
+                    }),
+                )
+                .unwrap(),
+        );
+        let source_dropped = Arc::new(AtomicBool::new(false));
+        let object = ObjectRef::wav("cabinet", "fs", "1").unwrap();
+        let desktop = DesktopCapabilities::new({
+            let registry = registry.clone();
+            let reg = reg.clone();
+            let source_dropped = source_dropped.clone();
+            let object = object.clone();
+            move |_| {
+                let source = Arc::new(TrackedSource {
+                    inner: BytesSource::wav("Track.wav", vec![1, 2, 3, 4]).unwrap(),
+                    dropped: source_dropped.clone(),
+                });
+                let client = registry.client();
+                let mut binding = DesktopBinding::new(client.clone());
+                binding
+                    .bind_object("obj-tracked", &registry, object.clone(), source.clone())
+                    .ok()?;
+                let grant = registry.offer(&client, &reg, object.clone(), source).ok()?;
+                binding.keep_grant(grant);
+                Some(binding)
+            }
+        });
+        let mut caps = Capabilities::default();
+        caps.register_desktop(desktop).unwrap();
+
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path().join("providers/leaker");
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("provider.toml"),
+            format!(
+                "kind = 'native'\nstart = 'always'\ncapabilities = ['{OBJECTS_CAPABILITY}', '{ACTIONS_CAPABILITY}']\n"
+            ),
+        )
+        .unwrap();
+
+        let leaked: Arc<Mutex<Option<Handle>>> = Arc::new(Mutex::new(None));
+        let mut natives = Natives::new();
+        natives.insert(
+            "leaker".into(),
+            Arc::new({
+                let leaked = leaked.clone();
+                move || {
+                    Box::new(LeakingNative {
+                        leaked: leaked.clone(),
+                    })
+                }
+            }),
+        );
+
+        let (tx, rx) = mpsc::channel();
+        let mut providers = Providers::start_configured(
+            moonframe_core::Roots::new(vec![root.path().to_path_buf()]),
+            root.path().join("build"),
+            Arc::new(move |event| {
+                let _ = tx.send(event);
+            }),
+            natives,
+            None,
+            ProviderOptions {
+                capabilities: caps,
+                ..Default::default()
+            },
+        );
+
+        let ready = next_published(&rx);
+        assert_eq!(ready["ready"], true, "{ready}");
+        assert!(!source_dropped.load(Ordering::Acquire));
+        let surviving_handle = leaked.lock().unwrap().take().unwrap();
+
+        if trigger_panic {
+            providers
+                .send("leaker", "ui", Data::map([("cmd", Data::from("panic"))]))
+                .unwrap();
+            let deadline = Instant::now() + Duration::from_secs(5);
+            loop {
+                let left = deadline.saturating_duration_since(Instant::now());
+                assert!(!left.is_zero(), "timed out waiting for Event::Failed");
+                if let Ok(Event::Failed { provider, .. }) = rx.recv_timeout(left)
+                    && provider == "leaker"
+                {
+                    break;
+                }
+            }
+            // Desktop binding (including TrackedSource) must already be dropped
+            // on worker panic even though `surviving_handle` and `providers` are alive.
+            assert!(
+                source_dropped.load(Ordering::Acquire),
+                "desktop binding outlived panicked native worker"
+            );
+            let err = surviving_handle
+                .host_call(
+                    OBJECTS_CAPABILITY,
+                    "describe",
+                    r#"{"v":1,"object":"obj-tracked"}"#,
+                )
+                .unwrap_err();
+            assert!(err.contains("stopping"), "{err}");
+            providers.shutdown();
+        } else {
+            providers.shutdown();
+            // Wait briefly for the worker thread to exit after shutdown wake.
+            let deadline = Instant::now() + Duration::from_secs(5);
+            while !source_dropped.load(Ordering::Acquire) && Instant::now() < deadline {
+                thread::sleep(Duration::from_millis(5));
+            }
+            assert!(
+                source_dropped.load(Ordering::Acquire),
+                "desktop binding outlived stopped native worker"
+            );
+            let err = surviving_handle
+                .host_call(
+                    OBJECTS_CAPABILITY,
+                    "describe",
+                    r#"{"v":1,"object":"obj-tracked"}"#,
+                )
+                .unwrap_err();
+            assert!(err.contains("stopping"), "{err}");
+        }
+
+        // Dropping the surviving handle last must stay safe and idempotent.
+        drop(surviving_handle);
+        reporters.lock().unwrap().clear();
+    };
+
+    run_case(true);
+    run_case(false);
+}
+
+#[test]
 #[ignore = "hot-path measurement run explicitly for PR 07"]
 fn desktop_wasm_host_call_bench() {
     let registry = Registry::new();

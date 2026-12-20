@@ -224,13 +224,28 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
         context.ended(problem, crate::RunEnd::Failed, false);
         return;
     };
+    // Tie desktop/instance cleanup to this worker's exit rather than the last
+    // `Handle` clone, which background threads may retain past worker exit.
+    struct WorkerExit(Arc<access::Access>);
+    impl WorkerExit {
+        fn detach(&self) {
+            self.0.detach();
+        }
+    }
+    impl Drop for WorkerExit {
+        fn drop(&mut self) {
+            self.detach();
+        }
+    }
+    let access = Arc::new(access::Access::of(context));
+    let exit = WorkerExit(Arc::clone(&access));
     let host = Handle {
         name: context.name.clone(),
         dir: context.dir.clone(),
         settings: json::from_json(&context.manifest.settings).unwrap_or(Data::Nil),
         events: Arc::clone(&context.events),
         publisher: crate::Publisher::of(context),
-        access: Some(Arc::new(access::Access::of(context))),
+        access: Some(access),
     };
     // A panic in the provider is its own failure; the app goes on.
     let guarded = |call: &mut dyn FnMut() -> Result<(), String>| {
@@ -257,6 +272,7 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
         ticking = provider.needs_tick();
         Ok(())
     }) {
+        exit.detach();
         context.ended(format!("start: {problem}"), crate::RunEnd::Failed, false);
         return;
     }
@@ -319,6 +335,7 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
             Err(RecvTimeoutError::Disconnected) => return,
         };
         if let Err(problem) = result {
+            exit.detach();
             context.ended(problem, crate::RunEnd::Trapped, false);
             return;
         }
