@@ -7777,6 +7777,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "meridian-layout"
+version = "1.10.0"
+
+[[package]]
 name = "metal"
 version = "0.33.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8091,6 +8095,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "uuid",
+ "winapi-util",
 ]
 
 [[package]]
