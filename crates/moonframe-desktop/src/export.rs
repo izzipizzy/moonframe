@@ -75,13 +75,15 @@ pub fn sanitize_name(label: &str, default_stem: &str, extension: Option<&str>) -
     let name = match extension {
         Some(ext) if !ext.is_empty() => {
             let suffix = format!(".{ext}");
-            let base = if stem.len() > suffix.len()
-                && stem[stem.len() - suffix.len()..].eq_ignore_ascii_case(&suffix)
-            {
-                stem[..stem.len() - suffix.len()].trim_end_matches('.')
-            } else {
-                stem
-            };
+            let base = stem
+                .len()
+                .checked_sub(suffix.len())
+                .filter(|&split| {
+                    split > 0
+                        && stem.is_char_boundary(split)
+                        && stem[split..].eq_ignore_ascii_case(&suffix)
+                })
+                .map_or(stem, |split| stem[..split].trim_end_matches('.'));
             let base = if base.is_empty() {
                 default_stem
             } else {

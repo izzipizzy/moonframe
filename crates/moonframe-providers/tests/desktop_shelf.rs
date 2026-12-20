@@ -705,3 +705,81 @@ fn replay_multi_format_revocation_async_watch_and_live_refresh() {
 
     drop(provider);
 }
+
+#[test]
+fn shelf_provider_rotates_client_epoch_after_1024_completed_plays() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let player_ws = Workspace::open(root.join("examples/player"), false);
+    let desc = descriptor_from_workspace(
+        AppId::new("player.loop").unwrap(),
+        "Loop Player",
+        &player_ws,
+    )
+    .unwrap();
+
+    let registry = Registry::new();
+    let directory = AppDirectory::new(registry, AppPolicy::trusted_children());
+    let shelf = Shelf::new();
+    let spy = Arc::new(SpyPlayer::default());
+    let cmd = CommandId::new("audio.play-object").unwrap();
+    let mut handlers: BTreeMap<CommandId, Arc<dyn CommandHandler>> = BTreeMap::new();
+    handlers.insert(cmd, spy.clone());
+    let _player_lease = directory
+        .register("loop-1", AppIdentity::TrustedChild, desc, handlers)
+        .unwrap();
+
+    let owner = Arc::new(TestOwner {
+        label: "Loop.wav".into(),
+        rev: Mutex::new(1),
+    });
+    let owner_lease = shelf
+        .register_owner(
+            HostId::new("cabinet").unwrap(),
+            ProviderId::new("fs").unwrap(),
+            owner,
+        )
+        .unwrap();
+    let item = owner_lease
+        .stage(
+            ObjectRef::wav("cabinet", "fs", "1").unwrap(),
+            Description::wav("Loop.wav"),
+            None,
+        )
+        .unwrap();
+
+    let host = DesktopShelfHost::new(directory, shelf, ExportRegistry::standard());
+    let mut provider = host.provider(SHELL, Arc::new(|_| {}));
+    let events: Arc<Mutex<Vec<Event>>> = Arc::default();
+    let ev_ref = events.clone();
+    let handle = Handle::new(
+        "desktop_shelf",
+        Path::new("."),
+        Data::Nil,
+        Arc::new(move |event| ev_ref.lock().unwrap().push(event)),
+    );
+    provider.start(&handle).unwrap();
+
+    for i in 0..1030 {
+        events.lock().unwrap().clear();
+        provider.receive(
+            &handle,
+            SHELL,
+            Data::map([
+                ("action", "choose_play".into()),
+                ("request", format!("play-{i}").into()),
+                ("item", item.id.as_str().into()),
+            ]),
+        );
+        let completed = events.lock().unwrap().iter().any(|e| {
+            matches!(e, Event::Sent { to, msg, .. }
+                if to == SHELL
+                && msg.get("shelf_reply")
+                    .and_then(|r| r.get("status"))
+                    .and_then(Data::as_str) == Some("completed"))
+        });
+        assert!(completed, "play {i} failed after epoch rotation boundary");
+    }
+    assert_eq!(spy.plays.load(Ordering::Relaxed), 1030);
+    drop(provider);
+    drop(owner_lease);
+}

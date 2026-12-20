@@ -750,11 +750,118 @@ fn revoking_shelf_item_blocks_held_admitted_input_and_open_reader() {
         reader.read(&mut one).unwrap_err().kind(),
         ErrorKind::PermissionDenied
     );
+
+    // Case C: open reader stops immediately when the item's TTL expires mid-read.
+    let clock = Arc::new(Mutex::new(Instant::now()));
+    let now = clock.clone();
+    let exp_shelf = Shelf::with_clock(Arc::new(move || *now.lock().unwrap()));
+    let exp_lease = exp_shelf
+        .register_owner(
+            HostId::new("cabinet").unwrap(),
+            ProviderId::new("fs").unwrap(),
+            Arc::new(SimpleOwner {
+                bytes: sample_wav(0.25),
+            }),
+        )
+        .unwrap();
+    let exp_item = exp_lease
+        .stage(
+            ObjectRef::wav("cabinet", "fs", "3").unwrap(),
+            Description::wav("ttl.wav"),
+            Some(Duration::from_secs(30)),
+        )
+        .unwrap();
+    let resolved_c = exp_shelf.resolve(&exp_item.id).unwrap();
+    let _grant_c = directory
+        .offer_to(
+            &client,
+            &lease_app.targets().get(&play_cmd).unwrap().clone(),
+            resolved_c.object.clone(),
+            resolved_c.source,
+        )
+        .unwrap();
+    client
+        .invoke(Invocation {
+            request: RequestId::random(),
+            target: lease_app.targets().get(&play_cmd).unwrap().clone(),
+            object: Some(resolved_c.object),
+        })
+        .unwrap();
+    let (input_c, _rep_c) = receiver.0.lock().unwrap().pop().unwrap();
+    let mut reader_c = input_c.open().unwrap();
+    assert_eq!(reader_c.read(&mut one).unwrap(), 1);
+    *clock.lock().unwrap() += Duration::from_secs(31);
+    assert_eq!(
+        reader_c.read(&mut one).unwrap_err().kind(),
+        ErrorKind::PermissionDenied
+    );
+    assert_eq!(
+        exp_shelf.get(&exp_item.id).unwrap().state,
+        ShelfState::Expired
+    );
+
+    // Case D: open reader stops immediately when OwnerLease drops (offline) mid-read,
+    // and stays blocked even if a new owner re-registers.
+    let off_item = exp_lease
+        .stage(
+            ObjectRef::wav("cabinet", "fs", "4").unwrap(),
+            Description::wav("offline.wav"),
+            None,
+        )
+        .unwrap();
+    let resolved_d = exp_shelf.resolve(&off_item.id).unwrap();
+    let target_d = lease_app.targets().get(&play_cmd).unwrap().clone();
+    let _grant_d = directory
+        .offer_to(
+            &client,
+            &target_d,
+            resolved_d.object.clone(),
+            resolved_d.source,
+        )
+        .unwrap();
+    client
+        .invoke(Invocation {
+            request: RequestId::random(),
+            target: target_d,
+            object: Some(resolved_d.object),
+        })
+        .unwrap();
+    let (input_d, _rep_d) = receiver.0.lock().unwrap().pop().unwrap();
+    let mut reader_d = input_d.open().unwrap();
+    assert_eq!(reader_d.read(&mut one).unwrap(), 1);
+    drop(exp_lease);
+    assert_eq!(
+        reader_d.read(&mut one).unwrap_err().kind(),
+        ErrorKind::PermissionDenied
+    );
+    let _rereg = exp_shelf
+        .register_owner(
+            HostId::new("cabinet").unwrap(),
+            ProviderId::new("fs").unwrap(),
+            Arc::new(SimpleOwner {
+                bytes: sample_wav(0.25),
+            }),
+        )
+        .unwrap();
+    assert_eq!(
+        reader_d.read(&mut one).unwrap_err().kind(),
+        ErrorKind::PermissionDenied
+    );
 }
 
 #[test]
 fn sanitize_name_preserves_extension_for_long_ascii_and_utf8_names() {
     use moonframe_desktop::sanitize_name;
+
+    // Short multibyte names whose byte length minus suffix lands inside a UTF-8 char.
+    assert_eq!(sanitize_name("éabc", "audio", Some("wav")), "éabc.wav");
+    assert_eq!(sanitize_name("éeee.wav", "audio", Some("wav")), "éeee.wav");
+    assert_eq!(sanitize_name("🎵a.wav", "audio", Some("wav")), "🎵a.wav");
+    assert_eq!(
+        sanitize_name("日本語.WAV", "audio", Some("wav")),
+        "日本語.wav"
+    );
+    assert_eq!(sanitize_name("aé", "audio", Some("wav")), "aé.wav");
 
     let long_wav = format!("{}.wav", "a".repeat(94));
     let sanitized = sanitize_name(&long_wav, "audio", Some("wav"));

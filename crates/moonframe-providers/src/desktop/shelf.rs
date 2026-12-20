@@ -482,7 +482,7 @@ impl ShelfProvider {
     }
 
     fn handle_choose_play(
-        &self,
+        &mut self,
         handle: &Handle,
         origin: Origin,
         from: &str,
@@ -544,7 +544,7 @@ impl ShelfProvider {
     }
 
     fn handle_pick_player(
-        &self,
+        &mut self,
         handle: &Handle,
         origin: Origin,
         from: &str,
@@ -581,9 +581,51 @@ impl ShelfProvider {
         self.dispatch_to_candidate(handle, origin, from, request, &id, &app, &target)
     }
 
+    fn invoke_with_rotation(
+        &mut self,
+        id: &ShelfItemId,
+        target: &CommandRef,
+        request: RequestId,
+    ) -> Result<(Grant, OperationId), Error> {
+        let resolved = self.host.shelf.resolve(id)?;
+        let grant = self.host.directory.offer_to(
+            &self.client,
+            target,
+            resolved.object.clone(),
+            resolved.source,
+        )?;
+        match self.client.invoke(Invocation {
+            request: request.clone(),
+            target: target.clone(),
+            object: Some(resolved.object),
+        }) {
+            Ok(op) => Ok((grant, op)),
+            Err(Error::Busy) if self.prune_finished_transfers() == 0 => {
+                // Epoch reached the 1,024-request ceiling and all prior transfers
+                // have drained. Rotate to a fresh client and re-validate once.
+                drop(grant);
+                self.client = self.host.directory.registry().client();
+                let resolved = self.host.shelf.resolve(id)?;
+                let grant = self.host.directory.offer_to(
+                    &self.client,
+                    target,
+                    resolved.object.clone(),
+                    resolved.source,
+                )?;
+                let op = self.client.invoke(Invocation {
+                    request,
+                    target: target.clone(),
+                    object: Some(resolved.object),
+                })?;
+                Ok((grant, op))
+            },
+            Err(err) => Err(err),
+        }
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn dispatch_to_candidate(
-        &self,
+        &mut self,
         handle: &Handle,
         origin: Origin,
         from: &str,
@@ -598,25 +640,8 @@ impl ShelfProvider {
         if self.prune_finished_transfers() >= MAX_ACTIVE_TRANSFERS {
             return Some(reply_error(request, "failed", Error::Busy));
         }
-        let resolved = match self.host.shelf.resolve(id) {
-            Ok(resolved) => resolved,
-            Err(err) => return Some(reply_error(request, "failed", err)),
-        };
-        let grant = match self.host.directory.offer_to(
-            &self.client,
-            target,
-            resolved.object.clone(),
-            resolved.source,
-        ) {
-            Ok(grant) => grant,
-            Err(err) => return Some(reply_error(request, "failed", err)),
-        };
-        let op = match self.client.invoke(Invocation {
-            request: req_id,
-            target: target.clone(),
-            object: Some(resolved.object),
-        }) {
-            Ok(op) => op,
+        let (grant, op) = match self.invoke_with_rotation(id, target, req_id) {
+            Ok(pair) => pair,
             Err(err) => return Some(reply_error(request, "failed", err)),
         };
         let snapshot = match self.client.status(op) {

@@ -130,7 +130,15 @@ impl ObjectSource for ShelfScopedSource {
         self.shelf.verify_unchanged(&self.token)?;
         let mut reader = self.inner.open(permit)?;
         self.shelf.verify_unchanged(&self.token)?;
-        reader.bind_revocation(self.revoked_flag.clone());
+        let shelf = self.shelf.clone();
+        let token = self.token.clone();
+        let revoked = self.revoked_flag.clone();
+        reader.bind_check(move || {
+            if revoked.load(Ordering::Acquire) {
+                return Err(Error::Denied);
+            }
+            shelf.verify_unchanged(&token)
+        });
         Ok(reader)
     }
 }
