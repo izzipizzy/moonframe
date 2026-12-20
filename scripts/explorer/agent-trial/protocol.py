@@ -9,16 +9,41 @@ records a complete timestamped transcript.
 from __future__ import annotations
 
 import json
+import socket
 import time
+from pathlib import Path
 from typing import Any, Callable
 
 FORBIDDEN_WIRE_TOKENS = (
     ".luau",
     "SIZE_MIN_WIDTH",
+    "TIME_BELOW_MINIMUM",
     "ui.text",
     "12 KB",
     "728 B",
     "8.3 KB",
+)
+
+RELAY_FORBIDDEN_WIRE_TOKENS = FORBIDDEN_WIRE_TOKENS + (
+    "conversation-list",
+    "sidebar#",
+    "select_chat",
+    '"owner"',
+    '"id"',
+    '"action"',
+    '"source"',
+    '"path"',
+    "Ana Souza",
+    "Kenji Mori",
+    "Léa Martin",
+    "@ana.souza",
+    "4819#",
+    "Train tickets",
+    "37291 04412",
+    "Bea",
+    "Example",
+    "9:41",
+    "9:42",
 )
 
 
@@ -34,9 +59,12 @@ class WirePrivacyError(ProtocolError):
     """Raised if private source, constant names, or labels leak on the wire."""
 
 
-def check_wire_privacy(reply: Any) -> None:
+def check_wire_privacy(
+    reply: Any,
+    forbidden: tuple[str, ...] = FORBIDDEN_WIRE_TOKENS,
+) -> None:
     serialized = json.dumps(reply, sort_keys=True)
-    for token in FORBIDDEN_WIRE_TOKENS:
+    for token in forbidden:
         if token in serialized:
             raise WirePrivacyError("privacy_leak", f"Wire leaked forbidden token {token!r}")
 
@@ -68,13 +96,23 @@ class PublicConnection:
     def __init__(
         self,
         send_fn: Callable[[dict[str, Any]], dict[str, Any]],
+        *,
+        forbidden_tokens: tuple[str, ...] = FORBIDDEN_WIRE_TOKENS,
+        close_fn: Callable[[], None] | None = None,
     ) -> None:
         self._send = send_fn
+        self._forbidden = forbidden_tokens
+        self._close = close_fn
         self.transcript: list[dict[str, Any]] = []
         self._seq = 0
 
     @classmethod
-    def from_process(cls, proc: Any) -> "PublicConnection":
+    def from_process(
+        cls,
+        proc: Any,
+        *,
+        forbidden_tokens: tuple[str, ...] = FORBIDDEN_WIRE_TOKENS,
+    ) -> "PublicConnection":
         def exchange(req: dict[str, Any]) -> dict[str, Any]:
             line = json.dumps(req, separators=(",", ":"))
             proc.stdin.write(line + "\n")
@@ -84,14 +122,48 @@ class PublicConnection:
                 raise ProtocolError("disconnected", f"EOF while awaiting {req.get('method')}")
             return json.loads(raw)
 
-        return cls(exchange)
+        return cls(exchange, forbidden_tokens=forbidden_tokens)
+
+    @classmethod
+    def from_unix_socket(
+        cls,
+        sock_path: Path | str,
+        *,
+        timeout_s: float = 15.0,
+        forbidden_tokens: tuple[str, ...] = FORBIDDEN_WIRE_TOKENS,
+    ) -> "PublicConnection":
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.settimeout(timeout_s)
+        sock.connect(str(sock_path))
+        reader = sock.makefile("r", encoding="utf-8")
+
+        def exchange(req: dict[str, Any]) -> dict[str, Any]:
+            line = json.dumps(req, separators=(",", ":")) + "\n"
+            sock.sendall(line.encode("utf-8"))
+            raw = reader.readline()
+            if not raw:
+                raise ProtocolError("disconnected", f"EOF while awaiting {req.get('method')}")
+            return json.loads(raw)
+
+        def close() -> None:
+            for obj in (reader, sock):
+                try:
+                    obj.close()
+                except OSError:
+                    pass
+
+        return cls(exchange, forbidden_tokens=forbidden_tokens, close_fn=close)
+
+    def close(self) -> None:
+        if self._close is not None:
+            self._close()
 
     def call(self, request: dict[str, Any]) -> dict[str, Any]:
         self._seq += 1
         t0 = time.monotonic()
         reply = self._send(request)
         elapsed_ms = round((time.monotonic() - t0) * 1000.0, 3)
-        check_wire_privacy(reply)
+        check_wire_privacy(reply, self._forbidden)
         self.transcript.append({
             "seq": self._seq,
             "elapsed_ms": elapsed_ms,
@@ -311,10 +383,12 @@ def wait_until_ready(
 
 
 def inspect_pick(conn: PublicConnection) -> dict[str, Any]:
-    """Read-only discovery and explanation on the picked target."""
+    """Read-only discovery and explanation on the picked target (picked_owner or picked_layout)."""
     description = conn.call({"method": "describe"})
-    if description.get("version") != 1 or description.get("scope") != "picked_owner":
+    scope = description.get("scope")
+    if description.get("version") != 1 or scope not in ("picked_owner", "picked_layout"):
         raise ProtocolError("invalid", "unexpected protocol version or scope")
+    is_layout = scope == "picked_layout"
     assert_advertised(description, {"method": "status"})
     status = conn.call({"method": "status"})
     if status.get("state") != "ready":
@@ -329,17 +403,25 @@ def inspect_pick(conn: PublicConnection) -> dict[str, Any]:
     picked = conn.call({"method": "picked"})
     if picked.get("revision") != revision:
         raise ProtocolError("stale", "picked revision drifted")
-    item = picked.get("item") or {}
-    if item.get("ambiguous") is not False:
-        raise ProtocolError("ambiguous", "picked item is ambiguous")
 
-    explain_req = {
-        "method": "explain",
-        "owner": picked["owner"],
-        "action": item["action"],
-        "id": item["id"],
-        "revision": revision,
-    }
+    if is_layout:
+        if picked.get("permission") != "none" or picked.get("scope") != "picked_layout":
+            raise ProtocolError("invalid", "picked_layout permission mismatch")
+        explain_req = {
+            "method": "explain",
+            "revision": revision,
+        }
+    else:
+        item = picked.get("item") or {}
+        if item.get("ambiguous") is not False:
+            raise ProtocolError("ambiguous", "picked item is ambiguous")
+        explain_req = {
+            "method": "explain",
+            "owner": picked["owner"],
+            "action": item["action"],
+            "id": item["id"],
+            "revision": revision,
+        }
     assert_advertised(description, explain_req)
     explanation = conn.call(explain_req)
     return {
@@ -352,6 +434,7 @@ def inspect_pick(conn: PublicConnection) -> dict[str, Any]:
         "offer": parse_offer(description),
         "goal": status.get("goal", ""),
         "revision": revision,
+        "scope": scope,
     }
 
 
@@ -380,16 +463,30 @@ def propose_choice(
     matched = next((c for c in offer["choices"] if c["key"] == change_key), None)
     if matched is None:
         raise ProtocolError("no_match", f"choice {change_key!r} is not offered")
-    picked = inspection["picked"]
-    item = picked["item"]
-    req = {
-        "method": "propose_site",
-        "owner": picked["owner"],
-        "action": item["action"],
-        "id": item["id"],
-        "revision": inspection["revision"],
-        "change": change_key,
-    }
+    is_layout = inspection["description"].get("scope") == "picked_layout"
+    if is_layout:
+        req = {
+            "method": "propose_site",
+            "revision": inspection["revision"],
+        }
+        query_req: dict[str, Any] = {"method": "query"}
+    else:
+        picked = inspection["picked"]
+        item = picked["item"]
+        req = {
+            "method": "propose_site",
+            "owner": picked["owner"],
+            "action": item["action"],
+            "id": item["id"],
+            "revision": inspection["revision"],
+            "change": change_key,
+        }
+        query_req = {
+            "method": "query",
+            "owner": picked["owner"],
+            "action": item["action"],
+            "id": item["id"],
+        }
     assert_advertised(inspection["description"], req)
     ack = conn.call(req)
     if ack.get("proposed") is not True or ack.get("revision") != inspection["revision"]:
@@ -398,12 +495,7 @@ def propose_choice(
         "proposal": ack["proposal"],
         "revision": inspection["revision"],
         "description": inspection["description"],
-        "query": {
-            "method": "query",
-            "owner": picked["owner"],
-            "action": item["action"],
-            "id": item["id"],
-        },
+        "query": query_req,
         "confirmation": {
             "site": offer["site"],
             "change": matched["key"],
@@ -419,15 +511,29 @@ def propose_undo(
     offer = inspection["offer"]
     if not offer or offer["mode"] != "undo":
         raise ProtocolError("refused", "no undo offer available")
-    picked = inspection["picked"]
-    item = picked["item"]
-    req = {
-        "method": "propose_site_undo",
-        "owner": picked["owner"],
-        "action": item["action"],
-        "id": item["id"],
-        "revision": inspection["revision"],
-    }
+    is_layout = inspection["description"].get("scope") == "picked_layout"
+    if is_layout:
+        req = {
+            "method": "propose_site_undo",
+            "revision": inspection["revision"],
+        }
+        query_req: dict[str, Any] = {"method": "query"}
+    else:
+        picked = inspection["picked"]
+        item = picked["item"]
+        req = {
+            "method": "propose_site_undo",
+            "owner": picked["owner"],
+            "action": item["action"],
+            "id": item["id"],
+            "revision": inspection["revision"],
+        }
+        query_req = {
+            "method": "query",
+            "owner": picked["owner"],
+            "action": item["action"],
+            "id": item["id"],
+        }
     assert_advertised(inspection["description"], req)
     ack = conn.call(req)
     if ack.get("proposed") is not True or ack.get("revision") != inspection["revision"]:
@@ -436,12 +542,7 @@ def propose_undo(
         "proposal": ack["proposal"],
         "revision": inspection["revision"],
         "description": inspection["description"],
-        "query": {
-            "method": "query",
-            "owner": picked["owner"],
-            "action": item["action"],
-            "id": item["id"],
-        },
+        "query": query_req,
         "confirmation": None,
     }
 
@@ -466,7 +567,11 @@ def check_outcome(
         return {"status": "pending", "outcome": result}
     if state in ("denied", "conflict", "superseded", "load_failed"):
         return {"status": "rejected", "outcome": result}
-    if state != "loaded" or written is not True or result.get("draw") != "observed":
+    if (
+        state != "loaded"
+        or written is not True
+        or result.get("draw") not in ("observed", "unobserved")
+    ):
         raise ProtocolError("invalid", f"unexpected outcome payload: {result}")
 
     loaded_rev = result.get("loaded_revision")

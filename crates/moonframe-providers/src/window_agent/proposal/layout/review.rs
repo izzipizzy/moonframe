@@ -221,7 +221,7 @@ impl LayoutSession {
             after: grant.before.clone(),
             intent: String::new(),
             request: None,
-            inverse: Some((s.path.clone(), Box::new(saved))),
+            inverse: Some((s.path.clone(), std::rc::Rc::new(saved))),
         }))
     }
 }

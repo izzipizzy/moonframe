@@ -231,6 +231,16 @@ impl Entries {
             .clone()
     }
 
+    /// Snapshot both registered entries and the `on_mount` deferral set under
+    /// one lock so hosts can detect any change that [`Self::apply`] copies.
+    pub fn state_snapshot(&self) -> (BTreeMap<String, Entry>, BTreeSet<String>) {
+        let registry = self
+            .0
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        (registry.entries.clone(), registry.on_mount.clone())
+    }
+
     /// Wakes an embedding event loop after registry changes, outside the lock.
     pub fn on_change(&self, callback: impl Fn() + Send + Sync + 'static) {
         self.0

@@ -4,6 +4,7 @@
 //! goes before the pick, so the pick finds what is under it.
 
 mod boxes;
+mod constraints;
 
 pub(crate) use boxes::InspectBox;
 
@@ -14,7 +15,10 @@ use {
         LayoutObservation, detect_clip, rect_contains_point, rects_overlap,
     },
     rune::{ElementInfo, Picked, Tx},
-    std::{cell::RefCell, collections::BTreeMap},
+    std::{
+        cell::RefCell,
+        collections::{BTreeMap, HashMap},
+    },
 };
 
 pub(crate) const STACK_LABEL: &str = "moonframe.stack-label";
@@ -236,7 +240,10 @@ impl Ui {
         let Some(idx) = elements.iter().position(|el| el.path == picked.path()) else {
             return false;
         };
-        let obs = Self::observe_element(&elements, idx, Some((x, y)));
+        let obs = {
+            let crumbs = runtime.state.crumbs.borrow();
+            Self::observe_element_with_crumbs(&elements, idx, Some((x, y)), Some(&*crumbs))
+        };
         let id = picked
             .key()
             .map_or_else(|| picked.path().to_owned(), str::to_owned);
@@ -368,6 +375,13 @@ impl Ui {
                     obs.clone(),
                 ));
             }
+            if self.window_agent.is_some() && crate::launch::agent::is_active() {
+                crate::launch::agent::record_pick(crate::launch::agent::RecordedPick {
+                    owner: crumb.owner.clone(),
+                    action: crumb.picked_action.as_deref().cloned(),
+                    layout: observation.cloned(),
+                });
+            }
             if asker == moonframe_core::DEVTOOLS {
                 self.select_source(&crumb, &at, &report);
             }
@@ -387,12 +401,22 @@ impl Ui {
         index: usize,
         pick_point: Option<(f32, f32)>,
     ) -> LayoutObservation {
+        Self::observe_element_with_crumbs(elements, index, pick_point, None)
+    }
+
+    fn observe_element_with_crumbs(
+        elements: &[ElementInfo],
+        index: usize,
+        pick_point: Option<(f32, f32)>,
+        crumbs: Option<&HashMap<String, Crumb>>,
+    ) -> LayoutObservation {
         let el = &elements[index];
         let mut obs = LayoutObservation::from_rects("rune", el.rect, el.visible);
         obs.opacity = Some(el.opacity);
         obs.exiting = Some(el.exiting);
         obs.focused = Some(el.focused);
         obs.pick_point = pick_point.map(|(x, y)| [x, y]);
+        obs.constraints = constraints::observe_rune_constraints(elements, index, crumbs);
 
         let mut saw_label = false;
         let mut any_label_clipped = false;
@@ -463,33 +487,13 @@ impl Ui {
         }
         let picked = pick_under_inspector(runtime, x, y)?;
         let elements = runtime.elements();
-        let mut idx = elements.iter().position(|el| el.path == picked.path())?;
+        let start_idx = elements.iter().position(|el| el.path == picked.path())?;
         let crumbs = ui.crumbs.borrow();
-        let mut owner: Option<String> = None;
-        let found = loop {
-            let el = &elements[idx];
-            if let Some(crumb) = el.key.as_deref().and_then(|k| crumbs.get(k)) {
-                if let Some(prev) = &owner
-                    && prev != &crumb.owner
-                {
-                    break None;
-                }
-                owner.get_or_insert_with(|| crumb.owner.clone());
-                if let Some(action) = crumb.picked_action.as_deref() {
-                    break Some((idx, crumb.owner.clone(), action.clone()));
-                }
-                if crumb.boundary {
-                    break None;
-                }
-            }
-            let Some(parent) = el.parent else {
-                break None;
-            };
-            idx = parent;
-        };
+        let (matched_idx, owner, (revision, target)) =
+            constraints::find_semantic_control(&elements, start_idx, &crumbs)?;
+        let obs =
+            Self::observe_element_with_crumbs(&elements, matched_idx, Some((x, y)), Some(&crumbs));
         drop(crumbs);
-        let (matched_idx, owner, (revision, target)) = found?;
-        let obs = Self::observe_element(&elements, matched_idx, Some((x, y)));
         let ws = ui.workspace();
         Some(ws.explain_causal(
             &owner,
@@ -547,7 +551,10 @@ impl Ui {
         };
         drop(crumbs);
         let (matched_idx, hit) = found?;
-        let obs = Self::observe_element(&elements, matched_idx, Some((x, y)));
+        let obs = {
+            let crumbs = ui.crumbs.borrow();
+            Self::observe_element_with_crumbs(&elements, matched_idx, Some((x, y)), Some(&*crumbs))
+        };
         let ws = ui.workspace();
         Some(ws.explain_causal_hit(&hit, grant, include_private, Some(&obs)))
     }

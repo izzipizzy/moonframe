@@ -25,6 +25,7 @@ mod icon;
 mod input;
 mod instance;
 mod layout;
+mod layout_constraints;
 mod layout_hit;
 mod list_scroll;
 mod map;
@@ -43,9 +44,9 @@ mod width;
 
 pub use {
     blocking::*, causal::*, document::*, embed::*, ends::*, font_size::*, gesture::*, icon::*,
-    input::*, instance::*, layout::*, layout_hit::LayoutHit, list_scroll::*, map::*, pointer::*,
-    revision_timeline::*, rows::*, snapshot::*, style_provenance::*, tokens::*, transition::*,
-    video::*, width::WidthDecision,
+    input::*, instance::*, layout::*, layout_constraints::*, layout_hit::LayoutHit, list_scroll::*,
+    map::*, pointer::*, revision_timeline::*, rows::*, snapshot::*, style_provenance::*, tokens::*,
+    transition::*, video::*, width::WidthDecision,
 };
 
 pub(crate) use read::{

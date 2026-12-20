@@ -36,6 +36,16 @@ impl Workspace {
         if self.inert {
             return false;
         }
+        static FIRST_LOAD: std::sync::atomic::AtomicBool =
+            std::sync::atomic::AtomicBool::new(false);
+        let trace_startup = crate::perf::startup::enabled()
+            && !FIRST_LOAD.swap(true, std::sync::atomic::Ordering::Relaxed);
+        let startup_mark = |stage: &'static str| {
+            if trace_startup {
+                crate::perf::startup::mark(stage);
+            }
+        };
+        startup_mark("workspace_load_start");
         let started = Instant::now();
         let before = vm::compile_time();
         self.shell_generation
@@ -47,27 +57,37 @@ impl Workspace {
         self.words = words;
         self.words_errors = problems;
         mark("style_words");
-        self.library = Library::read(self.roots.entries("components", "luau"))
+        startup_mark("workspace_style_words");
+        let component_files = self.roots.entries("components", "luau");
+        let component_names: Vec<String> = component_files.keys().cloned().collect();
+        self.library = Library::read(component_files)
             .with_features(&self.capabilities)
             .with_words(self.words.clone());
         mark("sources");
+        startup_mark("workspace_sources");
         let ready = prepared.and_then(|candidate| candidate.take_if_current(self));
         let reused = ready.is_some();
         self.components = ready.unwrap_or_else(|| {
             if self.demos_shown {
                 self.library.catalogue(&self.stylesheet)
             } else {
-                self.library.catalogue_without_previews(&self.stylesheet)
+                parallel_meta::catalogue_without_previews(
+                    &self.library,
+                    &self.stylesheet,
+                    &component_names,
+                )
             }
         });
         self.apply_component_rules();
         mark("catalogue");
+        startup_mark("workspace_catalogue");
         self.load_scopes();
         self.demos_stale = !self.demos_shown;
         if self.demos_shown {
             self.load_demos();
         }
         mark("scopes_demos");
+        startup_mark("workspace_scopes_demos");
         match self.roots.file("main.luau") {
             Some(_) => {
                 let candidates = self.roots.candidates("main.luau");
@@ -78,6 +98,7 @@ impl Workspace {
             },
         }
         mark("shell");
+        startup_mark("workspace_shell");
         self.deferred.clear();
         let found = self.roots.folders("mods", "main.luau");
         for name in found.keys() {
@@ -128,10 +149,12 @@ impl Workspace {
             self.load_instance(&key);
         }
         mark("mods_instances");
+        startup_mark("workspace_mods_instances");
         self.settle();
         self.reloading = false;
         self.report_entries();
         mark("settle_report");
+        startup_mark("workspace_load_done");
         tracing::debug!(target: "moonframe::perf", elapsed = ?started.elapsed(),
             compile = ?(vm::compile_time() - before), deferred = self.deferred.len(), "workspace loaded");
         reused
@@ -371,6 +394,7 @@ pub(super) fn valid_name(name: &str) -> bool {
 }
 
 mod module_reload;
+mod parallel_meta;
 
 #[cfg(test)]
 #[allow(clippy::unwrap_used)]

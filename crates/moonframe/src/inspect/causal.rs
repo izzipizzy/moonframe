@@ -8,6 +8,9 @@
 //! Zero cost when inspection is off: [`Inspector::recording`] is false and no
 //! [`Tracked`] nodes or [`Placed`] records are created.
 
+#[path = "constraints.rs"]
+mod constraints;
+
 use {
     crate::inspect::{Crumb, FocusKind, Inspector, Pickable, Placed, aim, source_of},
     gpui_kit::*,
@@ -59,6 +62,7 @@ pub(crate) fn observe_placed_at(
     let pt = pick_point.map(|p| [f32::from(p.x), f32::from(p.y)]);
     obs.pick_point = pt;
     obs.focused = disambiguate_focus(recorded, placed);
+    obs.constraints = constraints::observe_placed_constraints(recorded, index);
 
     let mut saw_label = false;
     let mut any_label_clipped = false;
@@ -230,9 +234,23 @@ impl Inspector {
         }
         let recorded = self.sink.borrow();
         let chain = aim::lineage(&recorded, point);
-        let picked = chain
+        let start = chain
             .iter()
-            .find(|placed| placed.crumb.picked_action.is_some())?;
+            .position(|placed| placed.crumb.picked_action.is_some())?;
+        let action_rc = chain[start].crumb.picked_action.as_ref()?;
+        let mut picked = &chain[start];
+        for candidate in &chain[start + 1..] {
+            if candidate
+                .crumb
+                .picked_action
+                .as_ref()
+                .is_some_and(|other| Rc::ptr_eq(other, action_rc))
+            {
+                picked = candidate;
+            } else {
+                break;
+            }
+        }
         let (revision, target) = picked.crumb.picked_action.as_deref()?;
         let owner = owner_of(&picked.crumb);
         let index = find_placed_index(&recorded, picked)?;

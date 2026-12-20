@@ -4,6 +4,8 @@
 //! the same providers; what it lacks are the commands (`mod`, `app`, `init`,
 //! `bundle`), which `moonframe` keeps.
 
+pub(crate) mod agent;
+
 use {
     crate::{Ui, capture_delay, persist, profiles, provider_events, watch},
     moonframe_core::{AppLayer, Appearance, Data, Roots, Workspace},
@@ -34,6 +36,8 @@ const SIZE: (f32, f32) = (1200., 800.);
 /// What the command line asks of Moonframe; the rest of it is Rune's.
 #[derive(Debug, Default, PartialEq)]
 struct Given {
+    /// Optional positional app folder `DIR` (mirrors GPUI `moonframe DIR`).
+    builtin: Option<PathBuf>,
     /// `--user DIR`, or `None` inside for `--no-user`.
     user: Option<Option<PathBuf>>,
     profile: Option<String>,
@@ -47,13 +51,18 @@ impl Given {
     fn read(arguments: impl IntoIterator<Item = String>) -> Result<Self, String> {
         let mut given = Self::default();
         let mut arguments = arguments.into_iter();
+        let mut prev_was_flag = false;
         while let Some(argument) = arguments.next() {
             match argument.as_str() {
                 "--user" => {
                     let folder = arguments.next().ok_or("--user needs a folder")?;
                     given.user = Some(Some(PathBuf::from(folder)));
+                    prev_was_flag = false;
                 },
-                "--no-user" => given.user = Some(None),
+                "--no-user" => {
+                    given.user = Some(None);
+                    prev_was_flag = false;
+                },
                 "--profile" => {
                     let profile = arguments.next().ok_or("--profile needs a name")?;
                     if !packages::valid_name(&profile) {
@@ -62,12 +71,24 @@ impl Given {
                         ));
                     }
                     given.profile = Some(profile);
+                    prev_was_flag = false;
                 },
-                "--check" => given.check = true,
-                "app" | "apps" if given.rest.is_empty() => {
+                "--check" => {
+                    given.check = true;
+                    prev_was_flag = false;
+                },
+                "app" | "apps" if given.rest.is_empty() && given.builtin.is_none() => {
                     given.apps = Some(arguments.by_ref().collect());
+                    prev_was_flag = false;
                 },
-                _ => given.rest.push(argument),
+                other if !other.starts_with('-') && !prev_was_flag && given.builtin.is_none() => {
+                    given.builtin = Some(PathBuf::from(argument));
+                    prev_was_flag = false;
+                },
+                _ => {
+                    prev_was_flag = argument.starts_with('-');
+                    given.rest.push(argument);
+                },
             }
         }
         Ok(given)
@@ -144,6 +165,13 @@ impl Moonframe {
     pub fn window_agent(mut self, agent: WindowAgent) -> Self {
         self.capture = Some(Capture::Agent(agent));
         self
+    }
+
+    /// Build a read-only [`WindowAgent`] with Track 3 v2 causal inspection enabled.
+    pub fn causal_window_agent(
+        grant: moonframe_core::CaptureGrant<'_>,
+    ) -> (WindowAgent, moonframe_providers::window_agent::AgentClient) {
+        agent::causal_window_agent(grant)
     }
 
     pub(crate) fn configure_capture(&mut self, ui: &mut Ui) {
@@ -325,14 +353,37 @@ impl Moonframe {
         if let Some(resources) = paths::resources() {
             moonframe_providers::set_payload(&resources.join("payload"));
         }
-        let given = match Given::read(std::env::args().skip(1)) {
+        let argv: Vec<String> = std::env::args().skip(1).collect();
+        let (argv, agent_config) = match agent::parse_cli(argv) {
+            Ok(parsed) => parsed,
+            Err(problem) => {
+                eprintln!("{name}: {problem}");
+                return ExitCode::from(2);
+            },
+        };
+        let given = match Given::read(argv) {
             Ok(given) => given,
             Err(problem) => {
                 eprintln!("{name}: {problem}");
                 return ExitCode::from(2);
             },
         };
+        if agent_config.is_some() && (given.check || given.apps.is_some()) {
+            eprintln!("{name}: --agent requires opening a window");
+            return ExitCode::from(2);
+        }
         let mut folders = self.folders();
+        if let Some(dir) = given.builtin {
+            if cfg!(feature = "sealed") {
+                eprintln!("{name}: a sealed executable only runs its bundled app");
+                return ExitCode::from(2);
+            }
+            if let Some(host) = &mut folders.host {
+                host.path = dir;
+            } else {
+                folders.builtin = dir;
+            }
+        }
         if let Some(user) = given.user {
             folders.user = user;
         }
@@ -358,6 +409,17 @@ impl Moonframe {
         if given.check {
             let roots = folders.roots();
             return on_a_view_stack(move || checked(roots));
+        }
+        if let Some(config) = agent_config
+            && self.capture.is_none()
+        {
+            match agent::attach(config) {
+                Ok(agent) => self.capture = Some(Capture::Agent(agent)),
+                Err(problem) => {
+                    eprintln!("{name}: {problem}");
+                    return ExitCode::from(2);
+                },
+            }
         }
         if let Some(own) = folders.own()
             && let Err(error) = fs::create_dir_all(&own)

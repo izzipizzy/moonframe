@@ -204,6 +204,11 @@ impl Slot {
                 });
                 self.load_error = None;
                 self.update_error = lost;
+                if let Some(history) = &mut self.history
+                    && let Some(Ok(state)) = self.module.as_ref().map(Module::state)
+                {
+                    history.seed_state(&state);
+                }
             },
             Err(error) => {
                 if self.module.is_none() {
@@ -350,6 +355,12 @@ impl Slot {
         let Some(cause) = self.invalidation(style, versions, window) else {
             return false;
         };
+        if let Some(history) = &mut self.history
+            && history.has_pending_updates()
+            && let Some(Ok(state)) = self.module.as_ref().map(Module::state)
+        {
+            history.observe_state(&state);
+        }
         let started = self.history.as_ref().map(|_| Instant::now());
         self.dirty = None;
         let scoped;

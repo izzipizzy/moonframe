@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 typedef id<MTLCommandBuffer> Buffer;
@@ -24,8 +25,8 @@ static void (*orig_commit)(Buffer, SEL);
 static id<MTLRenderCommandEncoder> (*orig_render_encoder)(Buffer, SEL, MTLRenderPassDescriptor *);
 static void (*orig_drawable_present)(Drawable, SEL);
 
-static char kSeqKey, kBufSeqKey;
-static atomic_uint g_seq;
+static char kSeqKey, kBufSeqKey, kLayerIdKey;
+static atomic_uint g_seq, g_layer_seq;
 static mach_timebase_info_data_t g_base;
 static int g_fd = -1;
 
@@ -53,6 +54,13 @@ static void emit_calibrate(void) {
     Stamp media = to_ns(CACurrentMediaTime());
     Stamp hi = mono_ns();
     emit("calibrate", 0, lo, media, hi);
+
+    Stamp wlo = mono_ns();
+    struct timeval tv;
+    gettimeofday(&tv, NULL);
+    Stamp wall_us = (Stamp)tv.tv_sec * 1000000ULL + (Stamp)tv.tv_usec;
+    Stamp whi = mono_ns();
+    emit("wall", 0, wlo, wall_us, whi);
 }
 
 static void attach_seq(Buffer command, NSNumber *num) {
@@ -132,7 +140,18 @@ static void register_drawable(Drawable d) {
     if (d.texture) {
         objc_setAssociatedObject(d.texture, &kSeqKey, num, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    emit("acquire", seq, mono_ns(), d.drawableID, 0);
+    unsigned lid_val = 0;
+    CAMetalLayer *layer = d.layer;
+    if (layer) {
+        NSNumber *lid = objc_getAssociatedObject(layer, &kLayerIdKey);
+        if (!lid) {
+            lid_val = atomic_fetch_add(&g_layer_seq, 1) + 1;
+            objc_setAssociatedObject(layer, &kLayerIdKey, @(lid_val), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        } else {
+            lid_val = lid.unsignedIntValue;
+        }
+    }
+    emit("acquire", seq, mono_ns(), d.drawableID, lid_val);
     [d addPresentedHandler:^(id<MTLDrawable> shown) {
         Stamp at = mono_ns();
         emit("presented", seq, at, shown.drawableID, to_ns(shown.presentedTime));

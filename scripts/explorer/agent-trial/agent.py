@@ -187,7 +187,28 @@ def decide_heuristic(inspection: dict[str, Any], goal: str | None = None) -> dic
             "summary": "No undo offer is currently available on this selection.",
         }
 
-    # Change / show intent: only propose when hidden and a valid choice fits width.
+    # Change / show intent:
+    # 1. Private picked_layout relocation offer (e.g. Relay narrow sidebar where
+    #    threshold=0 keeps time inline and host offers one bounded relocation).
+    if (
+        offer
+        and offer["mode"] == "apply"
+        and len(offer["choices"]) == 1
+        and offer["choices"][0]["key"] == "threshold"
+        and diagnosis["kind"] in ("visible", "hidden")
+    ):
+        chosen = offer["choices"][0]
+        return {
+            "action": "propose_choice",
+            "change": chosen["key"],
+            "summary": (
+                f"Proposing {chosen['key']} ({chosen['intent']}) for {diagnosis['feature']} "
+                f"at {int(diagnosis['width'])} pt."
+            ),
+        }
+
+    # 2. Multi-choice threshold offer (e.g. Explorer file_size hidden at narrow width):
+    #    only propose when hidden and a valid choice fits width.
     if diagnosis["kind"] != "hidden":
         return {
             "action": "explain_only",
@@ -239,11 +260,12 @@ def _llm_prompt(inspection: dict[str, Any], goal: str) -> dict[str, Any]:
             "Rules:\n"
             "1. If the user asks only for an explanation or to leave the layout unchanged, "
             'respond with action "explain_only" and change null.\n'
-            "2. If diagnosis.kind is 'missing_value', 'visible', or 'unknown', no edit is "
+            "2. If diagnosis.kind is 'missing_value' or 'unknown', or if offer is null, no edit is "
             'needed: respond with action "explain_only" and change null.\n'
             "3. Only propose an edit ('propose_choice' with a key from offer.choices, or "
             "'propose_undo' when the user asks to undo/restore and offer.mode is 'undo') "
-            "when warranted by both the user's request and the diagnosis.\n"
+            "when warranted by both the user's request and the diagnosis (including a single "
+            "'threshold' narrow-layout relocation offer when advertised by the host).\n"
             "4. When multiple thresholds fit diagnosis.width, prefer the largest threshold "
             "that is <= diagnosis.width to preserve filename space.\n"
             "5. If causal fields (allocated_bounds, winning_style, cause) are present, cite "

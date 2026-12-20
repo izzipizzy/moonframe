@@ -5,6 +5,7 @@ use {
         CausalExplanation, CauseProvenance, CauseStep, LayoutHit, LayoutObservation,
         ProviderDependency,
         causal::{MAX_ANCESTRY_STEPS, reconcile_unknowns, view_cause_kind},
+        layout_constraints::fuse_layout_constraints,
         style_provenance::resolve_style_provenance,
     },
     crate::{
@@ -108,6 +109,8 @@ fn build_cause_provenance(
     );
     let current = slot.error().is_none() && slot.broken().is_empty() && !current_flagged_unknown;
 
+    let redraw_summary = slot.redraw_summary(include_private);
+
     CauseProvenance {
         owner: owner.to_owned(),
         revision: revision.to_owned(),
@@ -119,6 +122,7 @@ fn build_cause_provenance(
         history_recorded,
         ancestry,
         provider_inputs,
+        redraw_summary,
     }
 }
 
@@ -258,13 +262,24 @@ impl Workspace {
             layout.and_then(|obs| obs.focused),
             include_private,
         );
+        let layout = layout.map(|obs| {
+            let mut merged = obs.clone();
+            merged.constraints = fuse_layout_constraints(
+                Some(obs),
+                node,
+                &ancestors,
+                self.stylesheet(),
+                slot.rules(),
+            );
+            merged
+        });
         let cause = build_cause_provenance(slot, owner, revision, &base, include_private);
-        let unknown = reconcile_unknowns(&base, layout, &style, &cause);
+        let unknown = reconcile_unknowns(&base, layout.as_ref(), &style, &cause);
         Ok(CausalExplanation {
             owner: owner.to_owned(),
             revision: revision.to_owned(),
             include_private,
-            layout: layout.cloned(),
+            layout,
             style,
             cause,
             base,
@@ -293,14 +308,25 @@ impl Workspace {
             layout.and_then(|obs| obs.focused),
             include_private,
         );
+        let layout = layout.map(|obs| {
+            let mut merged = obs.clone();
+            merged.constraints = fuse_layout_constraints(
+                Some(obs),
+                node,
+                &ancestors,
+                self.stylesheet(),
+                slot.rules(),
+            );
+            merged
+        });
         let base = synthetic_node_base(slot, node, &style, include_private);
         let cause = build_cause_provenance(slot, owner, revision, &base, include_private);
-        let unknown = reconcile_unknowns(&base, layout, &style, &cause);
+        let unknown = reconcile_unknowns(&base, layout.as_ref(), &style, &cause);
         Ok(CausalExplanation {
             owner: owner.to_owned(),
             revision: revision.to_owned(),
             include_private,
-            layout: layout.cloned(),
+            layout,
             style,
             cause,
             base,
@@ -331,14 +357,25 @@ impl Workspace {
             layout.and_then(|obs| obs.focused),
             include_private,
         );
+        let layout = layout.map(|obs| {
+            let mut merged = obs.clone();
+            merged.constraints = fuse_layout_constraints(
+                Some(obs),
+                node,
+                ancestors,
+                self.stylesheet(),
+                slot.rules(),
+            );
+            merged
+        });
         let base = synthetic_node_base(slot, node, &style, include_private);
         let cause = build_cause_provenance(slot, owner, revision, &base, include_private);
-        let unknown = reconcile_unknowns(&base, layout, &style, &cause);
+        let unknown = reconcile_unknowns(&base, layout.as_ref(), &style, &cause);
         Ok(CausalExplanation {
             owner: owner.to_owned(),
             revision: revision.to_owned(),
             include_private,
-            layout: layout.cloned(),
+            layout,
             style,
             cause,
             base,

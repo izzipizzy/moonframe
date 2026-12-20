@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from agent import classify_intent, decide_heuristic, execute_turn  # noqa: E402
 from protocol import (  # noqa: E402
     PublicConnection,
+    RELAY_FORBIDDEN_WIRE_TOKENS,
     WirePrivacyError,
     check_outcome,
     diagnose_layout,
@@ -449,6 +450,181 @@ class AgentTrialTests(unittest.TestCase):
                 shutil.rmtree(link_dir, ignore_errors=True)
         finally:
             shutil.rmtree(default_dir, ignore_errors=True)
+
+    def test_relay_picked_layout_privacy_controls_and_roundtrip(self):
+        # 1. Privacy filter blocks Relay conversation IDs, contact names, messages, and owner/id fields.
+        for leaked in [
+            {"note": "Ana Souza"},
+            {"note": "Train tickets & gate code: 4819#"},
+            {"note": "TIME_BELOW_MINIMUM"},
+            {"note": "conversation-list"},
+            {"owner": "sidebar"},
+            {"id": "ana"},
+        ]:
+            conn = PublicConnection(
+                lambda _, payload=leaked: payload,
+                forbidden_tokens=RELAY_FORBIDDEN_WIRE_TOKENS,
+            )
+            with self.assertRaises(WirePrivacyError):
+                conn.call({"method": "status"})
+
+        # 2. picked_layout protocol flow (260 pt narrow Relay: explain-only=0 proposals, change=propose_site -> loaded -> undo).
+        def relay_describe(mode: str | None):
+            reqs = [
+                {"method": "describe"},
+                {"method": "status"},
+                {"method": "picked"},
+                {"method": "query"},
+                {"method": "explain", "revision": "string"},
+                {"method": "publish_explanation", "revision": "string", "summary": "string"},
+            ]
+            desc = {
+                "version": 1,
+                "scope": "picked_layout",
+                "action_permission": "none",
+                "inspection_enabled": True,
+                "causal_inspection": True,
+                "requests": reqs,
+            }
+            if mode == "apply":
+                reqs.append({"method": "propose_site", "revision": "string"})
+                reqs.append({"method": "outcome", "proposal": "string", "revision": "string"})
+                desc["edit_site"] = {
+                    "method": "propose_site",
+                    "mode": "apply",
+                    "field": "threshold",
+                    "site": "time_inline",
+                    "next": 280,
+                    "choices": ["threshold"],
+                    "intents": {"threshold": "Move time below the name under 280 points"},
+                    "request": "Keep the time visible in a narrow sidebar",
+                }
+                desc["outcome"] = {
+                    "states": ["queued", "denied", "written", "loaded", "conflict"],
+                    "confirmation": "Verify site, choice and intent after reload.",
+                }
+            elif mode == "undo":
+                reqs.append({"method": "propose_site_undo", "revision": "string"})
+                reqs.append({"method": "outcome", "proposal": "string", "revision": "string"})
+                desc["edit_site"] = {
+                    "method": "propose_site_undo",
+                    "mode": "undo",
+                    "field": "threshold",
+                    "site": "time_inline",
+                    "next": 0,
+                }
+                desc["outcome"] = {"states": ["queued", "denied", "written", "loaded", "conflict"]}
+            return desc
+
+        # Negative control: wide 320 pt sidebar has no offer -> 0 proposals.
+        def mock_wide(req):
+            m = req["method"]
+            if m == "describe":
+                return relay_describe(None)
+            if m == "status":
+                return {"state": "ready", "current": True, "revision": "r1", "goal": "Keep the time visible in a narrow sidebar.", "proposal_count": 0}
+            if m in ("picked", "query"):
+                return {"scope": "picked_layout", "permission": "none", "revision": "r1"}
+            if m == "explain":
+                return {
+                    "version": 2,
+                    "observed": {"cause": {"draw_cause_kind": "update", "history_recorded": True, "ancestry": []}},
+                    "declared": {"layout": {"feature": "time_inline", "width": 320, "minimum": 0, "shown": True, "input": "measured", "comparison": ">="}},
+                    "unknown": ["allocated_bounds", "presentation"],
+                }
+            if m == "publish_explanation":
+                return {"published": True, "revision": "r1", "proposal_count": 0}
+            raise AssertionError(f"Unexpected wide request: {req}")
+
+        wide_conn = PublicConnection(mock_wide, forbidden_tokens=RELAY_FORBIDDEN_WIRE_TOKENS)
+        wide_turn = execute_turn(wide_conn, backend="heuristic")
+        self.assertEqual(wide_turn["decision"]["action"], "explain_only")
+        self.assertEqual(len(wide_conn.proposal_calls()), 0)
+
+        # Narrow 260 pt apply -> loaded -> post-reload explain with zero leaks.
+        stage = {"rev": "r1", "min": 0, "shown": True}
+
+        def mock_narrow(req):
+            m = req["method"]
+            if m == "describe":
+                return relay_describe("apply" if stage["min"] == 0 else "undo")
+            if m == "status":
+                return {"state": "ready", "current": True, "revision": stage["rev"], "goal": "Keep the time visible in a narrow sidebar.", "proposal_count": 0}
+            if m in ("picked", "query"):
+                return {"scope": "picked_layout", "permission": "none", "revision": stage["rev"]}
+            if m == "explain":
+                return {
+                    "version": 2,
+                    "observed": {"cause": {"draw_cause_kind": "update", "history_recorded": True, "ancestry": []}},
+                    "declared": {"layout": {"feature": "time_inline", "width": 260, "minimum": stage["min"], "shown": stage["shown"], "input": "measured", "comparison": ">=" if stage["shown"] else "<"}},
+                    "unknown": ["allocated_bounds", "presentation"],
+                }
+            if m == "propose_site":
+                self.assertEqual(set(req.keys()), {"method", "revision"})
+                stage.update(rev="r2", min=280, shown=False)
+                return {"proposed": True, "proposal": "p1", "revision": "r1"}
+            if m == "outcome":
+                return {
+                    "proposal": "p1",
+                    "revision": "r1",
+                    "state": "loaded",
+                    "written": True,
+                    "draw": "observed",
+                    "presentation": "unsupported",
+                    "loaded_revision": "r2",
+                    "confirmation": {
+                        "site": "time_inline",
+                        "change": "threshold",
+                        "intent": "Move time below the name under 280 points",
+                    },
+                }
+            raise AssertionError(f"Unexpected narrow request: {req}")
+
+        narrow_conn = PublicConnection(mock_narrow, forbidden_tokens=RELAY_FORBIDDEN_WIRE_TOKENS)
+        turn = execute_turn(narrow_conn, backend="heuristic")
+        self.assertEqual(turn["decision"]["action"], "propose_choice")
+        self.assertEqual(turn["decision"]["change"], "threshold")
+        checked = check_outcome(narrow_conn, turn["proposal"])
+        self.assertEqual(checked["status"], "loaded")
+        self.assertEqual(checked["diagnosis"]["kind"], "hidden")
+        self.assertEqual(checked["diagnosis"]["minimum"], 280.0)
+
+    def test_unix_socket_transport_roundtrip(self):
+        import socket
+        import tempfile
+        import threading
+
+        with tempfile.TemporaryDirectory(prefix="mf-sock-test-", dir="/tmp") as tmp:
+            sock_path = Path(tmp) / "agent.sock"
+            srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            srv.bind(str(sock_path))
+            srv.listen(1)
+
+            def serve_once():
+                conn, _ = srv.accept()
+                with conn:
+                    r = conn.makefile("r", encoding="utf-8")
+                    line = r.readline()
+                    req = json.loads(line)
+                    resp = {"state": "ready", "current": True, "revision": "s1", "echo": req["method"]}
+                    conn.sendall((json.dumps(resp) + "\n").encode("utf-8"))
+
+            t = threading.Thread(target=serve_once, daemon=True)
+            t.start()
+            try:
+                client = PublicConnection.from_unix_socket(
+                    sock_path,
+                    forbidden_tokens=RELAY_FORBIDDEN_WIRE_TOKENS,
+                )
+                try:
+                    reply = client.call({"method": "status"})
+                    self.assertEqual(reply["revision"], "s1")
+                    self.assertEqual(reply["echo"], "status")
+                finally:
+                    client.close()
+                t.join(timeout=5)
+            finally:
+                srv.close()
 
 
 if __name__ == "__main__":

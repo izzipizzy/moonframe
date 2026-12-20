@@ -1,8 +1,11 @@
 //! [`Moonframe`]: how an app built on this library says who it is and what
 //! it adds, then runs.
 
+// keep-sorted start
+pub(crate) mod agent;
 mod entries;
 mod options;
+// keep-sorted end
 
 pub use options::{AppOptions, OptionTakes, app_options};
 pub(crate) use options::{first_word, take as take_options, this_run};
@@ -112,6 +115,13 @@ impl Moonframe {
     pub fn window_agent(mut self, agent: WindowAgent) -> Self {
         self.capture = Some(InitialCapture::Agent(agent));
         self
+    }
+
+    /// Build a read-only [`WindowAgent`] with Track 3 v2 causal inspection enabled.
+    pub fn causal_window_agent(
+        grant: moonframe_core::CaptureGrant<'_>,
+    ) -> (WindowAgent, moonframe_providers::window_agent::AgentClient) {
+        agent::causal_window_agent(grant)
     }
 
     /// The app `name` (a-z, 0-9, `-` and `_`): its folders are

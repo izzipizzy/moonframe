@@ -372,6 +372,10 @@ impl Roots {
         &self.entries
     }
 
+    pub fn on_mount(&self) -> &BTreeSet<String> {
+        &self.on_mount
+    }
+
     /// Each file `dir/<name>.<extension>`, by name; a higher layer's file
     /// replaces a lower one's.
     pub fn entries(&self, dir: &str, extension: &str) -> BTreeMap<String, PathBuf> {
