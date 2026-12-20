@@ -83,11 +83,25 @@ fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
 /// Fill size, date, hidden flag and the resolved kind of a provisional row.
 fn complete(entry: &mut Entry, package: Option<fn(&Path) -> bool>) {
     let path = Path::new(&entry.path);
-    let sym_meta = fs::symlink_metadata(path).ok();
+    #[cfg(windows)]
+    let sym_meta = match crate::identity::windows_metadata(path, &entry.name) {
+        Some((meta, id, born)) => {
+            entry.id = id;
+            entry.born = born;
+            Some(meta)
+        },
+        // Keep inaccessible rows visible without guessing an identity.
+        None => fs::symlink_metadata(path).ok(),
+    };
+    #[cfg(not(windows))]
+    let sym_meta = {
+        let meta = fs::symlink_metadata(path).ok();
+        entry.born = meta
+            .as_ref()
+            .map_or(0, |meta| crate::identity::born(meta, &entry.name));
+        meta
+    };
     entry.hidden = entry.name.starts_with('.') || has_hidden_flag(sym_meta.as_ref());
-    entry.born = sym_meta
-        .as_ref()
-        .map_or(0, |meta| crate::identity::born(meta, &entry.name));
     entry.symlink = sym_meta
         .as_ref()
         .is_some_and(|m| m.file_type().is_symlink());

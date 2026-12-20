@@ -34,15 +34,20 @@ fn large_folders_emit_provisional_then_progress_with_stable_ids() {
     assert!(snaps[0].iter().all(|e| e.provisional && e.size.is_none()));
     assert!(snaps[1].iter().any(|e| !e.provisional));
     assert!(rows.iter().all(|e| !e.provisional));
-    let ids = |v: &[Entry]| {
-        let mut m: Vec<_> = v.iter().map(|e| (e.path.clone(), e.id)).collect();
-        m.sort();
-        m
-    };
-    assert_eq!(ids(&snaps[0]), ids(&rows));
+    for snapshot in snaps {
+        assert_eq!(snapshot.len(), rows.len());
+        for (partial, complete) in snapshot.iter().zip(&rows) {
+            assert_eq!(partial.path, complete.path);
+            if cfg!(windows) && partial.provisional {
+                assert_eq!(partial.id, 0);
+            } else {
+                assert_eq!(partial.id, complete.id);
+            }
+        }
+    }
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 #[test]
 fn identity_survives_rename_and_rewrite() {
     let d = populate(1);
@@ -83,4 +88,17 @@ fn cancellation_interrupts() {
     let d = populate(3);
     let e = discover(d.path(), || true, |_, _| {}).unwrap_err();
     assert_eq!(e.kind(), std::io::ErrorKind::Interrupted);
+}
+
+#[cfg(any(unix, windows))]
+#[test]
+fn hard_links_have_distinct_selection_tokens() {
+    let d = populate(1);
+    fs::hard_link(d.path().join("f0.txt"), d.path().join("alias")).unwrap();
+    let rows = discover(d.path(), || false, |_, _| {}).unwrap().0;
+    assert_ne!(rows[0].id, 0);
+    assert_eq!(rows[0].id, rows[1].id);
+    if rows[0].born != 0 {
+        assert_ne!(rows[0].born, rows[1].born);
+    }
 }

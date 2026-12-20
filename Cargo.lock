@@ -8008,6 +8008,7 @@ dependencies = [
 name = "moonframe-app"
 version = "1.10.0"
 dependencies = [
+ "meridian-layout",
  "moonframe",
  "moonframe-audio",
  "moonframe-core",
@@ -8214,6 +8215,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.1",
  "tempfile",
+ "winapi-util",
 ]
 
 [[package]]
