@@ -639,6 +639,7 @@ impl Providers {
                 None
             }));
             tracing::info!(provider = %name, dir = %dir.display(), "starting");
+            let wake_native = matches!(manifest.kind, Kind::Native);
             let follows_project = matches!(manifest.kind, Kind::Process { .. } | Kind::Native);
             let stop = Arc::new(AtomicBool::new(false));
             let ready = Arc::new(AtomicBool::new(false));
@@ -770,6 +771,7 @@ impl Providers {
                         fallback,
                         entry,
                         messages: sender,
+                        wake_native,
                         stop,
                         ready,
                         fingerprint: Some(fingerprint),

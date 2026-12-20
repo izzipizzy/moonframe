@@ -267,7 +267,7 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
         if context.stopped() {
             return;
         }
-        // Running owns the sender: dropping it wakes either wait at shutdown.
+        // Running::drop wakes either wait even if a callback owns a sender.
         let next = if ticking {
             context.messages.recv_timeout(context.manifest.interval)
         } else {
@@ -276,6 +276,11 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
                 .recv()
                 .map_err(|_| RecvTimeoutError::Disconnected)
         };
+        // Neither the shutdown wake nor queued work can reach the provider
+        // once the worker observes cancellation.
+        if context.stopped() {
+            return;
+        }
         let result = match next {
             Ok(message) if guards_desktop && crate::capability::forged_desktop_event(&message) => {
                 tracing::warn!(provider = %context.name, from = %message.from, "dropped a mod's message shaped as a desktop_event");
