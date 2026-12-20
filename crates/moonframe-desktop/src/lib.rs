@@ -21,6 +21,7 @@ mod shelf;
 mod subscription;
 #[cfg(unix)]
 pub mod transport;
+mod undo;
 // keep-sorted end
 
 pub use {
@@ -47,8 +48,9 @@ pub use {
         TransportSnapshot, TransportState,
     },
     document::{
-        ConflictChoice, Document, DocumentSnapshot, DocumentState, DocumentStore, Documents, Draft,
-        DraftStore, EditRevision, FileDocuments, FileDrafts, MAX_DOCUMENT_BYTES, Stored,
+        ConflictChoice, Document, DocumentChange, DocumentHistory, DocumentSnapshot, DocumentState,
+        DocumentStore, Documents, Draft, DraftStore, EditRevision, FileDocuments, FileDrafts,
+        MAX_DOCUMENT_BYTES, Stored,
     },
     export::{
         ExportAdapter, ExportRegistry, ExportedPayload, PlainTextExportAdapter, WavExportAdapter,
@@ -74,6 +76,10 @@ pub use {
         ShelfItem, ShelfItemId, ShelfOwner, ShelfPage, ShelfState,
     },
     subscription::TransportSubscription,
+    undo::{
+        Applied, Change, HistoryKind, Inverse, InverseEffect, ItemFailure, UndoCheck,
+        UndoDirection, UndoHistory, UndoOutcome, UndoReceipt, UndoRefused, UndoTarget,
+    },
 };
 
 use std::sync::{Mutex, MutexGuard, PoisonError};

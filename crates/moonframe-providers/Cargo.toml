@@ -15,6 +15,10 @@ name              = "moonframe-transform"
 path              = "src/bin/moonframe-transform.rs"
 required-features = ["moondata"]
 
+[[example]]
+name              = "desktop_undo"
+required-features = ["desktop"]
+
 [features]
 desktop = ["dep:moonframe-desktop"]
 # The `exec` capability: wasm providers run allowlisted external commands

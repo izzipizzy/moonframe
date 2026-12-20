@@ -79,6 +79,17 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    /// The outcome of finished local work that never went through a registry.
+    pub fn completed(op: OperationId) -> Self {
+        Self {
+            op,
+            seq: 1,
+            state: State::Completed,
+            code: None,
+            progress: None,
+        }
+    }
+
     fn transition(&mut self, next: State, code: Option<Error>) -> bool {
         if self.state.is_terminal()
             || self.state == next

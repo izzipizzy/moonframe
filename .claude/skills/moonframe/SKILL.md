@@ -1572,6 +1572,9 @@ A row or column hears more than clicks:
   fields. The native drop starts the operation. Track `msg.desktop` by
   request, operation and sequence. Never send a path to `app:desktop`.
   See `examples/player` for cancellation and handling a second drop.
+- A trusted Rust host can review a layout edit of one component and undo it
+  later (`docs/desktop-commands.md`). Luau has no undo call. Return `previous`
+  from `init` so that typing and selection survive the reload.
 - Only a trusted file manager configured as the `fs.file_exchange` writer
   may offer native file copies with
   `carry = { file_drag = true, move_path = path, directory = isDir }`.

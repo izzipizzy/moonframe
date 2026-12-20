@@ -15,7 +15,12 @@ use {
     },
 };
 
+// keep-sorted start
 mod files;
+mod history;
+// keep-sorted end
+
+pub use history::{DocumentChange, DocumentHistory};
 
 pub use files::{FileDocuments, FileDrafts};
 
@@ -256,9 +261,12 @@ impl Inner {
     }
 
     fn change(&mut self, content: Arc<Vec<u8>>) -> Result<(), Error> {
+        self.replace_content(content).map(drop)
+    }
+
+    fn replace_content(&mut self, content: Arc<Vec<u8>>) -> Result<Arc<Vec<u8>>, Error> {
         self.edit = self.edit.checked_add(1).ok_or(Error::Unavailable)?;
-        self.content = content;
-        Ok(())
+        Ok(std::mem::replace(&mut self.content, content))
     }
 
     fn stored(&mut self, stored: Stored, edit: EditRevision) {
@@ -366,13 +374,24 @@ impl Document {
     /// Replace the draft if it is still at `expected`. Allowed while saving
     /// and in conflict. Returns the new edit revision.
     pub fn edit(&self, expected: EditRevision, content: Vec<u8>) -> Result<EditRevision, Error> {
+        self.replace_draft(expected, Arc::new(content))
+            .map(|(edit, _)| edit)
+    }
+
+    // The inverse must capture exactly the draft the edit replaced. Check,
+    // swap and return the old allocation under the same document lock.
+    fn replace_draft(
+        &self,
+        expected: EditRevision,
+        content: Arc<Vec<u8>>,
+    ) -> Result<(EditRevision, Arc<Vec<u8>>), Error> {
         fits(&content)?;
         let mut inner = self.live()?;
         if inner.edit != expected {
             return Err(Error::Conflict);
         }
-        inner.change(content.into())?;
-        Ok(inner.edit)
+        let previous = inner.replace_content(content)?;
+        Ok((inner.edit, previous))
     }
 
     /// Write the draft over `expected`, which must be its base and what the

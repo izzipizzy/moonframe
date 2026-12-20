@@ -716,7 +716,7 @@ jobs:
       - name: Exercise GPUI's starter with a supervised audio child
         run: |
           cargo test --locked -p moonframe-desktop
-          cargo test --locked -p moonframe-providers --features desktop --test desktop --test desktop_transport
+          cargo test --locked -p moonframe-providers --features desktop --test desktop --test desktop_transport --test desktop_review
           cargo test --locked -p moonframe-app --bin moonframe --no-default-features --features gpui,desktop desktop::tests
           cargo test --locked -p moonframe-app --example desktop_session --no-default-features --features gpui,desktop
 

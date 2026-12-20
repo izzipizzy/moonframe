@@ -40,7 +40,10 @@ consumers, approve a specific object revision for a chosen receiver, and observe
 cancellable operations. `Documents` adds drafts, checked saves, conflicts and
 recovery, and `SessionFile` a versioned checkpoint of what was open, restored
 without playback. `desktop::session::DesktopSessionHost` in the providers crate
-gives one mod both (see [Documents and sessions](desktop-commands.md#documents-and-sessions)). Use one client per authenticated connection on a worker.
+gives one mod both (see [Documents and sessions](desktop-commands.md#documents-and-sessions)).
+An `UndoHistory` per document, layout or player keeps that owner's checked
+undo and redo for this session. See [undoing a draft](desktop-workflow.md).
+Use one client per authenticated connection on a worker.
 Registration and read grants stay in the trusted host. The crate alone leaves
 existing applications and provider interfaces unchanged.
 `CollectionRegistry` lets a host grant one app bounded, revisioned pages of
@@ -51,6 +54,8 @@ support `.desktop_capabilities(DesktopCapabilities)` to expose per-instance
 `desktop.objects` and `desktop.actions` capabilities to Wasm and portable
 providers without changing WIT (see
 [Desktop objects and actions](wasm-providers.md#desktop-objects-and-actions)).
+`moonframe_providers::desktop::review` adds
+[reviewed layout edits with undo](desktop-commands.md#reviewed-layout-edits-and-undo).
 
 ## The dependency
 

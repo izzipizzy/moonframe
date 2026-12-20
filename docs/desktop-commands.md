@@ -349,3 +349,34 @@ The main window's place is still kept by the host itself in `window.json`.
 `DesktopSessionHost::with_place` receives the placements of other views.
 Run the [Desktop Session example](../examples/desktop-session/README.md) to try
 both. No WIT or Luau type changes.
+
+## Reviewed layout edits and undo
+
+A trusted host can change a running component's layout after a review, and undo
+it later without touching playback or text. `moonframe_providers::desktop::review`
+(feature `desktop`) has the two halves. `LayoutReview::connect` returns a
+`WindowAgent` to install on that window and a handle for a worker.
+
+1. `explain(owner)` describes a view listed in the `ReviewScope`, without source
+   or private values. A session opened with `ReviewAccess::Explain` stops here:
+   previews are denied on the window thread.
+2. `preview(&explanation, edit)` runs the trusted candidate in isolation and
+   hands inert views to the host's `Present` callback. The scope's `check` must
+   accept each consumer's old and new trees. Every consumer needs a grant.
+3. `approve(ticket)` publishes after the person agrees. It is `Stale` if a view
+   changed or another preview replaced this one, and `Conflict` if the file did.
+4. The host's `Reload` callback reloads the window. `Published::verified` tells
+   whether every consumer then drew the new source.
+5. Record `Published::change` in an `UndoHistory` of kind `Layout`. Undo and
+   redo run the same review, scope checks and publisher on the current views.
+
+Views keep their state across the reload only if `init` returns the `previous`
+it gets. The publisher accepts only projects in the system's
+temporary folder. Elsewhere `approve` is `Denied` and writes nothing.
+Receipts last for the session, and no Luau or WIT interface changes.
+
+This runs the whole sequence in a temporary folder, without opening a window:
+
+```sh
+cargo run -p moonframe-providers --features desktop --example desktop_undo
+```
