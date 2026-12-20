@@ -349,6 +349,7 @@ fn valid_name(name: &str) -> bool {
 }
 
 pub(crate) const DESKTOP_EVENT_KEY: &str = "desktop_event";
+pub(crate) const DESKTOP_OBJECTS: &str = "desktop.objects";
 pub(crate) const DESKTOP_ACTIONS: &str = "desktop.actions";
 
 struct DesktopEventInner {

@@ -132,11 +132,7 @@ fn serve(context: &Context, started: &mut bool) -> Result<(), String> {
     let guards_http = context.builtin.guards_http;
     let guards_tcp = context.builtin.guards_tcp;
     let guards_exec = context.builtin.guards_exec;
-    let guards_desktop = context
-        .caller
-        .capabilities
-        .iter()
-        .any(|name| name == crate::capability::DESKTOP_ACTIONS);
+    let guards_desktop = context.builtin.guards_desktop;
     loop {
         if context.stopped() {
             hand_on(&mut store);

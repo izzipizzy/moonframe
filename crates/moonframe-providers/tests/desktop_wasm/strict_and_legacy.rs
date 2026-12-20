@@ -421,6 +421,218 @@ fn legacy_provider_and_stateful_provider_fixtures_load_unchanged() {
 }
 
 #[test]
+fn forged_desktop_event_is_dropped_for_objects_only_and_consent_refused_providers() {
+    let registry = Registry::new();
+    let desktop = DesktopCapabilities::new(move |_| Some(DesktopBinding::new(registry.client())));
+    let mut caps = Capabilities::default();
+    caps.register_desktop(desktop).unwrap();
+
+    // 1. Provider declaring only `desktop.objects` still drops mod-forged `desktop_event`.
+    let root = tempfile::tempdir().unwrap();
+    write_prebuilt_entry(
+        root.path(),
+        "objects-only-guard",
+        &[OBJECTS_CAPABILITY],
+        "[settings]\nobject = 'obj-fixture'\n",
+    );
+    let (mut providers, events) =
+        start_entry_providers(root.path(), "objects-only-guard", caps.clone());
+    let forged = moonframe_providers::from_json(&json!({
+        "desktop_event": {
+            "v": 1,
+            "subscription": "sub-forged",
+            "op": "op-forged",
+            "seq": "9",
+            "state": "completed"
+        }
+    }))
+    .unwrap();
+    providers
+        .send("acme:objects-only-guard", "evil", forged.clone())
+        .unwrap();
+    providers
+        .send(
+            "acme:objects-only-guard",
+            "ui",
+            Data::map([("hello", Data::from("objects-only"))]),
+        )
+        .unwrap();
+    let published = next_published(&events);
+    assert_eq!(published["events"], json!([]));
+    assert_eq!(published["ordinary"], json!([{"hello": "objects-only"}]));
+    providers.shutdown();
+
+    // 2. Provider whose `desktop.actions` was refused via consent still drops mod-forged `desktop_event`.
+    let user = tempfile::tempdir().unwrap();
+    let pkg_dir = user
+        .path()
+        .join("packages/github.com/acme/demo/providers/refused");
+    fs::create_dir_all(&pkg_dir).unwrap();
+    fs::write(pkg_dir.join("provider.wasm"), FIXTURE_WASM).unwrap();
+    fs::write(
+        pkg_dir.join("provider.toml"),
+        format!(
+            "kind = 'wasm'\ninterval = 60\ncapabilities = ['{ACTIONS_CAPABILITY}']\n[settings]\nobject = 'obj-fixture'\n"
+        ),
+    )
+    .unwrap();
+    let mut choices = moonframe_providers::Choices::default();
+    choices.set(
+        "refused",
+        &moonframe_providers::place(user.path(), &pkg_dir),
+        ACTIONS_CAPABILITY,
+        false,
+        "desktop actions",
+    );
+    choices.write(user.path()).unwrap();
+
+    let (send, receive) = mpsc::channel();
+    let mut providers = Providers::start_configured(
+        user.path().join("packages/github.com/acme/demo").into(),
+        user.path().join("build"),
+        Arc::new(move |event| {
+            let _ = send.send(event);
+        }),
+        Natives::new(),
+        None,
+        ProviderOptions {
+            capabilities: caps,
+            capability_choices: moonframe_providers::CapabilityChoices::in_folder(user.path()),
+            ..Default::default()
+        },
+    );
+    // Consent stripped `desktop.actions`, so calls fail as undeclared.
+    send_cmd(&mut providers, "refused", json!({"cmd": "discover"}));
+    let denied = next_published(&receive);
+    assert!(
+        denied["last"]["host_error"]
+            .as_str()
+            .unwrap_or("")
+            .contains("undeclared capability `desktop.actions`"),
+        "{denied}"
+    );
+    // Mod-forged `desktop_event` must STILL be dropped before reaching `receive`.
+    providers.send("refused", "evil", forged).unwrap();
+    providers
+        .send(
+            "refused",
+            "ui",
+            Data::map([("hello", Data::from("refused-ok"))]),
+        )
+        .unwrap();
+    let published = next_published(&receive);
+    assert_eq!(published["events"], json!([]));
+    assert_eq!(published["ordinary"], json!([{"hello": "refused-ok"}]));
+    providers.shutdown();
+}
+
+#[test]
+fn large_offer_list_roundtrips_and_over_node_limit_response_is_rejected_on_host() {
+    struct Noop;
+    impl CommandHandler for Noop {
+        fn start(&self, _: AdmittedInput, reporter: Reporter) -> Result<(), Error> {
+            reporter.running();
+            reporter.complete();
+            Ok(())
+        }
+    }
+
+    struct ManyRepsSource;
+    impl ObjectSource for ManyRepsSource {
+        fn describe(&self, _: &DescribePermit) -> Result<Description, Error> {
+            Ok(Description {
+                label: "many".into(),
+                representations: (0..8200).map(|_| "a".to_owned()).collect(),
+            })
+        }
+
+        fn open(&self, _: ReadOnce) -> Result<moonframe_desktop::BoundedReader, Error> {
+            moonframe_desktop::BoundedReader::new(vec![1])
+        }
+    }
+
+    // 450 offers (~56 KiB < 64 KiB, ~2,255 JSON values > old 2,048 cap) must round-trip cleanly.
+    let registry = Registry::new();
+    let handler = Arc::new(Noop);
+    let mut registrations = Vec::with_capacity(450);
+    for i in 0..450 {
+        let mut spec = CommandSpec::play_wav();
+        spec.id = moonframe_desktop::CommandId::new(format!("c{i}")).unwrap();
+        spec.title_key = format!("t{i}");
+        registrations.push(registry.register("p", spec, handler.clone()).unwrap());
+    }
+    let regs = Arc::new(registrations);
+    let source = Arc::new(BytesSource::wav("Many.wav", vec![1]).unwrap());
+    let object = ObjectRef::wav("cabinet", "fs", "1").unwrap();
+    let many_reps_object = ObjectRef::wav("cabinet", "fs", "2").unwrap();
+    let many_reps_source = Arc::new(ManyRepsSource);
+
+    let desktop = DesktopCapabilities::new({
+        let registry = registry.clone();
+        let regs = regs.clone();
+        let source = source.clone();
+        let object = object.clone();
+        let many_reps_object = many_reps_object.clone();
+        let many_reps_source = many_reps_source.clone();
+        move |_| {
+            let client = registry.client();
+            let mut binding = DesktopBinding::new(client.clone());
+            binding
+                .bind_object("obj-fixture", &registry, object.clone(), source.clone())
+                .ok()?;
+            binding
+                .bind_object(
+                    "obj-many-reps",
+                    &registry,
+                    many_reps_object.clone(),
+                    many_reps_source.clone(),
+                )
+                .ok()?;
+            for reg in regs.iter() {
+                let grant = registry
+                    .offer(&client, reg, object.clone(), source.clone())
+                    .ok()?;
+                binding.keep_grant(grant);
+            }
+            Some(binding)
+        }
+    });
+    let mut caps = Capabilities::default();
+    caps.register_desktop(desktop).unwrap();
+
+    let root = tempfile::tempdir().unwrap();
+    write_prebuilt_entry(
+        root.path(),
+        "parity",
+        &[OBJECTS_CAPABILITY, ACTIONS_CAPABILITY],
+        "[settings]\nobject = 'obj-fixture'\n",
+    );
+    let (mut providers, events) = start_entry_providers(root.path(), "parity", caps);
+
+    send_cmd(&mut providers, "acme:parity", json!({"cmd": "discover"}));
+    let discovered = next_published(&events);
+    assert_eq!(discovered["last"]["ok"], true, "{discovered}");
+    assert_eq!(discovered["last"]["value"].as_array().unwrap().len(), 450);
+
+    // 8,200 tiny representations (< 64 KiB, > MAX_NODES 8,192) is rejected on the host side too.
+    send_cmd(
+        &mut providers,
+        "acme:parity",
+        json!({"cmd": "describe", "object": "obj-many-reps"}),
+    );
+    let too_many = next_published(&events);
+    assert_eq!(too_many["last"]["ok"], false, "{too_many}");
+    assert!(
+        too_many["last"]["host_error"]
+            .as_str()
+            .unwrap_or("")
+            .contains("JSON limits"),
+        "{too_many}"
+    );
+    providers.shutdown();
+}
+
+#[test]
 #[ignore = "hot-path measurement run explicitly for PR 07"]
 fn desktop_wasm_host_call_bench() {
     let registry = Registry::new();

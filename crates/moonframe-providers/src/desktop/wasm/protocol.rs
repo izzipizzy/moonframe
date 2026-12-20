@@ -16,8 +16,10 @@ use {
 pub const VERSION: u64 = 1;
 /// Maximum control JSON payload size for desktop host-calls (64 KiB).
 pub const CONTROL_LIMIT: usize = 64 * 1024;
-const MAX_DEPTH: usize = 16;
-const MAX_NODES: usize = 2048;
+/// Maximum JSON nesting depth shared by host and guest SDK parsers.
+pub const MAX_DEPTH: usize = 16;
+/// Maximum JSON value count shared by host and guest SDK parsers.
+pub const MAX_NODES: usize = 8192;
 
 pub(super) struct DescribeArgs {
     pub(super) object: String,
@@ -127,7 +129,22 @@ pub(super) fn ok_json<T: Serialize>(value: T) -> Result<String, String> {
             "desktop host-call response exceeds {CONTROL_LIMIT} bytes"
         ));
     }
+    validate_strict_json(&text)
+        .map_err(|e| format!("desktop host-call response exceeds JSON limits: {e}"))?;
     Ok(text)
+}
+
+fn validate_strict_json(text: &str) -> Result<Value, String> {
+    let mut nodes = 0usize;
+    let mut de = serde_json::Deserializer::from_str(text);
+    let value = StrictSeed {
+        depth: 0,
+        nodes: &mut nodes,
+    }
+    .deserialize(&mut de)
+    .map_err(|e| e.to_string())?;
+    de.end().map_err(|e| e.to_string())?;
+    Ok(value)
 }
 
 pub(super) fn err_json(code: Error) -> Result<String, String> {

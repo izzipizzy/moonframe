@@ -7,7 +7,7 @@ use {
         Message,
         capability::{DesktopEventTag, DispatchContext},
     },
-    moonframe_desktop::{Subscription, WatchCanceller},
+    moonframe_desktop::{State, Subscription, WatchCanceller},
     std::{
         any::Any,
         sync::{
@@ -167,14 +167,18 @@ fn run(args: WatchSpawn) {
             break;
         }
         let terminal = snapshot.state.is_terminal();
-        let permit: Option<Arc<dyn Any + Send + Sync>> = if terminal {
-            Some(finish.clone())
-        } else {
-            let Some(permit) = queue.acquire(&|| check_for_tag()) else {
-                break;
+        let permit: Option<Arc<dyn Any + Send + Sync>> =
+            if terminal || snapshot.state == State::Unknown {
+                // Terminal outcomes and abandoned `Unknown` outcomes bypass
+                // progress backpressure and retain `finish` until the inbox
+                // checks them so the final snapshot is never dropped.
+                Some(finish.clone())
+            } else {
+                let Some(permit) = queue.acquire(&|| check_for_tag()) else {
+                    break;
+                };
+                Some(Arc::new((permit, finish.clone())))
             };
-            Some(Arc::new(permit))
-        };
         let data = desktop_event_data(&subscription_id, &op_alias, &snapshot);
         let tag = DesktopEventTag::new(epoch, check_for_tag.clone(), permit);
         if !check_for_tag() {
