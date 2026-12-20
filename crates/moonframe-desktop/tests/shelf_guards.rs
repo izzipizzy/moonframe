@@ -633,3 +633,143 @@ fn export_allowlists_actual_standard_types_and_guards_changed_identity() {
         );
     }
 }
+
+#[test]
+fn revoking_shelf_item_blocks_held_admitted_input_and_open_reader() {
+    use {
+        moonframe_desktop::{
+            AdmittedInput, AppDescriptor, AppDirectory, AppId, AppIdentity, AppPolicy,
+            CommandHandler, CommandId, CommandSpec, DesktopClient, Invocation, Registry, Reporter,
+            RequestId,
+        },
+        std::{
+            collections::BTreeMap,
+            io::{ErrorKind, Read},
+        },
+    };
+
+    #[derive(Default)]
+    struct HoldReceiver(Mutex<Vec<(AdmittedInput, Reporter)>>);
+    impl CommandHandler for HoldReceiver {
+        fn start(&self, input: AdmittedInput, reporter: Reporter) -> Result<(), Error> {
+            self.0.lock().unwrap().push((input, reporter));
+            Ok(())
+        }
+    }
+
+    let registry = Registry::new();
+    let directory = AppDirectory::new(registry.clone(), AppPolicy::trusted_children());
+    let receiver = Arc::new(HoldReceiver::default());
+    let play_cmd = CommandId::new("audio.play-object").unwrap();
+    let mut handlers: BTreeMap<CommandId, Arc<dyn CommandHandler>> = BTreeMap::new();
+    handlers.insert(play_cmd.clone(), receiver.clone());
+    let lease_app = directory
+        .register(
+            "player-hold",
+            AppIdentity::TrustedChild,
+            AppDescriptor {
+                app: AppId::new("player.hold").unwrap(),
+                title: "Hold Player".into(),
+                commands: vec![CommandSpec::play_wav()],
+            },
+            handlers,
+        )
+        .unwrap();
+    let target = lease_app.targets().get(&play_cmd).unwrap().clone();
+
+    let shelf = Shelf::new();
+    let owner_lease = shelf
+        .register_owner(
+            HostId::new("cabinet").unwrap(),
+            ProviderId::new("fs").unwrap(),
+            Arc::new(SimpleOwner {
+                bytes: sample_wav(0.25),
+            }),
+        )
+        .unwrap();
+    let client = registry.client();
+
+    // Case A: shelf item revoked while receiver still holds unopened AdmittedInput.
+    let item_a = owner_lease
+        .stage(
+            ObjectRef::wav("cabinet", "fs", "1").unwrap(),
+            Description::wav("a.wav"),
+            None,
+        )
+        .unwrap();
+    let resolved_a = shelf.resolve(&item_a.id).unwrap();
+    let _grant_a = directory
+        .offer_to(
+            &client,
+            &target,
+            resolved_a.object.clone(),
+            resolved_a.source,
+        )
+        .unwrap();
+    client
+        .invoke(Invocation {
+            request: RequestId::random(),
+            target: target.clone(),
+            object: Some(resolved_a.object),
+        })
+        .unwrap();
+    let (input_a, _rep_a) = receiver.0.lock().unwrap().pop().unwrap();
+    owner_lease.revoke(&item_a.id).unwrap();
+    assert_eq!(input_a.open().err(), Some(Error::Denied));
+
+    // Case B: shelf item revoked mid-read on an already-open BoundedReader.
+    let item_b = owner_lease
+        .stage(
+            ObjectRef::wav("cabinet", "fs", "2").unwrap(),
+            Description::wav("b.wav"),
+            None,
+        )
+        .unwrap();
+    let resolved_b = shelf.resolve(&item_b.id).unwrap();
+    let _grant_b = directory
+        .offer_to(
+            &client,
+            &target,
+            resolved_b.object.clone(),
+            resolved_b.source,
+        )
+        .unwrap();
+    client
+        .invoke(Invocation {
+            request: RequestId::random(),
+            target,
+            object: Some(resolved_b.object),
+        })
+        .unwrap();
+    let (input_b, _rep_b) = receiver.0.lock().unwrap().pop().unwrap();
+    let mut reader = input_b.open().unwrap();
+    let mut one = [0u8; 1];
+    assert_eq!(reader.read(&mut one).unwrap(), 1);
+    shelf.revoke(&item_b.id).unwrap();
+    assert_eq!(
+        reader.read(&mut one).unwrap_err().kind(),
+        ErrorKind::PermissionDenied
+    );
+}
+
+#[test]
+fn sanitize_name_preserves_extension_for_long_ascii_and_utf8_names() {
+    use moonframe_desktop::sanitize_name;
+
+    let long_wav = format!("{}.wav", "a".repeat(94));
+    let sanitized = sanitize_name(&long_wav, "audio", Some("wav"));
+    assert_eq!(sanitized.len(), 96);
+    assert!(sanitized.ends_with(".wav"), "got {sanitized}");
+
+    let long_upper = format!("{}.WAV", "b".repeat(120));
+    let sanitized_upper = sanitize_name(&long_upper, "audio", Some("wav"));
+    assert_eq!(sanitized_upper.len(), 96);
+    assert!(sanitized_upper.ends_with(".wav"), "got {sanitized_upper}");
+
+    let long_utf8 = format!("{}.wav", "é".repeat(60));
+    let sanitized_utf8 = sanitize_name(&long_utf8, "audio", Some("wav"));
+    assert!(sanitized_utf8.len() <= 96);
+    assert!(sanitized_utf8.ends_with(".wav"), "got {sanitized_utf8}");
+
+    assert_eq!(sanitize_name("foo..wav", "audio", Some("wav")), "foo.wav");
+}

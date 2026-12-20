@@ -427,3 +427,159 @@ fn two_eligible_players_require_explicit_choice_and_isolate_grants() {
     );
     drop(lease_b);
 }
+
+#[test]
+fn choose_any_searches_all_representations_without_duplicates() {
+    let registry = Registry::new();
+    let directory = AppDirectory::new(registry, AppPolicy::trusted_children());
+    let play_cmd = CommandId::new("audio.play-object").unwrap();
+    let handler: Arc<dyn CommandHandler> = Arc::new(CountingHandler::default());
+    let _lease = directory
+        .register(
+            "inst-wav",
+            AppIdentity::TrustedChild,
+            player_descriptor("player.wav", "WAV Player"),
+            play_handlers(handler),
+        )
+        .unwrap();
+
+    // Non-first representation matches cleanly.
+    let reps = vec!["audio/flac".into(), "audio/wav".into(), "audio/wav".into()];
+    let choice = directory
+        .choose_any(&Kind::audio(), &reps, &play_cmd)
+        .unwrap();
+    assert!(matches!(choice, Choice::Single(ref c) if c.app.as_str() == "player.wav"));
+
+    // Only unsupported format returns None.
+    assert_eq!(
+        directory.choose_any(&Kind::audio(), &["audio/flac".into()], &play_cmd),
+        Ok(Choice::None)
+    );
+}
+
+#[test]
+fn reload_succeeds_during_overlapping_offer_to_describe_and_preserves_on_error() {
+    use {
+        moonframe_desktop::{BoundedReader, DescribePermit, Description, ObjectSource, ReadOnce},
+        std::{sync::Barrier, thread},
+    };
+
+    struct BlockingSource {
+        entered: Arc<Barrier>,
+        release: Arc<Barrier>,
+        bytes: Vec<u8>,
+    }
+
+    impl ObjectSource for BlockingSource {
+        fn describe(&self, _: &DescribePermit) -> Result<Description, Error> {
+            self.entered.wait();
+            self.release.wait();
+            Ok(Description::wav("blocked.wav"))
+        }
+
+        fn open(&self, _: ReadOnce) -> Result<BoundedReader, Error> {
+            BoundedReader::new(self.bytes.clone())
+        }
+    }
+
+    let registry = Registry::new();
+    let directory = AppDirectory::new(registry.clone(), AppPolicy::trusted_children());
+    let play_cmd = CommandId::new("audio.play-object").unwrap();
+    let first = Arc::new(CountingHandler::default());
+    let second = Arc::new(CountingHandler::default());
+
+    let mut lease = directory
+        .register(
+            "player-race",
+            AppIdentity::TrustedChild,
+            player_descriptor("player.race", "Race Player"),
+            play_handlers(first),
+        )
+        .unwrap();
+    let old_target = lease.targets().get(&play_cmd).unwrap().clone();
+
+    let entered = Arc::new(Barrier::new(2));
+    let release = Arc::new(Barrier::new(2));
+    let source = Arc::new(BlockingSource {
+        entered: entered.clone(),
+        release: release.clone(),
+        bytes: sample_wav(0.25),
+    });
+
+    let dir_bg = directory.clone();
+    let client_bg = registry.client();
+    let target_bg = old_target.clone();
+    let bg = thread::spawn(move || {
+        let obj = ObjectRef::wav("cabinet", "fs", "1").unwrap();
+        dir_bg.offer_to(&client_bg, &target_bg, obj, source)
+    });
+
+    // Wait until offer_to is paused inside source.describe while holding Arc<Registration>.
+    entered.wait();
+
+    // Reload MUST succeed atomically without Conflict and install a fresh generation.
+    lease
+        .reload(
+            player_descriptor("player.race", "Race Player v2"),
+            play_handlers(second.clone()),
+        )
+        .unwrap();
+    let new_target = lease.targets().get(&play_cmd).unwrap().clone();
+    assert_ne!(new_target.generation, old_target.generation);
+
+    // Let the overlapping offer_to finish describe; it must fail Stale, never minting a grant.
+    release.wait();
+    assert_eq!(bg.join().unwrap().err(), Some(Error::Stale));
+
+    // The reloaded player works normally.
+    let client = registry.client();
+    let obj = ObjectRef::wav("cabinet", "fs", "2").unwrap();
+    let _grant = directory
+        .offer_to(
+            &client,
+            &new_target,
+            obj.clone(),
+            Arc::new(BytesSource::wav("ok.wav", sample_wav(0.5)).unwrap()),
+        )
+        .unwrap();
+    let op = client
+        .invoke(Invocation {
+            request: RequestId::random(),
+            target: new_target.clone(),
+            object: Some(obj),
+        })
+        .unwrap();
+    assert_eq!(client.status(op).unwrap().state, State::Completed);
+    assert_eq!(second.calls.load(Ordering::Relaxed), 1);
+
+    // If registry installation fails (external conflict on a newly added command),
+    // the existing working app record remains intact and usable.
+    let extra_cmd = CommandId::new("audio.extra").unwrap();
+    let mut extra_spec = CommandSpec::play_wav();
+    extra_spec.id = extra_cmd.clone();
+    let _external = registry
+        .register(
+            "player-race",
+            extra_spec.clone(),
+            Arc::new(CountingHandler::default()),
+        )
+        .unwrap();
+    let mut conflict_handlers = play_handlers(second.clone());
+    conflict_handlers.insert(extra_cmd, second.clone());
+    assert_eq!(
+        lease.reload(
+            AppDescriptor {
+                app: AppId::new("player.race").unwrap(),
+                title: "Conflicting".into(),
+                commands: vec![CommandSpec::play_wav(), extra_spec],
+            },
+            conflict_handlers,
+        ),
+        Err(Error::Conflict)
+    );
+    // Original player-race registration is still alive and discoverable.
+    assert!(matches!(
+        directory.choose(&Kind::audio(), "audio/wav", &play_cmd),
+        Ok(Choice::Single(ref c)) if c.offer.target == new_target
+    ));
+}

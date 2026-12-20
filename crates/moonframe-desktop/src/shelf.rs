@@ -2,16 +2,22 @@
 //!
 //! No shelf entry stores bytes, filesystem paths or reusable permits. Every
 //! transfer or export asks the item's independent owner to validate and open
-//! a fresh source via [`Shelf::resolve`], outside the shelf lock.
+//! a fresh source via [`Shelf::resolve`], outside the shelf lock. Resolved
+//! sources stay bound to the shelf entry and fail closed if the item is
+//! revoked, relinked, expired, removed or disconnected.
 use {
     crate::{
-        Description, Error, HostId, ObjectRef, ObjectSource, ProviderId, identifiers, lock,
-        valid_label, valid_media_type,
+        BoundedReader, ChangeGuard, ChangeListeners, DescribePermit, Description, Error, HostId,
+        ObjectRef, ObjectSource, ProviderId, ReadOnce, identifiers, lock, valid_label,
+        valid_media_type,
     },
     serde::{Deserialize, Serialize},
     std::{
         collections::BTreeMap,
-        sync::{Arc, Mutex},
+        sync::{
+            Arc, Mutex,
+            atomic::{AtomicBool, Ordering},
+        },
         time::{Duration, Instant},
     },
 };
@@ -95,12 +101,38 @@ pub trait ShelfOwner: Send + Sync {
     }
 }
 
+#[derive(Clone)]
 pub(crate) struct ResolveToken {
     id: ShelfItemId,
     object: ObjectRef,
     version: u64,
     owner_key: OwnerKey,
     owner_generation: u64,
+}
+
+/// Binds a resolved [`ObjectSource`] to its shelf entry so revoking, relinking,
+/// removing, expiring or disconnecting the item immediately blocks `describe`,
+/// `open` and subsequent `BoundedReader::read` calls.
+struct ShelfScopedSource {
+    shelf: Shelf,
+    token: ResolveToken,
+    revoked_flag: Arc<AtomicBool>,
+    inner: Arc<dyn ObjectSource>,
+}
+
+impl ObjectSource for ShelfScopedSource {
+    fn describe(&self, permit: &DescribePermit) -> Result<Description, Error> {
+        self.shelf.verify_unchanged(&self.token)?;
+        self.inner.describe(permit)
+    }
+
+    fn open(&self, permit: ReadOnce) -> Result<BoundedReader, Error> {
+        self.shelf.verify_unchanged(&self.token)?;
+        let mut reader = self.inner.open(permit)?;
+        self.shelf.verify_unchanged(&self.token)?;
+        reader.bind_revocation(self.revoked_flag.clone());
+        Ok(reader)
+    }
 }
 
 struct OwnerEntry {
@@ -118,6 +150,7 @@ struct StoredItem {
     expires_at: Option<Instant>,
     expired: bool,
     revoked: bool,
+    revoked_flag: Arc<AtomicBool>,
 }
 
 impl StoredItem {
@@ -148,6 +181,12 @@ impl StoredItem {
             order: self.order,
         }
     }
+
+    fn mark_revoked(&mut self) {
+        self.revoked = true;
+        self.revoked_flag.store(true, Ordering::Release);
+        self.version += 1;
+    }
 }
 
 struct ShelfStore {
@@ -170,6 +209,7 @@ impl ShelfStore {
 struct ShelfShared {
     store: Mutex<ShelfStore>,
     now: Clock,
+    listeners: Arc<Mutex<ChangeListeners>>,
 }
 
 /// Host-scoped typed shelf. Construct one per host session; never share globally.
@@ -197,7 +237,32 @@ impl Shelf {
                 next_generation: 0,
             }),
             now,
+            listeners: Arc::default(),
         }))
+    }
+
+    /// Current monotonic instant according to this shelf's clock.
+    pub fn now(&self) -> Instant {
+        (self.0.now)()
+    }
+
+    /// Subscribe to shelf state changes (stage, remove, revoke, relink, owner
+    /// connect/disconnect, expiry transitions). Callbacks run outside locks.
+    pub fn on_change(&self, notify: Arc<dyn Fn() + Send + Sync>) -> ChangeGuard {
+        ChangeListeners::subscribe(&self.0.listeners, notify)
+    }
+
+    /// Earliest upcoming TTL deadline strictly after `now`, across active or
+    /// offline items. Enables exact-deadline wakeup without periodic polling.
+    pub fn next_expiry(&self) -> Option<Instant> {
+        let now = (self.0.now)();
+        let store = lock(&self.0.store);
+        store
+            .items
+            .values()
+            .filter(|item| !item.revoked && !item.expired)
+            .filter_map(|item| item.expires_at.filter(|&deadline| deadline > now))
+            .min()
     }
 
     /// Register an independent owner for `(origin, provider)`.
@@ -209,16 +274,20 @@ impl Shelf {
         owner: Arc<dyn ShelfOwner>,
     ) -> Result<OwnerLease, Error> {
         let key = (origin.clone(), provider.clone());
-        let mut store = lock(&self.0.store);
-        if store.owners.contains_key(&key) {
-            return Err(Error::Conflict);
-        }
-        store.next_generation = store
-            .next_generation
-            .checked_add(1)
-            .ok_or(Error::Unavailable)?;
-        let generation = store.next_generation;
-        store.owners.insert(key, OwnerEntry { generation, owner });
+        let generation = {
+            let mut store = lock(&self.0.store);
+            if store.owners.contains_key(&key) {
+                return Err(Error::Conflict);
+            }
+            store.next_generation = store
+                .next_generation
+                .checked_add(1)
+                .ok_or(Error::Unavailable)?;
+            let generation = store.next_generation;
+            store.owners.insert(key, OwnerEntry { generation, owner });
+            generation
+        };
+        ChangeListeners::notify(&self.0.listeners);
         Ok(OwnerLease {
             shared: self.0.clone(),
             origin,
@@ -237,29 +306,34 @@ impl Shelf {
         let (label, representations) = validate_description(description)?;
         let now = (self.0.now)();
         let expires_at = compute_deadline(now, ttl)?;
-        let mut store = lock(&self.0.store);
-        let owner_key = (object.origin.clone(), object.provider.clone());
-        if !store.owners.contains_key(&owner_key) {
-            return Err(Error::Unavailable);
-        }
-        if store.items.len() >= MAX_SHELF_ITEMS {
-            return Err(Error::Busy);
-        }
-        store.next_order = store.next_order.checked_add(1).ok_or(Error::Unavailable)?;
-        let id = ShelfItemId::random();
-        let entry = StoredItem {
-            id: id.clone(),
-            object,
-            label,
-            representations,
-            order: store.next_order,
-            version: 1,
-            expires_at,
-            expired: false,
-            revoked: false,
+        let item = {
+            let mut store = lock(&self.0.store);
+            let owner_key = (object.origin.clone(), object.provider.clone());
+            if !store.owners.contains_key(&owner_key) {
+                return Err(Error::Unavailable);
+            }
+            if store.items.len() >= MAX_SHELF_ITEMS {
+                return Err(Error::Busy);
+            }
+            store.next_order = store.next_order.checked_add(1).ok_or(Error::Unavailable)?;
+            let id = ShelfItemId::random();
+            let entry = StoredItem {
+                id: id.clone(),
+                object,
+                label,
+                representations,
+                order: store.next_order,
+                version: 1,
+                expires_at,
+                expired: false,
+                revoked: false,
+                revoked_flag: Arc::new(AtomicBool::new(false)),
+            };
+            let item = entry.snapshot(now, &store.owners);
+            store.items.insert(id, entry);
+            item
         };
-        let item = entry.snapshot(now, &store.owners);
-        store.items.insert(id, entry);
+        ChangeListeners::notify(&self.0.listeners);
         Ok(item)
     }
 
@@ -302,24 +376,35 @@ impl Shelf {
     /// Remove any staged item, including offline, expired or revoked entries.
     pub fn remove(&self, id: &ShelfItemId) -> Result<ShelfItem, Error> {
         let now = (self.0.now)();
-        let mut store = lock(&self.0.store);
-        let ShelfStore { items, owners, .. } = &mut *store;
-        let entry = items.remove(id).ok_or(Error::Stale)?;
-        Ok(entry.snapshot(now, owners))
+        let item = {
+            let mut store = lock(&self.0.store);
+            let ShelfStore { items, owners, .. } = &mut *store;
+            let entry = items.remove(id).ok_or(Error::Stale)?;
+            entry.revoked_flag.store(true, Ordering::Release);
+            entry.snapshot(now, owners)
+        };
+        ChangeListeners::notify(&self.0.listeners);
+        Ok(item)
     }
 
-    /// Explicitly revoke a staged item so it can no longer be resolved or exported.
+    /// Explicitly revoke a staged item so it can no longer be resolved, opened,
+    /// read or exported.
     pub fn revoke(&self, id: &ShelfItemId) -> Result<ShelfItem, Error> {
         let now = (self.0.now)();
-        let mut store = lock(&self.0.store);
-        let ShelfStore { items, owners, .. } = &mut *store;
-        let entry = items.get_mut(id).ok_or(Error::Stale)?;
-        entry.revoked = true;
-        entry.version += 1;
-        Ok(entry.snapshot(now, owners))
+        let item = {
+            let mut store = lock(&self.0.store);
+            let ShelfStore { items, owners, .. } = &mut *store;
+            let entry = items.get_mut(id).ok_or(Error::Stale)?;
+            entry.mark_revoked();
+            entry.snapshot(now, owners)
+        };
+        ChangeListeners::notify(&self.0.listeners);
+        Ok(item)
     }
 
     /// Ask the item's owner to re-validate it afresh before transfer or export.
+    /// The returned `source` stays bound to the shelf entry and fails closed if
+    /// the entry is subsequently revoked, relinked, expired, removed or offline.
     pub fn resolve(&self, id: &ShelfItemId) -> Result<ResolvedObject, Error> {
         self.resolve_checked(id).map(|(resolved, _)| resolved)
     }
@@ -329,7 +414,7 @@ impl Shelf {
         id: &ShelfItemId,
     ) -> Result<(ResolvedObject, ResolveToken), Error> {
         let now = (self.0.now)();
-        let (staged, version, owner_key, owner_generation, owner) = {
+        let pre = {
             let mut store = lock(&self.0.store);
             let ShelfStore { items, owners, .. } = &mut *store;
             let entry = items.get_mut(id).ok_or(Error::Stale)?;
@@ -337,7 +422,12 @@ impl Shelf {
                 return Err(Error::Denied);
             }
             if entry.is_expired(now) {
+                let changed = !entry.expired;
                 entry.expired = true;
+                drop(store);
+                if changed {
+                    ChangeListeners::notify(&self.0.listeners);
+                }
                 return Err(Error::Stale);
             }
             let key = (entry.object.origin.clone(), entry.object.provider.clone());
@@ -350,92 +440,120 @@ impl Shelf {
                 owner_entry.owner.clone(),
             )
         };
+        let (staged, version, owner_key, owner_generation, owner) = pre;
 
         // Never hold the shelf lock while entering owner code.
         let outcome = owner.resolve(&staged);
         let after = (self.0.now)();
-        let mut store = lock(&self.0.store);
+        let mut notify = false;
+        let result = {
+            let mut store = lock(&self.0.store);
 
-        // Guard every return from owner callbacks against owner offline /
-        // re-registration, concurrent relink/version changes, revoke and TTL expiry.
-        store.check_owner_generation(&owner_key, owner_generation)?;
-        let entry = store.items.get_mut(id).ok_or(Error::Stale)?;
-        if entry.revoked {
-            return Err(Error::Denied);
-        }
-        if entry.version != version {
-            return Err(Error::Stale);
-        }
-        if entry.is_expired(after) {
-            entry.expired = true;
-            return Err(Error::Stale);
-        }
-
-        match outcome {
-            Ok(Resolution::Ready(resolved)) => {
-                // Apart from explicit relink, resolve must return the exact staged identity.
-                if resolved.object.origin != staged.origin
-                    || resolved.object.provider != staged.provider
-                    || resolved.object.kind != staged.kind
-                    || resolved.object.id != staged.id
-                {
-                    return Err(Error::Denied);
-                }
-                if resolved.object.revision != staged.revision {
-                    entry.expired = true;
-                    return Err(Error::Stale);
-                }
-                let _ = validate_description(resolved.description.clone())?;
-                let token = ResolveToken {
-                    id: id.clone(),
-                    object: staged,
-                    version,
-                    owner_key,
-                    owner_generation,
-                };
-                Ok((resolved, token))
-            },
-            Ok(Resolution::Expired) => {
+            // Guard every return from owner callbacks against owner offline /
+            // re-registration, concurrent relink/version changes, revoke and TTL expiry.
+            store.check_owner_generation(&owner_key, owner_generation)?;
+            let entry = store.items.get_mut(id).ok_or(Error::Stale)?;
+            if entry.revoked {
+                return Err(Error::Denied);
+            }
+            if entry.version != version {
+                return Err(Error::Stale);
+            }
+            if entry.is_expired(after) {
+                notify = !entry.expired;
                 entry.expired = true;
                 Err(Error::Stale)
-            },
-            Ok(Resolution::Revoked) => {
-                entry.revoked = true;
-                entry.version += 1;
-                Err(Error::Denied)
-            },
-            Err(err) => {
-                match err {
-                    Error::Stale => entry.expired = true,
-                    Error::Denied => {
-                        entry.revoked = true;
-                        entry.version += 1;
+            } else {
+                match outcome {
+                    Ok(Resolution::Ready(mut resolved)) => {
+                        // Apart from explicit relink, resolve must return the exact staged identity.
+                        if resolved.object.origin != staged.origin
+                            || resolved.object.provider != staged.provider
+                            || resolved.object.kind != staged.kind
+                            || resolved.object.id != staged.id
+                        {
+                            Err(Error::Denied)
+                        } else if resolved.object.revision != staged.revision {
+                            notify = !entry.expired;
+                            entry.expired = true;
+                            Err(Error::Stale)
+                        } else {
+                            let _ = validate_description(resolved.description.clone())?;
+                            let token = ResolveToken {
+                                id: id.clone(),
+                                object: staged,
+                                version,
+                                owner_key,
+                                owner_generation,
+                            };
+                            let scoped = ShelfScopedSource {
+                                shelf: self.clone(),
+                                token: token.clone(),
+                                revoked_flag: entry.revoked_flag.clone(),
+                                inner: resolved.source,
+                            };
+                            resolved.source = Arc::new(scoped);
+                            Ok((resolved, token))
+                        }
                     },
-                    _ => {},
+                    Ok(Resolution::Expired) => {
+                        notify = !entry.expired;
+                        entry.expired = true;
+                        Err(Error::Stale)
+                    },
+                    Ok(Resolution::Revoked) => {
+                        entry.mark_revoked();
+                        notify = true;
+                        Err(Error::Denied)
+                    },
+                    Err(err) => {
+                        match err {
+                            Error::Stale => {
+                                notify = !entry.expired;
+                                entry.expired = true;
+                            },
+                            Error::Denied => {
+                                entry.mark_revoked();
+                                notify = true;
+                            },
+                            _ => {},
+                        }
+                        Err(err)
+                    },
                 }
-                Err(err)
-            },
+            }
+        };
+        if notify {
+            ChangeListeners::notify(&self.0.listeners);
         }
+        result
     }
 
     /// Re-check that a previously resolved item has not been revoked, expired,
     /// relinked, removed or disconnected since [`Self::resolve_checked`].
     pub(crate) fn verify_unchanged(&self, token: &ResolveToken) -> Result<(), Error> {
         let now = (self.0.now)();
-        let mut store = lock(&self.0.store);
-        store.check_owner_generation(&token.owner_key, token.owner_generation)?;
-        let entry = store.items.get_mut(&token.id).ok_or(Error::Stale)?;
-        if entry.revoked {
-            return Err(Error::Denied);
+        let mut notify = false;
+        let result = {
+            let mut store = lock(&self.0.store);
+            store.check_owner_generation(&token.owner_key, token.owner_generation)?;
+            let entry = store.items.get_mut(&token.id).ok_or(Error::Stale)?;
+            if entry.revoked {
+                Err(Error::Denied)
+            } else if entry.version != token.version || entry.object != token.object {
+                Err(Error::Stale)
+            } else if entry.is_expired(now) {
+                notify = !entry.expired;
+                entry.expired = true;
+                Err(Error::Stale)
+            } else {
+                Ok(())
+            }
+        };
+        if notify {
+            ChangeListeners::notify(&self.0.listeners);
         }
-        if entry.version != token.version || entry.object != token.object {
-            return Err(Error::Stale);
-        }
-        if entry.is_expired(now) {
-            entry.expired = true;
-            return Err(Error::Stale);
-        }
-        Ok(())
+        result
     }
 
     /// Ask the item's owner to relink an expired or moved entry, preserving its
@@ -484,23 +602,29 @@ impl Shelf {
         let now = (self.0.now)();
         let expires_at = compute_deadline(now, ttl)?;
 
-        let mut store = lock(&self.0.store);
-        store.check_owner_generation(&owner_key, owner_generation)?;
-        let ShelfStore { items, owners, .. } = &mut *store;
-        let entry = items.get_mut(id).ok_or(Error::Stale)?;
-        if entry.revoked {
-            return Err(Error::Denied);
-        }
-        if entry.version != version {
-            return Err(Error::Stale);
-        }
-        entry.object = resolved.object;
-        entry.label = label;
-        entry.representations = representations;
-        entry.expired = false;
-        entry.expires_at = expires_at;
-        entry.version += 1;
-        Ok(entry.snapshot(now, owners))
+        let item = {
+            let mut store = lock(&self.0.store);
+            store.check_owner_generation(&owner_key, owner_generation)?;
+            let ShelfStore { items, owners, .. } = &mut *store;
+            let entry = items.get_mut(id).ok_or(Error::Stale)?;
+            if entry.revoked {
+                return Err(Error::Denied);
+            }
+            if entry.version != version {
+                return Err(Error::Stale);
+            }
+            entry.revoked_flag.store(true, Ordering::Release);
+            entry.revoked_flag = Arc::new(AtomicBool::new(false));
+            entry.object = resolved.object;
+            entry.label = label;
+            entry.representations = representations;
+            entry.expired = false;
+            entry.expires_at = expires_at;
+            entry.version += 1;
+            entry.snapshot(now, owners)
+        };
+        ChangeListeners::notify(&self.0.listeners);
+        Ok(item)
     }
 }
 
@@ -540,25 +664,34 @@ impl OwnerLease {
     /// Revoke one staged item owned by this lease's exact `(origin, provider)`.
     pub fn revoke(&self, id: &ShelfItemId) -> Result<ShelfItem, Error> {
         let now = (self.shared.now)();
-        let mut store = lock(&self.shared.store);
-        let ShelfStore { items, owners, .. } = &mut *store;
-        let entry = items.get_mut(id).ok_or(Error::Stale)?;
-        if entry.object.origin != self.origin || entry.object.provider != self.provider {
-            return Err(Error::Denied);
-        }
-        entry.revoked = true;
-        entry.version += 1;
-        Ok(entry.snapshot(now, owners))
+        let item = {
+            let mut store = lock(&self.shared.store);
+            let ShelfStore { items, owners, .. } = &mut *store;
+            let entry = items.get_mut(id).ok_or(Error::Stale)?;
+            if entry.object.origin != self.origin || entry.object.provider != self.provider {
+                return Err(Error::Denied);
+            }
+            entry.mark_revoked();
+            entry.snapshot(now, owners)
+        };
+        ChangeListeners::notify(&self.shared.listeners);
+        Ok(item)
     }
 
     /// Revoke every staged item owned by this lease.
     pub fn revoke_all(&self) {
-        let mut store = lock(&self.shared.store);
-        for entry in store.items.values_mut() {
-            if entry.object.origin == self.origin && entry.object.provider == self.provider {
-                entry.revoked = true;
-                entry.version += 1;
+        let mut changed = false;
+        {
+            let mut store = lock(&self.shared.store);
+            for entry in store.items.values_mut() {
+                if entry.object.origin == self.origin && entry.object.provider == self.provider {
+                    entry.mark_revoked();
+                    changed = true;
+                }
             }
+        }
+        if changed {
+            ChangeListeners::notify(&self.shared.listeners);
         }
     }
 }
@@ -566,13 +699,20 @@ impl OwnerLease {
 impl Drop for OwnerLease {
     fn drop(&mut self) {
         let key = (self.origin.clone(), self.provider.clone());
-        let mut store = lock(&self.shared.store);
-        if store
-            .owners
-            .get(&key)
-            .is_some_and(|entry| entry.generation == self.generation)
-        {
-            store.owners.remove(&key);
+        let removed = {
+            let mut store = lock(&self.shared.store);
+            if store
+                .owners
+                .get(&key)
+                .is_some_and(|entry| entry.generation == self.generation)
+            {
+                store.owners.remove(&key).is_some()
+            } else {
+                false
+            }
+        };
+        if removed {
+            ChangeListeners::notify(&self.shared.listeners);
         }
     }
 }

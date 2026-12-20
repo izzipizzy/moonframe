@@ -72,24 +72,32 @@ pub fn sanitize_name(label: &str, default_stem: &str, extension: Option<&str>) -
     } else {
         stem
     };
-    let mut name = match extension {
+    let name = match extension {
         Some(ext) if !ext.is_empty() => {
             let suffix = format!(".{ext}");
-            if stem
-                .to_ascii_lowercase()
-                .ends_with(&suffix.to_ascii_lowercase())
+            let base = if stem.len() > suffix.len()
+                && stem[stem.len() - suffix.len()..].eq_ignore_ascii_case(&suffix)
             {
-                stem.to_owned()
+                stem[..stem.len() - suffix.len()].trim_end_matches('.')
             } else {
-                let max_stem = MAX_SUGGESTED_NAME.saturating_sub(suffix.len()).max(1);
-                format!("{}{}", truncate_utf8(stem, max_stem), suffix)
-            }
+                stem
+            };
+            let base = if base.is_empty() {
+                default_stem
+            } else {
+                base
+            };
+            let max_base = MAX_SUGGESTED_NAME.saturating_sub(suffix.len()).max(1);
+            let truncated = truncate_utf8(base, max_base).trim_end_matches('.');
+            let truncated = if truncated.is_empty() {
+                truncate_utf8(default_stem, max_base)
+            } else {
+                truncated
+            };
+            format!("{truncated}{suffix}")
         },
         _ => truncate_utf8(stem, MAX_SUGGESTED_NAME).to_owned(),
     };
-    if name.len() > MAX_SUGGESTED_NAME {
-        name = truncate_utf8(&name, MAX_SUGGESTED_NAME).to_owned();
-    }
     if name.is_empty() || name.contains("..") {
         match extension {
             Some(ext) if !ext.is_empty() => format!("{default_stem}.{ext}"),

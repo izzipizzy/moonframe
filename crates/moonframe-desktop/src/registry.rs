@@ -166,6 +166,89 @@ impl Registry {
         })
     }
 
+    /// Atomically replace one app instance's registrations under the registry
+    /// lock. Safe even if a concurrent `offer_to` still holds an old
+    /// `Arc<Registration>` while calling `ObjectSource::describe`.
+    pub(crate) fn replace_app(
+        &self,
+        instance: &InstanceId,
+        old_targets: &[CommandRef],
+        specs_and_handlers: Vec<(CommandSpec, Arc<dyn CommandHandler>)>,
+    ) -> Result<Vec<Registration>, Error> {
+        let mut seen = std::collections::BTreeSet::new();
+        for (spec, _) in &specs_and_handlers {
+            if spec.scope != Scope::App || !valid(&spec.title_key) {
+                return Err(Error::Invalid);
+            }
+            if !seen.insert(&spec.id) {
+                return Err(Error::Conflict);
+            }
+            if let InputSpec::One {
+                kind,
+                representation,
+            } = &spec.input
+                && (kind.as_str() != "audio" || representation != "audio/wav")
+            {
+                return Err(Error::Unsupported);
+            }
+        }
+        let mut store = lock(&self.0.store);
+        for (spec, _) in &specs_and_handlers {
+            if store.handlers.keys().any(|key| {
+                key.instance == *instance
+                    && key.command == spec.id
+                    && key.document.is_none()
+                    && !old_targets.contains(key)
+            }) {
+                return Err(Error::Conflict);
+            }
+        }
+        let count = u64::try_from(specs_and_handlers.len()).map_err(|_| Error::Unavailable)?;
+        let _ = store
+            .generation
+            .checked_add(count)
+            .ok_or(Error::Unavailable)?;
+
+        let mut removed_handlers = Vec::with_capacity(old_targets.len());
+        for old in old_targets {
+            if let Some(handler) = store.handlers.remove(old) {
+                removed_handlers.push(handler);
+            }
+            for epoch in store.epochs.values_mut() {
+                epoch.revoke(Some(old));
+                for record in epoch.requests.values().filter(|r| &r.call.target == old) {
+                    if let Some(operation) = epoch.operations.get(&record.id) {
+                        operation.lost();
+                    }
+                }
+            }
+        }
+
+        let mut registrations = Vec::with_capacity(specs_and_handlers.len());
+        for (spec, handler) in specs_and_handlers {
+            store.generation += 1;
+            let target = CommandRef {
+                generation: store.generation,
+                instance: instance.clone(),
+                document: None,
+                command: spec.id.clone(),
+            };
+            store.handlers.insert(target.clone(), Handler {
+                spec: spec.clone(),
+                enabled: true,
+                handler,
+            });
+            registrations.push(Registration {
+                shared: self.0.clone(),
+                target,
+                spec,
+            });
+        }
+        drop(store);
+        drop(removed_handlers);
+        Ok(registrations)
+    }
+
     /// Describes `object` through `source` using a host-minted [`DescribePermit`].
     /// Permission to describe an object never grants permission to open it.
     pub fn describe(
@@ -231,6 +314,9 @@ impl Registry {
     ) -> Result<Grant, Error> {
         let key = (registration.target(), object);
         let mut store = lock(&self.0.store);
+        if !store.handlers.contains_key(&registration.target) {
+            return Err(Error::Stale);
+        }
         let epoch = store.epochs.get_mut(&client.0.id).ok_or(Error::Denied)?;
         if epoch.grants.contains_key(&key) {
             return Err(Error::Conflict);

@@ -103,6 +103,7 @@ pub const MAX_BYTES: usize = 256 * 1024 * 1024;
 pub struct BoundedReader {
     data: Cursor<Arc<Vec<u8>>>,
     guard: Option<(Arc<AtomicBool>, ReadGuard)>,
+    extra_revoked: Option<Arc<AtomicBool>>,
 }
 
 impl BoundedReader {
@@ -113,19 +114,29 @@ impl BoundedReader {
         Ok(Self {
             data: Cursor::new(Arc::new(bytes)),
             guard: None,
+            extra_revoked: None,
         })
     }
 
     pub(crate) fn bind(&mut self, revoked: Arc<AtomicBool>, operation: ReadGuard) {
         self.guard = Some((revoked, operation));
     }
+
+    pub(crate) fn bind_revocation(&mut self, revoked: Arc<AtomicBool>) {
+        self.extra_revoked = Some(revoked);
+    }
 }
 
 impl Read for BoundedReader {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
-        if self.guard.as_ref().is_some_and(|(revoked, operation)| {
-            revoked.load(Ordering::Acquire) || operation.stopped()
-        }) {
+        if self
+            .extra_revoked
+            .as_ref()
+            .is_some_and(|revoked| revoked.load(Ordering::Acquire))
+            || self.guard.as_ref().is_some_and(|(revoked, operation)| {
+                revoked.load(Ordering::Acquire) || operation.stopped()
+            })
+        {
             return Err(io::Error::new(
                 io::ErrorKind::PermissionDenied,
                 Error::Denied,
@@ -170,6 +181,7 @@ impl ObjectSource for BytesSource {
         Ok(BoundedReader {
             data: Cursor::new(self.bytes.clone()),
             guard: None,
+            extra_revoked: None,
         })
     }
 }
