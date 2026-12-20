@@ -249,3 +249,52 @@ detaching a paused player, so it only orders snapshots within a mount.
   Rune. Unmounting or revoking one mount leaves sibling views and audio
   playback running. Disconnecting marks views `unknown` without replay, and
   reconnecting after restart requires a fresh mount against the new session.
+
+
+## Documents and sessions
+
+`moonframe_providers::desktop::session` (behind the `desktop` feature) keeps
+one window's session and its documents for one mod. It is a native provider,
+so an app without it is unchanged and keeps nothing.
+
+```rust
+let host = DesktopSessionHost::new(SessionFile::new(path, policy))
+    .with_object(EntryId::new("note")?, note_reference)
+    .with_documents(origin, notes_provider, documents)
+    .with_source(origin, audio_provider, recordings)   // a SessionSource
+    .with_save_target(pick_a_copy);                    // such as a save panel
+app.native("desktop_session", move || host.provider("shell"))
+```
+
+The host chooses the file, the owners, the policy and the mod. Luau names
+entries by ID and never an object, path or provider. `app.desktop_session` is
+`{ available, epoch, problem? }`. Everything else is a private reply,
+`{ desktop_session = { request, action, ok, code?, ... } }`:
+
+| `action` | Sends | Reply |
+| --- | --- | --- |
+| `restore` | nothing | `views` by ID (`component`, `version`, `status`, `document`, `anchors`, `selected`, `state`) and `documents` by ID (`status`, `state`, `edit`) |
+| `checkpoint` | `views` by ID, the same fields without `status` | `revision` |
+| `authorize` | `document` | its new `status`, after the person asked |
+| `open` | `document` | `state`, `edit`, `text`, `gone` |
+| `edit` | `document`, `edit` (the count it follows), `text` | the new `edit` |
+| `save`, `save_as`, `refresh`, `keep_mine`, `take_theirs` | `document` | `state`, `edit`, and `text` when it changed |
+
+Ask for `restore` when `epoch` changes, before the first `checkpoint`. Both
+`edit` values are decimal strings. A `status` is `ready`, `changed`, `missing`,
+`denied`, `offline` or `unsupported`. Show anything but the first two as a
+placeholder and offer `authorize`. A checkpoint of a view that another window
+changed is refused with `conflict` until the mod restores again. The first
+window to ask owns the session, and others get `busy`. Text is kept as a
+private draft at the provider's `interval` while someone types, and it ticks at
+no other time.
+
+A restored player shows its position, paused. No request in this table starts
+playback. [Cabinet](../examples/cabinet/mods/tabs/main.luau) keeps its tabs the
+same way: the session has a random key for each tab, and the folder behind a
+key stays in Cabinet's own saved state.
+
+The main window's place is still kept by the host itself in `window.json`.
+`DesktopSessionHost::with_place` receives the placements of other views.
+Run the [Desktop Session example](../examples/desktop-session/README.md) to try
+both. No WIT or Luau type changes.

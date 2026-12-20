@@ -28,7 +28,9 @@ moonframe --profile cabinet
   and Control-Shift-Tab cycle tabs. ⌘W closes the active tab or the window
   when it is the last tab. ⌘N opens an independent window. Each tab keeps
   its history, filter, scroll position and selection. Cabinet drops stale
-  selections when the listing changes. Tabs last for the window session.
+  selections when the listing changes. Tabs last for the window session,
+  or come back after a restart in a host that keeps a
+  [desktop session](../desktop-session/README.md).
 - **Navigation:** type the start of a filename to select it. Use ⇧⌘G to
   enter a path or choose a folder suggestion. In an unfiltered List,
   click a disclosure arrow or use → and ← to expand and collapse folders

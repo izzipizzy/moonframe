@@ -37,7 +37,10 @@ let a host register commands and authenticated applications (`AppDirectory`),
 stage ordered display references on a host-scoped typed `Shelf` with independent
 owners, export standard representations (`ExportRegistry`) to unprivileged
 consumers, approve a specific object revision for a chosen receiver, and observe
-cancellable operations. Use one client per authenticated connection on a worker.
+cancellable operations. `Documents` adds drafts, checked saves, conflicts and
+recovery, and `SessionFile` a versioned checkpoint of what was open, restored
+without playback. `desktop::session::DesktopSessionHost` in the providers crate
+gives one mod both (see [Documents and sessions](desktop-commands.md#documents-and-sessions)). Use one client per authenticated connection on a worker.
 Registration and read grants stay in the trusted host. The crate alone leaves
 existing applications and provider interfaces unchanged.
 With the optional `desktop` feature enabled, both GPUI and Rune hosts also

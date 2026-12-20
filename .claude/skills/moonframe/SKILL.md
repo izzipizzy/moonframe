@@ -3525,6 +3525,15 @@ reloads), `Shelf` (ordered display references only, independent `ShelfOwner`
 leases, explicit offline/expired/revoked states and relink), and `ExportRegistry`
 (deliberate standard representations with sanitized basenames for foreign
 consumers). Keep Cabinet's local path shelf and #465 native file handoff intact.
+For editable files use `Documents` (two revisions: `saved` for `save`, `edit`
+for typing and undo; conflicts keep the draft; `recover` before `open`). For
+restoring after a restart use `SessionFile` with a `SessionPolicy` naming every
+provider and view schema, or `DesktopSessionHost::provider(mod)` to give one mod
+both as `app.desktop_session`. From Luau, send `restore` when `epoch` changes,
+then `checkpoint` opaque IDs, flags, numbers and declared words only. Never put
+paths, labels, text, grants or operations in a checkpoint, and never start
+playback or ask for access while restoring: show a placeholder with a button
+that sends `authorize`. See `examples/desktop-session`.
 
 **Cargo features: keep every default.** An app on the library (a Rust
 crate depending on `moonframe`) keeps Moonframe's default features: they
