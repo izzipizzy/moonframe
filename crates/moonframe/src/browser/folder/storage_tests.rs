@@ -269,6 +269,7 @@ fn reopen_reuses_closing_worker_without_racing_its_final_save() {
     drop(guard);
     drop(reopened);
     handle.flush();
+    handle.wait_exit();
     assert!(handle.exited());
     assert!(handle.reopen().is_none());
     assert_eq!(load(&file).get("v").map(String::as_str), Some("after"));

@@ -69,6 +69,22 @@ impl FlushHandle {
             inner: self.inner.clone(),
         }))
     }
+
+    #[cfg(test)]
+    pub(crate) fn wait_exit(&self) {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let mut state = self.inner.lock();
+        while !state.exited {
+            let left = deadline.saturating_duration_since(Instant::now());
+            assert!(!left.is_zero(), "folder storage worker did not exit");
+            let (next, _) = self
+                .inner
+                .woken
+                .wait_timeout(state, left)
+                .unwrap_or_else(PoisonError::into_inner);
+            state = next;
+        }
+    }
 }
 
 struct Inner {

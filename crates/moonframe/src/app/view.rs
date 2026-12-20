@@ -146,9 +146,7 @@ impl Render for MoonframeApp {
             toast(message.clone(), notice, cx)
         });
         let (pages, retry_browsers) = self.browsers.pages();
-        if retry_browsers {
-            cx.on_next_frame(window, |_, _, cx| cx.notify());
-        }
+        self.browsers.schedule_retry(retry_browsers, window, cx);
         let theme = cx.theme();
         // Its keys and actions are the window's view's (`MainWindow`), which
         // the host views drawn over it are inside too.

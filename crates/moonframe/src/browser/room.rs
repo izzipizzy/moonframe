@@ -4,6 +4,8 @@
 
 use {
     super::{Browsers, Page},
+    crate::app::MoonframeApp,
+    gpui_kit::{Context, Task, Window},
     std::{
         collections::{HashMap, HashSet, VecDeque},
         rc::Rc,
@@ -26,6 +28,18 @@ pub(super) const CREATES_PER_MOD: usize = 12;
 pub(super) const CREATES_TOTAL: usize = 24;
 pub(super) const CREATE_WINDOW: Duration = Duration::from_secs(15);
 
+/// When the window should draw again so a page refused for room or creation
+/// rate can open once its slot or budget clears.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Retry {
+    /// No refusal this draw can clear on its own.
+    None,
+    /// A page omitted from this draw just became idle; try on the next frame.
+    NextFrame,
+    /// A creation-rate refusal clears at this instant; wake once then.
+    At(Instant),
+}
+
 /// Per-frame page accounting, retry tracking and creation rate limiting.
 #[derive(Default)]
 pub(super) struct Room {
@@ -38,6 +52,10 @@ pub(super) struct Room {
     /// Owners refused at [`TOTAL`] during this draw (may clear next draw if
     /// any page was not drawn this frame).
     refused_total: HashSet<String>,
+    /// Earliest instant a rate-limited refusal from this draw can clear.
+    rate_wake: Option<Instant>,
+    /// Single scheduled timer waiting for a rate-limit window to expire.
+    wake: Option<(Instant, Task<()>)>,
     /// Recent page creations per mod within [`CREATE_WINDOW`], oldest first.
     creates_by_mod: HashMap<String, VecDeque<Instant>>,
     /// Recent page creations app-wide within [`CREATE_WINDOW`], oldest first.
@@ -86,23 +104,46 @@ impl Room {
         }
     }
 
-    /// Whether `owner` and the app are within the page-creation rate limit.
-    pub(super) fn can_create(&mut self, owner: &str) -> Result<(), String> {
+    /// When `owner` will next have creation budget, or `None` if it does now.
+    fn budget_ready_at(&mut self, owner: &str) -> Option<Instant> {
         let now = self.now();
         self.prune(owner, now);
+        let mod_at = self
+            .creates_by_mod
+            .get(owner)
+            .filter(|recent| recent.len() >= CREATES_PER_MOD)
+            .and_then(|recent| recent.front())
+            .map(|oldest| *oldest + CREATE_WINDOW);
+        let total_at = (self.creates_total.len() >= CREATES_TOTAL)
+            .then(|| self.creates_total.front().copied())
+            .flatten()
+            .map(|oldest| oldest + CREATE_WINDOW);
+        match (mod_at, total_at) {
+            (Some(a), Some(b)) => Some(a.max(b)),
+            (Some(a), None) | (None, Some(a)) => Some(a),
+            (None, None) => None,
+        }
+    }
+
+    /// Whether `owner` and the app are within the page-creation rate limit.
+    /// Records the earliest wake time when refused so an idle window recovers
+    /// once the window expires.
+    pub(super) fn can_create(&mut self, owner: &str) -> Result<(), String> {
+        let Some(at) = self.budget_ready_at(owner) else {
+            return Ok(());
+        };
+        self.rate_wake = Some(self.rate_wake.map_or(at, |prev| prev.min(at)));
         if self
             .creates_by_mod
             .get(owner)
             .is_some_and(|recent| recent.len() >= CREATES_PER_MOD)
         {
-            return Err(format!(
+            Err(format!(
                 "`{owner}` opened too many pages; try again shortly"
-            ));
+            ))
+        } else {
+            Err("the app opened too many pages; try again shortly".to_owned())
         }
-        if self.creates_total.len() >= CREATES_TOTAL {
-            return Err("the app opened too many pages; try again shortly".to_owned());
-        }
-        Ok(())
     }
 
     /// Records that `owner` started a new page now.
@@ -162,21 +203,79 @@ impl Browsers {
         Ok(())
     }
 
-    /// Every page, for [`presenter`], and whether a page refused for lack of
-    /// room this draw can try again on the next one (because a page no element
-    /// asked for this frame just became idle). The window calls it once a
-    /// draw, after its elements asked for theirs.
-    pub(crate) fn pages(&mut self) -> (Vec<Rc<Page>>, bool) {
+    /// Every page, for [`presenter`], and when to draw again if a refusal this
+    /// draw can clear on its own (next frame for a newly-idle slot, or at the
+    /// end of a creation-rate window). The window calls it once a draw, after
+    /// its elements asked for theirs.
+    pub(crate) fn pages(&mut self) -> (Vec<Rc<Page>>, Retry) {
         self.room.frame = self.room.frame.saturating_add(1);
         let refused_mod: Vec<_> = self.room.refused_mod.drain().collect();
         let refused_total: Vec<_> = self.room.refused_total.drain().collect();
-        let retry = refused_mod.iter().any(|owner| {
-            self.room.can_create(owner).is_ok() && self.idle(|page| page.owner == *owner).is_some()
-        }) || (!refused_total.is_empty()
-            && self.idle(|_| true).is_some()
-            && refused_total
-                .iter()
-                .any(|owner| self.room.can_create(owner).is_ok()));
+        let mut rate_wake = self.room.rate_wake.take();
+        let mut next_frame = false;
+        for owner in &refused_mod {
+            if self.idle(|page| page.owner == *owner).is_some() {
+                match self.room.budget_ready_at(owner) {
+                    None => next_frame = true,
+                    Some(at) => rate_wake = Some(rate_wake.map_or(at, |prev| prev.min(at))),
+                }
+            }
+        }
+        if !refused_total.is_empty() && self.idle(|_| true).is_some() {
+            for owner in &refused_total {
+                match self.room.budget_ready_at(owner) {
+                    None => next_frame = true,
+                    Some(at) => rate_wake = Some(rate_wake.map_or(at, |prev| prev.min(at))),
+                }
+            }
+        }
+        let retry = if next_frame {
+            Retry::NextFrame
+        } else if let Some(at) = rate_wake {
+            Retry::At(at)
+        } else {
+            Retry::None
+        };
         (self.pages.values().cloned().collect(), retry)
+    }
+
+    /// Schedules or cancels a redraw for `retry` so refused pages recover once
+    /// an idle slot opens on the next frame or a creation-rate window expires.
+    pub(crate) fn schedule_retry(
+        &mut self,
+        retry: Retry,
+        window: &mut Window,
+        cx: &mut Context<MoonframeApp>,
+    ) {
+        match retry {
+            Retry::None => {
+                self.room.wake = None;
+            },
+            Retry::NextFrame => {
+                self.room.wake = None;
+                cx.on_next_frame(window, |_, _, cx| cx.notify());
+            },
+            Retry::At(at) => {
+                if self
+                    .room
+                    .wake
+                    .as_ref()
+                    .is_some_and(|(scheduled, _)| *scheduled == at)
+                {
+                    return;
+                }
+                let delay = at
+                    .saturating_duration_since(Instant::now())
+                    .saturating_add(Duration::from_millis(1));
+                let task = cx.spawn(async move |this, cx| {
+                    cx.background_executor().timer(delay).await;
+                    let _ = this.update(cx, |app, cx| {
+                        app.browsers.room.wake = None;
+                        cx.notify();
+                    });
+                });
+                self.room.wake = Some((at, task));
+            },
+        }
     }
 }

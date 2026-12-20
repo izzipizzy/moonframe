@@ -1,12 +1,18 @@
 use {
     super::{
         BACKLOG, Browser, Browsers, Control, Data, Event, folder,
-        room::{CREATE_WINDOW, CREATES_PER_MOD, CREATES_TOTAL, PER_MOD, TOTAL},
+        room::{CREATE_WINDOW, CREATES_PER_MOD, CREATES_TOTAL, PER_MOD, Retry, TOTAL},
         shows,
     },
     gpui_kit::{Bounds, point, px, size},
     moonframe_core::Look,
-    std::{collections::BTreeMap, path::PathBuf, rc::Rc, sync::Arc, time::Instant},
+    std::{
+        collections::BTreeMap,
+        path::PathBuf,
+        rc::Rc,
+        sync::Arc,
+        time::{Duration, Instant},
+    },
 };
 
 fn element(id: &str, url: Option<&str>) -> Browser {
@@ -92,7 +98,7 @@ fn replacing_a_shown_page_schedules_one_retry_and_five_shown_do_not() {
         browsers.open("docs", &element(id, None)).unwrap();
     }
     let (_, retry) = browsers.pages();
-    assert!(!retry);
+    assert_eq!(retry, Retry::None);
     // Replace `d` with `e` on the very next draw (with `e` drawn first):
     // frame 1 refuses because `d` was drawn on frame 0, then schedules a retry.
     assert!(browsers.open("docs", &element("e", None)).is_err());
@@ -100,7 +106,7 @@ fn replacing_a_shown_page_schedules_one_retry_and_five_shown_do_not() {
         browsers.open("docs", &element(id, None)).unwrap();
     }
     let (_, retry) = browsers.pages();
-    assert!(retry);
+    assert_eq!(retry, Retry::NextFrame);
     // Frame 2: `d` is now idle, so `e` takes its slot and no further retry is needed.
     browsers.open("docs", &element("e", None)).unwrap();
     for id in ["a", "b", "c"] {
@@ -108,7 +114,7 @@ fn replacing_a_shown_page_schedules_one_retry_and_five_shown_do_not() {
     }
     let (pages, retry) = browsers.pages();
     assert_eq!(pages.len(), PER_MOD);
-    assert!(!retry);
+    assert_eq!(retry, Retry::None);
     // Drawing a fifth page alongside all four shown ones still refuses and
     // must not schedule another draw.
     assert!(browsers.open("docs", &element("z", None)).is_err());
@@ -116,7 +122,7 @@ fn replacing_a_shown_page_schedules_one_retry_and_five_shown_do_not() {
         browsers.open("docs", &element(id, None)).unwrap();
     }
     let (_, retry) = browsers.pages();
-    assert!(!retry);
+    assert_eq!(retry, Retry::None);
 }
 
 #[test]
@@ -132,7 +138,7 @@ fn replacing_a_page_at_the_app_wide_limit_schedules_one_retry() {
     }
     let (pages, retry) = browsers.pages();
     assert_eq!(pages.len(), TOTAL);
-    assert!(!retry);
+    assert_eq!(retry, Retry::None);
     // `m4` asks for a page while `m3` drops one of its four on the same draw.
     assert!(browsers.open("m4", &element("a", None)).is_err());
     for owner in ["m0", "m1", "m2"] {
@@ -146,7 +152,7 @@ fn replacing_a_page_at_the_app_wide_limit_schedules_one_retry() {
         browsers.open("m3", &element(&n.to_string(), None)).unwrap();
     }
     let (_, retry) = browsers.pages();
-    assert!(retry);
+    assert_eq!(retry, Retry::NextFrame);
     // Next frame evicts `m3`'s dropped page and settles with no more retries.
     browsers.open("m4", &element("a", None)).unwrap();
     for owner in ["m0", "m1", "m2"] {
@@ -161,7 +167,7 @@ fn replacing_a_page_at_the_app_wide_limit_schedules_one_retry() {
     }
     let (pages, retry) = browsers.pages();
     assert_eq!(pages.len(), TOTAL);
-    assert!(!retry);
+    assert_eq!(retry, Retry::None);
     // With all 16 still drawn, another mod's request refuses without retrying.
     assert!(browsers.open("m5", &element("a", None)).is_err());
     browsers.open("m4", &element("a", None)).unwrap();
@@ -176,7 +182,7 @@ fn replacing_a_page_at_the_app_wide_limit_schedules_one_retry() {
         browsers.open("m3", &element(&n.to_string(), None)).unwrap();
     }
     let (_, retry) = browsers.pages();
-    assert!(!retry);
+    assert_eq!(retry, Retry::None);
 }
 
 #[test]
@@ -263,15 +269,21 @@ fn page_creation_is_rate_limited_per_mod_and_app_wide() {
     }
     let refused = browsers.open("churn", &element("overflow", None));
     assert!(refused.is_err_and(|error| error.contains("too many pages")));
-    // Rate-limited refusals must not evict idle pages or schedule retry frames.
+    // Rate-limited refusals must not evict idle pages or spin next-frame
+    // retries, and instead schedule one wake when the rate window expires.
     let (pages, retry) = browsers.pages();
     assert_eq!(pages.len(), PER_MOD);
-    assert!(!retry);
-    // Existing pages of the mod still update cleanly while rate-limited.
+    assert_eq!(retry, Retry::At(now + CREATE_WINDOW));
+    // Existing pages of the mod still update cleanly while rate-limited,
+    // clearing any scheduled wake once nothing is refused.
     let kept_id = format!("p{}", CREATES_PER_MOD - 1);
     browsers.open("churn", &element(&kept_id, None)).unwrap();
+    let (_, retry) = browsers.pages();
+    assert_eq!(retry, Retry::None);
     // Storage-key mismatch churn on one id hits the same per-mod cap without
-    // closing the current page once refused.
+    // closing the current page once refused, and schedules one wake.
+    let flipper_start = now + Duration::from_secs(2);
+    browsers.room.set_now(flipper_start);
     let toggle = |key: &str| Browser {
         folder: Some(PathBuf::from("/tmp/acme")),
         storage: Some(key.to_owned()),
@@ -303,18 +315,23 @@ fn page_creation_is_rate_limited_per_mod_and_app_wide() {
         &last,
         &browsers.open("flipper", &toggle(prev_key)).unwrap()
     ));
-    // App-wide limit: two mods above already reached CREATES_TOTAL (2 * 12 = 24).
+    let (_, retry) = browsers.pages();
+    assert_eq!(retry, Retry::At(flipper_start + CREATE_WINDOW));
+    // App-wide limit: two mods above already reached CREATES_TOTAL (2 * 12 = 24),
+    // and the oldest creation in the app-wide queue is at `now`.
     assert_eq!(CREATES_PER_MOD * 2, CREATES_TOTAL);
     let refused = browsers.open("fresh", &element("x", None));
     assert!(refused.is_err_and(|error| error.contains("too many pages")));
     let (_, retry) = browsers.pages();
-    assert!(!retry);
-    // After CREATE_WINDOW elapses, both per-mod and app-wide budgets recover.
-    now += CREATE_WINDOW;
+    assert_eq!(retry, Retry::At(now + CREATE_WINDOW));
+    // After CREATE_WINDOW elapses from `flipper_start`, all budgets recover.
+    now = flipper_start + CREATE_WINDOW;
     browsers.room.set_now(now);
     browsers.open("churn", &element("recovered", None)).unwrap();
     browsers.open("flipper", &toggle(next_key)).unwrap();
     browsers.open("fresh", &element("x", None)).unwrap();
+    let (_, retry) = browsers.pages();
+    assert_eq!(retry, Retry::None);
 }
 
 #[test]
