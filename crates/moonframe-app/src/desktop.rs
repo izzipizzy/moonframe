@@ -2,19 +2,24 @@
 //! helper. Never run an executable or open a path named in a Luau request.
 use {
     crate::Moonframe,
-    moonframe_audio::{PreviewError, PreviewPlayer, SystemBackend},
+    moonframe_audio::{AudioBackend, PreviewError, PreviewPlayer, SystemBackend},
     moonframe_core::Workspace,
     moonframe_desktop::{
         Error, MAX_BYTES, State,
-        transport::{self, Outcome, Peer, Playback},
+        transport::{
+            self, ControlledPlayback, Outcome, Peer, PeerControl, Playback, TransportStatus,
+        },
     },
     moonframe_fs::offer::{self, WavOffer},
-    moonframe_providers::desktop::{DesktopHost, Selection},
+    moonframe_providers::desktop::{DesktopHost, PlaybackControl, PlaybackStatus, Selection},
     std::{
         env,
         path::{Path, PathBuf},
         process::{Command, ExitCode},
-        sync::atomic::{AtomicBool, Ordering},
+        sync::{
+            Arc,
+            atomic::{AtomicBool, Ordering},
+        },
     },
 };
 
@@ -33,7 +38,10 @@ pub(super) fn install(app: Moonframe) -> Moonframe {
     }
     let player = Workspace::open(path, false);
     match DesktopHost::player(&player, "browser", capture, play) {
-        Ok(host) => app.desktop(host.with_player_drop(main, capture_drop)),
+        Ok(host) => app.desktop(
+            host.with_player_drop(main, capture_drop)
+                .with_controlled_play(play_controlled),
+        ),
         Err(_) => app,
     }
 }
@@ -96,6 +104,73 @@ fn play(bytes: &[u8], op: &str, stop: &AtomicBool, started: &dyn Fn()) -> Result
     }
 }
 
+struct PeerControlAdapter(PeerControl);
+
+impl PlaybackControl for PeerControlAdapter {
+    fn pause(&self) -> Result<(), Error> {
+        self.0.pause().map_err(|_| Error::Unavailable)
+    }
+
+    fn resume(&self) -> Result<(), Error> {
+        self.0.resume().map_err(|_| Error::Unavailable)
+    }
+
+    fn seek(&self, frame: u64) -> Result<(), Error> {
+        self.0.seek(frame).map_err(|_| Error::Unavailable)
+    }
+
+    fn cancel(&self) {
+        self.0.cancel();
+    }
+}
+
+fn play_controlled(
+    bytes: &[u8],
+    op: &str,
+    stop: &AtomicBool,
+    on_start: &dyn Fn(Arc<dyn PlaybackControl>),
+    on_status: &dyn Fn(PlaybackStatus),
+) -> Result<State, Error> {
+    let mut command = Command::new(env::current_exe().map_err(|_| Error::Unavailable)?);
+    command.arg("--desktop-player-transport-peer");
+    let peer = Peer::spawn(&mut command).map_err(|_| Error::Unavailable)?;
+    match peer
+        .play_controlled(
+            op,
+            bytes,
+            stop,
+            |ctrl| on_start(Arc::new(PeerControlAdapter(ctrl))),
+            |status| {
+                on_status(PlaybackStatus {
+                    playing: status.playing,
+                    position: status.position,
+                    total: status.total,
+                    sample_rate: status.sample_rate,
+                });
+            },
+        )
+        .map_err(|_| Error::Unavailable)?
+    {
+        Outcome::Completed => Ok(State::Completed),
+        Outcome::Cancelled => Ok(State::Cancelled),
+        Outcome::Unknown => Ok(State::Unknown),
+        Outcome::Failed(code) => Err(match code.as_str() {
+            "invalid" => Error::Invalid,
+            "too_large" => Error::TooLarge,
+            _ => Error::DeviceFailed,
+        }),
+    }
+}
+
+fn map_preview_error(error: PreviewError) -> String {
+    match error {
+        PreviewError::Device => "device_failed",
+        PreviewError::TooLarge => "too_large",
+        PreviewError::Invalid => "invalid",
+    }
+    .to_owned()
+}
+
 struct Playing(PreviewPlayer);
 
 impl Playback for Playing {
@@ -104,18 +179,69 @@ impl Playback for Playing {
     }
 }
 
+struct ControlledPlaying<B: AudioBackend> {
+    player: PreviewPlayer,
+    backend: B,
+}
+
+impl<B: AudioBackend> Playback for ControlledPlaying<B> {
+    fn finished(&mut self) -> Result<bool, String> {
+        self.player.finished().map_err(|_| "device_failed".into())
+    }
+}
+
+impl<B: AudioBackend> ControlledPlayback for ControlledPlaying<B> {
+    fn status(&self) -> TransportStatus {
+        TransportStatus {
+            playing: self.player.is_playing(),
+            position: self.player.playhead_frame() as u64,
+            total: self.player.total_frames() as u64,
+            sample_rate: self.player.sample_rate(),
+        }
+    }
+
+    fn pause(&mut self) -> Result<TransportStatus, String> {
+        self.player.pause();
+        Ok(self.status())
+    }
+
+    fn resume(&mut self) -> Result<TransportStatus, String> {
+        self.player
+            .resume(&self.backend)
+            .map_err(map_preview_error)?;
+        Ok(self.status())
+    }
+
+    fn seek(&mut self, frame: u64) -> Result<TransportStatus, String> {
+        let target = usize::try_from(frame).unwrap_or(usize::MAX);
+        self.player
+            .seek(&self.backend, target)
+            .map_err(map_preview_error)?;
+        Ok(self.status())
+    }
+}
+
 pub(super) fn serve() -> ExitCode {
     let result = transport::serve(|bytes| {
         PreviewPlayer::start(&SystemBackend, bytes)
             .map(Playing)
-            .map_err(|e| {
-                match e {
-                    PreviewError::Device => "device_failed",
-                    PreviewError::TooLarge => "too_large",
-                    PreviewError::Invalid => "invalid",
-                }
-                .to_owned()
+            .map_err(map_preview_error)
+    });
+    if result.is_ok() {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+pub(super) fn serve_controlled() -> ExitCode {
+    let result = transport::serve_controlled(|bytes| {
+        PreviewPlayer::start(&SystemBackend, bytes)
+            .map(|player| ControlledPlaying {
+                player,
+                backend: SystemBackend,
             })
+            .map_err(map_preview_error)
     });
     if result.is_ok() {
         ExitCode::SUCCESS

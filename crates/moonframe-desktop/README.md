@@ -66,3 +66,50 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
 - Never serialize clients, grants or permits. IDs and decimal counters can be
   serialized. They convey no authority. The crate does not install a host
   adapter, launch a helper or extend Luau or WIT on its own.
+
+## Application discovery, typed shelf and foreign exports
+
+- `AppDirectory` wraps a host `Registry` with an `AppPolicy` admitting
+  `AppIdentity::TrustedChild` or exact `AppIdentity::AuthenticatedPackage`
+  records (never a raw socket path, process name or Unix UID). `AppLease::reload`
+  validates every command and handler before swapping generations, keeping the
+  previous registrations intact on error.
+- `AppDirectory::choose` sorts equal titles by stable ID and returns
+  `Choice::Ambiguous` when two or more eligible receivers match without a saved
+  preference. Mint a fresh recipient-bound `Grant` strictly for the chosen
+  receiver via `AppDirectory::offer_to`; never infer a receiver from window focus.
+  Resolve durable `Shortcut` values against live instances on use.
+- `Shelf` stores ordered display references only (`stage`, `list`, `remove`,
+  `revoke`, `resolve`, `relink`), never paths, bytes or stored permits. Each
+  independent source registers a `ShelfOwner` under its `(HostId, ProviderId)`
+  `OwnerLease`. Dropping the lease marks staged items `Offline`; TTL expiry or
+  owner staleness marks them `Expired` (removable or relinkable); explicit
+  revocation marks them `Revoked`. `resolve` releases the shelf lock before
+  asking the owner again.
+- `ExportRegistry` converts a freshly resolved object into a standard
+  `ExportedPayload` (`media_type`, sanitized basename and bounded bytes) for
+  unprivileged foreign consumers via `WavExportAdapter`, `PlainTextExportAdapter`
+  or custom `ExportAdapter`s. `export_from_shelf` re-validates through the shelf
+  and fails closed on offline, expired or revoked entries.
+
+## Connected components and transport subscriptions
+
+- `ComponentRegistry::export` binds a validated `ComponentSpec` (ID, version,
+  bounded `SizeConstraints`, public read-only `StateSchema` and allowed
+  `TransportCommandKind`s) to one active `OperationId` and `TransportController`.
+  Dropping the `ComponentExport` lease revokes all mounts without replaying audio.
+- `ComponentRegistry::mount` attaches a viewer under an explicit `MountBinding`
+  whose allowed commands are intersected with the export's spec (empty for a
+  read-only mount). Unknown component versions mount as a safe read-only
+  `Unavailable(Unsupported)` view with zero allowed commands.
+- `MountedComponent::send` rejects terminal and `Unknown` exports before calling
+  the controller, rejects mismatched-`op` controller replies with `Invalid`, and
+  never allows a stale reply to overwrite a newer seek or terminal state.
+- `TransportSubscription` coalesces updates to the latest snapshot, delivers
+  zero wakeups while hidden (`set_visible(false)`), delivers one coalesced
+  snapshot on unhide, and wakes blocked hidden or incompatible subscribers
+  immediately with `Unavailable` on revoke, disconnect, drop, or terminal state.
+- On Unix, `transport::serve_controlled` and `Peer::play_controlled` opt into
+  interactive pause, resume, seek and status frames over the same private socket
+  pair while keeping `transport::serve` and `Peer::play` unchanged. While
+  paused, both peers block on socket `read()` with zero idle polling.

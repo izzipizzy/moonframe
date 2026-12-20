@@ -17,6 +17,8 @@ mod click_held_bench;
 mod command_palette;
 mod component_capture;
 mod composer_field;
+#[cfg(feature = "desktop")]
+mod desktop_transport;
 #[cfg(all(feature = "desktop", feature = "wasm"))]
 mod desktop_wasm;
 #[cfg(feature = "studio")]

@@ -3519,6 +3519,12 @@ alive across redraws and grant one selected revision to one receiver. Call
 `DesktopClient` methods on a worker. Keep grants through transfer. Never put
 clients, permits or paths into Luau messages as proof of authorization. Reuse
 the request ID on retries and inspect unknown outcomes before starting new work.
+For multi-app discovery and staging, use host-scoped `AppDirectory` (explicit
+choice when multiple players match, authenticated identity policy, atomic
+reloads), `Shelf` (ordered display references only, independent `ShelfOwner`
+leases, explicit offline/expired/revoked states and relink), and `ExportRegistry`
+(deliberate standard representations with sanitized basenames for foreign
+consumers). Keep Cabinet's local path shelf and #465 native file handoff intact.
 
 **Cargo features: keep every default.** An app on the library (a Rust
 crate depending on `moonframe`) keeps Moonframe's default features: they
@@ -3681,8 +3687,12 @@ instead.
 | `just ci` | format check, lint, tests, types, providers, check |
 
 For optional Player integration see `docs/desktop-commands.md`. Gate UI
-on `app.desktop.available` and the playback flag. Use a local selection
-ticket, never a path. Route each new user action through a checked control.
+on `app.desktop.available` and the playback flag (`playback`, `drop_playback`,
+`transport`). Use a local selection ticket, never a path. Route each new user
+action through a checked control. When `app.desktop.features.transport` is true,
+use the bundled `player-transport` component for inline and detached mod-window
+controls (`mount`, `control`, `visibility`, `unmount`), keeping unknown schema
+versions in a safe unavailable state.
 
 The paired [Player example](../../../examples/player/README.md) exercises
 the same command on GPUI and Rune. Keep the ordinary Open route available

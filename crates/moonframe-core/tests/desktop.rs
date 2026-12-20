@@ -280,3 +280,123 @@ fn preview_and_replacement_owners_cannot_receive_another_instances_reply() {
         Some(Data::Integer(1))
     );
 }
+
+#[test]
+fn component_declarations_and_transport_requests_are_validated_and_protected() {
+    let dir = tempfile::tempdir().unwrap();
+    let src = r#"
+        return mod {
+            desktop = {
+                commands = {
+                    {
+                        id = "audio.play-object", title_key = "player.play", scope = "app",
+                        accepts = { kind = "audio", representation = "audio/wav" }, effect = "preview",
+                    },
+                },
+                components = {
+                    {
+                        id = "player.transport",
+                        version = 1,
+                        title_key = "player.transport",
+                        size = { min_width = 280, min_height = 120, default_width = 360, default_height = 160, max_width = 640, max_height = 320 },
+                        state_schema = { name = "player.transport", version = 1, fields = { "state", "position", "duration", "sample_rate", "op", "seq" } },
+                        commands = { "pause", "resume", "seek", "stop" },
+                    },
+                },
+            },
+            init = function() return { forged = 0 } end,
+            update = function(state, msg)
+                if type(msg) == "table" and msg.desktop and msg.desktop.transport then
+                    state.forged += 1
+                elseif msg == "control" then
+                    return state, { { to = "app:desktop", msg = { method = "control", mount = "m1", command = "seek", frame = 48000 } } }
+                elseif msg == "hide" then
+                    return state, { { to = "app:desktop", msg = { method = "visibility", mount = "m1", visible = false } } }
+                end
+            end,
+            view = function() return ui.text "player" end,
+        }
+    "#;
+    write(dir.path(), "main.luau", src);
+    let mut ws = Workspace::open(dir.path(), false);
+    assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+    assert_eq!(ws.desktop_components().len(), 1);
+    assert_eq!(ws.desktop_components()[0].id, "player.transport");
+    assert_eq!(ws.desktop_components()[0].version, 1);
+
+    // Malformed reload preserves previous valid component descriptor.
+    write(
+        dir.path(),
+        "main.luau",
+        &src.replace("default_width = 360", "default_width = 100"),
+    );
+    ws.reload();
+    assert!(!ws.problems().is_empty());
+    assert_eq!(ws.desktop_components().len(), 1);
+    assert_eq!(ws.desktop_components()[0].size.default_width, 360);
+
+    // Forged transport reply from a mod or provider is dropped.
+    let forged = Data::map([("desktop", Data::map([("transport", Data::from("fake"))]))]);
+    ws.send(SHELL, SHELL, forged.clone());
+    ws.send("provider:fake", SHELL, forged);
+    assert_eq!(
+        ws.slot(SHELL).unwrap().state_field("forged"),
+        Some(Data::Integer(0))
+    );
+
+    // Control requires a real user gesture; visibility does not.
+    ws.send(SHELL, SHELL, "control".into());
+    assert!(ws.take_requests().is_empty());
+    ws.dispatch(SHELL, &Action::Send {
+        to: None,
+        msg: "control".into(),
+    });
+    assert!(matches!(
+        &ws.take_requests()[..],
+        [(owner, Request::Desktop(DesktopRequest::Control { mount, command, frame: Some(48000), .. }))]
+        if owner == SHELL && mount == "m1" && command == "seek"
+    ));
+    ws.send(SHELL, SHELL, "hide".into());
+    assert!(matches!(
+        &ws.take_requests()[..],
+        [(owner, Request::Desktop(DesktopRequest::Visibility { mount, visible: false, .. }))]
+        if owner == SHELL && mount == "m1"
+    ));
+
+    // Reject cross-method / invalid control fields.
+    assert!(
+        Request::parse(
+            "desktop",
+            &Data::map([
+                ("method", "control".into()),
+                ("mount", "m1".into()),
+                ("command", "pause".into()),
+                ("frame", Data::Integer(10)),
+            ])
+        )
+        .is_err()
+    );
+    assert!(
+        Request::parse(
+            "desktop",
+            &Data::map([
+                ("method", "control".into()),
+                ("mount", "m1".into()),
+                ("command", "seek".into()),
+                ("frame", Data::Integer(-1)),
+            ])
+        )
+        .is_err()
+    );
+    assert!(
+        Request::parse(
+            "desktop",
+            &Data::map([
+                ("method", "control".into()),
+                ("mount", "m1".into()),
+                ("command", "record".into()),
+            ])
+        )
+        .is_err()
+    );
+}

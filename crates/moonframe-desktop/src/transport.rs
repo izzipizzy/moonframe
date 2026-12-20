@@ -10,12 +10,14 @@
 //! [Outcome::Unknown] automatically. It may have produced sound already.
 
 // keep-sorted start
+mod control;
 mod frame;
 mod peer;
 mod stream;
 // keep-sorted end
 
 pub use {
+    control::{ControlledPlayback, PeerControl, TransportStatus, serve_controlled},
     peer::{Outcome, Peer},
     stream::{Playback, serve},
 };

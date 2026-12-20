@@ -431,6 +431,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`huddle-bar`](#huddle-bar) | Controls | Pinned at the bottom of a chat sidebar while the user is in a voice channel or huddle so they can monitor connection quality and toggle audio, video, screen sharing or leave without leaving their current text channel. Pair with `voice-channel-item` and `call-stage`. |
 | [`icon-button`](#icon-button) | Controls | An action or toggle shown only as an icon: in a title bar, a panel header, a toolbar. Always give a `tooltip`. For buttons with words use `ui.button` or `toolbar`; for back/forward use `nav-buttons`; for joined icon choices use `button-group`. |
 | [`picker`](#picker) | Controls | A property of a record set from many options: assignee, labels, project, status, priority, "blocked by", in a task's detail panel or a row. For a setting in a form use `dropdown`; for a filter over a list use `filter-dropdown`; for 2 to 4 short choices use `segmented`; for addresses use `recipient-field`. |
+| [`player-transport`](#player-transport) | Controls | Presenting a live desktop preview playback session in Player, a detached mod window, or inline in Cabinet. Contains no recorder, microphone or file-access controls. |
 | [`segmented`](#segmented) | Controls | A setting with 2 to 4 short, mutually exclusive values (Light / Dark / System, All / Mine). For more or longer options use `dropdown`; for a vertical list with descriptions use `radio-group`; for switching documents or views use `tabs`; for actions rather than a choice use `button-group`. |
 | [`t3-composer`](#t3-composer) | Controls | Draw inside the mod enabled as the T3 writer. Handle project, draft, picker and cancel messages locally and observe app.t3.results[id] for delivery. |
 | [`toolbar`](#toolbar) | Controls | A row of small quiet buttons above a panel or list. For icon-only buttons use `icon-button`; for one-of-many choices use `segmented`. |
@@ -1678,6 +1679,56 @@ picker {
 ```
 
 A whole mod using it, with state: `app/components/demos/picker.luau`.
+
+#### `player-transport`
+
+**Player Transport.** Bundled connected playback transport presentation with pause/resume, seek scrub bar, tabular timecode and detach/close controls. Unknown schema versions render a safe unavailable state.
+
+**When:** Presenting a live desktop preview playback session in Player, a detached mod window, or inline in Cabinet. Contains no recorder, microphone or file-access controls.
+
+| Prop | Meaning |
+| --- | --- |
+| `close_msg` | optional message sent to close and unmount a detached window without stopping playback |
+| `code` | optional public error code when failed or unavailable |
+| `commands` | map of authorized commands (pause, resume, seek, stop); omit for read-only mode |
+| `compact` | true for a single-row inline bar (such as Cabinet's browser) |
+| `detach_msg` | optional message sent to detach or focus the controls window |
+| `detached` | true when the detached controls window is open |
+| `duration` | total audio duration in frames (default 0) |
+| `hidden` | true when live updates are paused because controls are hidden |
+| `pause_msg` | message sent when Pause is clicked |
+| `position` | current playhead position in frames (default 0) |
+| `resume_msg` | message sent when Play / Resume is clicked |
+| `sample_rate` | audio sample rate in Hz used for timecode display (default 0) |
+| `seek_back_msg` | optional message sent when stepping back |
+| `seek_forward_msg` | optional message sent when stepping forward |
+| `seek_msg` | message sent when the scrub bar is dragged or clicked (host adds value and phase) |
+| `state` | transport state: playing, paused, completed, cancelled, failed, unknown, unavailable or idle |
+| `stop_msg` | message sent when Stop is clicked |
+| `title` | optional display label for the playing item (never a filesystem path) |
+| `to` | optional mod target for control messages |
+| `toggle_visibility_msg` | optional message sent to hide or show live transport updates |
+| `version` | transport schema version (only version 1 is supported; unknown versions render an unavailable view) |
+
+**Styles:** `.pt-bar` `.pt-card` `.pt-fill` `.pt-thumb` `.pt-time` `.pt-track`
+
+```lua
+local player_transport = use "player-transport"
+
+player_transport {
+	version = t.version,
+	state = t.state,
+	position = t.position,
+	duration = t.duration,
+	sample_rate = t.sample_rate,
+	title = "Pacific.wav",
+	commands = t.commands,
+	pause_msg = { action = "desktop.transport", command = "pause" },
+	resume_msg = { action = "desktop.transport", command = "resume" },
+	seek_msg = { action = "desktop.transport", command = "seek" },
+	stop_msg = { action = "desktop.transport", command = "stop" },
+}
+```
 
 #### `segmented`
 

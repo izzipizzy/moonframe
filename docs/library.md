@@ -33,10 +33,13 @@ The new crate is [examples/host](../examples/host), renamed.
 ## Desktop commands from Rust
 
 The optional [moonframe-desktop contracts](../crates/moonframe-desktop/README.md)
-let a host register commands, approve a specific object revision for a chosen
-receiver, and observe cancellable operations. Use one client per authenticated
-connection on a worker. Registration and read grants stay in the trusted host.
-The crate alone leaves existing applications and provider interfaces unchanged.
+let a host register commands and authenticated applications (`AppDirectory`),
+stage ordered display references on a host-scoped typed `Shelf` with independent
+owners, export standard representations (`ExportRegistry`) to unprivileged
+consumers, approve a specific object revision for a chosen receiver, and observe
+cancellable operations. Use one client per authenticated connection on a worker.
+Registration and read grants stay in the trusted host. The crate alone leaves
+existing applications and provider interfaces unchanged.
 With the optional `desktop` feature enabled, both GPUI and Rune hosts also
 support `.desktop_capabilities(DesktopCapabilities)` to expose per-instance
 `desktop.objects` and `desktop.actions` capabilities to Wasm and portable
@@ -726,5 +729,6 @@ removed, it is an unknown key whose suggestion still names the replacement.
 Unknown keys are never tolerated silently: an element that has one draws a
 warning sign and is reported.
 
-For Luau declarations, owner checks, cancellation and opt-in provider
-wiring, see [Desktop commands](desktop-commands.md).
+For Luau declarations, connected component descriptors, transport
+subscriptions, owner checks, cancellation and opt-in provider wiring, see
+[Desktop commands](desktop-commands.md).

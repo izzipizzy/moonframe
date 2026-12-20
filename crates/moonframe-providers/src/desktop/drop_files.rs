@@ -80,9 +80,10 @@ impl DesktopSession {
             return reject(Error::Unsupported);
         }
 
+        let capture = binding.capture;
         // An OS gesture is never retried by request ID. Keep only the latest
         // admitted job for cancellation and leave it intact on a busy drop.
-        if self.start(ws, &job, &send, || (binding.capture)(path)) {
+        if self.start(ws, &job, &send, || capture(path)) {
             self.active_drop = Some(job);
         }
     }
