@@ -6,22 +6,25 @@
 //! apps, and exposes only display metadata and explicit user actions to one
 //! approved UI owner mod. Never exposes paths, raw bytes or permits to Luau.
 use {
-    crate::native::{Handle, Native},
+    crate::native::{Handle, Native, Origin},
     moonframe_core::{Data, DesktopCommand, DesktopScope, Workspace},
     moonframe_desktop::{
-        AppCandidate, AppDescriptor, AppDirectory, AppId, Choice, CommandId, CommandRef,
-        CommandSpec, DesktopClient, Effect, Error, ExportRegistry, ExportedPayload, InputSpec,
-        InstanceId, Invocation, Kind, MAX_BYTES, RequestId, Scope, Shelf, ShelfItem, ShelfItemId,
-        ShelfState, State,
+        AppCandidate, AppDescriptor, AppDirectory, AppId, ChangeGuard, Choice, CommandId,
+        CommandRef, CommandSpec, DesktopClient, Effect, Error, ExportRegistry, ExportedPayload,
+        Grant, InputSpec, InstanceId, Invocation, Kind, MAX_BYTES, OperationId, RequestId, Scope,
+        Shelf, ShelfItem, ShelfItemId, ShelfState, Snapshot, State,
     },
     std::{
-        sync::{Arc, Mutex},
+        collections::BTreeMap,
+        sync::{Arc, Condvar, Mutex, PoisonError},
+        thread::{self, JoinHandle},
         time::Duration,
     },
 };
 
 const PLAY_COMMAND: &str = "audio.play-object";
 const DEFAULT_RELINK_TTL: Duration = Duration::from_secs(300);
+const MAX_ACTIVE_TRANSFERS: usize = 16;
 
 /// Convert a loaded root mod's static `desktop.commands` table into a validated
 /// [`AppDescriptor`]. The caller still pairs it with a host-verified
@@ -115,7 +118,9 @@ impl DesktopShelfHost {
             allowed_owner: allowed_owner.into(),
             foreign_sink,
             client: self.directory.registry().client(),
-            pending_grants: Mutex::new(Vec::new()),
+            active_transfers: Arc::default(),
+            last_published: Arc::default(),
+            sync: None,
         }
     }
 
@@ -160,23 +165,87 @@ impl DesktopShelfHost {
     }
 }
 
+struct ActiveTransfer {
+    item: ShelfItemId,
+    _grant: Grant,
+}
+
+#[derive(Default)]
+struct SyncState {
+    dirty: bool,
+    closed: bool,
+}
+
+struct SyncSignal {
+    state: Mutex<SyncState>,
+    changed: Condvar,
+}
+
+impl SyncSignal {
+    fn wake(&self) {
+        let mut guard = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        guard.dirty = true;
+        self.changed.notify_one();
+    }
+
+    fn close(&self) {
+        let mut guard = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        guard.closed = true;
+        self.changed.notify_all();
+    }
+}
+
+struct SyncWorker {
+    signal: Arc<SyncSignal>,
+    _guards: [ChangeGuard; 2],
+    thread: Option<JoinHandle<()>>,
+}
+
+impl Drop for SyncWorker {
+    fn drop(&mut self) {
+        self.signal.close();
+        if let Some(thread) = self.thread.take() {
+            let _ = thread.join();
+        }
+    }
+}
+
 /// Native provider exposing host-scoped shelf operations to one approved mod.
 pub struct ShelfProvider {
     host: DesktopShelfHost,
     allowed_owner: String,
     foreign_sink: ForeignConsumer,
     client: moonframe_desktop::Client,
-    // Retain grants only while their active operation reads bytes; clear on drop.
-    pending_grants: Mutex<Vec<moonframe_desktop::Grant>>,
+    active_transfers: Arc<Mutex<BTreeMap<OperationId, ActiveTransfer>>>,
+    last_published: Arc<Mutex<Option<Data>>>,
+    sync: Option<SyncWorker>,
+}
+
+impl Drop for ShelfProvider {
+    fn drop(&mut self) {
+        self.sync.take();
+        if let Ok(mut transfers) = self.active_transfers.lock() {
+            transfers.clear();
+        }
+    }
 }
 
 impl Native for ShelfProvider {
-    fn start(&mut self, host: &Handle) -> Result<(), String> {
-        host.publish(self.host.snapshot());
+    fn start(&mut self, handle: &Handle) -> Result<(), String> {
+        self.start_sync_worker(handle);
+        publish_if_changed(&self.host, &self.last_published, handle);
         Ok(())
     }
 
-    fn tick(&mut self, _host: &Handle) {}
+    fn needs_tick(&self) -> bool {
+        // The dedicated worker sleeps until a change or the next expiry.
+        // Fall back to ticks only if its thread could not be started.
+        self.sync.as_ref().is_none_or(|sync| sync.thread.is_none())
+    }
+
+    fn tick(&mut self, handle: &Handle) {
+        publish_if_changed(&self.host, &self.last_published, handle);
+    }
 
     fn receive(&mut self, handle: &Handle, from: &str, message: Data) {
         let origin = handle.origin();
@@ -201,29 +270,139 @@ impl Native for ShelfProvider {
         };
         let reply = match action {
             "refresh" => {
-                handle.publish(self.host.snapshot());
+                publish_if_changed(&self.host, &self.last_published, handle);
                 return;
             },
-            "remove" => self.handle_remove(&request, &message),
-            "revoke" => self.handle_revoke(&request, &message),
-            "relink" => self.handle_relink(&request, &message),
-            "set_preference" => self.handle_set_preference(&request, &message),
-            "clear_preference" => self.handle_clear_preference(&request, &message),
-            "choose_play" => self.handle_choose_play(&request, &message),
-            "pick_player" => self.handle_pick_player(&request, &message),
-            "export_foreign" => self.handle_export_foreign(&request, &message),
-            _ => reply_error(&request, "invalid", Error::Invalid),
+            "remove" => Some(self.handle_remove(&request, &message)),
+            "revoke" => Some(self.handle_revoke(&request, &message)),
+            "relink" => Some(self.handle_relink(&request, &message)),
+            "set_preference" => Some(self.handle_set_preference(&request, &message)),
+            "clear_preference" => Some(self.handle_clear_preference(&request, &message)),
+            "choose_play" => self.handle_choose_play(handle, origin, from, &request, &message),
+            "pick_player" => self.handle_pick_player(handle, origin, from, &request, &message),
+            "export_foreign" => Some(self.handle_export_foreign(&request, &message)),
+            _ => Some(reply_error(&request, "invalid", Error::Invalid)),
         };
-        handle.publish(self.host.snapshot());
-        send_reply(handle, origin, from, reply);
+        publish_if_changed(&self.host, &self.last_published, handle);
+        if let Some(reply) = reply {
+            send_reply(handle, origin, from, reply);
+        }
     }
 }
 
 impl ShelfProvider {
+    fn start_sync_worker(&mut self, handle: &Handle) {
+        self.sync.take();
+        let signal = Arc::new(SyncSignal {
+            state: Mutex::default(),
+            changed: Condvar::new(),
+        });
+        let wake_shelf = signal.clone();
+        let shelf_guard = self.host.shelf.on_change(Arc::new(move || {
+            wake_shelf.wake();
+        }));
+        let wake_dir = signal.clone();
+        let dir_guard = self.host.directory.on_change(Arc::new(move || {
+            wake_dir.wake();
+        }));
+
+        let worker_signal = signal.clone();
+        let host = self.host.clone();
+        let last_published = self.last_published.clone();
+        let handle = handle.clone();
+        let thread = thread::Builder::new()
+            .name("desktop-shelf-sync".into())
+            .spawn(move || {
+                loop {
+                    // Read the deadline first. An item expiring during publication
+                    // then either appears expired or causes an immediate wake.
+                    let next_expiry = host.shelf.next_expiry();
+                    publish_if_changed(&host, &last_published, &handle);
+                    let mut guard = worker_signal
+                        .state
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner);
+                    if guard.closed {
+                        break;
+                    }
+                    if !guard.dirty {
+                        guard = match next_expiry {
+                            Some(deadline) => {
+                                let wait = deadline.saturating_duration_since(host.shelf.now());
+                                if wait.is_zero() {
+                                    guard
+                                } else {
+                                    worker_signal
+                                        .changed
+                                        .wait_timeout(guard, wait)
+                                        .unwrap_or_else(PoisonError::into_inner)
+                                        .0
+                                }
+                            },
+                            None => worker_signal
+                                .changed
+                                .wait(guard)
+                                .unwrap_or_else(PoisonError::into_inner),
+                        };
+                    }
+                    if guard.closed {
+                        break;
+                    }
+                    guard.dirty = false;
+                    drop(guard);
+                }
+            })
+            .ok();
+
+        self.sync = Some(SyncWorker {
+            signal,
+            _guards: [shelf_guard, dir_guard],
+            thread,
+        });
+    }
+
+    fn revoke_active_grants(&self, id: &ShelfItemId) {
+        let removed: Vec<ActiveTransfer> = {
+            let mut transfers = self
+                .active_transfers
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            let matching: Vec<OperationId> = transfers
+                .iter()
+                .filter_map(|(&op, transfer)| (&transfer.item == id).then_some(op))
+                .collect();
+            matching
+                .into_iter()
+                .filter_map(|op| transfers.remove(&op))
+                .collect()
+        };
+        drop(removed);
+    }
+
+    fn prune_finished_transfers(&self) -> usize {
+        let mut transfers = self
+            .active_transfers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        let finished: Vec<OperationId> = transfers
+            .keys()
+            .copied()
+            .filter(|&op| match self.client.status(op) {
+                Ok(snapshot) => snapshot.state.is_terminal(),
+                Err(_) => true,
+            })
+            .collect();
+        for op in finished {
+            transfers.remove(&op);
+        }
+        transfers.len()
+    }
+
     fn handle_remove(&self, request: &str, msg: &Data) -> Data {
         let Ok(id) = parse_item_id(msg) else {
             return reply_error(request, "failed", Error::Invalid);
         };
+        self.revoke_active_grants(&id);
         match self.host.shelf.remove(&id) {
             Ok(removed) => Data::map([
                 ("request", request.into()),
@@ -238,6 +417,7 @@ impl ShelfProvider {
         let Ok(id) = parse_item_id(msg) else {
             return reply_error(request, "failed", Error::Invalid);
         };
+        self.revoke_active_grants(&id);
         match self.host.shelf.revoke(&id) {
             Ok(item) => Data::map([
                 ("request", request.into()),
@@ -301,38 +481,46 @@ impl ShelfProvider {
         ])
     }
 
-    fn handle_choose_play(&self, request: &str, msg: &Data) -> Data {
+    fn handle_choose_play(
+        &self,
+        handle: &Handle,
+        origin: Origin,
+        from: &str,
+        request: &str,
+        msg: &Data,
+    ) -> Option<Data> {
         let Ok(id) = parse_item_id(msg) else {
-            return reply_error(request, "failed", Error::Invalid);
+            return Some(reply_error(request, "failed", Error::Invalid));
         };
         let command_str = field_str(msg, "command").unwrap_or(PLAY_COMMAND);
         let Ok(command) = CommandId::new(command_str) else {
-            return reply_error(request, "failed", Error::Invalid);
+            return Some(reply_error(request, "failed", Error::Invalid));
         };
         let item = match self.host.shelf.get(&id) {
             Ok(item) => item,
-            Err(err) => return reply_error(request, "failed", err),
+            Err(err) => return Some(reply_error(request, "failed", err)),
         };
         match item.state {
-            ShelfState::Revoked => return reply_error(request, "failed", Error::Denied),
-            ShelfState::Expired => return reply_error(request, "failed", Error::Stale),
-            ShelfState::Offline => return reply_error(request, "failed", Error::Unavailable),
+            ShelfState::Revoked => return Some(reply_error(request, "failed", Error::Denied)),
+            ShelfState::Expired => return Some(reply_error(request, "failed", Error::Stale)),
+            ShelfState::Offline => return Some(reply_error(request, "failed", Error::Unavailable)),
             ShelfState::Active => {},
         }
-        let Some(representation) = item.representations.first() else {
-            return reply_error(request, "failed", Error::Unsupported);
-        };
-        let choice = match self
-            .host
-            .directory
-            .choose(&item.object.kind, representation, &command)
-        {
-            Ok(choice) => choice,
-            Err(err) => return reply_error(request, "failed", err),
-        };
+        if item.representations.is_empty() {
+            return Some(reply_error(request, "failed", Error::Unsupported));
+        }
+        let choice =
+            match self
+                .host
+                .directory
+                .choose_any(&item.object.kind, &item.representations, &command)
+            {
+                Ok(choice) => choice,
+                Err(err) => return Some(reply_error(request, "failed", err)),
+            };
         match choice {
-            Choice::None => reply_error(request, "failed", Error::Unavailable),
-            Choice::Ambiguous(candidates) => Data::map([
+            Choice::None => Some(reply_error(request, "failed", Error::Unavailable)),
+            Choice::Ambiguous(candidates) => Some(Data::map([
                 ("request", request.into()),
                 ("status", "choose".into()),
                 ("item", item.id.as_str().into()),
@@ -341,25 +529,39 @@ impl ShelfProvider {
                     "candidates",
                     Data::List(candidates.iter().map(candidate_data).collect()),
                 ),
-            ]),
-            Choice::Single(chosen) | Choice::Preferred { chosen, .. } => {
-                self.dispatch_to_candidate(request, &id, &chosen.app, &chosen.offer.target)
-            },
+            ])),
+            Choice::Single(chosen) | Choice::Preferred { chosen, .. } => self
+                .dispatch_to_candidate(
+                    handle,
+                    origin,
+                    from,
+                    request,
+                    &id,
+                    &chosen.app,
+                    &chosen.offer.target,
+                ),
         }
     }
 
-    fn handle_pick_player(&self, request: &str, msg: &Data) -> Data {
+    fn handle_pick_player(
+        &self,
+        handle: &Handle,
+        origin: Origin,
+        from: &str,
+        request: &str,
+        msg: &Data,
+    ) -> Option<Data> {
         let Ok(id) = parse_item_id(msg) else {
-            return reply_error(request, "failed", Error::Invalid);
+            return Some(reply_error(request, "failed", Error::Invalid));
         };
         let Some(instance_str) = field_str(msg, "instance") else {
-            return reply_error(request, "failed", Error::Invalid);
+            return Some(reply_error(request, "failed", Error::Invalid));
         };
         let Some(app_str) = field_str(msg, "app") else {
-            return reply_error(request, "failed", Error::Invalid);
+            return Some(reply_error(request, "failed", Error::Invalid));
         };
         let Some(gen_str) = field_str(msg, "generation") else {
-            return reply_error(request, "failed", Error::Invalid);
+            return Some(reply_error(request, "failed", Error::Invalid));
         };
         let command_str = field_str(msg, "command").unwrap_or(PLAY_COMMAND);
         let (Ok(instance), Ok(app), Ok(command), Ok(generation)) = (
@@ -368,7 +570,7 @@ impl ShelfProvider {
             CommandId::new(command_str),
             gen_str.parse::<u64>(),
         ) else {
-            return reply_error(request, "failed", Error::Invalid);
+            return Some(reply_error(request, "failed", Error::Invalid));
         };
         let target = CommandRef {
             instance,
@@ -376,22 +578,29 @@ impl ShelfProvider {
             generation,
             document: None,
         };
-        self.dispatch_to_candidate(request, &id, &app, &target)
+        self.dispatch_to_candidate(handle, origin, from, request, &id, &app, &target)
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn dispatch_to_candidate(
         &self,
+        handle: &Handle,
+        origin: Origin,
+        from: &str,
         request: &str,
         id: &ShelfItemId,
         app: &AppId,
         target: &CommandRef,
-    ) -> Data {
+    ) -> Option<Data> {
         let Ok(req_id) = RequestId::new(request) else {
-            return reply_error(request, "failed", Error::Invalid);
+            return Some(reply_error(request, "failed", Error::Invalid));
         };
+        if self.prune_finished_transfers() >= MAX_ACTIVE_TRANSFERS {
+            return Some(reply_error(request, "failed", Error::Busy));
+        }
         let resolved = match self.host.shelf.resolve(id) {
             Ok(resolved) => resolved,
-            Err(err) => return reply_error(request, "failed", err),
+            Err(err) => return Some(reply_error(request, "failed", err)),
         };
         let grant = match self.host.directory.offer_to(
             &self.client,
@@ -400,7 +609,7 @@ impl ShelfProvider {
             resolved.source,
         ) {
             Ok(grant) => grant,
-            Err(err) => return reply_error(request, "failed", err),
+            Err(err) => return Some(reply_error(request, "failed", err)),
         };
         let op = match self.client.invoke(Invocation {
             request: req_id,
@@ -408,41 +617,80 @@ impl ShelfProvider {
             object: Some(resolved.object),
         }) {
             Ok(op) => op,
-            Err(err) => return reply_error(request, "failed", err),
+            Err(err) => return Some(reply_error(request, "failed", err)),
         };
-        if let Ok(mut grants) = self.pending_grants.lock() {
-            // Keep only the latest grant if the handler runs asynchronously; drop finished ones.
-            if grants.len() >= 16 {
-                grants.remove(0);
-            }
-            grants.push(grant);
-        }
         let snapshot = match self.client.status(op) {
             Ok(snap) => snap,
-            Err(err) => return reply_error(request, "failed", err),
+            Err(err) => return Some(reply_error(request, "failed", err)),
         };
-        let state = match snapshot.state {
-            State::Accepted => "accepted",
-            State::Running => "running",
-            State::Completed => "completed",
-            State::Failed => "failed",
-            State::Cancelled => "cancelled",
-            State::Unknown => "unknown",
-        };
-        Data::map([
-            ("request", request.into()),
-            ("status", state.into()),
-            ("item", id.as_str().into()),
-            ("player", app.as_str().into()),
-            ("op", op.to_string().into()),
-            ("seq", snapshot.seq.to_string().into()),
-            (
-                "code",
-                snapshot
-                    .code
-                    .map_or(Data::Nil, |code| Data::String(code.code().to_owned())),
-            ),
-        ])
+        let initial = snapshot_reply(request, id, app, op, &snapshot);
+
+        if snapshot.state.is_terminal() {
+            // Release completed grant immediately so the same item can be replayed cleanly.
+            drop(grant);
+            return Some(initial);
+        }
+
+        let mut transfers = self
+            .active_transfers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        if transfers.len() >= MAX_ACTIVE_TRANSFERS {
+            drop(transfers);
+            drop(grant);
+            return Some(reply_error(request, "failed", Error::Busy));
+        }
+        transfers.insert(op, ActiveTransfer {
+            item: id.clone(),
+            _grant: grant,
+        });
+        drop(transfers);
+
+        // Send the initial accepted/running reply BEFORE spawning the watcher
+        // so asynchronous completion or failure can never arrive out of order.
+        send_reply(handle, origin, from, initial);
+
+        if let Ok(mut subscription) = self.client.watch(op, snapshot.seq) {
+            let transfers = self.active_transfers.clone();
+            let handle = handle.clone();
+            let to = from.to_owned();
+            let req = request.to_owned();
+            let item_id = id.clone();
+            let app_id = app.clone();
+            let spawned = thread::Builder::new()
+                .name("desktop-shelf-watch".into())
+                .spawn(move || {
+                    while let Ok(next) = subscription.recv() {
+                        let terminal = next.state.is_terminal();
+                        if terminal {
+                            transfers
+                                .lock()
+                                .unwrap_or_else(PoisonError::into_inner)
+                                .remove(&op);
+                        }
+                        send_reply(
+                            &handle,
+                            origin,
+                            &to,
+                            snapshot_reply(&req, &item_id, &app_id, op, &next),
+                        );
+                        if terminal {
+                            return;
+                        }
+                    }
+                    transfers
+                        .lock()
+                        .unwrap_or_else(PoisonError::into_inner)
+                        .remove(&op);
+                });
+            if spawned.is_err() {
+                self.active_transfers
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .remove(&op);
+            }
+        }
+        None
     }
 
     fn handle_export_foreign(&self, request: &str, msg: &Data) -> Data {
@@ -474,6 +722,49 @@ impl ShelfProvider {
     }
 }
 
+fn publish_if_changed(host: &DesktopShelfHost, last: &Mutex<Option<Data>>, handle: &Handle) {
+    // Serialize snapshot through publication so the worker cannot overwrite
+    // a more recent reply from the provider with an older snapshot.
+    let mut guard = last.lock().unwrap_or_else(PoisonError::into_inner);
+    let snapshot = host.snapshot();
+    if guard.as_ref() == Some(&snapshot) {
+        return;
+    }
+    *guard = Some(snapshot.clone());
+    handle.publish(snapshot);
+}
+
+fn snapshot_reply(
+    request: &str,
+    id: &ShelfItemId,
+    app: &AppId,
+    op: OperationId,
+    snapshot: &Snapshot,
+) -> Data {
+    let state = match snapshot.state {
+        State::Accepted => "accepted",
+        State::Running => "running",
+        State::Completed => "completed",
+        State::Failed => "failed",
+        State::Cancelled => "cancelled",
+        State::Unknown => "unknown",
+    };
+    Data::map([
+        ("request", request.into()),
+        ("status", state.into()),
+        ("item", id.as_str().into()),
+        ("player", app.as_str().into()),
+        ("op", op.to_string().into()),
+        ("seq", snapshot.seq.to_string().into()),
+        (
+            "code",
+            snapshot
+                .code
+                .map_or(Data::Nil, |code| Data::String(code.code().to_owned())),
+        ),
+    ])
+}
+
 fn parse_item_id(msg: &Data) -> Result<ShelfItemId, Error> {
     let raw = field_str(msg, "item").ok_or(Error::Invalid)?;
     ShelfItemId::new(raw)
@@ -483,7 +774,7 @@ fn field_str<'a>(data: &'a Data, key: &str) -> Option<&'a str> {
     data.get(key).and_then(Data::as_str)
 }
 
-fn send_reply(handle: &Handle, origin: crate::native::Origin, to: &str, reply: Data) {
+fn send_reply(handle: &Handle, origin: Origin, to: &str, reply: Data) {
     handle.send_to_origin(origin, to, Data::map([("shelf_reply", reply)]));
 }
 

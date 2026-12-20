@@ -6,9 +6,9 @@
 //! grants via [`AppDirectory::offer_to`].
 use {
     crate::{
-        Client, CommandHandler, CommandId, CommandRef, CommandSpec, Error, Grant, InputSpec,
-        InstanceId, Kind, ObjectId, ObjectRef, ObjectSource, Offer, Registration, Registry, Scope,
-        identifiers, lock, valid, valid_label, valid_media_type,
+        ChangeGuard, ChangeListeners, Client, CommandHandler, CommandId, CommandRef, CommandSpec,
+        Error, Grant, InputSpec, InstanceId, Kind, ObjectId, ObjectRef, ObjectSource, Offer,
+        Registration, Registry, Scope, identifiers, lock, valid, valid_label, valid_media_type,
     },
     serde::{Deserialize, Serialize},
     std::{
@@ -249,6 +249,7 @@ struct DirectoryShared {
     registry: Registry,
     policy: AppPolicy,
     state: Mutex<DirectoryState>,
+    listeners: Arc<Mutex<ChangeListeners>>,
 }
 
 /// Host-scoped directory of registered applications and explicit receiver choices.
@@ -265,11 +266,18 @@ impl AppDirectory {
                 preferences: BTreeMap::new(),
                 next_generation: 0,
             }),
+            listeners: Arc::default(),
         }))
     }
 
     pub fn registry(&self) -> &Registry {
         &self.0.registry
+    }
+
+    /// Subscribe to directory changes (registration, reload, disconnect,
+    /// availability and preference updates). Callbacks run outside locks.
+    pub fn on_change(&self, notify: Arc<dyn Fn() + Send + Sync>) -> ChangeGuard {
+        ChangeListeners::subscribe(&self.0.listeners, notify)
     }
 
     /// Validate identity, descriptor and handlers, then install all commands
@@ -284,23 +292,27 @@ impl AppDirectory {
     ) -> Result<AppLease, Error> {
         let instance = InstanceId::new(instance)?;
         validate_registration(&self.0.policy, &identity, &descriptor, &handlers)?;
-        let mut state = lock(&self.0.state);
-        if state.apps.contains_key(&instance) {
-            return Err(Error::Conflict);
-        }
-        let commands = install_commands(&self.0.registry, &instance, &descriptor, handlers)?;
-        state.next_generation = state
-            .next_generation
-            .checked_add(1)
-            .ok_or(Error::Unavailable)?;
-        let generation = state.next_generation;
-        state.apps.insert(instance.clone(), AppRecord {
-            app: descriptor.app.clone(),
-            title: descriptor.title,
-            identity,
-            generation,
-            commands,
-        });
+        let generation = {
+            let mut state = lock(&self.0.state);
+            if state.apps.contains_key(&instance) {
+                return Err(Error::Conflict);
+            }
+            let commands = install_commands(&self.0.registry, &instance, &descriptor, handlers)?;
+            state.next_generation = state
+                .next_generation
+                .checked_add(1)
+                .ok_or(Error::Unavailable)?;
+            let generation = state.next_generation;
+            state.apps.insert(instance.clone(), AppRecord {
+                app: descriptor.app.clone(),
+                title: descriptor.title,
+                identity,
+                generation,
+                commands,
+            });
+            generation
+        };
+        ChangeListeners::notify(&self.0.listeners);
         Ok(AppLease {
             shared: self.0.clone(),
             app: descriptor.app,
@@ -368,14 +380,19 @@ impl AppDirectory {
         lock(&self.0.state)
             .preferences
             .insert((kind, representation, command), app);
+        ChangeListeners::notify(&self.0.listeners);
         Ok(())
     }
 
     pub fn clear_preference(&self, kind: &Kind, representation: &str, command: &CommandId) -> bool {
-        lock(&self.0.state)
+        let removed = lock(&self.0.state)
             .preferences
             .remove(&(kind.clone(), representation.to_owned(), command.clone()))
-            .is_some()
+            .is_some();
+        if removed {
+            ChangeListeners::notify(&self.0.listeners);
+        }
+        removed
     }
 
     pub fn preference(
@@ -398,10 +415,22 @@ impl AppDirectory {
         representation: &str,
         command: &CommandId,
     ) -> Result<Choice, Error> {
-        if !valid_media_type(representation) {
+        self.choose_any(kind, &[representation.to_owned()], command)
+    }
+
+    /// Search all advertised representations for eligible enabled receivers
+    /// without duplicating any receiver.
+    pub fn choose_any(
+        &self,
+        kind: &Kind,
+        representations: &[String],
+        command: &CommandId,
+    ) -> Result<Choice, Error> {
+        if representations.is_empty() || representations.iter().any(|rep| !valid_media_type(rep)) {
             return Err(Error::Invalid);
         }
         let state = lock(&self.0.state);
+        let mut seen_targets = BTreeSet::new();
         let mut enabled = Vec::new();
         for (instance, record) in &state.apps {
             let Some(registered) = record.commands.get(command) else {
@@ -417,7 +446,11 @@ impl AppDirectory {
             else {
                 continue;
             };
-            if spec_kind != kind || spec_rep != representation {
+            if spec_kind != kind || !representations.iter().any(|rep| rep == spec_rep) {
+                continue;
+            }
+            let target = registered.registration.target();
+            if !seen_targets.insert(target.clone()) {
                 continue;
             }
             enabled.push(AppCandidate {
@@ -425,17 +458,19 @@ impl AppDirectory {
                 app_title: record.title.clone(),
                 instance: instance.clone(),
                 offer: Offer {
-                    target: registered.registration.target(),
+                    target,
                     spec: registered.spec.clone(),
                     enabled: true,
                 },
             });
         }
         sort_candidates(&mut enabled);
-        let preference = state
-            .preferences
-            .get(&(kind.clone(), representation.to_owned(), command.clone()))
-            .cloned();
+        let preference = representations.iter().find_map(|rep| {
+            state
+                .preferences
+                .get(&(kind.clone(), rep.clone(), command.clone()))
+                .cloned()
+        });
         drop(state);
 
         match enabled.len() {
@@ -573,57 +608,88 @@ impl AppLease {
     }
 
     pub fn set_enabled(&self, command: &CommandId, enabled: bool) -> Result<(), Error> {
-        let mut state = lock(&self.shared.state);
-        let registered = state
-            .apps
-            .get_mut(&self.instance)
-            .filter(|record| record.generation == self.generation)
-            .and_then(|record| record.commands.get_mut(command))
-            .ok_or(Error::Stale)?;
-        registered.enabled = enabled;
-        registered.registration.set_enabled(enabled);
+        {
+            let mut state = lock(&self.shared.state);
+            let registered = state
+                .apps
+                .get_mut(&self.instance)
+                .filter(|record| record.generation == self.generation)
+                .and_then(|record| record.commands.get_mut(command))
+                .ok_or(Error::Stale)?;
+            registered.enabled = enabled;
+            registered.registration.set_enabled(enabled);
+        }
+        ChangeListeners::notify(&self.shared.listeners);
         Ok(())
     }
 
-    /// Validate a reloaded descriptor and handler set first, then swap
-    /// atomically. Any validation or policy error preserves the previous
-    /// registrations unchanged.
+    /// Validate a reloaded descriptor and handler set first, then replace all
+    /// registrations atomically under the registry lock. Any validation,
+    /// policy or installation error preserves the previous app intact, even
+    /// while an overlapping `offer_to` is describing an object.
     pub fn reload(
         &mut self,
         descriptor: AppDescriptor,
-        handlers: BTreeMap<CommandId, Arc<dyn CommandHandler>>,
+        mut handlers: BTreeMap<CommandId, Arc<dyn CommandHandler>>,
     ) -> Result<(), Error> {
         if descriptor.app != self.app {
             return Err(Error::Invalid);
         }
-        let mut state = lock(&self.shared.state);
-        let identity = state
-            .apps
-            .get(&self.instance)
-            .filter(|record| record.generation == self.generation)
-            .map(|record| record.identity.clone())
-            .ok_or(Error::Stale)?;
-        validate_registration(&self.shared.policy, &identity, &descriptor, &handlers)?;
-        let next_generation = state
-            .next_generation
-            .checked_add(1)
-            .ok_or(Error::Unavailable)?;
+        let previous = {
+            let mut state = lock(&self.shared.state);
+            let (identity, old_targets) = {
+                let record = state
+                    .apps
+                    .get(&self.instance)
+                    .filter(|record| record.generation == self.generation)
+                    .ok_or(Error::Stale)?;
+                let targets: Vec<CommandRef> = record
+                    .commands
+                    .values()
+                    .map(|cmd| cmd.registration.target())
+                    .collect();
+                (record.identity.clone(), targets)
+            };
+            validate_registration(&self.shared.policy, &identity, &descriptor, &handlers)?;
+            let next_generation = state
+                .next_generation
+                .checked_add(1)
+                .ok_or(Error::Unavailable)?;
 
-        // Drop old registrations before installing the validated replacement
-        // so Registry::install issues fresh generations for the same instance.
-        let previous = state.apps.remove(&self.instance);
+            let mut specs_and_handlers = Vec::with_capacity(descriptor.commands.len());
+            for spec in &descriptor.commands {
+                let handler = handlers.remove(&spec.id).ok_or(Error::Invalid)?;
+                specs_and_handlers.push((spec.clone(), handler));
+            }
+            // Replace registrations atomically inside Registry while the old
+            // AppRecord is still present in `state.apps`, so any failure leaves
+            // the working player untouched and able to retry.
+            let registrations = self.shared.registry.replace_app(
+                &self.instance,
+                &old_targets,
+                specs_and_handlers,
+            )?;
+            let mut commands = BTreeMap::new();
+            for (spec, registration) in descriptor.commands.into_iter().zip(registrations) {
+                commands.insert(spec.id.clone(), RegisteredCommand {
+                    registration: Arc::new(registration),
+                    spec,
+                    enabled: true,
+                });
+            }
+            state.next_generation = next_generation;
+            let previous = state.apps.insert(self.instance.clone(), AppRecord {
+                app: descriptor.app,
+                title: descriptor.title,
+                identity,
+                generation: next_generation,
+                commands,
+            });
+            self.generation = next_generation;
+            previous
+        };
         drop(previous);
-        let commands =
-            install_commands(&self.shared.registry, &self.instance, &descriptor, handlers)?;
-        state.next_generation = next_generation;
-        state.apps.insert(self.instance.clone(), AppRecord {
-            app: descriptor.app,
-            title: descriptor.title,
-            identity,
-            generation: next_generation,
-            commands,
-        });
-        self.generation = next_generation;
+        ChangeListeners::notify(&self.shared.listeners);
         Ok(())
     }
 }
@@ -642,7 +708,11 @@ impl Drop for AppLease {
                 None
             }
         };
+        let changed = removed.is_some();
         drop(removed);
+        if changed {
+            ChangeListeners::notify(&self.shared.listeners);
+        }
     }
 }
 

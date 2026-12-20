@@ -63,7 +63,14 @@ pub trait Native: Send {
     /// Called once, before anything else.
     fn start(&mut self, host: &Handle) -> Result<(), String>;
 
-    /// Called every `interval` seconds of provider.toml.
+    /// Return false when only a message can make work available. The worker
+    /// then sleeps until a message or shutdown. Checked after `start`,
+    /// `receive` and `tick`; keep true while awaiting background results.
+    fn needs_tick(&self) -> bool {
+        true
+    }
+
+    /// Called every `interval` seconds of provider.toml while ticking.
     fn tick(&mut self, host: &Handle);
 
     /// A message from the mod `from`.
@@ -244,22 +251,32 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
         }
     }
     let mut provider = factory();
-    if let Err(problem) = guarded(&mut || provider.start(&host)) {
+    let mut ticking = true;
+    if let Err(problem) = guarded(&mut || {
+        provider.start(&host)?;
+        ticking = provider.needs_tick();
+        Ok(())
+    }) {
         context.ended(format!("start: {problem}"), crate::RunEnd::Failed, false);
         return;
     }
     tracing::info!(provider = %context.name, "running");
     context.status(moonframe_core::entries::EntryState::Ok, None);
-    let guards_desktop = context
-        .caller
-        .capabilities
-        .iter()
-        .any(|name| name == crate::capability::DESKTOP_ACTIONS);
+    let guards_desktop = context.builtin.guards_desktop;
     loop {
         if context.stopped() {
             return;
         }
-        let result = match context.messages.recv_timeout(context.manifest.interval) {
+        // Running owns the sender: dropping it wakes either wait at shutdown.
+        let next = if ticking {
+            context.messages.recv_timeout(context.manifest.interval)
+        } else {
+            context
+                .messages
+                .recv()
+                .map_err(|_| RecvTimeoutError::Disconnected)
+        };
+        let result = match next {
             Ok(message) if guards_desktop && crate::capability::forged_desktop_event(&message) => {
                 tracing::warn!(provider = %context.name, from = %message.from, "dropped a mod's message shaped as a desktop_event");
                 continue;
@@ -282,6 +299,7 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
                             at_us=%moonframe_core::perf::unix_micros(), provider=%host.name().escape_debug(),
                             dispatch=?dispatch_sequence(), "provider dispatch");
                         provider.receive(&host, &message.from, data);
+                        ticking = provider.needs_tick();
                     }
                     Ok(())
                 });
@@ -290,6 +308,7 @@ pub(crate) fn run(context: &Context, factory: Option<Factory>) {
             },
             Err(RecvTimeoutError::Timeout) => guarded(&mut || {
                 provider.tick(&host);
+                ticking = provider.needs_tick();
                 Ok(())
             }),
             Err(RecvTimeoutError::Disconnected) => return,

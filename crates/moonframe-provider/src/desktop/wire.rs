@@ -13,7 +13,7 @@ use {
 };
 
 const MAX_DEPTH: usize = 16;
-const MAX_NODES: usize = 2048;
+const MAX_NODES: usize = 8192;
 
 pub(super) fn valid_id(value: &str) -> bool {
     (1..=128).contains(&value.len())
