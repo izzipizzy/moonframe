@@ -236,6 +236,8 @@ uuid          = { features = ["v4"], version = "1" }
 wasmtime      = "51"
 wasmtime-wasi = "51"
 webpki-roots  = "1"
+# File identity for Windows document revisions.
+winapi-util = "0.1.11"
 # The native web views behind `ui.browser` (WebKit, WebView2): a fork of
 # wry that renders under GPUI.
 wry = { default-features = false, package = "lb-wry", version = "=0.53.3" }
