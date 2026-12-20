@@ -436,6 +436,80 @@ fn counters_cross_the_wire_as_decimal_strings() {
 }
 
 #[test]
+fn restore_a_selection_by_identity_under_a_fresh_grant() {
+    use moonframe_desktop::{
+        Checkpoint, EntryId, ProviderEntry, SessionFile, SessionPolicy, ViewEntry, ViewSchema,
+    };
+    let folder = Fixture::new(&["pacific", "delta"]);
+    let grant = folder.grant();
+    let mut query = folder.query();
+    let current = folder.client.open(query.clone()).unwrap();
+    let first = folder
+        .client
+        .page(&current.handle, current.revision, 0, 1)
+        .unwrap();
+    let anchor = folder.anchor(&first, 0);
+    let mut checkpoint = Checkpoint::new();
+    checkpoint.providers.push(ProviderEntry {
+        origin: folder.scope.origin.clone(),
+        provider: folder.scope.provider.clone(),
+    });
+    let schema = ViewSchema::new("cabinet", 1).unwrap();
+    checkpoint.views.push(ViewEntry {
+        id: EntryId::random(),
+        component: schema.component.clone(),
+        version: 1,
+        document: None,
+        anchors: vec![],
+        selected: None,
+        position: Some(anchor),
+        state: Default::default(),
+    });
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("session.json");
+    let mut policy = SessionPolicy::new();
+    policy.allow_view(schema.clone().anchors()).unwrap();
+    let save = |p: &SessionPolicy| SessionFile::new(&path, p.clone()).save(0, checkpoint.clone());
+    assert_eq!(save(&policy), Err(Error::Denied));
+    policy.allow_provider(folder.scope.origin.clone(), folder.scope.provider.clone());
+    let mut wrong = SessionPolicy::new();
+    wrong.allow_provider(folder.scope.origin.clone(), folder.scope.provider.clone());
+    wrong.allow_view(schema).unwrap();
+    assert_eq!(save(&wrong), Err(Error::Denied));
+    let mut invalid = checkpoint.clone();
+    invalid.views[0].position.as_mut().unwrap().version = u16::MAX;
+    assert_eq!(
+        SessionFile::new(&path, policy.clone()).save(0, invalid),
+        Err(Error::Unsupported)
+    );
+    assert_eq!(save(&policy), Ok(1));
+    let bytes = std::fs::read_to_string(&path).unwrap();
+    assert!(!bytes.contains(current.handle.as_str()));
+    assert!(!bytes.contains("PACIFIC")); // the display label
+    drop(grant);
+
+    // New caller, new listing, different row. Loading a checkpoint grants nothing.
+    let loaded = SessionFile::new(path, policy).load().unwrap().unwrap();
+    let view = &loaded.views[0];
+    folder.set(Ok(rows(&["echo", "delta", "pacific"])));
+    let client = folder.registry.client();
+    assert_eq!(client.open(query.clone()).unwrap_err(), Error::Denied);
+    let _access = folder
+        .registry
+        .grant(&client, folder.scope.clone(), CollectionAccess::default())
+        .unwrap();
+    let fresh = client.open(query.clone()).unwrap();
+    assert_eq!(view.seek_selection(&client, &fresh), Ok(Some(2)));
+    query.text = "p".into();
+    assert_eq!(client.open(query).unwrap_err(), Error::Denied);
+    // Replacing an item never selects its successor at the old offset.
+    folder.set(Ok(rows(&["echo", "delta", "replacement"])));
+    let newer = client.current(&fresh.handle).unwrap();
+    assert_eq!(view.seek_selection(&client, &fresh), Err(Error::Stale));
+    assert_eq!(view.seek_selection(&client, &newer), Ok(None));
+}
+
+#[test]
 fn a_view_reads_one_revision_while_the_owner_keeps_changing() {
     let f = Fixture::new(&["a", "b"]);
     let grant = f.grant();

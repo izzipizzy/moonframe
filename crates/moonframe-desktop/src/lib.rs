@@ -8,12 +8,15 @@ mod app;
 mod collection;
 mod command;
 mod component;
+mod document;
 mod export;
 #[cfg(test)]
 mod fake;
+mod files;
 mod object;
 mod operation;
 mod registry;
+mod session;
 mod shelf;
 mod subscription;
 #[cfg(unix)]
@@ -43,10 +46,15 @@ pub use {
         StateSchema, TransportCommand, TransportCommandKind, TransportController,
         TransportSnapshot, TransportState,
     },
+    document::{
+        ConflictChoice, Document, DocumentSnapshot, DocumentState, DocumentStore, Documents, Draft,
+        DraftStore, EditRevision, FileDocuments, FileDrafts, MAX_DOCUMENT_BYTES, Stored,
+    },
     export::{
         ExportAdapter, ExportRegistry, ExportedPayload, PlainTextExportAdapter, WavExportAdapter,
         sanitize_name,
     },
+    files::private_folder,
     object::{
         BoundedReader, BytesSource, DescribePermit, Description, HostId, Kind, MAX_BYTES, ObjectId,
         ObjectRef, ObjectSource, ProviderId, ReadOnce, Revision,
@@ -55,6 +63,12 @@ pub use {
         OperationId, Reporter, RequestId, Sequence, Snapshot, State, Subscription, WatchCanceller,
     },
     registry::{Client, Grant, Registration, Registry},
+    session::{
+        Availability, Checkpoint, DocumentEntry, EntryId, FieldKind, Frame, MAIN_WINDOW_ID,
+        MAX_SESSION_ENTRIES, Placement, ProviderEntry, RestoreHost, RestoredSession,
+        SESSION_VERSION, SessionFile, SessionPolicy, ViewEntry, ViewSchema, ViewValue, WindowState,
+        migrate,
+    },
     shelf::{
         MAX_PAGE_SIZE, MAX_SHELF_ITEMS, OwnerLease, Resolution, ResolvedObject, Shelf, ShelfCursor,
         ShelfItem, ShelfItemId, ShelfOwner, ShelfPage, ShelfState,
