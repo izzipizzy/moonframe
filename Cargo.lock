@@ -8202,6 +8202,7 @@ dependencies = [
  "getrandom 0.4.3",
  "image",
  "moonframe-core",
+ "moonframe-desktop",
  "moonframe-providers",
  "notify",
  "rustix 1.1.6",

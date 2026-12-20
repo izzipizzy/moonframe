@@ -216,7 +216,7 @@ return mod<<State>> {
 			grow = true, gap = "normal", style = { padding = 16 },
 			if state.problem then notice { reasons[state.problem] or state.problem, tone = "warning" } else nil,
 			editor(state),
-			player(state, app.session_player),
+			ui.column { height = 128, player(state, app.session_player) },
 		}
 	end,
 }

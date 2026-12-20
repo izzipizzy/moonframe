@@ -145,6 +145,7 @@ fn view(id: &str, component: &str, document: &str) -> Outcome<ViewEntry> {
         document: Some(EntryId::new(document)?),
         anchors: Vec::new(),
         selected: None,
+        position: None,
         state: BTreeMap::new(),
     })
 }

@@ -15,13 +15,13 @@ cargo run --locked -p moonframe-app --example desktop_session --no-default-featu
 4. Quit, delete the note and start again. The layout stays, with a message
    where the note was.
 
-The folder is printed at launch. Set `SESSION_DATA` to use another one. Use
+The folder is printed at launch. Set `MOONFRAME_SESSION_DIR` to use another one. Use
 `--features rune,desktop` for the Rune renderer.
 
 ## Cabinet tabs
 
 ```sh
-SESSION_APP=cabinet cargo run --locked -p moonframe-app --example desktop_session --no-default-features --features gpui,desktop
+MOONFRAME_SESSION_CABINET=1 cargo run --locked -p moonframe-app --example desktop_session --no-default-features --features gpui,desktop
 ```
 
 Open a few tabs, quit and run it again. `cabinet.json` in the same folder holds

@@ -4,6 +4,7 @@ use {
     crate::{
         Provider,
         dir::{Entry, expand_path},
+        identity::{Anchor, locate},
         listing::Rows,
         workers::Transfer,
     },
@@ -39,7 +40,7 @@ pub(crate) struct Navigation {
 }
 
 #[derive(Debug)]
-struct Tree {
+pub(crate) struct Tree {
     revision: u64,
     sources: Vec<(PathBuf, Option<Arc<Rows>>)>,
     // directory slot, row within it, depth, expanded
@@ -67,6 +68,14 @@ impl Tree {
                 self.append(child, depth + 1);
             }
         }
+    }
+
+    pub(crate) fn locate(&self, anchor: &Anchor) -> Option<usize> {
+        locate((0..self.order.len()).filter_map(|i| self.entry(i)), anchor)
+    }
+
+    pub(crate) fn loading(&self) -> bool {
+        self.sources.iter().any(|(_, rows)| rows.is_none())
     }
 
     fn entry(&self, i: usize) -> Option<&Entry> {
@@ -151,7 +160,7 @@ impl Provider {
             nav.tree = Some(Arc::new(tree));
         }
         if let Some(tree) = &nav.tree {
-            if tree.sources.iter().any(|(_, source)| source.is_none()) {
+            if tree.loading() {
                 fields.insert("partial".into(), true.into());
             }
             fields.insert("revision".into(), (tree.revision as i64).into());
@@ -282,6 +291,10 @@ impl Provider {
 }
 
 impl Navigation {
+    pub fn tree(&self) -> Option<&Tree> {
+        self.tree.as_deref()
+    }
+
     pub fn waiting(&self) -> Option<Duration> {
         self.deadline
             .map(|t| t.saturating_duration_since(Instant::now()))

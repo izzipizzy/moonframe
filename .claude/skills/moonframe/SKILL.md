@@ -3535,6 +3535,13 @@ paths, labels, text, grants or operations in a checkpoint, and never start
 playback or ask for access while restoring: show a placeholder with a button
 that sends `authorize`. See `examples/desktop-session`.
 
+To list another app's collection, grant a `CollectionScope` to one
+`CollectionClient` and show it with `CollectionProvider` (docs/desktop-commands.md,
+"Collections from another app"). Rows are nil until loaded: send `show` for the
+visible range with the list's own `revision`. Page only at the current revision.
+Keep a selection by item ID, read its row from each snapshot, and select nothing
+when it is lost. Only `CollectionAnchor` may be persisted, and it grants nothing.
+
 **Cargo features: keep every default.** An app on the library (a Rust
 crate depending on `moonframe`) keeps Moonframe's default features: they
 are how its users change it, with Developer Mode (`studio`), Make it yours

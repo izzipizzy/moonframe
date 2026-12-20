@@ -1,6 +1,6 @@
 //! A session that comes back: a note, a recording, then Cabinet's tabs.
 //! Run with cargo run -p moonframe-app --example desktop_session --no-default-features --features gpui,desktop.
-//! Set SESSION_APP=cabinet for Cabinet, and SESSION_DATA to keep it elsewhere.
+//! Set MOONFRAME_SESSION_CABINET=1 for Cabinet, and MOONFRAME_SESSION_DIR to keep it elsewhere.
 //! Quit and run it again to restore. Sound plays only after Allow and Play.
 
 #[cfg(not(feature = "rune"))]
@@ -265,13 +265,13 @@ fn cabinet(data: &Path) -> Result<Moonframe, Box<dyn std::error::Error>> {
 
 fn main() -> Result<ExitCode, Box<dyn std::error::Error>> {
     // The app itself reads the command line.
-    let data = env::var_os("SESSION_DATA").map_or_else(
+    let data = env::var_os("MOONFRAME_SESSION_DIR").map_or_else(
         || env::temp_dir().join("moonframe-desktop-session"),
         PathBuf::from,
     );
     fs::create_dir_all(&data)?;
     println!("Session in {}", data.display());
-    let app = if env::var_os("SESSION_APP").is_some_and(|app| app == "cabinet") {
+    let app = if env::var_os("MOONFRAME_SESSION_CABINET").is_some_and(|on| on == "1") {
         cabinet(&data)?
     } else {
         notes(&data)?

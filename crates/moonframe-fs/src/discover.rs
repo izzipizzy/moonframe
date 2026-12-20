@@ -62,6 +62,7 @@ fn provisional(item: &fs::DirEntry, dev: u64) -> Entry {
     };
     Entry {
         id: identity(dev, item),
+        born: 0,
         #[cfg(all(feature = "desktop", unix))]
         stamp: None,
         provisional: true,
@@ -84,6 +85,9 @@ fn complete(entry: &mut Entry, package: Option<fn(&Path) -> bool>) {
     let path = Path::new(&entry.path);
     let sym_meta = fs::symlink_metadata(path).ok();
     entry.hidden = entry.name.starts_with('.') || has_hidden_flag(sym_meta.as_ref());
+    entry.born = sym_meta
+        .as_ref()
+        .map_or(0, |meta| crate::identity::born(meta, &entry.name));
     entry.symlink = sym_meta
         .as_ref()
         .is_some_and(|m| m.file_type().is_symlink());

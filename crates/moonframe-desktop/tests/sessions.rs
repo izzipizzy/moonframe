@@ -34,6 +34,7 @@ fn view(id: &str, component: &str, document: Option<&str>) -> ViewEntry {
         document: document.map(entry),
         anchors: Vec::new(),
         selected: None,
+        position: None,
         state: BTreeMap::new(),
     }
 }

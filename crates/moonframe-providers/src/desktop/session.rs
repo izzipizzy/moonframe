@@ -616,6 +616,7 @@ fn parse_view(id: &str, view: &Data) -> Result<ViewEntry, Error> {
         },
         document: word(view, "document").map(EntryId::new).transpose()?,
         anchors,
+        position: None,
         selected: word(view, "selected").map(ObjectId::new).transpose()?,
         state,
     })

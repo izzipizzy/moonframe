@@ -6,7 +6,10 @@
 //! read or send anything by itself. A host opts in by naming each provider
 //! and view schema in a [`SessionPolicy`], which allows nothing by default.
 use {
-    crate::{ComponentId, Error, HostId, ObjectId, ObjectRef, ProviderId, identifiers, valid},
+    crate::{
+        CollectionAnchor, CollectionClient, CollectionState, ComponentId, Error, HostId, ObjectId,
+        ObjectRef, ProviderId, identifiers, valid,
+    },
     serde::{Deserialize, Serialize},
     std::collections::{BTreeMap, BTreeSet},
 };
@@ -77,8 +80,27 @@ pub struct ViewEntry {
     pub anchors: Vec<ObjectId>,
     #[serde(default)]
     pub selected: Option<ObjectId>,
+    /// An inert collection anchor. Never restore a selection from its offset.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<CollectionAnchor>,
     #[serde(default)]
     pub state: BTreeMap<String, ViewValue>,
+}
+
+impl ViewEntry {
+    /// Resolve only after the owner grants access again and the caller opens a
+    /// fresh projection. An absent or replaced item leaves the view unselected.
+    /// On Stale, reopen or refresh the projection before trying again.
+    pub fn seek_selection(
+        &self,
+        client: &CollectionClient,
+        current: &CollectionState,
+    ) -> Result<Option<u64>, Error> {
+        match &self.position {
+            None => Ok(None),
+            Some(anchor) => client.seek(&current.handle, current.revision, anchor),
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -189,6 +211,9 @@ impl Checkpoint {
             });
         for view in &self.views {
             unique(view.anchors.iter())?;
+            if let Some(anchor) = &view.position {
+                anchor.validate()?;
+            }
         }
         complete.then_some(()).ok_or(Error::Invalid)
     }
@@ -272,6 +297,7 @@ fn from_window(bytes: &[u8]) -> Result<Checkpoint, Error> {
             document: None,
             anchors: Vec::new(),
             selected: None,
+            position: None,
             state: BTreeMap::new(),
         }],
         placements: vec![Placement {
@@ -326,7 +352,7 @@ impl ViewSchema {
 
     fn admits(&self, view: &ViewEntry) -> bool {
         view.version == self.version
-            && (self.anchors || view.anchors.is_empty())
+            && (self.anchors || view.anchors.is_empty() && view.position.is_none())
             && view
                 .state
                 .iter()
@@ -385,6 +411,12 @@ impl SessionPolicy {
         self.views
             .get(&view.component)
             .is_some_and(|schema| schema.admits(view))
+            && view.position.as_ref().is_none_or(|anchor| {
+                self.allows(&ProviderEntry {
+                    origin: anchor.scope.origin.clone(),
+                    provider: anchor.scope.provider.clone(),
+                })
+            })
     }
 
     /// Refuse a checkpoint holding anything not opted in.

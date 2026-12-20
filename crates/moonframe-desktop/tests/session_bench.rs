@@ -81,6 +81,7 @@ fn sessions_and_documents() {
             document: Some(id),
             anchors: (0..8).map(|_| ObjectId::random()).collect(),
             selected: None,
+            position: None,
             state: BTreeMap::new(),
         });
     }
