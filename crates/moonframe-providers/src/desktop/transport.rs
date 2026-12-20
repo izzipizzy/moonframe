@@ -431,6 +431,47 @@ impl LiveTransport {
                     ));
                     return;
                 }
+                // Reuse an existing mount for the same viewer generation and
+                // access level so focusing an open controls window never resets
+                // hidden visibility or wakes a hidden view.
+                if let Some((mount_id, active)) = guard
+                    .mounts
+                    .iter_mut()
+                    .find(|(_, active)| active.owner == viewer && active.generation == viewer_gen)
+                    && active.mounted.allowed_commands().is_empty() == read_only
+                {
+                    active.send = send.clone();
+                    if !active.mounted.is_visible() {
+                        return;
+                    }
+                    let snapshot = active.mounted.snapshot().unwrap_or_else(|code| {
+                        TransportSnapshot::unavailable(self.real_op, PLAYER_TRANSPORT_VERSION, code)
+                    });
+                    if snapshot.seq > active.last_sent_seq {
+                        active.last_sent_seq = snapshot.seq;
+                        let reply = transport_reply(
+                            viewer,
+                            viewer_gen,
+                            mount_id,
+                            &self.op,
+                            &snapshot,
+                            active.mounted.allowed_commands(),
+                        );
+                        drop(guard);
+                        send(reply);
+                    }
+                    return;
+                }
+                // Preserve hidden visibility if replacing a mount for the same
+                // viewer generation (e.g. changing read_only or re-granting).
+                let was_hidden = guard.mounts.values().any(|active| {
+                    active.owner == viewer
+                        && active.generation == viewer_gen
+                        && !active.mounted.is_visible()
+                }) || guard
+                    .deferred
+                    .values()
+                    .any(|reply| reply.owner == viewer && reply.generation == viewer_gen);
                 // Replace any prior mount owned by the same viewer on remount.
                 guard.mounts.retain(|_, active| active.owner != viewer);
                 guard.deferred.retain(|_, reply| reply.owner != viewer);
@@ -463,6 +504,9 @@ impl LiveTransport {
                         return;
                     },
                 };
+                if was_hidden {
+                    mounted.set_visible(false);
+                }
                 let snapshot = mounted.snapshot().unwrap_or_else(|code| {
                     TransportSnapshot::unavailable(self.real_op, PLAYER_TRANSPORT_VERSION, code)
                 });

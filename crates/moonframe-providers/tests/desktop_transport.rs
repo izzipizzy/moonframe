@@ -455,7 +455,41 @@ fn two_views_pause_seek_hide_close_remount_revoke_and_reconnect() {
         Some(Data::Integer(72_000))
     );
 
-    // Unhide -> receives ONE coalesced snapshot at 96,000 immediately.
+    // Focusing/re-triggering Controls Window while detached controls are hidden
+    // reuses the hidden mount with ZERO replies/redraws, and subsequent progress
+    // updates must remain suppressed until the user clicks Show.
+    let hidden_mount = transport_field(&ws, "transport", "mount").unwrap();
+    dispatch_desktop(
+        &mut ws,
+        &mut session,
+        &tx,
+        "browser",
+        Data::map([("action", "desktop.detach".into())]),
+    );
+    drain_replies(&mut ws, &rx, Duration::from_millis(30));
+    assert_eq!(
+        ws.view_actions("transport", scope).unwrap().revision,
+        hidden_rev
+    );
+    assert_eq!(
+        transport_field(&ws, "transport", "mount"),
+        Some(hidden_mount)
+    );
+    push_position(102_000);
+    wait_until(&mut ws, &rx, |ws| {
+        transport_field(ws, "browser", "position") == Some(Data::Integer(102_000))
+    });
+    drain_replies(&mut ws, &rx, Duration::from_millis(40));
+    assert_eq!(
+        ws.view_actions("transport", scope).unwrap().revision,
+        hidden_rev
+    );
+    assert_eq!(
+        transport_field(&ws, "transport", "position"),
+        Some(Data::Integer(72_000))
+    );
+
+    // Unhide -> receives ONE coalesced snapshot at 102,000 immediately.
     dispatch_desktop(
         &mut ws,
         &mut session,
@@ -467,7 +501,7 @@ fn two_views_pause_seek_hide_close_remount_revoke_and_reconnect() {
         ]),
     );
     wait_until(&mut ws, &rx, |ws| {
-        transport_field(ws, "transport", "position") == Some(Data::Integer(96_000))
+        transport_field(ws, "transport", "position") == Some(Data::Integer(102_000))
     });
 
     // 7. Close/unmount `transport` -> playback continues, browser unaffected.
@@ -484,7 +518,7 @@ fn two_views_pause_seek_hide_close_remount_revoke_and_reconnect() {
     });
     assert_eq!(
         transport_field(&ws, "transport", "position"),
-        Some(Data::Integer(96_000))
+        Some(Data::Integer(102_000))
     );
 
     // 8. Remount `transport` -> syncs to 108,000 without restarting audio.
