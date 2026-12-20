@@ -265,7 +265,7 @@ impl Terminals {
     /// Test helper: the backend that opened terminal `key`, its latest screen,
     /// its painted grid origin and cell size, and whether the pointer is over
     /// a link (hand cursor).
-    #[cfg(all(test, unix, feature = "markdown"))]
+    #[cfg(all(test, unix, feature = "markdown", feature = "alacritty"))]
     pub(crate) fn inspect(
         &self,
         key: &str,
