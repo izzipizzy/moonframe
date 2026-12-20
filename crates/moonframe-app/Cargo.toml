@@ -29,6 +29,10 @@ required-features = ["desktop"]
 name              = "desktop_shelf"
 required-features = ["desktop"]
 
+[[example]]
+name              = "desktop_workbench"
+required-features = ["desktop", "gpui"]
+
 [features]
 # Keep the starter's full experience, while allowing an explicitly lean build.
 default = [
