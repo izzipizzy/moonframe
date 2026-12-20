@@ -38,6 +38,7 @@ pub(super) const READ_SCOPE: ActionScope<'static> = ActionScope {
 };
 
 pub(super) struct ActiveLayoutReview {
+    pub(super) review_token: u64,
     pub(super) proposal_id: String,
     pub(super) revision: String,
     pub(super) owner: &'static str,
@@ -51,6 +52,7 @@ pub(super) struct ActiveLayoutReview {
 }
 
 pub(super) struct ActiveThresholdReview {
+    pub(super) review_token: u64,
     pub(super) proposal_id: String,
     pub(super) revision: String,
     pub(super) owner: &'static str,
@@ -90,6 +92,7 @@ pub(super) struct HostState {
     pub(super) goal: Option<String>,
     pub(super) reviewer_attached: bool,
     pub(super) proposal_count: u64,
+    next_review_token: u64,
     pub(super) active: Option<ActiveReview>,
     pub(super) archived: Vec<ArchivedReceipt>,
     pub(super) layout_inverse: Option<(LayoutGrant, PathBuf, String)>,
@@ -104,6 +107,7 @@ impl HostState {
             goal,
             reviewer_attached,
             proposal_count: 0,
+            next_review_token: 0,
             active: None,
             archived: Vec::new(),
             layout_inverse: None,
@@ -111,6 +115,11 @@ impl HostState {
             #[cfg(unix)]
             socket_guard: None,
         }
+    }
+
+    pub(super) fn alloc_review_token(&mut self) -> u64 {
+        self.next_review_token = self.next_review_token.wrapping_add(1);
+        self.next_review_token
     }
 
     #[cfg(unix)]

@@ -657,11 +657,13 @@ fn find_anchor_table(line: &str, rel_anchor: usize, rel_end: usize) -> Option<(u
             continue;
         }
         match b {
+            b'-' if bytes.get(idx + 1) == Some(&b'-') => break,
             b'"' | b'\'' => quote = Some(b),
             b'{' => stack.push(idx),
             b'}' => {
-                let open = stack.pop()?;
-                pairs.push((open, idx));
+                if let Some(open) = stack.pop() {
+                    pairs.push((open, idx));
+                }
             },
             _ => {},
         }
@@ -954,6 +956,25 @@ mod tests {
         );
         let inverse = grant.inverse().unwrap();
         assert_eq!(inverse.after(), src);
+
+        // Trailing closing brace from an outer multi-line table must not block edits.
+        let closed_outer = "return mod {\n    view = function() return ui.row { gap = 4 } end }";
+        let outer_grant = PatchGrant::new(
+            PatchTarget::module("demo"),
+            closed_outer,
+            PatchOp::Property {
+                anchor: "ui.row {".into(),
+                property: "gap".into(),
+                value: "8".into(),
+            },
+            "row_gap",
+            "Widen row gap",
+        )
+        .unwrap();
+        assert_eq!(
+            outer_grant.after(),
+            "return mod {\n    view = function() return ui.row { gap = 8 } end }"
+        );
     }
 
     #[test]

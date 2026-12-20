@@ -370,6 +370,7 @@ mod tests {
                     let _ = tx.send(());
                 }),
             );
+            ui.window_agent = Some(agent);
             ui.inspect_for(SHELL);
         });
         for _ in 0..6 {
@@ -411,7 +412,10 @@ mod tests {
         let (picked_reply, explain) = loop {
             while rx.try_recv().is_ok() {
                 window.update(|ui, _| {
-                    let _ = agent.drain_live(&mut ui.workspace_mut());
+                    if let Some(mut agent) = ui.window_agent.take() {
+                        let _ = agent.drain_live(&mut ui.workspace_mut());
+                        ui.window_agent = Some(agent);
+                    }
                 });
             }
             if let Ok(pair) = res_rx.try_recv() {

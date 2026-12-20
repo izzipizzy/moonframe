@@ -375,7 +375,7 @@ impl Ui {
                     obs.clone(),
                 ));
             }
-            if crate::launch::agent::is_active() {
+            if self.window_agent.is_some() && crate::launch::agent::is_active() {
                 crate::launch::agent::record_pick(crate::launch::agent::RecordedPick {
                     owner: crumb.owner.clone(),
                     action: crumb.picked_action.as_deref().cloned(),

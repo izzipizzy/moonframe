@@ -30,8 +30,8 @@ use {
 
 enum PreparedProposal {
     Reply(Value),
-    Layout(LayoutJob, Value),
-    Threshold(ThresholdReviewJob, Value),
+    Layout(u64, LayoutJob, Value),
+    Threshold(u64, ThresholdReviewJob, Value),
 }
 
 impl SharedBridge {
@@ -49,13 +49,16 @@ impl SharedBridge {
         };
         match prepared {
             PreparedProposal::Reply(v) => v,
-            PreparedProposal::Layout(job, ack) => {
+            PreparedProposal::Layout(token, job, ack) => {
                 // Run inert replay strictly OFF the UI thread.
                 let checked = job.run_inert(|_, _, _| Ok(()));
                 self.call_ws(move |ws, state| {
                     let Some(ActiveReview::Layout(r)) = &mut state.active else {
                         return Ok(error_json("stale"));
                     };
+                    if r.review_token != token {
+                        return Ok(error_json("stale"));
+                    }
                     let Ok(checked) = checked else {
                         state.archive_active("denied");
                         return Ok(error_json("unsupported"));
@@ -78,12 +81,15 @@ impl SharedBridge {
                 })
                 .unwrap_or_else(|_| error_json("unavailable"))
             },
-            PreparedProposal::Threshold(job, ack) => {
+            PreparedProposal::Threshold(token, job, ack) => {
                 let checked = job.run();
                 self.call_ws(move |ws, state| {
                     let Some(ActiveReview::Threshold(r)) = &mut state.active else {
                         return Ok(error_json("stale"));
                     };
+                    if r.review_token != token {
+                        return Ok(error_json("stale"));
+                    }
                     let Ok(checked) = checked else {
                         state.archive_active("denied");
                         return Ok(error_json("unsupported"));
@@ -115,15 +121,20 @@ impl SharedBridge {
         match cmd["review"].as_str() {
             Some("summary") => self
                 .call_ws(|_, state| {
-                    let summary = match &state.active {
-                        Some(ActiveReview::Layout(r)) => r.summary.as_ref(),
-                        Some(ActiveReview::Threshold(r)) => r.summary.as_ref(),
+                    let found = match &state.active {
+                        Some(ActiveReview::Layout(r)) => {
+                            r.summary.as_ref().map(|s| (r.review_token, s))
+                        },
+                        Some(ActiveReview::Threshold(r)) => {
+                            r.summary.as_ref().map(|s| (r.review_token, s))
+                        },
                         None => None,
                     };
-                    Ok(match summary {
-                        Some(s) => {
-                            json!({"ok": true, "pending": true, "summary": to_json(&s.to_data())})
-                        },
+                    Ok(match found {
+                        Some((token, s)) => json!({
+                            "ok": true, "pending": true, "token": token,
+                            "summary": to_json(&s.to_data()),
+                        }),
                         None => json!({"ok": true, "pending": false}),
                     })
                 })
@@ -148,7 +159,9 @@ impl SharedBridge {
                     None => Ok(json!({"ok": false, "error": "no pending review"})),
                 })
                 .unwrap_or_else(|e| json!({"ok": false, "error": e})),
-            Some("approve") => self.approve_pending(cmd["simulate_conflict"] == true),
+            Some("approve") => {
+                self.approve_pending(cmd["simulate_conflict"] == true, cmd["token"].as_u64())
+            },
             Some("check_confirm_shell") => {
                 let info = self.call_ws(|ws, state| {
                     let summary = match &state.active {
@@ -203,35 +216,47 @@ impl SharedBridge {
         }
     }
 
-    fn restore_active_undo(&self) {
-        let _ = self.call_ws(|_, state| {
+    fn restore_active_undo(&self, expected_token: u64) {
+        let _ = self.call_ws(move |_, state| {
             match &mut state.active {
-                Some(ActiveReview::Layout(r)) => {
+                Some(ActiveReview::Layout(r)) if r.review_token == expected_token => {
                     if let Some(inv) = r.undo_backup.take() {
                         state.layout_inverse = Some(inv);
                     }
                 },
-                Some(ActiveReview::Threshold(r)) => {
+                Some(ActiveReview::Threshold(r)) if r.review_token == expected_token => {
                     if let Some(inv) = r.undo_backup.take() {
                         state.threshold_inverse = Some(inv);
                     }
                 },
-                None => {},
+                _ => {},
             }
             Ok(())
         });
     }
 
-    fn approve_pending(&self, simulate_conflict: bool) -> Value {
-        // Step 1: Read the active review path on the window thread (pure memory).
-        let path = match self.call_ws(|_, state| {
+    fn approve_pending(&self, simulate_conflict: bool, requested_token: Option<u64>) -> Value {
+        // Step 1: Capture the exact active review token and path on the window thread.
+        let (expected_token, path) = match self.call_ws(move |_, state| {
             Ok(match &state.active {
-                Some(ActiveReview::Layout(r)) => Ok(r.component_path.clone()),
-                Some(ActiveReview::Threshold(r)) => Ok(r.module_path.clone()),
+                Some(ActiveReview::Layout(r)) => {
+                    if requested_token.is_some_and(|t| t != r.review_token) {
+                        Err("stale".to_owned())
+                    } else {
+                        Ok((r.review_token, r.component_path.clone()))
+                    }
+                },
+                Some(ActiveReview::Threshold(r)) => {
+                    if requested_token.is_some_and(|t| t != r.review_token) {
+                        Err("stale".to_owned())
+                    } else {
+                        Ok((r.review_token, r.module_path.clone()))
+                    }
+                },
                 None => Err("no pending review".to_owned()),
             })
         }) {
-            Ok(Ok(p)) => p,
+            Ok(Ok(pair)) => pair,
             Ok(Err(code)) => return json!({"ok": false, "error": code}),
             Err(e) => return json!({"ok": false, "error": e}),
         };
@@ -244,10 +269,20 @@ impl SharedBridge {
             };
             src
         };
-        // Step 3: Validate against live workspace state on the window thread.
-        let expected_path = path.clone();
+        // Step 3: Validate the exact same review token against live workspace state.
+        self.approve_captured(expected_token, path, current)
+    }
+
+    fn approve_captured(
+        &self,
+        expected_token: u64,
+        expected_path: std::path::PathBuf,
+        current: String,
+    ) -> Value {
         let step = self.call_ws(move |ws, state| match &mut state.active {
-            Some(ActiveReview::Layout(r)) if r.component_path == expected_path => {
+            Some(ActiveReview::Layout(r))
+                if r.review_token == expected_token && r.component_path == expected_path =>
+            {
                 match r.controller.approve(ws, &current) {
                     Ok(approved) => Ok(Ok((
                         approved,
@@ -268,7 +303,9 @@ impl SharedBridge {
                     },
                 }
             },
-            Some(ActiveReview::Threshold(r)) if r.module_path == expected_path => {
+            Some(ActiveReview::Threshold(r))
+                if r.review_token == expected_token && r.module_path == expected_path =>
+            {
                 match r.controller.approve(ws, &current) {
                     Ok(approved) => Ok(Ok((
                         approved,
@@ -308,38 +345,38 @@ impl SharedBridge {
             Err(e) => return json!({"ok": false, "error": e}),
         };
         let Some(root) = root.and_then(|p| p.canonicalize().ok()) else {
-            self.restore_active_undo();
+            self.restore_active_undo(expected_token);
             return json!({"ok": false, "error": "denied"});
         };
         let Ok(rx) = approved.commit(root, || {}) else {
-            self.restore_active_undo();
+            self.restore_active_undo(expected_token);
             return json!({"ok": false, "error": "commit_failed"});
         };
         match rx.recv_timeout(Duration::from_secs(5)) {
             Ok(Ok(())) => self
-                .call_ws(|_, state| {
+                .call_ws(move |_, state| {
                     match &mut state.active {
-                        Some(ActiveReview::Layout(r)) => {
+                        Some(ActiveReview::Layout(r)) if r.review_token == expected_token => {
                             let _ = r.controller.written();
                             r.undo_backup = None;
                         },
-                        Some(ActiveReview::Threshold(r)) => {
+                        Some(ActiveReview::Threshold(r)) if r.review_token == expected_token => {
                             let _ = r.controller.written();
                             r.state = "written";
                             r.written = true;
                             r.undo_backup = None;
                         },
-                        None => {},
+                        _ => {},
                     }
                     Ok(json!({"ok": true, "state": "written"}))
                 })
                 .unwrap_or_else(|e| json!({"ok": false, "error": e})),
             Ok(Err(err)) => {
-                self.restore_active_undo();
+                self.restore_active_undo(expected_token);
                 json!({"ok": false, "error": format!("{err}")})
             },
             Err(_) => {
-                self.restore_active_undo();
+                self.restore_active_undo(expected_token);
                 json!({"ok": false, "error": "commit_timeout"})
             },
         }
@@ -458,10 +495,12 @@ fn prepare_proposal(
                 Err(_) => return PreparedProposal::Reply(error_json("denied")),
             };
             state.archive_active("superseded");
+            let review_token = state.alloc_review_token();
             let undo_backup = is_undo.then(|| state.layout_inverse.take()).flatten();
             let confirmation =
                 intent.map(|i| json!({"site": rule.feature, "change": "threshold", "intent": i}));
             state.active = Some(ActiveReview::Layout(Box::new(ActiveLayoutReview {
+                review_token,
                 proposal_id,
                 revision: revision.to_owned(),
                 owner: grant.owner,
@@ -473,7 +512,7 @@ fn prepare_proposal(
                 confirmation,
                 undo_backup,
             })));
-            PreparedProposal::Layout(job, ack)
+            PreparedProposal::Layout(review_token, job, ack)
         },
         Discovery::PublicAction {
             owner,
@@ -604,10 +643,12 @@ fn prepare_proposal(
                 Err(_) => return PreparedProposal::Reply(error_json("denied")),
             };
             state.archive_active("superseded");
+            let review_token = state.alloc_review_token();
             let undo_backup = is_undo.then(|| state.threshold_inverse.take()).flatten();
             let proposal_id = format!("p{}", state.proposal_count + 1);
             let ack = json!({"proposed": true, "proposal": proposal_id, "revision": revision});
             state.active = Some(ActiveReview::Threshold(Box::new(ActiveThresholdReview {
+                review_token,
                 proposal_id,
                 revision: revision.to_owned(),
                 owner: grant.owner,
@@ -621,7 +662,7 @@ fn prepare_proposal(
                 loaded_revision: None,
                 undo_backup,
             })));
-            PreparedProposal::Threshold(job, ack)
+            PreparedProposal::Threshold(review_token, job, ack)
         },
     }
 }
@@ -656,4 +697,107 @@ fn verify_confirm_shell(confirm_path: &Path, dialog_path: &Path, summary: &Revie
         "ok": true, "rendered": true, "title": summary.title,
         "message": summary.message, "items": summary.items.len(),
     })
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
+mod tests {
+    use {
+        super::{super::cli::connect_in_process, *},
+        std::{sync::mpsc, thread, time::Instant},
+    };
+
+    #[test]
+    fn replacing_active_review_for_same_file_invalidates_earlier_approval_token() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path();
+        fs::create_dir_all(root.join("mods/browser")).unwrap();
+        let module_src = r#"local SIZE_MIN = 280
+return mod {
+    init = function() return { width = 240 } end,
+    view = function(state)
+        local decision = ui.width_decision {
+            feature = "file_size", public = true, prop = state.width,
+            constant = "SIZE_MIN", minimum = SIZE_MIN,
+        }
+        return ui.row {
+            msg = "pick",
+            semantic = { action = "file.open", id = "readme" },
+            layout = decision,
+            ui.text "README.md",
+            decision.shown and ui.text "1.2 KB",
+        }
+    end,
+}"#;
+        let mod_path = root.join("mods/browser/main.luau");
+        fs::write(&mod_path, module_src).unwrap();
+        fs::write(
+            root.join("main.luau"),
+            r#"return mod { view = function() return ui.mount "browser" end }"#,
+        )
+        .unwrap();
+
+        let mut ws = Workspace::open(root, false);
+        assert!(ws.problems().is_empty(), "{:?}", ws.problems());
+        let (mut agent, bridge) = connect_in_process(None);
+        let (tx, rx) = mpsc::channel();
+        agent.install(
+            &mut ws,
+            Arc::new(move || {
+                let _ = tx.send(());
+            }),
+        );
+
+        let b = Arc::clone(&bridge);
+        let mod_path_worker = mod_path.clone();
+        let (res_tx, res_rx) = mpsc::channel();
+        let handle = thread::spawn(move || {
+            let rev = b.handle_wire(&json!({"method": "status"}))["revision"]
+                .as_str()
+                .unwrap()
+                .to_owned();
+            // Propose choice c1 (200) and read its unique review token.
+            let ack1 = b.handle_wire(&json!({
+                "method": "propose_site", "owner": "browser",
+                "action": "file.open", "id": "readme", "revision": rev, "change": "c1",
+            }));
+            assert_eq!(ack1["proposed"], true, "{ack1}");
+            let sum1 = b.handle_review_command(&json!({"review": "summary"}));
+            let token1 = sum1["token"].as_u64().expect("token1");
+
+            // Public agent replaces the pending review with choice c3 (232) on the SAME file.
+            let ack2 = b.handle_wire(&json!({
+                "method": "propose_site", "owner": "browser",
+                "action": "file.open", "id": "readme", "revision": rev, "change": "c3",
+            }));
+            assert_eq!(ack2["proposed"], true, "{ack2}");
+            let sum2 = b.handle_review_command(&json!({"review": "summary"}));
+            let token2 = sum2["token"].as_u64().expect("token2");
+            assert_ne!(token1, token2);
+
+            // Approving with the superseded token must be refused as stale (both at
+            // command entry and across the off-thread baseline read window).
+            let stale_cmd = b.handle_review_command(&json!({"review": "approve", "token": token1}));
+            let stale_post_read =
+                b.approve_captured(token1, mod_path_worker, module_src.to_owned());
+            let _ = res_tx.send((stale_cmd, stale_post_read));
+        });
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let (stale_cmd, stale_post_read) = loop {
+            while rx.try_recv().is_ok() {
+                let _ = agent.drain_live(&mut ws);
+            }
+            if let Ok(reply) = res_rx.try_recv() {
+                let _ = handle.join();
+                break reply;
+            }
+            assert!(Instant::now() < deadline, "worker timed out");
+            thread::sleep(Duration::from_millis(1));
+        };
+        assert_eq!(stale_cmd["ok"], false);
+        assert_eq!(stale_cmd["error"], "stale");
+        assert_eq!(stale_post_read["ok"], false);
+        assert_eq!(stale_post_read["error"], "stale");
+        assert_eq!(fs::read_to_string(&mod_path).unwrap(), module_src);
+    }
 }
