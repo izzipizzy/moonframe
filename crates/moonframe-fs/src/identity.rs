@@ -1,9 +1,6 @@
 //! Which file a row stands for. A path can be given to another file and an
 //! inode can be reused, so neither alone may carry a selection across listings.
-use {
-    crate::dir::Entry,
-    std::{fs::Metadata, time::SystemTime},
-};
+use {crate::dir::Entry, std::fs::Metadata};
 
 /// FNV-1a. Stable across launches and releases, which persisted IDs rely on.
 fn hash(parts: &[&[u8]]) -> u64 {
@@ -20,7 +17,7 @@ fn linked(meta: &Metadata) -> bool {
     use std::os::unix::fs::MetadataExt as _;
     !meta.is_dir() && meta.nlink() > 1
 }
-#[cfg(not(unix))]
+#[cfg(not(any(unix, windows)))]
 fn linked(_: &Metadata) -> bool {
     false
 }
@@ -30,13 +27,44 @@ const EXACT: u64 = (1 << 53) - 1;
 
 /// From the creation time. 0 without one: the name and inode of a deleted file
 /// can both come back for another, so nothing then tells the two apart.
+#[cfg(not(windows))]
 pub(crate) fn born(meta: &Metadata, name: &str) -> u64 {
     let time = meta
         .created()
         .ok()
-        .and_then(|time| time.duration_since(SystemTime::UNIX_EPOCH).ok())
+        .and_then(|time| time.duration_since(std::time::SystemTime::UNIX_EPOCH).ok())
         .map_or(0, |age| age.as_nanos() as u64);
     token(time, linked(meta).then_some(name))
+}
+
+/// Windows directory enumeration omits the file index. Defer opening the
+/// entry until the worker's metadata pass, and query the link itself, even
+/// for directory junctions. Read identity and timestamps from one handle.
+#[cfg(windows)]
+pub(crate) fn windows_metadata(path: &std::path::Path, name: &str) -> Option<(Metadata, u64, u64)> {
+    use std::{fs::File, os::windows::fs::OpenOptionsExt as _};
+
+    const FILE_FLAG_OPEN_REPARSE_POINT: u32 = 0x0020_0000;
+    const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+    let file = File::options()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT)
+        .open(path)
+        .ok()?;
+    let info = winapi_util::file::information(&file).ok()?;
+    let meta = file.metadata().ok()?;
+    let index = info.file_index();
+    let id = if index == 0 {
+        0
+    } else {
+        hash(&[
+            &info.volume_serial_number().to_le_bytes(),
+            &index.to_le_bytes(),
+        ])
+    };
+    let linked = !meta.is_dir() && info.number_of_links() > 1;
+    let born = token(info.creation_time().unwrap_or(0), linked.then_some(name));
+    Some((meta, id, born))
 }
 
 /// Where several names share the file, `name` takes part, so that each row is
