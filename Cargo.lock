@@ -8008,6 +8008,7 @@ dependencies = [
 name = "moonframe-app"
 version = "1.10.0"
 dependencies = [
+ "meridian-layout",
  "moonframe",
  "moonframe-audio",
  "moonframe-core",
