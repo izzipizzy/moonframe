@@ -113,3 +113,31 @@ assert_eq!(client.watch(id, 0)?.recv()?.state, State::Completed);
   interactive pause, resume, seek and status frames over the same private socket
   pair while keeping `transport::serve` and `Peer::play` unchanged. While
   paused, both peers block on socket `read()` with zero idle polling.
+
+## Undo receipts
+
+- `UndoHistory` keeps the undo and redo of one target for one owner. Give each
+  document, layout and player its own, with a `HistoryKind` and an `UndoTarget`
+  that returns its revision. A seek or new typing then leaves a layout receipt
+  valid, and undoing the layout leaves both alone.
+- `record` takes a completed `Snapshot` and a `Change` whose `after` is still
+  current. It refuses unfinished work with `Invalid` and an `InverseEffect` of
+  `Overwrite`, `Delete` or `External` with `Unsupported`. Offer no Undo then.
+  It answers `Stale` if another change, undo or `boundary` finished while it
+  asked for the revision, so a late call never displaces newer receipts.
+- Callbacks run without the history's lock, including an inverse's destructor.
+  They may call the history, which answers `Busy` during an undo.
+- `check` asks whether a receipt would apply. `undo` takes the revision the
+  caller last saw, checks every item again, and calls `Inverse::apply`, which
+  compares the revision under the owner's own lock. A refusal changes nothing
+  and keeps the receipt.
+- An undo that ran returns `inverse`, the redo. With `failures` it ran in part:
+  show each one, and offer `remaining` to retry only those items.
+- Receipts name an inverse and carry no authority of their own. Another
+  history answers `Denied`, even under the same owner name. They cannot be
+  serialized, and end with the history, at a `boundary` or after 32 newer ones.
+- `moonframe_fs::undo::Relocation` (feature `desktop`) is the inverse of a batch
+  of moves or renames. It compares each item's identity and folders and never
+  replaces an existing entry. Deleted and overwritten files have no inverse.
+- `moonframe_providers::desktop::review` (feature `desktop`) reviews, publishes
+  and undoes a component's layout. See [Desktop commands](../../docs/desktop-commands.md).

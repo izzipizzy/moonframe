@@ -37,7 +37,8 @@ let a host register commands and authenticated applications (`AppDirectory`),
 stage ordered display references on a host-scoped typed `Shelf` with independent
 owners, export standard representations (`ExportRegistry`) to unprivileged
 consumers, approve a specific object revision for a chosen receiver, and observe
-cancellable operations. Use one client per authenticated connection on a worker.
+cancellable operations. An `UndoHistory` per document, layout or player keeps
+that owner's revision-checked undo and redo for the session. Use one client per authenticated connection on a worker.
 Registration and read grants stay in the trusted host. The crate alone leaves
 existing applications and provider interfaces unchanged.
 With the optional `desktop` feature enabled, both GPUI and Rune hosts also
@@ -45,6 +46,8 @@ support `.desktop_capabilities(DesktopCapabilities)` to expose per-instance
 `desktop.objects` and `desktop.actions` capabilities to Wasm and portable
 providers without changing WIT (see
 [Desktop objects and actions](wasm-providers.md#desktop-objects-and-actions)).
+`moonframe_providers::desktop::review` adds
+[reviewed layout edits with undo](desktop-commands.md#reviewed-layout-edits-and-undo).
 
 ## The dependency
 

@@ -186,8 +186,12 @@ fn killing_the_helper_is_reported_once_and_reaped() -> io::Result<()> {
         let peer = Peer::spawn(&mut command)?;
         drop(command);
         let pid = peer.id();
+        let mut seen = String::new();
         if stage == "before" {
             sigkill(pid)?;
+            // The signal is only on its way. A helper still running could
+            // accept the operation, so wait until it has really gone.
+            output.read_to_string(&mut seen)?;
         }
         let mut polls = 0;
         let mut started = 0;
@@ -213,7 +217,6 @@ fn killing_the_helper_is_reported_once_and_reaped() -> io::Result<()> {
         }
         assert_eq!(started, usize::from(stage == "playing"));
         assert!(!exists(pid)?, "{stage}: helper was not reaped");
-        let mut seen = String::new();
         output.read_to_string(&mut seen)?;
         assert_eq!(seen.matches(PLAYING).count(), started, "{stage}: replayed");
     }

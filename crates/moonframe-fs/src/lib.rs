@@ -22,6 +22,8 @@ mod tests;
 pub mod thumbs;
 #[cfg(test)]
 mod ui_tests;
+#[cfg(feature = "desktop")]
+pub mod undo;
 mod viewport;
 mod watch;
 mod workers;
