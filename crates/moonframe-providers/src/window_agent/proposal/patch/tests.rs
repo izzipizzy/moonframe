@@ -193,6 +193,26 @@ fn property_op_handles_luau_long_strings_and_inline_block_comments() {
         assert_eq!(grant.after(), expected);
         assert_eq!(grant.inverse().unwrap().after(), before);
     }
+
+    // Inline block comments inside an expression must not truncate the replaced value.
+    let expr =
+        r#"return mod { view = function() return ui.row { gap = 4 --[[spacing]] + 2 } end }"#;
+    let expr_grant = PatchGrant::new(
+        PatchTarget::module("demo"),
+        expr,
+        PatchOp::Property {
+            anchor: "ui.row {".into(),
+            property: "gap".into(),
+            value: "8".into(),
+        },
+        "row_gap",
+        "Set row gap to 8",
+    )
+    .unwrap();
+    assert_eq!(
+        expr_grant.after(),
+        r#"return mod { view = function() return ui.row { gap = 8 } end }"#
+    );
 }
 
 #[test]

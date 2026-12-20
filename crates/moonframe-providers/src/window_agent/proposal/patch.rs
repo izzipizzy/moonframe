@@ -836,9 +836,6 @@ fn scan_value_end(body: &str, start: usize) -> Result<usize, CaptureError> {
         }
         if b == b'-' && bytes.get(i + 1) == Some(&b'-') {
             if let Some(next) = skip_long_bracket(bytes, i + 2) {
-                if depth == 0 {
-                    break;
-                }
                 i = next;
                 continue;
             }
